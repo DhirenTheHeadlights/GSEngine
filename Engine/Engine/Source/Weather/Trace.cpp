@@ -744,6 +744,18 @@ auto gse::weather::make_trace_sink(const std::filesystem::path& stem) -> trace_s
 				".longwave_layers.csv",
 				"profile,grid,layer,bottom_pressure_pa,top_pressure_pa,temperature_k,specific_humidity\n"
 			),
+			.shortwave = stream_beside(
+				stem,
+				"shortwave probe",
+				".shortwave.csv",
+				"profile,grid,zenith_cosine,albedo,normal_irradiance_w_m2,clear_reflected_w_m2,clear_surface_down_w_m2\n"
+			),
+			.shortwave_layers = stream_beside(
+				stem,
+				"shortwave probe layer",
+				".shortwave_layers.csv",
+				"profile,grid,layer,mass_kg_m2,specific_humidity,ozone_above_bottom_cm,ozone_above_top_cm,aerosol_depth\n"
+			),
 		},
 	};
 }
@@ -770,6 +782,8 @@ auto gse::weather::flush_trace(trace_sink& sink) -> void {
 	flush_rows(files.dynamics_heats, sink.dynamics.heats);
 	flush_rows(files.longwave, sink.longwave);
 	flush_rows(files.longwave_layers, sink.longwave_layers);
+	flush_rows(files.shortwave, sink.shortwave);
+	flush_rows(files.shortwave_layers, sink.shortwave_layers);
 }
 
 auto gse::weather::append_row(std::string& text, const profile_row& row) -> void {
@@ -834,6 +848,35 @@ auto gse::weather::append_row(std::string& text, const longwave_layer_row& row) 
 		row.top,
 		row.temperature,
 		row.specific_humidity
+	);
+}
+
+auto gse::weather::append_row(std::string& text, const shortwave_probe_row& row) -> void {
+	std::format_to(
+		std::back_inserter(text),
+		"{},{},{:.12f},{:.12f},{:.9f:W/m^2!},{:.12f:W/m^2!},{:.12f:W/m^2!}\n",
+		row.profile,
+		row.grid,
+		row.cosine,
+		row.albedo,
+		row.normal_irradiance,
+		row.reflected,
+		row.surface_down
+	);
+}
+
+auto gse::weather::append_row(std::string& text, const shortwave_layer_row& row) -> void {
+	std::format_to(
+		std::back_inserter(text),
+		"{},{},{},{:.15e},{:.15e},{:.15e:cm!},{:.15e:cm!},{:.15e}\n",
+		row.profile,
+		row.grid,
+		row.layer,
+		row.mass / (kilograms(1.0) / (meters(1.0) * meters(1.0))),
+		row.specific_humidity,
+		row.ozone_above_bottom,
+		row.ozone_above_top,
+		row.aerosol_depth
 	);
 }
 

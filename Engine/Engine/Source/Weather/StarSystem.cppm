@@ -39,6 +39,7 @@ export namespace gse::weather {
 		specific_heat_capacity_t<double> specific_heat;
 		double greenhouse = 1.0;
 		length_t<double> ozone_column;
+		double aerosol_depth = 0.0;
 	};
 
 	struct ocean_description {

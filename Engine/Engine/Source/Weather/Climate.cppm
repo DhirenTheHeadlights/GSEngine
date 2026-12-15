@@ -17,7 +17,7 @@ import :trace;
 import :transport;
 
 export namespace gse::weather {
-	constexpr std::uint32_t climate_model_version = 34;
+	constexpr std::uint32_t climate_model_version = 36;
 
 	struct stored_water {
 		std::vector<double> vapour;

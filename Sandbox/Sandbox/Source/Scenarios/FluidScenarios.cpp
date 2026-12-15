@@ -508,15 +508,8 @@ namespace sandbox::scenarios {
 	) -> gse::async::task<>;
 
 	constexpr std::uint64_t goldberg_frames = 1200;
-	constexpr std::uint64_t goldberg_pose_period = 30;
-	constexpr std::uint64_t goldberg_link_period = 5;
-	constexpr std::uint64_t goldberg_domino_trace_first = 120;
-	constexpr std::uint64_t goldberg_domino_trace_last = 460;
-	constexpr std::uint64_t goldberg_crate_trace_first = 430;
-	constexpr std::uint64_t goldberg_crate_trace_last = 600;
+	constexpr std::uint32_t goldberg_film_frames = 600;
 	constexpr std::uint64_t goldberg_crate_handoff_frames = 3;
-	constexpr gse::length goldberg_lever_half_thickness = gse::meters(0.015f);
-	constexpr gse::length goldberg_float_half_depth = gse::meters(0.05f);
 	constexpr gse::length goldberg_pillar_reach = gse::meters(0.28f);
 	constexpr gse::angle goldberg_float_drop_tilt = gse::degrees(10.f);
 	constexpr std::uint64_t goldberg_ready_cap_frames = 600;
@@ -558,77 +551,6 @@ namespace sandbox::scenarios {
 		std::span<const std::pair<std::string_view, std::uint64_t>> stills,
 		bool record
 	) -> gse::async::task<>;
-
-	constexpr gse::force lever_probe_force = gse::newtons(1.5f);
-
-	struct lever_probe_body {
-		goldberg_lever_rig probe;
-		gse::id id;
-		gse::quat rest;
-		gse::torque torque;
-		gse::inertia inertia;
-		gse::angular_stiffness restoring;
-	};
-
-	auto lever_probe_body_of(
-		const goldberg_lever_rig& probe,
-		gse::id id,
-		const gse::quat& rest
-	) -> lever_probe_body;
-
-	auto lever_probe_turned(
-		const lever_probe_body& body,
-		const gse::quat& now
-	) -> gse::angle;
-
-	auto lever_probe_predicted(
-		const lever_probe_body& body,
-		gse::time t
-	) -> gse::angle;
-
-	auto lever_probe_push(
-		const lever_probe_body& body,
-		const gse::quat& now,
-		gse::time dt
-	) -> gse::physics::impulse_request;
-}
-
-auto sandbox::scenarios::lever_probe_body_of(const goldberg_lever_rig& probe, const gse::id id, const gse::quat& rest) -> lever_probe_body {
-	const gse::mass m = gse::kilograms_per_cubic_meter(150.f) * probe.size.x() * probe.size.y() * probe.size.z();
-	const gse::length reach = gse::magnitude(probe.center - probe.pivot);
-	const gse::length arm = reach + gse::magnitude(probe.tip);
-	const gse::length span = gse::meters(0.87f);
-	const gse::length thin = gse::meters(0.03f);
-	const bool upright = probe.axis.y() > 0.5f;
-	return {
-		.probe = probe,
-		.id = id,
-		.rest = rest,
-		.torque = gse::quantity_cast<gse::torque>(lever_probe_force * arm / gse::rad),
-		.inertia = gse::quantity_cast<gse::inertia>(
-			m * ((span * span + thin * thin) / 12.f + reach * reach) / (gse::rad * gse::rad)
-		),
-		.restoring = upright ? gse::angular_stiffness{} : gse::quantity_cast<gse::angular_stiffness>(m * gse::meters_per_second_squared(9.81f) * reach / (gse::rad * gse::rad)),
-	};
-}
-
-auto sandbox::scenarios::lever_probe_turned(const lever_probe_body& body, const gse::quat& now) -> gse::angle {
-	const gse::vec3<gse::angle> d = gse::difference_axis_angle(body.rest, now);
-	return d.x() * body.probe.axis.x() + d.y() * body.probe.axis.y() + d.z() * body.probe.axis.z();
-}
-
-auto sandbox::scenarios::lever_probe_predicted(const lever_probe_body& body, const gse::time t) -> gse::angle {
-	if (body.restoring == gse::angular_stiffness{}) {
-		return body.torque / body.inertia * t * t * 0.5f;
-	}
-	const float phase = std::sqrt(body.restoring / body.inertia * t * t);
-	return body.torque / body.restoring * (1.f - std::cos(phase));
-}
-
-auto sandbox::scenarios::lever_probe_push(const lever_probe_body& body, const gse::quat& now, const gse::time dt) -> gse::physics::impulse_request {
-	const gse::vec3<gse::displacement> r = gse::rotate_vector(now, body.probe.tip);
-	const gse::vec3<gse::impulse> j = gse::rotate_vector(now, body.probe.push) * (lever_probe_force * dt);
-	return { .target = body.id, .impulse = j, .angular_impulse = gse::cross(r, j) / gse::rad };
 }
 
 auto sandbox::scenarios::seam_rain() -> gse::surface_weather::published {
@@ -1626,7 +1548,7 @@ auto sandbox::scenarios::goldberg_keys() -> std::array<goldberg_key, 8> {
 		goldberg_key{ .frame = 390, .target = places.ramps, .bearing = gse::degrees(70.f) },
 		goldberg_key{ .frame = 470, .target = places.pool, .bearing = gse::degrees(66.f) },
 		goldberg_key{
-			.frame = goldberg_frames,
+			.frame = goldberg_film_frames,
 			.target = places.pool,
 			.bearing = gse::degrees(62.f),
 		},
@@ -1732,17 +1654,10 @@ auto sandbox::scenarios::film_goldberg(gse::scenario::context& ctx, const std::s
 		}
 		return false;
 	};
-	const gse::id lever = gse::find_or_generate_id("FluidGoldberg Lever");
-	const gse::id ball = gse::find_or_generate_id("FluidGoldberg Ball");
-	const gse::id floater = gse::find_or_generate_id("Fluid Crate");
 	const gse::id crate = gse::find_or_generate_id("FluidGoldberg Crate");
-	const auto* lever_rest = ctx.try_component<gse::physics::transform_component>(lever);
-	const auto* crate_rest = ctx.try_component<gse::physics::transform_component>(crate);
-	if (!ctx.expect(lever_rest != nullptr && crate_rest != nullptr && ctx.try_component<gse::physics::transform_component>(ball) != nullptr)) {
+	if (!ctx.expect(ctx.try_component<gse::physics::transform_component>(crate) != nullptr)) {
 		co_return;
 	}
-	const gse::quat lever_rest_orientation = lever_rest->orientation;
-	const gse::vec3<gse::position> crate_rest_position = crate_rest->position;
 	gse::vec3<gse::length> crate_half;
 	gse::match(ctx.try_component<gse::physics::collision_component>(crate)->shape)
 		.if_is(
@@ -1750,63 +1665,16 @@ auto sandbox::scenarios::film_goldberg(gse::scenario::context& ctx, const std::s
 				crate_half = shape.size * 0.5f;
 			}
 		);
-	const goldberg_bounds perch = goldberg_perch();
 	const goldberg_bounds pool = goldberg_pool();
 	const goldberg_bounds deck = goldberg_deck();
 	std::vector<gse::length> outside(bodies.size());
-	std::vector<std::uint64_t> outside_frame(bodies.size(), 0);
-	const gse::length plate_half_span = gse::meters(0.435f);
-	const gse::length plate_half_height = gse::meters(0.19f);
-	const auto log_link = [&](const std::uint64_t frame) {
-		const auto* lever_now = ctx.try_component<gse::physics::transform_component>(lever);
-		const auto* ball_now = ctx.try_component<gse::physics::transform_component>(ball);
-		const gse::vec3<gse::angle> turn = gse::difference_axis_angle(
-			lever_rest_orientation,
-			lever_now->orientation
-		);
-		const auto* crate_now = ctx.try_component<gse::physics::transform_component>(crate);
-		const bool off_perch = ball_now->position.z() > perch.max.z() || ball_now->position.y() < perch.max.y();
-		const auto* float_now = ctx.try_component<gse::physics::transform_component>(floater);
-		if (float_now == nullptr) {
-			gse::log::println(
-				gse::log::category::general,
-				"goldberg_link: frame {} lever_deg {:.2f} float none ball {:.3f} ball_off_perch {} crate {:.3f}",
-				frame,
-				turn.y().as<gse::degrees>(),
-				ball_now->position,
-				off_perch,
-				crate_now->position
-			);
-			return;
-		}
-		const gse::vec3<gse::displacement> local = gse::rotate_vector(
-			gse::conjugate(lever_now->orientation),
-			float_now->position - lever_now->position
-		);
-		const gse::length gap = gse::abs(local.z()) - goldberg_lever_half_thickness - goldberg_float_half_depth;
-		const bool over_plate = gse::abs(local.x()) < plate_half_span && gse::abs(local.y()) < plate_half_height;
-		gse::log::println(
-			gse::log::category::general,
-			"goldberg_link: frame {} lever_deg {:.2f} float {:.3f} float_vel {:.3f} gap {:.3f} over_plate {} ball {:.3f} ball_off_perch {} crate {:.3f}",
-			frame,
-			turn.y().as<gse::degrees>(),
-			float_now->position,
-			ctx.try_component<gse::physics::motion_component>(floater)->current_velocity,
-			gap.as<gse::meters>(),
-			over_plate,
-			ball_now->position,
-			off_perch,
-			crate_now->position
-		);
-	};
 	bool float_dropped = false;
-	bool crate_hit = false;
 	bool crate_uncoupled = false;
-	gse::vec3<gse::velocity> crate_last_velocity;
 	std::size_t still = 0;
 	if (record) {
 		ctx.channels().push<gse::renderer::capture::start_recording_request>({
 			.path = std::format("{}_{}.mp4", scenario, gse::system_clock::timestamp_filename()),
+			.frame_limit = goldberg_film_frames,
 		});
 	}
 	ctx.channels().push<release_plug_request>({
@@ -1814,9 +1682,6 @@ auto sandbox::scenarios::film_goldberg(gse::scenario::context& ctx, const std::s
 		.position = fluid_goldberg_places().plug_open,
 	});
 	for (std::uint64_t frame = 0; frame < goldberg_frames; ++frame) {
-		if (frame % (float_dropped ? goldberg_link_period : goldberg_pose_period) == 0) {
-			log_link(frame);
-		}
 		if (!float_dropped && tipped_into_overflow()) {
 			ctx.channels().push<spawn_fluid_crate_request>({ .crate = fluid_goldberg_float() });
 			gse::log::println(
@@ -1825,14 +1690,6 @@ auto sandbox::scenarios::film_goldberg(gse::scenario::context& ctx, const std::s
 				frame
 			);
 			float_dropped = true;
-		}
-		if (!crate_hit && gse::magnitude(ctx.try_component<gse::physics::transform_component>(crate)->position - crate_rest_position) > gse::centimeters(1.f)) {
-			gse::log::println(
-				gse::log::category::general,
-				"goldberg_crate: hit at frame {}",
-				frame
-			);
-			crate_hit = true;
 		}
 		const auto* crate_now = ctx.try_component<gse::physics::transform_component>(crate);
 		const gse::vec3<gse::position> crate_position = crate_now->position;
@@ -1843,26 +1700,8 @@ auto sandbox::scenarios::film_goldberg(gse::scenario::context& ctx, const std::s
 		const gse::length crate_lead = ctx.try_component<gse::physics::motion_component>(crate)->current_velocity.x() * gse::system_clock::fixed_dt() * static_cast<float>(goldberg_crate_handoff_frames);
 		if (!crate_uncoupled && crate_position.x() + crate_lead + crate_reach < pool.max.x()) {
 			ctx.channels().push<uncouple_body_request>({ .target = crate });
-			gse::log::println(
-				gse::log::category::general,
-				"goldberg_crate: handed to the fluid at frame {}",
-				frame
-			);
 			crate_uncoupled = true;
 		}
-		const gse::vec3<gse::velocity> crate_velocity = ctx.try_component<gse::physics::motion_component>(crate)->current_velocity;
-		if (frame >= goldberg_crate_trace_first && frame <= goldberg_crate_trace_last) {
-			gse::log::println(
-				gse::log::category::general,
-				"goldberg_crate: frame {} pos {:.3f} target {} vel {:.3f} accel {:.2f}",
-				frame,
-				crate_position,
-				ctx.try_component<gse::physics::kinematic_target_component>(crate) != nullptr,
-				crate_velocity,
-				(crate_velocity - crate_last_velocity) / gse::system_clock::fixed_dt()
-			);
-		}
-		crate_last_velocity = crate_velocity;
 		for (std::size_t i = 0; i < bodies.size(); ++i) {
 			const auto* transform = ctx.try_component<gse::physics::transform_component>(bodies[i]);
 			if (transform == nullptr) {
@@ -1877,36 +1716,7 @@ auto sandbox::scenarios::film_goldberg(gse::scenario::context& ctx, const std::s
 			const gse::length past = gse::magnitude(
 				gse::vec3<gse::length>(past_x, gse::meters(0.f), past_z)
 			);
-			if (past > outside[i]) {
-				outside[i] = past;
-				outside_frame[i] = frame;
-			}
-		}
-		const bool domino_window = frame >= goldberg_domino_trace_first && frame <= goldberg_domino_trace_last;
-		if (frame % (domino_window ? goldberg_link_period : goldberg_pose_period) == 0) {
-			for (std::size_t i = 0; i < bodies.size(); ++i) {
-				const auto* transform = ctx.try_component<gse::physics::transform_component>(
-					bodies[i]
-				);
-				if (transform == nullptr) {
-					continue;
-				}
-				const gse::length moved = gse::magnitude(transform->position - rest[i].position);
-				const gse::angle tilt = gse::magnitude(
-					gse::difference_axis_angle(rest[i].orientation, transform->orientation)
-				);
-				if (moved > gse::centimeters(1.f) || tilt > gse::degrees(5.f)) {
-					gse::log::println(
-						gse::log::category::general,
-						"goldberg_pose: frame {} body {} rest {:.3f} now {:.3f} tilt {:.1f}",
-						frame,
-						i,
-						rest[i].position,
-						transform->position,
-						tilt.as<gse::degrees>()
-					);
-				}
-			}
+			outside[i] = std::max(outside[i], past);
 		}
 		ctx.channels().push<gse::camera::request>({
 			.target = goldberg_camera(frame),
@@ -1922,9 +1732,6 @@ auto sandbox::scenarios::film_goldberg(gse::scenario::context& ctx, const std::s
 		}
 		co_await gse::scenario::wait_frames(ctx, 1);
 	}
-	if (record) {
-		ctx.channels().push<gse::renderer::capture::stop_recording_request>({});
-	}
 	const gse::vec3<gse::position> crate_end = ctx.try_component<gse::physics::transform_component>(crate)->position;
 	const bool in_pool = crate_end.x() > pool.min.x() && crate_end.x() < pool.max.x() && crate_end.z() > pool.min.z() && crate_end.z() < pool.max.z() && crate_end.y() > pool.min.y() && crate_end.y() < pool.max.y();
 	gse::log::println(
@@ -1935,15 +1742,6 @@ auto sandbox::scenarios::film_goldberg(gse::scenario::context& ctx, const std::s
 	);
 	std::size_t worst = 0;
 	for (std::size_t i = 0; i < bodies.size(); ++i) {
-		if (outside[i] > gse::meters(0.f)) {
-			gse::log::println(
-				gse::log::category::general,
-				"goldberg_eject: body {} max_outside {:.3f} at frame {}",
-				i,
-				outside[i].as<gse::meters>(),
-				outside_frame[i]
-			);
-		}
 		if (outside[i] > outside[worst]) {
 			worst = i;
 		}
@@ -1965,56 +1763,6 @@ auto sandbox::scenarios::fluid_goldberg(gse::scenario::context& ctx) -> gse::asy
 
 auto sandbox::scenarios::fluid_goldberg_record(gse::scenario::context& ctx) -> gse::async::task<> {
 	co_await film_goldberg(ctx, "fluid_goldberg_record", goldberg_stills, true);
-}
-
-auto sandbox::scenarios::goldberg_lever_probe(gse::scenario::context& ctx) -> gse::async::task<> {
-	constexpr std::uint64_t settle_frames = 30;
-	constexpr std::uint64_t watch_frames = 120;
-	constexpr std::uint64_t log_period = 6;
-	const gse::time dt = gse::system_clock::fixed_dt();
-	const auto push_frames = static_cast<std::uint64_t>(gse::seconds(0.5f) / dt);
-
-	co_await gse::scenario::wait_frames(ctx, settle_frames);
-
-	std::vector<lever_probe_body> levers;
-	for (const goldberg_lever_rig& probe : goldberg_lever_rigs()) {
-		const gse::id id = gse::find_or_generate_id(goldberg_lever_rig_name(probe));
-		const auto* transform = ctx.try_component<gse::physics::transform_component>(id);
-		if (!ctx.expect(transform != nullptr)) {
-			co_return;
-		}
-		levers.push_back(lever_probe_body_of(probe, id, transform->orientation));
-	}
-
-	for (std::uint64_t frame = 0; frame < watch_frames; ++frame) {
-		const gse::time t = dt * static_cast<float>(std::min(frame, push_frames));
-		for (const lever_probe_body& body : levers) {
-			const gse::quat now = ctx.try_component<gse::physics::transform_component>(body.id)->orientation;
-			if (frame < push_frames) {
-				ctx.channels().push<gse::physics::impulse_request>(lever_probe_push(body, now, dt));
-			}
-			if (frame % log_period == 0 || frame == push_frames) {
-				gse::log::println(
-					gse::log::category::general,
-					"goldberg_probe: frame {} lever {} turned {:.2f} predicted {:.2f}",
-					frame,
-					body.probe.label,
-					lever_probe_turned(body, now).as<gse::degrees>(),
-					lever_probe_predicted(body, t).as<gse::degrees>()
-				);
-			}
-		}
-		co_await gse::scenario::wait_frames(ctx, 1);
-	}
-	for (const lever_probe_body& body : levers) {
-		gse::log::println(
-			gse::log::category::general,
-			"goldberg_probe: lever {} pivot offset {:.3f} final {:.2f} deg",
-			body.probe.label,
-			gse::magnitude(body.probe.center - body.probe.pivot),
-			lever_probe_turned(body, ctx.try_component<gse::physics::transform_component>(body.id)->orientation).as<gse::degrees>()
-		);
-	}
 }
 
 auto sandbox::scenarios::fluid_rain_basin(gse::scenario::context& ctx) -> gse::async::task<> {

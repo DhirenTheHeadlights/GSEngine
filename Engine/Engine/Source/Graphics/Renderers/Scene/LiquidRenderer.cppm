@@ -24,14 +24,14 @@ export namespace gse::renderer::liquid {
 	struct liquid_limits {
 		std::uint32_t optic_slots = fluid::heightfield.liquid_slots + fluid::pbf.liquid_slots;
 		std::uint32_t particle_optic_base = fluid::heightfield.liquid_slots;
-		velocity foam_speed = meters_per_second(0.6f);
+		velocity foam_speed = meters_per_second(1.6f);
 		length ice_opaque = meters(0.01f);
 		length film_depth = meters(0.001f);
-		std::uint32_t smoothing_passes = 3;
+		std::uint32_t smoothing_passes = 4;
 		float smooth_reach_spacings = 3.f;
 		length smooth_reach_floor = meters(0.05f);
 		length smooth_depth_floor = meters(0.03f);
-		float splat_scale = 1.6f;
+		float splat_scale = 1.85f;
 		time streak_time = seconds(1.f / 60.f);
 		std::uint32_t smooth_taps = 24;
 		float thickness_scale = 100000.f;

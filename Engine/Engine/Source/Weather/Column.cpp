@@ -37,6 +37,13 @@ auto gse::weather::make_sigma_levels(const std::size_t layers, const double stre
 			levels.middle_climb.push_back(std::numbers::ln2);
 		}
 	}
+	levels.edge_weight.resize(layers, 0.0);
+	for (std::size_t edge = 1; edge < layers; ++edge) {
+		const double lower = std::log(levels.layer_share[edge - 1]);
+		levels.edge_weight[edge] = (lower - std::log(levels.edge_share[edge])) / (lower - std::log(
+			levels.layer_share[edge]
+		));
+	}
 	return levels;
 }
 

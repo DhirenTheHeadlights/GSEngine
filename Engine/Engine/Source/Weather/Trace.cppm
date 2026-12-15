@@ -82,6 +82,27 @@ export namespace gse::weather {
 		double specific_humidity = 0.0;
 	};
 
+	struct shortwave_probe_row {
+		std::string_view profile;
+		std::string_view grid;
+		double cosine = 0.0;
+		double albedo = 0.0;
+		irradiance_t<double> normal_irradiance;
+		irradiance_t<double> reflected;
+		irradiance_t<double> surface_down;
+	};
+
+	struct shortwave_layer_row {
+		std::string_view profile;
+		std::string_view grid;
+		std::size_t layer = 0;
+		mass_per_area mass;
+		double specific_humidity = 0.0;
+		length_t<double> ozone_above_bottom;
+		length_t<double> ozone_above_top;
+		double aerosol_depth = 0.0;
+	};
+
 	struct star_row {
 		instant at;
 		id site;
@@ -586,6 +607,8 @@ export namespace gse::weather {
 		trace_stream dynamics_heats;
 		trace_stream longwave;
 		trace_stream longwave_layers;
+		trace_stream shortwave;
+		trace_stream shortwave_layers;
 	};
 
 	struct trace_sink {
@@ -597,6 +620,8 @@ export namespace gse::weather {
 		std::vector<globe_row> globe;
 		std::vector<longwave_probe_row> longwave;
 		std::vector<longwave_layer_row> longwave_layers;
+		std::vector<shortwave_probe_row> shortwave;
+		std::vector<shortwave_layer_row> shortwave_layers;
 		climate_trace climate;
 		dynamics_record dynamics;
 		trace_files files;
@@ -741,6 +766,16 @@ namespace gse::weather {
 	auto append_row(
 		std::string& text,
 		const longwave_layer_row& row
+	) -> void;
+
+	auto append_row(
+		std::string& text,
+		const shortwave_probe_row& row
+	) -> void;
+
+	auto append_row(
+		std::string& text,
+		const shortwave_layer_row& row
 	) -> void;
 
 	auto append_row(

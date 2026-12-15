@@ -17,6 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import weather_longwave as longwave_oracle
+import weather_shortwave as shortwave_oracle
 import weather_reference_data as reference
 from repo_paths import REPO_ROOT
 
@@ -164,6 +165,8 @@ prata_level_limit_w_m2 = 10.0
 cold_warm_ratio_gap = 0.10
 early_days = 10.0
 longwave_probe_scenario = "weather_longwave_columns_probe"
+shortwave_build_tolerance_w_m2 = 1.0e-6
+shortwave_lbl_reflected_limit_w_m2 = 5.4
 range_skins_k = (280.0, 285.0, 290.0, 295.0, 300.0, 305.0, 310.0, 315.0, 320.0)
 range_relative_humidity = 0.75
 range_layers = 40
@@ -4928,6 +4931,75 @@ def check_longwave_reference(args: argparse.Namespace) -> int:
     return report("longwave-reference", checks)
 
 
+def shortwave_probe_columns(flux_path: Path) -> list[tuple[dict[str, str], "shortwave_oracle.Column"]]:
+    layers: dict[tuple[str, str], list[dict[str, str]]] = {}
+    for row in read_text_trace(trace_beside(flux_path, "shortwave_layers")):
+        layers.setdefault((row["profile"], row["grid"]), []).append(row)
+    out = []
+    for row in read_text_trace(flux_path):
+        laid = layers[(row["profile"], row["grid"])]
+        out.append((row, shortwave_oracle.Column(
+            name=f"{row['profile']} {row['grid']}",
+            cosine=float(row["zenith_cosine"]),
+            incoming=float(row["normal_irradiance_w_m2"]),
+            albedo=float(row["albedo"]),
+            mass=[float(layer["mass_kg_m2"]) for layer in laid],
+            vapour=[float(layer["specific_humidity"]) for layer in laid],
+            ozone_above_cm=[float(layer["ozone_above_bottom_cm"]) for layer in laid] + [float(laid[-1]["ozone_above_top_cm"])],
+            aerosol_depth=[float(layer.get("aerosol_depth", 0.0)) for layer in laid],
+            aerosol_albedo=[shortwave_oracle.build_aerosol_albedo] * len(laid),
+            aerosol_asymmetry=[shortwave_oracle.build_aerosol_asymmetry] * len(laid),
+        )))
+    return out
+
+
+def check_shortwave_reference(args: argparse.Namespace) -> int:
+    checks: list[check] = []
+    flux_path = args.trace or latest_trace(longwave_probe_scenario, "shortwave")
+    worst = 0.0
+    worst_at = ""
+    for row, column in shortwave_probe_columns(flux_path):
+        fluxes = shortwave_oracle.clear_sky(shortwave_oracle.Scheme(), column)
+        for name, built, written in (("reflected", float(row["clear_reflected_w_m2"]), fluxes["toa_up"]), ("surface down", float(row["clear_surface_down_w_m2"]), fluxes["surface_down"])):
+            if abs(built - written) > worst:
+                worst = abs(built - written)
+                worst_at = f"{column.name} at cosine {column.cosine:g} {name}: build {built:.6f}, oracle {written:.6f}"
+    print(f"{flux_path.parent.name}/{flux_path.name}: clear-sky shortwave of the probe's columns, the build against Tools/weather_shortwave.py")
+    checks.append(check(
+        f"the build reproduces the oracle on the probe's own layers within {shortwave_build_tolerance_w_m2:g} W/m^2, every profile, grid and zenith",
+        worst <= shortwave_build_tolerance_w_m2,
+        f"largest difference {worst:.3e} W/m^2 ({worst_at})",
+    ))
+
+    downloads = Path(args.downloads)
+    variants = (
+        ("the build, each case's own aerosol", shortwave_oracle.Scheme()),
+        ("the build without aerosol", shortwave_oracle.Scheme(aerosol=False)),
+        ("before E4 (reflected light on the falling ozone path)", shortwave_oracle.Scheme(reflected_ozone_path=False)),
+        ("S: Lacis and Hansen's split, vapour depth as written", shortwave_oracle.Scheme(visible_share=shortwave_oracle.lacis_hansen_visible_share, aerosol=False)),
+        ("E3: the split, published vapour absorption kept", shortwave_oracle.Scheme(visible_share=shortwave_oracle.lacis_hansen_visible_share, vapour_absorption_kept=True, aerosol=False)),
+    )
+    print("-- CIRC Phase I clear cases against CHARTS (W/m^2, model minus line-by-line: reflected at the top / surface down / absorbed in the air); with aerosol, each case's own layer depths at 550 nm (from its 1 um depth and Angstrom exponent), single-scattering albedo and asymmetry on the build's form")
+    gaps: dict[str, list[float]] = {}
+    for case in range(1, 6):
+        column, lbl = shortwave_oracle.load_case(downloads, case)
+        parts = []
+        for name, scheme in variants:
+            fluxes = shortwave_oracle.clear_sky(scheme, column)
+            gaps.setdefault(name, []).append(fluxes["toa_up"] - lbl["toa_up"])
+            parts.append(f"{fluxes['toa_up'] - lbl['toa_up']:+6.1f} / {fluxes['surface_down'] - lbl['surface_down']:+6.1f} / {fluxes['absorbed'] - lbl['absorbed']:+6.1f}")
+        print(f"   case {case} (zenith {lbl['zenith_deg']:.1f}, albedo {column.albedo:.3f}, {lbl['vapour_mm']:.1f} mm, aerosol {lbl['aerosol_depth']:.3f}): " + "  |  ".join(parts))
+    print("   columns: " + "  |  ".join(name for name, _ in variants))
+    for name, _ in variants:
+        checks.append(check(
+            f"{name}: reflected sunlight at the top within {shortwave_lbl_reflected_limit_w_m2:g} W/m^2 of CHARTS on every case",
+            max(abs(gap) for gap in gaps[name]) <= shortwave_lbl_reflected_limit_w_m2,
+            f"{min(gaps[name]):+.1f} to {max(gaps[name]):+.1f} W/m^2",
+            note=name != variants[0][0],
+        ))
+    return report("shortwave-reference", checks)
+
+
 def fixed_humidity_column(skin_k: float, relative_humidity: float) -> "longwave_oracle.Column":
     edges = [range_surface_pa - (range_surface_pa - range_top_pa) * edge / range_layers for edge in range(range_layers + 1)]
     temperatures: list[float] = []
@@ -5805,6 +5877,11 @@ def main() -> int:
     longwave_reference.add_argument("--trace", type=Path, help="the probe's .longwave.csv trace; defaults to the newest")
     longwave_reference.add_argument("--source", choices=("isothermal", "linear"), default="linear", help="the layer source the build was compiled with: isothermal layers (Williams 2026, before stage 5 task 10) or linear in optical depth")
     longwave_reference.set_defaults(run=check_longwave_reference)
+
+    shortwave_reference = commands.add_parser("shortwave-reference", help="the clear-sky shortwave of the weather_longwave_columns_probe columns: the build against Tools/weather_shortwave.py, then the build and the stage 5 task 18 variants (Lacis and Hansen's visible and near-infrared split) against CHARTS on the five CIRC Phase I clear cases")
+    shortwave_reference.add_argument("--trace", type=Path, help="the probe's .shortwave.csv trace; defaults to the newest")
+    shortwave_reference.add_argument("--downloads", default=str(REPO_ROOT / ".generated" / "weather_downloads" / "circ"), help="the CIRC Phase I case archives")
+    shortwave_reference.set_defaults(run=check_shortwave_reference)
 
     cloud_longwave = commands.add_parser("cloudlw", help="the cloud's radiative effects of an Earth climate run by 30 degree band for the last year and the two solstice seasons (longwave at the top and the surface, shortwave, and each phase's own longwave effect where the run split them), grid-mean ice and liquid water paths by cloud level and cloud-top temperature from the heating trace, in-cloud longwave emissivity against layer temperature, the ice radius the optics used, and the observed water paths of cloud_water_reference.json")
     cloud_longwave.add_argument("--trace", type=Path, help="the climate trace of a heating-traced Earth climate run, or any trace beside it; defaults to the newest climate_run/earth trace")

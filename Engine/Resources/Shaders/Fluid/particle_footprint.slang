@@ -1,6 +1,6 @@
-static const float particle_splat_scale = 1.6;
+static const float particle_splat_scale = 1.85;
 static const float particle_cap_height = 0.5;
-static const float particle_max_stretch = 2.0;
+static const float particle_max_stretch = 1.35;
 
 struct particle_footprint {
     float3 view_pos;
@@ -35,7 +35,8 @@ particle_footprint particle_footprint_at(uint index) {
     footprint.axis = trail_length > 1.0e-3 ? trail / trail_length : float2(1.0, 0.0);
     footprint.stretch = min(1.0 + 0.5 * trail_length / footprint.scale, particle_max_stretch);
     footprint.reach = clamp(int(ceil(extent * footprint.stretch)), 1, int(particle_max_footprint));
-    footprint.foam = uint(saturate(length(velocities[index].xyz) / pc.foam_speed - 1.0) * particle_foam_unit);
+    float speed_excess = saturate((length(velocities[index].xyz) - pc.foam_speed) / max(pc.foam_speed * 1.8, 1.0e-3));
+    footprint.foam = uint(speed_excess * speed_excess * particle_foam_unit);
     return footprint;
 }
 

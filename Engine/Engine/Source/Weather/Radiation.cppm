@@ -152,6 +152,38 @@ export namespace gse::weather {
 		double cosine
 	) -> double;
 
+	auto reflected_ozone_transmittance(
+		const column& c,
+		const radiation_constants& constants,
+		std::size_t layer,
+		double cosine
+	) -> double;
+
+	auto aerosol_share_below(
+		const aerosol_optics& optics,
+		length_t<double> height
+	) -> double;
+
+	auto aerosol_upscatter(
+		const aerosol_optics& optics
+	) -> double;
+
+	struct layer_optics {
+		double scattered = 0.0;
+		double reflectance = 0.0;
+		double gas = 0.0;
+		double rising_gas = 0.0;
+		double transmittance = 0.0;
+		double rising_transmittance = 0.0;
+	};
+
+	auto clear_optics(
+		const column& c,
+		const radiation_constants& constants,
+		std::size_t layer,
+		double cosine
+	) -> layer_optics;
+
 	auto radiate(
 		column& c,
 		const column_world& world,
@@ -168,11 +200,9 @@ namespace gse::weather {
 
 	constexpr double thin_layer_depth = 1.0e-3;
 
-	struct layer_optics {
-		double scattered = 0.0;
-		double reflectance = 0.0;
-		double gas = 0.0;
-		double transmittance = 0.0;
+	struct clear_sunlight {
+		irradiance_t<double> reflected;
+		irradiance_t<double> surface_down;
 	};
 
 	enum class cloud_phase : std::uint8_t {
@@ -197,6 +227,7 @@ namespace gse::weather {
 		std::span<const irradiance_t<double>> entering_edge;
 		std::span<const double> gas_depth;
 		std::span<const double> gas_passed;
+		std::span<const double> gas_gradient_weight;
 		region_shares area;
 		double cloud_depth = 0.0;
 		double cloud_passed = 1.0;
@@ -275,16 +306,10 @@ namespace gse::weather {
 		std::size_t bin
 	) -> double;
 
-	auto clear_optics(
-		const column& c,
-		const radiation_constants& constants,
-		std::size_t layer,
-		double cosine
-	) -> layer_optics;
-
 	auto seen_through(
 		double reflectance,
-		double transmittance,
+		double falling,
+		double rising,
 		double below
 	) -> double;
 
@@ -348,6 +373,12 @@ namespace gse::weather {
 		const radiation_constants& constants
 	) -> void;
 
+	auto hold_aerosol_depths(
+		column& c,
+		const column_world& world,
+		const radiation_constants& constants
+	) -> void;
+
 	auto shine(
 		column& c,
 		const radiation_constants& constants,
@@ -355,6 +386,13 @@ namespace gse::weather {
 		double albedo,
 		radiative_exchange& exchange
 	) -> void;
+
+	auto clear_sunlight_of(
+		const column& c,
+		const radiation_constants& constants,
+		const star_light& star,
+		double albedo
+	) -> clear_sunlight;
 
 	auto shine_clear(
 		const column& c,

@@ -560,6 +560,21 @@ export namespace gse::tests::weather_column {
 	) -> void;
 
 	[[= test::unit{ .tags = "weather" }]]
+	auto reflected_light_rises_through_ozone_on_the_lacis_and_hansen_path(
+		test::context& ctx
+	) -> void;
+
+	[[= test::unit{ .tags = "weather" }]]
+	auto aerosol_layers_hold_the_whole_depth_and_only_with_aerosol(
+		test::context& ctx
+	) -> void;
+
+	[[= test::unit{ .tags = "weather" }]]
+	auto aerosol_scatters_and_absorbs_by_its_single_scattering_albedo(
+		test::context& ctx
+	) -> void;
+
+	[[= test::unit{ .tags = "weather" }]]
 	auto water_rotation_lines_stay_opaque_in_cold_dry_air(
 		test::context& ctx
 	) -> void;

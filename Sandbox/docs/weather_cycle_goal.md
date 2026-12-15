@@ -3076,3 +3076,66 @@ Measured criteria are checked by a new `Tools/weather_probe.py` from trace files
   - Task's numbers, not re-judged: Earth year 1 +13.5 W/m², 287.53 K (v33 +15.8, 288.15); stratosphere 224.6 K at 25 hPa, 216.1 K at 127 hPa; clear-sky OLR 253 against CERES 266 (v33 247); air absorbs ~88 W/m² of sunlight; clear-sky reflected 46 against 54. `column` 24 of 26 (harness runaway). Not run: aquaplanet/APE identity, sea and global columns, world hashes, cost pair; negative controls reasoned, not run.
   - What the bake decides: criterion 5 (`earth --years 1` on the settled year) and `energy` against CERES; criterion 10's 3 h. If it overshoots past 291 K again (v33 295.4 K), the next task reads the excess shortwave absorption in the air and the low clear-sky reflection against CERES; if it lands in 285–291 K, re-check tropical land and criterion 17's second sign-off. The skipped guards are owed by the next task in either case.
   - Verdict: task accepted; review 0 findings. Stage 5 stays open. Waiting on the v34 Earth bake.
+
+- **2026-12-15 — steering, judged the version-34 Earth bake (ozone shortwave heating). It settled in year 6 at 292.34 K skin in 2.02 h. Criterion 10 item 1 and the 3 h wall time are met on v34. Criterion 5 fails, 31 of 64: the global mean is 292.03 K, above 291. The north is now within 4 K almost everywhere; the southern hemisphere and the deep tropics are 5–10 K warm. Clear-sky OLR now matches CERES; clear-sky reflected sunlight is 12 W/m² short and the air absorbs about 96 W/m² of sunlight. Next is the shortwave: clear-sky reflection and absorption in the air. No criterion moved.**
+  - Steering built nothing and ran no game. Log copied to `.generated/weather_scratch/steer_v34/Sandbox.23988.20261215_000507.log` (stamp `000507`, not `000508`). `earth --years 1` and `energy --years 6` were run on `climate_bake/earth/20261215_000508`.
+  - **The bake:** pid 23988 exited 0 and wrote `earth.gclimate`, settled at 189351000 s, in 7276 s. Years 1–6: top +13.51, +6.01, +4.77, +3.84, +1.31, +0.79 W/m²; mean surface 287.53, 289.52, 290.63, 291.75, 292.21, 292.34 K. 0 of 509 land-ice cells lost their snow.
+  - **Criterion 10, v34:** item 1 is met; the 3 h wall time is met (2.02 h).
+  - **Criterion 5, year 6: fails, 31 of 64.**
+    - Global mean 292.03 K fails (upper bound 291). Rain is met at 2.810 mm a day.
+    - Annual bands:
+      - +10° to +90° pass (−0.1 to +3.4 K);
+      - −90° to +10° fail, all warm: tropics +5.4 to +7.9 K, southern mid-latitudes +5.8 to +8.3 K, Antarctica +9.5 to +10.6 K.
+    - Seasons: Dec–Feb passes from +10° to +80°N and fails at 80–90°N (−6.0 K). Jun–Aug fails at 40–50°N (+5.0 K) and the southern bands (Antarctic summer +17 K).
+    - The rain peak, both minima, the southern second maximum, Mumbai and **Cairo pass (first time)**. The northern second maximum fails (61.9°).
+  - **`energy`, year 6, against CERES EBAF:**
+    - Pass: clear-sky OLR, 262.9 against 265.9 ± 4.6.
+    - Fail: clear-sky reflected sunlight, 42.1 against 53.8 ± 5.4; clear-sky net, +35.3 against +20.3; clear-sky surface longwave down, 346.6 against 317.2. The last follows from a 292 K surface with 36 mm of vapour.
+    - Shortwave: sunlight absorbed in the air 95.7 W/m² (Earth about 75–80, from memory). Clear-sky albedo 0.124 (0.10 over the tropical oceans). Shortwave cloud effect −52.0, longwave cloud effect +17.5, cloud 0.58.
+  - **Steering's reading:** the clear sky now emits like Earth's. The excess energy enters through sunlight: about 12 W/m² too little clear-sky reflection, and absorption in the air plausibly 15–20 W/m² high after the ozone heating was added (task 16 recorded reflected light passing through the same per-layer factor as a departure). The warmth sits where sunlight and open ocean dominate (the tropics and the southern hemisphere). The north, with land and snow albedo, is right. That fits a shortwave excess over dark surfaces: clear-sky ocean albedo and Rayleigh/aerosol reflection, together with vapour and ozone absorption.
+  - **Criterion 17's second sign-off is not asked:** the planet is outside criterion 5's range.
+  - **Steering's decision:** the next task measures and fixes, from source, the clear-sky shortwave. It covers:
+    - Rayleigh and surface reflection over ocean (the ocean albedo's source and its zenith dependence);
+    - vapour shortwave absorption;
+    - task 16's ozone reflected-light departure;
+    - the energy owed to the air against a published clear-sky reference (for example the CIRC shortwave cases, or a published RRTMG/LBL column; record what is reachable).
+
+    Each fix is a recorded experiment. It is judged on `energy`'s clear-sky reflected sunlight within CERES' 53.8 ± 5.4, then a 1-year Earth run against v34's year 1 (+13.5 W/m², 287.53 K), then the Earth bake. The guards task 16 skipped are owed: the aquaplanet and APE year, the sea and global columns, the six world hashes, and a cost pair.
+  - **Stopping rule (binds steering only):** if the clear-sky shortwave terms match their references and Earth still settles above 291 K, steering turns to the shortwave cloud effect over the southern ocean.
+  - Verdict: criterion 10 is met on v34; criterion 5 fails at 31 of 64, too warm. Stage 5 stays open. Next is stage 5's seventeenth task.
+
+- **2026-12-15 — steering, read stage 5 task 17 (clear-sky shortwave measured with `Tools/weather_shortwave.py` against five CIRC Phase I CHARTS cases; no engine change, `climate_model_version` 34). The clear-sky error is scattering, not absorption: top-of-atmosphere reflection −20 to −31 W/m², surface +9 to +45 W/m². E1 (ocean albedo; Taylor et al. 1996 gives 0.046–0.053, below the model's 0.07) and E2 (Rayleigh; L&H eq. 41 confirms the constant) are refuted by their own sources. No criterion moved.**
+  - Steering built nothing and ran no game; numbers are the task's.
+  - The Python copy has not been matched to the engine (task 10's longwave copy matched to 0.0006 W/m²), so the conclusion is provisional.
+  - Leading cause, the task's reading: one gray band applies vapour absorption to visible light; Lacis & Hansen confine it to the near infrared (35 % of sunlight). A visible/near-IR split in the Python copy raised reflection by 7–11 W/m². L&H's own vapour absorption absorbs 50–70 W/m² too little and is not taken.
+  - Steering's decision: next task (1) matches the Python copy to the engine on the same columns, (2) splits the shortwave into L&H's visible and near-infrared parts, with the band fractions and which absorbers act in which band read from L&H (a published partition, not the task's construction); the gray vapour depth keeps its source and is applied to the near-IR part only, (3) checks E3 and E4 separately, (4) runs the guards owed since task 16, then a 1-year Earth run against v34 year 1, then the Earth bake.
+  - Aerosol (CIRC AOD 0.04–0.18; CERES clear sky includes it) would need a new planet parameter, an owner item. Not asked now: the split comes first; if it leaves clear-sky reflection outside CERES' 53.8 ± 5.4, aerosol goes to the owner with the residual.
+  - Verdict: task accepted for what it measured. Stage 5 stays open. Next is stage 5's eighteenth task.
+
+- **2026-12-15 — steering, read stage 5 task 18 (E4: reflected sunlight crosses ozone on L&H eq. 15's path; clear-sky shortwave probe and `Tools/weather_shortwave.py` matching the build to 2.7e-12 W/m²; `shortwave-reference`; visible/near-IR split tried in Python and rejected; `climate_model_version` 35) and judged its v35 Earth bake. It settled in year 6 at 292.35 K skin in 2.57 h (contended). Criterion 10 item 1 and the 3 h wall time met on v35. Criterion 5 fails, 32 of 64 (v34 31). Asked the owner about aerosol. No criterion moved.**
+  - Steering built nothing and ran no game. Log copied to `.generated/weather_scratch/steer_v35/`; `earth --years 1` on `climate_bake/earth/20261215_043112`.
+  - Bake: pid 227288 exited 0, wrote `earth.gclimate`, settled at 189351000 s in 9246 s. Years 4–6: top +4.10, +1.84, +1.02 W/m²; surface 291.58, 292.28, 292.35 K. 0 of 509 land-ice cells lost snow.
+  - Criterion 5, year 6: global mean 292.05 K fails (291 bound); rain 2.823 met; +10° to +90° pass annually (+0.3 to +3.3 K); −90° to +10° fail warm (+5.7 to +10.2 K); Dec–Feb north passes; Jun–Aug fails 40–50°N (+4.5 K) and the south. Rain peak, both minima, southern second maximum, Mumbai and Cairo pass; northern second maximum fails (61.9°). Essentially v34.
+  - Task's numbers: clear-sky reflected 46.7 W/m² against CERES 53.8 ± 5.4 (fails); E4 narrows the CIRC reflection shortfall to −16…−30 W/m²; the band split rejected (closes reflection, breaks absorption by 16–72 W/m²). Remaining residual matches the CHARTS cases' aerosol in sign and size. `column` 24 of 26 (Mumbai joins the harness runaway); APE +53.4 (already failing). Unread: the aquaplanet 1-year run (pid 193724); `cloud_quality_probe` stills (thirty-eight tasks).
+  - Steering's reading: the warm bias sits over the tropics and the southern hemisphere, ocean-dominated; the north, with land and snow, is right. A clear-sky reflection shortfall over dark ocean fits it, and aerosol is the measured residual. Aerosol is a new planet parameter, an owner item (the aim's parameter list), so it is asked. If declined, the 2026-12-15 v34 stopping rule sends the next task to the shortwave cloud effect over the southern and tropical oceans.
+  - Verdict: task accepted; review had nothing to change. Stage 5 stays open. Waiting on the owner.
+
+- **2026-12-15 — owner decision: aerosol first, then the ocean shortwave cloud effect if Earth still settles above 291 K. This adds an aerosol optical depth to the aim's list of planet parameters. Stage 5 task 19 handed off.**
+  - Task 19, set by steering:
+    - an aerosol optical depth planet parameter, with a sourced scattering and absorption scheme (single-scattering albedo and asymmetry from a published source, read and recorded in `column_model.json`), the same for every planet;
+    - Earth's value from a published global mean; other planets default to none;
+    - checked against the CIRC CHARTS cases with each case's own aerosol (`shortwave-reference`), then `energy`'s clear-sky reflection against CERES 53.8 ± 5.4;
+    - then a 1-year Earth run against v35 year 1 (+13.58 W/m², 287.60 K), then the Earth bake launched through `gse_run` (detached, standalone).
+  - Guards: tests with negative controls; `column`; the sea and global columns; `rest`; the six world hashes; APE's net; the aquaplanet year (with no aerosol, its trace must be unchanged, or the cause stated).
+  - Then: if the bake settles above 291 K, the next task is the shortwave cloud effect over the tropical and southern oceans, per the owner's choice.
+  - Verdict: no criterion moved. Next is stage 5's nineteenth task.
+
+- **2026-12-15 — steering, read stage 5 task 19 (aerosol optical depth as a planet parameter, Earth 0.135 from Kinne et al. 2006; single-scattering albedo 0.93, asymmetry 0.70 and 1.5 km scale height from memory; `climate_model_version` 36). Its v36 Earth bake is running. Waiting on it; no criterion moved.**
+  - Steering built nothing and ran no game. Pid 211744 alive; trace `climate_bake/earth/20261215_150716` growing. Numbers below are the task's.
+  - Earth year 1: clear-sky reflected 50.95 W/m², inside CERES 53.8 ± 5.4 (v35 46.7); top +9.64 W/m² (v35 +13.58), surface 286.90 K. Aquaplanet year and `rest` byte-identical. 290 tests pass. CIRC: reflection still −16 to −22 W/m², air absorption now overshoots 9–25 W/m² (550 nm depth applied across the solar band).
+  - Owed: a read source for the aerosol constants; sea and global columns, APE net, six world hashes, cost pair.
+  - What the bake decides: criterion 5 and `energy` on the settled year, criterion 10's 3 h on v36. Above 291 K: the ocean shortwave cloud effect task (owner's order). In 285–291 K: tropical land check and criterion 17's second sign-off.
+  - Verdict: task accepted; review 0 findings. Stage 5 stays open. Waiting on the v36 Earth bake.
+
+- **2026-12-15 — steering, the v36 Earth bake did not finish: traces stop at day 292 (25 228 800 s, last write 09:40), its log is gone, and no `earth.gclimate` was written (the stored file is from 01:05, v34/v35). The editor was closed while it ran, which kills a detached bake (third time). Nothing judged; relaunched. No criterion moved.**
+  - Relaunch attempted twice through `gse_run` (detached, standalone); both times the editor died mid-call and no Sandbox started. Not retried a third time from steering. The next task's first step is to launch the v36 Earth bake (and report a gap if the editor dies again); judging is unchanged (criterion 5 and `energy` on the settled year; above 291 K → ocean shortwave cloud effect; 285–291 K → tropical land and criterion 17's second sign-off).

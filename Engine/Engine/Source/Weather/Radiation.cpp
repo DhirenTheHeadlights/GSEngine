@@ -289,11 +289,16 @@ auto gse::weather::planck_share(const planck_rows& rows, const std::size_t bin) 
 }
 
 auto gse::weather::bin_emission(const longwave_spectrum& spectrum, const temperature_t<double> temperature, const std::span<irradiance_t<double>> into) -> void {
+	static_assert(sizeof(irradiance_t<double>) == sizeof(double));
 	const planck_rows rows = planck_rows_of(spectrum, temperature);
 	const irradiance_t<double> black = band_emission(temperature, 1.0);
-	for (std::size_t bin = 0; bin < into.size(); ++bin) {
-		into[bin] = black * planck_share(rows, bin);
-	}
+	simd::lerp_scale(
+		rows.below,
+		rows.above,
+		rows.along,
+		black.as<watts_per_square_meter>(),
+		std::span<double>(reinterpret_cast<double*>(into.data()), into.size())
+	);
 }
 
 auto gse::weather::absorber_paths_of(const column& c, const column_world& world, const longwave_spectrum& spectrum, const std::size_t layer) -> absorber_paths {
@@ -396,10 +401,72 @@ auto gse::weather::ozone_transmittance(const column& c, const radiation_constant
 	return reaching_bottom / reaching_top;
 }
 
+auto gse::weather::reflected_ozone_transmittance(const column& c, const radiation_constants& constants, const std::size_t layer, const double cosine) -> double {
+	const std::vector<length_t<double>>& above = c.base.radiation.ozone_above;
+	if (above.empty()) {
+		return 1.0;
+	}
+	const ozone_shortwave_fit& fit = constants.ozone_shortwave;
+	const length_t<double> total = above.front();
+	const length_t<double> falling = total * ozone_magnification(fit, cosine);
+	const double leaving_top = 1.0 - ozone_absorbed(
+		fit,
+		falling + (total - above[layer + 1]) * fit.reflected_magnification
+	);
+	const double entering_bottom = 1.0 - ozone_absorbed(
+		fit,
+		falling + (total - above[layer]) * fit.reflected_magnification
+	);
+	return leaving_top / entering_bottom;
+}
+
+auto gse::weather::aerosol_share_below(const aerosol_optics& optics, const length_t<double> height) -> double {
+	return -std::expm1(-(height / optics.scale_height));
+}
+
+auto gse::weather::aerosol_upscatter(const aerosol_optics& optics) -> double {
+	return 0.5 * (1.0 - optics.asymmetry);
+}
+
+auto gse::weather::hold_aerosol_depths(column& c, const column_world& world, const radiation_constants& constants) -> void {
+	std::vector<double>& depths = c.base.radiation.aerosol_depth;
+	if (world.air.aerosol_depth <= 0.0) {
+		depths.clear();
+		return;
+	}
+	const std::size_t layers = c.air.temperature.size();
+	depths.resize(layers);
+	for (std::size_t layer = 0; layer + 1 < layers; ++layer) {
+		depths[layer] = world.air.aerosol_depth * (aerosol_share_below(constants.aerosol, c.work.edge_height[layer + 1]) - aerosol_share_below(
+			constants.aerosol,
+			c.work.edge_height[layer]
+		));
+	}
+	depths[layers - 1] = world.air.aerosol_depth * (1.0 - aerosol_share_below(
+		constants.aerosol,
+		c.work.edge_height[layers - 1]
+	));
+}
+
 auto gse::weather::clear_optics(const column& c, const radiation_constants& constants, const std::size_t layer, const double cosine) -> layer_optics {
-	const double scattered = constants.rayleigh_backscatter * (c.work.mass[layer] / constants.reference_column) / cosine;
+	const std::vector<double>& aerosol = c.base.radiation.aerosol_depth;
+	const double aerosol_depth = aerosol.empty() ? 0.0 : aerosol[layer];
+	const double scattering = constants.aerosol.single_scattering_albedo * aerosol_depth;
+	const double absorbing = aerosol_depth - scattering;
+	const double scattered = constants.rayleigh_backscatter * (c.work.mass[layer] / constants.reference_column) / cosine + aerosol_upscatter(constants.aerosol) * scattering / cosine;
 	const double reflectance = scattered / (1.0 + scattered);
-	const double gas = c.base.radiation.clear_transmittance[layer] * ozone_transmittance(
+	const double vapour = c.base.radiation.clear_transmittance[layer];
+	const double falling_aerosol = std::exp(-(absorbing / cosine));
+	const double rising_aerosol = std::exp(
+		-(absorbing * constants.ozone_shortwave.reflected_magnification)
+	);
+	const double gas = falling_aerosol * vapour * ozone_transmittance(
+		c,
+		constants,
+		layer,
+		cosine
+	);
+	const double rising_gas = rising_aerosol * vapour * reflected_ozone_transmittance(
 		c,
 		constants,
 		layer,
@@ -409,12 +476,14 @@ auto gse::weather::clear_optics(const column& c, const radiation_constants& cons
 		.scattered = scattered,
 		.reflectance = reflectance,
 		.gas = gas,
+		.rising_gas = rising_gas,
 		.transmittance = (1.0 - reflectance) * gas,
+		.rising_transmittance = (1.0 - reflectance) * rising_gas,
 	};
 }
 
-auto gse::weather::seen_through(const double reflectance, const double transmittance, const double below) -> double {
-	return reflectance + transmittance * transmittance * below / (1.0 - reflectance * below);
+auto gse::weather::seen_through(const double reflectance, const double falling, const double rising, const double below) -> double {
+	return reflectance + falling * rising * below / (1.0 - reflectance * below);
 }
 
 auto gse::weather::arrange_regions(column& c) -> void {
@@ -523,14 +592,17 @@ auto gse::weather::shine(column& c, const radiation_constants& constants, const 
 		region_shares& transmittance = work.transmittance[layer];
 		reflectance = { clear.reflectance, clear.reflectance };
 		transmittance = { clear.transmittance, clear.transmittance };
+		region_shares rising = { clear.rising_transmittance, clear.rising_transmittance };
 
 		if (air.cloud_fraction[layer] > 0.0) {
 			const cloud_depth depth = in_cloud_depth(air, work, constants, layer);
 			const double scattered = clear.scattered + (constants.cloud_backscatter * depth.liquid + ice_backscatter(constants, air.temperature[layer]) * depth.ice) / cosine;
 			reflectance[cloudy_region] = scattered / (1.0 + scattered);
-			transmittance[cloudy_region] = (1.0 - reflectance[cloudy_region]) * clear.gas * std::exp(
+			const double cloud_passed = (1.0 - reflectance[cloudy_region]) * std::exp(
 				-constants.cloud_shortwave_absorption * (depth.liquid + depth.ice) / cosine
 			);
+			transmittance[cloudy_region] = cloud_passed * clear.gas;
+			rising[cloudy_region] = cloud_passed * clear.rising_gas;
 		}
 
 		if (layer == 0) {
@@ -547,6 +619,7 @@ auto gse::weather::shine(column& c, const radiation_constants& constants, const 
 			work.albedo_above[layer][region] = seen_through(
 				reflectance[region],
 				transmittance[region],
+				rising[region],
 				work.albedo_below[layer][region]
 			);
 		}
@@ -586,9 +659,39 @@ auto gse::weather::shine_clear(const column& c, const radiation_constants& const
 	double seen = albedo;
 	for (std::size_t layer = 0; layer < c.air.temperature.size(); ++layer) {
 		const layer_optics clear = clear_optics(c, constants, layer, star.zenith_cosine);
-		seen = seen_through(clear.reflectance, clear.transmittance, seen);
+		seen = seen_through(
+			clear.reflectance,
+			clear.transmittance,
+			clear.rising_transmittance,
+			seen
+		);
 	}
 	exchange.clear_sunlight_out += star.normal_irradiance * star.zenith_cosine * seen;
+}
+
+auto gse::weather::clear_sunlight_of(const column& c, const radiation_constants& constants, const star_light& star, const double albedo) -> clear_sunlight {
+	const std::size_t layers = c.air.temperature.size();
+	std::vector<layer_optics> optics;
+	std::vector<double> below;
+	optics.reserve(layers);
+	below.reserve(layers);
+	double seen = albedo;
+	for (std::size_t layer = 0; layer < layers; ++layer) {
+		optics.push_back(clear_optics(c, constants, layer, star.zenith_cosine));
+		below.push_back(seen);
+		seen = seen_through(
+			optics.back().reflectance,
+			optics.back().transmittance,
+			optics.back().rising_transmittance,
+			seen
+		);
+	}
+	const irradiance_t<double> arriving = star.normal_irradiance * star.zenith_cosine;
+	irradiance_t<double> entering = arriving;
+	for (std::size_t layer = layers; layer-- > 0;) {
+		entering = entering * optics[layer].transmittance / (1.0 - optics[layer].reflectance * below[layer]);
+	}
+	return { .reflected = arriving * seen, .surface_down = entering };
 }
 
 auto gse::weather::in_cloud_longwave_depth(const air_column& air, const column_workspace& work, const radiation_constants& constants, const std::size_t layer) -> double {
@@ -651,11 +754,7 @@ auto gse::weather::lay_edge_temperatures(column& c, const temperature_t<double> 
 	std::vector<temperature_t<double>>& edges = c.work.spectral.edge_temperature;
 	const std::size_t layers = air.temperature.size();
 	for (std::size_t edge = 1; edge < layers; ++edge) {
-		const double lower = std::log(levels.layer_share[edge - 1]);
-		const double weight = (lower - std::log(levels.edge_share[edge])) / (lower - std::log(
-			levels.layer_share[edge]
-		));
-		edges[edge] = air.temperature[edge - 1] + (air.temperature[edge] - air.temperature[edge - 1]) * weight;
+		edges[edge] = air.temperature[edge - 1] + (air.temperature[edge] - air.temperature[edge - 1]) * levels.edge_weight[edge];
 	}
 	edges[layers] = air.temperature[layers - 1];
 	edges[0] = air.temperature[0] + (skin - edges[1]) * 0.5;
@@ -675,6 +774,7 @@ auto gse::weather::crossing_of(const column& c, const cloud_longwave_path& cloud
 		.entering_edge = edge_row(edges, rising ? layer : layer + 1, bins),
 		.gas_depth = std::span(held.gas_depth).subspan(layer * bins, bins),
 		.gas_passed = std::span(held.gas_transmittance).subspan(layer * bins, bins),
+		.gas_gradient_weight = std::span(held.gas_gradient_weight).subspan(layer * bins, bins),
 		.area = c.work.region_area[layer],
 		.cloud_depth = cloud.depth[layer],
 		.cloud_passed = cloud.passed[layer],
@@ -697,60 +797,66 @@ auto gse::weather::emit(column& c, const longwave_spectrum& spectrum, const temp
 }
 
 auto gse::weather::cross_layer(const std::span<irradiance_t<double>> clear, const std::span<irradiance_t<double>> cloudy, const layer_crossing& crossing) -> void {
+	static_assert(sizeof(irradiance_t<double>) == sizeof(double));
 	const std::size_t bins = crossing.gas_passed.size();
-	const double clear_area = crossing.area[clear_region];
-	const std::span<const irradiance_t<double>> leaving = crossing.leaving_edge;
-	const std::span<const irradiance_t<double>> entering = crossing.entering_edge;
-	for (std::size_t bin = 0; bin < bins; ++bin) {
-		const double passed = crossing.gas_passed[bin];
-		clear[bin] = clear[bin] * passed + layer_source(leaving[bin], entering[bin], crossing.gas_depth[bin], passed) * clear_area;
-	}
+	const std::span<const double> leaving(reinterpret_cast<const double*>(crossing.leaving_edge.data()), bins);
+	const std::span<const double> entering(reinterpret_cast<const double*>(crossing.entering_edge.data()), bins);
+	simd::propagate_linear_source(
+		std::span<double>(reinterpret_cast<double*>(clear.data()), bins),
+		crossing.gas_passed,
+		crossing.gas_gradient_weight,
+		leaving,
+		entering,
+		crossing.area[clear_region]
+	);
 	if (!crossing.clouded) {
 		return;
 	}
-	const double cloudy_area = crossing.area[cloudy_region];
-	for (std::size_t bin = 0; bin < bins; ++bin) {
-		const double passed = crossing.gas_passed[bin] * crossing.cloud_passed;
-		const double depth = crossing.gas_depth[bin] + crossing.cloud_depth;
-		cloudy[bin] = cloudy[bin] * passed + layer_source(leaving[bin], entering[bin], depth, passed) * cloudy_area;
-	}
+	simd::propagate_linear_source_shifted(
+		std::span<double>(reinterpret_cast<double*>(cloudy.data()), bins),
+		crossing.gas_passed,
+		crossing.gas_depth,
+		crossing.cloud_passed,
+		crossing.cloud_depth,
+		thin_layer_depth,
+		leaving,
+		entering,
+		crossing.area[cloudy_region]
+	);
 }
 
 auto gse::weather::carry_surface_emission(const std::span<irradiance_t<double>> clear, const std::span<irradiance_t<double>> cloudy, const std::span<const double> gas, const double cloud_passed, const bool clouded) -> void {
+	static_assert(sizeof(irradiance_t<double>) == sizeof(double));
 	const std::size_t bins = gas.size();
-	for (std::size_t bin = 0; bin < bins; ++bin) {
-		clear[bin] = clear[bin] * gas[bin];
-	}
+	simd::scale(std::span<double>(reinterpret_cast<double*>(clear.data()), bins), gas);
 	if (!clouded) {
 		return;
 	}
-	for (std::size_t bin = 0; bin < bins; ++bin) {
-		cloudy[bin] = cloudy[bin] * (gas[bin] * cloud_passed);
-	}
+	simd::scale_s(std::span<double>(reinterpret_cast<double*>(cloudy.data()), bins), gas, cloud_passed);
 }
 
 auto gse::weather::share_between_regions(const std::span<irradiance_t<double>> clear, const std::span<irradiance_t<double>> cloudy, const region_overlap& onward, const bool from_clouded, const bool to_clouded) -> void {
 	if (!from_clouded && !to_clouded) {
 		return;
 	}
+	static_assert(sizeof(irradiance_t<double>) == sizeof(double));
 	const std::size_t bins = clear.size();
+	const std::span<double> clear_raw(reinterpret_cast<double*>(clear.data()), bins);
+	const std::span<double> cloudy_raw(reinterpret_cast<double*>(cloudy.data()), bins);
 	const double stays_clear = onward[clear_region][clear_region];
 	const double clear_to_cloudy = onward[clear_region][cloudy_region];
 	if (!from_clouded) {
-		for (std::size_t bin = 0; bin < bins; ++bin) {
-			cloudy[bin] = clear[bin] * clear_to_cloudy;
-			clear[bin] = clear[bin] * stays_clear;
-		}
+		simd::split_scale(clear_raw, cloudy_raw, stays_clear, clear_to_cloudy);
 		return;
 	}
-	const double cloudy_to_clear = onward[cloudy_region][clear_region];
-	const double stays_cloudy = onward[cloudy_region][cloudy_region];
-	for (std::size_t bin = 0; bin < bins; ++bin) {
-		const irradiance_t<double> from_clear = clear[bin];
-		const irradiance_t<double> from_cloudy = cloudy[bin];
-		clear[bin] = from_clear * stays_clear + from_cloudy * cloudy_to_clear;
-		cloudy[bin] = from_clear * clear_to_cloudy + from_cloudy * stays_cloudy;
-	}
+	simd::mix2(
+		clear_raw,
+		cloudy_raw,
+		stays_clear,
+		onward[cloudy_region][clear_region],
+		clear_to_cloudy,
+		onward[cloudy_region][cloudy_region]
+	);
 }
 
 auto gse::weather::clouded(const column_workspace& work, const std::size_t layer) -> bool {
@@ -985,10 +1091,12 @@ auto gse::weather::measure_gas_paths(column& c, const column_world& world, const
 	const std::size_t bins = spectrum.wavenumbers.size();
 	held.gas_depth.resize(layers * bins);
 	held.gas_transmittance.resize(layers * bins);
+	held.gas_gradient_weight.resize(layers * bins);
 	for (std::size_t layer = 0; layer < layers; ++layer) {
 		const absorber_paths paths = absorber_paths_of(c, world, spectrum, layer);
 		const std::span<double> depth = std::span(held.gas_depth).subspan(layer * bins, bins);
 		const std::span<double> gas = std::span(held.gas_transmittance).subspan(layer * bins, bins);
+		const std::span<double> weights = std::span(held.gas_gradient_weight).subspan(layer * bins, bins);
 		for (std::size_t bin = 0; bin < bins; ++bin) {
 			depth[bin] = spectrum.lines[bin] * paths.lines + spectrum.continuum[bin] * paths.continuum + dry_gas_depth(
 				spectrum,
@@ -996,10 +1104,12 @@ auto gse::weather::measure_gas_paths(column& c, const column_world& world, const
 				bin
 			);
 			gas[bin] = passed_through(depth[bin]);
+			weights[bin] = gradient_weight(depth[bin], gas[bin]);
 		}
 	}
 	clear_the_sunlight_path(c, constants);
 	hold_ozone_paths(c, world, constants);
+	hold_aerosol_depths(c, world, constants);
 }
 
 auto gse::weather::heat_by_radiation(column& c, const column_world& world, const time_t<double> step) -> void {

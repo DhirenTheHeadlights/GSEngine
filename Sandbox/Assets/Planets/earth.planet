@@ -38,6 +38,7 @@ specific_gas_constant = 287.05287 J/(kg-K)
 specific_heat = 1004.685 J/(kg-K)
 greenhouse = 1
 ozone_column = 0.30 cm
+aerosol_depth = 0.135
 mass = 5.1480e18 kg
 
 [Ocean]
@@ -73,5 +74,6 @@ specific_heat = the same standard's ratio of specific heats 1.4, which makes the
 surface_layer_depth = the depth of the ocean's mixed layer, 50 m, the round global annual mean usually quoted for the climatology of C. de Boyer Montegut, G. Madec, A. S. Fischer, A. Lazar and D. Iudicone, Mixed layer depth over the global ocean: an examination of profile data and a profile-based climatology, Journal of Geophysical Research 109, C12003, 2004; from memory, not re-read: the paper could not be fetched when this was written
 greenhouse = 1 by definition: it multiplies the weather model's longwave absorption by the well-mixed gases, whose coefficients are those of the present-day Earth
 ozone_column = 0.30 cm of ozone at standard temperature and pressure, 300 Dobson units, the round global annual mean total ozone usually quoted (WMO Scientific Assessment of Ozone Depletion 2018, ch. 3: present-day near-global mean about 300 DU, about 2 % under its 1964-1980 value); from memory, not re-read; Lacis and Hansen 1974 (J. Atmos. Sci. 31, p. 122) give 0.2 to 0.6 cm as the range at most times and places
+aerosol_depth = 0.135, the global annual mean mid-visible (550 nm) aerosol optical depth of the AERONET-based reference in S. Kinne et al., An AeroCom initial assessment - optical properties in aerosol component modules of global models, Atmospheric Chemistry and Physics 6, 1815-1834, 2006, Table 6, row "global All", column Ae (read from the paper); the same table gives 0.122 for the median model and 0.151 for the satellite composite
 left_out = the Moon, perturbations by the other planets, nutation, polar motion, UT1 - UTC, light time and aberration; the axis is held fixed at its direction at the epoch, so precession adds about 0.014 deg a year away from it
 surface = the Earth map of earth_surface_1deg.json (Natural Earth 1:10m land, lakes, glaciated areas and Antarctic ice shelves, ETOPO1 ice-surface height) carried by weather_probe.py planet-surface to the global model's grid by the exact area each cell shares; land is the land outline, which holds lakes, plus the Antarctic ice shelves; ice is the glaciated area plus the ice shelves, as shares of the whole cell; height is the land-weighted mean ETOPO1 height over land and shelf with the shelf at 0 m, kept below zero where the source is; no cell is adjusted by any result; columns run east from 0 deg and rows north from the south pole

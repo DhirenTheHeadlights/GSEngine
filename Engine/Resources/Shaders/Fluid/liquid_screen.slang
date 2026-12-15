@@ -1,6 +1,6 @@
-static const float liquid_reflection_reach = 20.0;
-static const float liquid_reflection_thickness = 0.3;
-static const float liquid_refraction_strength = 0.06;
+static const float liquid_reflection_reach = 18.0;
+static const float liquid_reflection_thickness = 0.08;
+static const float liquid_refraction_strength = 0.16;
 
 int2 liquid_clamp_pixel(int2 pixel) {
     return clamp(pixel, int2(0, 0), int2(pc.extent) - 1);
@@ -70,7 +70,7 @@ float3 liquid_reflect(float3 origin, float3 normal) {
     float4 inv_w = mul(camera_ubo.view[3], camera_ubo.inv_view_proj);
     for (uint step = 1; step <= pc.reflection_steps; ++step) {
         float f = float(step) / float(pc.reflection_steps);
-        float t = liquid_reflection_reach * f * f;
+        float t = 0.03 + liquid_reflection_reach * f * f;
         float2 uv;
         if (!liquid_clip_uv(clip_origin + clip_dir * t, uv)) {
             break;
@@ -81,7 +81,7 @@ float3 liquid_reflect(float3 origin, float3 normal) {
             continue;
         }
         float gap = liquid_view_depth(inv_z, inv_w, uv, depth) - (origin.z + dir.z * t);
-        if (gap > 0.0 && gap < liquid_reflection_thickness + t * 0.05) {
+        if (gap > 0.0 && gap < liquid_reflection_thickness + t * 0.04) {
             float2 edge = min(uv, 1.0 - uv);
             float fade = saturate(min(edge.x, edge.y) * 10.0) * (1.0 - f);
             return lerp(sky, liquid_scene_color(pixel), fade);
@@ -100,10 +100,24 @@ float liquid_behind(int2 pixel, float3 surface_view, out float3 behind) {
 }
 
 float liquid_refracted(int2 pixel, float3 surface_view, float3 view_normal, float thickness, float refractive_index, out float3 behind) {
-    float bend = liquid_refraction_strength * min(thickness, 1.0) * (1.0 - 1.0 / max(refractive_index, 1.0)) * 4.0;
+    float depth_factor = sqrt(min(max(thickness, 0.0), 0.5) * 2.0);
+    float bend = liquid_refraction_strength * depth_factor * (1.0 - 1.0 / max(refractive_index, 1.0)) * 4.0;
     int2 shifted = pixel + int2(round(float2(view_normal.x, -view_normal.y) * bend * float(pc.extent.y)));
     if (liquid_scene_depth(shifted) > liquid_ndc_depth(surface_view)) {
         return liquid_behind(pixel, surface_view, behind);
     }
     return liquid_behind(shifted, surface_view, behind);
+}
+
+float3 liquid_submerged_world(int2 pixel, float3 surface_view, float3 view_normal, float thickness, float refractive_index) {
+    float depth_factor = sqrt(min(max(thickness, 0.0), 0.5) * 2.0);
+    float bend = liquid_refraction_strength * depth_factor * (1.0 - 1.0 / max(refractive_index, 1.0)) * 4.0;
+    int2 shifted = pixel + int2(round(float2(view_normal.x, -view_normal.y) * bend * float(pc.extent.y)));
+    int2 sample_px = liquid_scene_depth(shifted) > liquid_ndc_depth(surface_view) ? pixel : shifted;
+    float depth = liquid_scene_depth(sample_px);
+    if (depth <= 0.0) {
+        return mul(camera_ubo.inv_view, float4(surface_view, 1.0)).xyz;
+    }
+    float3 view_pos = liquid_view_at(liquid_pixel_uv(float2(sample_px) + 0.5), depth);
+    return mul(camera_ubo.inv_view, float4(view_pos, 1.0)).xyz;
 }

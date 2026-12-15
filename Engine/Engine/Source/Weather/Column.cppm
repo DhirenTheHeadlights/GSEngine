@@ -100,8 +100,15 @@ export namespace gse::weather {
 		inverse_length ultraviolet_tail_saturation = per_centimeter(103.6);
 		double magnification = 35.0;
 		double magnification_slant = 1224.0;
+		double reflected_magnification = 1.9;
 		length_t<double> peak_height = kilometers(20.0);
 		length_t<double> peak_width = kilometers(5.0);
+	};
+
+	struct aerosol_optics {
+		double single_scattering_albedo = 0.93;
+		double asymmetry = 0.70;
+		length_t<double> scale_height = kilometers(1.5);
 	};
 
 	struct longwave_constants {
@@ -177,6 +184,7 @@ export namespace gse::weather {
 		double shortwave_dry_depth = 0.0596;
 		shortwave_vapour_fit shortwave_vapour;
 		ozone_shortwave_fit ozone_shortwave;
+		aerosol_optics aerosol;
 		longwave_constants longwave;
 		double rayleigh_backscatter = 0.039;
 		length_t<double> cloud_drop_radius = meters(1.0e-5);
@@ -423,6 +431,7 @@ export namespace gse::weather {
 		std::vector<double> layer_share;
 		std::vector<double> middle_climb;
 		std::vector<double> layer_climb;
+		std::vector<double> edge_weight;
 	};
 
 	struct air_column {
@@ -784,8 +793,10 @@ export namespace gse::weather {
 		std::optional<std::int64_t> interval;
 		std::vector<double> gas_depth;
 		std::vector<double> gas_transmittance;
+		std::vector<double> gas_gradient_weight;
 		std::vector<double> clear_transmittance;
 		std::vector<length_t<double>> ozone_above;
+		std::vector<double> aerosol_depth;
 		irradiance_t<double> clear_longwave_out;
 		irradiance_t<double> clear_surface_longwave_down;
 		irradiance_t<double> dry_surface_longwave_down;

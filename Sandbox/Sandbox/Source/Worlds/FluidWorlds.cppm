@@ -229,26 +229,6 @@ export namespace sandbox {
 
 	auto goldberg_deck() -> goldberg_bounds;
 
-	struct goldberg_lever_rig {
-		std::string_view label;
-		gse::vec3f axis;
-		gse::vec3<gse::position> pivot;
-		gse::vec3<gse::position> center;
-		gse::vec3<gse::length> size;
-		gse::vec3<gse::displacement> tip;
-		gse::vec3f push;
-	};
-
-	auto goldberg_lever_rigs() -> std::array<goldberg_lever_rig, 4>;
-
-	auto goldberg_lever_rig_name(
-		const goldberg_lever_rig& probe
-	) -> std::string;
-
-	auto goldberg_lever_probe_scene_setup(
-		gse::scene& s
-	) -> void;
-
 	struct showcase_places {
 		gse::vec3<gse::position> pond;
 		gse::vec3<gse::position> pit;
@@ -2408,96 +2388,6 @@ auto sandbox::goldberg_pool() -> goldberg_bounds {
 
 auto sandbox::goldberg_deck() -> goldberg_bounds {
 	return { .min = gse::meters(-0.19f, 0.f, -0.04f), .max = gse::meters(1.1f, 1.47f, 2.64f) };
-}
-
-auto sandbox::goldberg_lever_rigs() -> std::array<goldberg_lever_rig, 4> {
-	const gse::vec3<gse::length> flat = gse::meters(0.87f, 0.38f, 0.03f);
-	const gse::vec3<gse::length> hanging = gse::meters(0.03f, 0.87f, 0.38f);
-	const gse::length outside = gse::meters(0.765f);
-	const gse::length end = gse::meters(0.435f);
-	const auto probe = [](const std::string_view label, const gse::vec3f& axis, const float z, const gse::vec3<gse::displacement>& reach, const gse::vec3<gse::length>& size, const gse::vec3<gse::displacement>& tip, const gse::vec3f& push) {
-		const gse::vec3<gse::position> pivot = gse::meters(0.f, 1.5f, z);
-		return goldberg_lever_rig{
-			.label = label,
-			.axis = axis,
-			.pivot = pivot,
-			.center = pivot + reach,
-			.size = size,
-			.tip = tip,
-			.push = push,
-		};
-	};
-	return {
-		probe(
-			"A",
-			{ 0.f, 1.f, 0.f },
-			0.f,
-			gse::vec3<gse::displacement>(outside, gse::meters(0.f), gse::meters(0.f)),
-			flat,
-			gse::meters(0.435f, 0.f, 0.f),
-			{ 0.f, 0.f, 1.f }
-		),
-		probe(
-			"B",
-			{ 0.f, 1.f, 0.f },
-			3.f,
-			gse::vec3<gse::displacement>(end, gse::meters(0.f), gse::meters(0.f)),
-			flat,
-			gse::meters(0.435f, 0.f, 0.f),
-			{ 0.f, 0.f, 1.f }
-		),
-		probe(
-			"C",
-			{ 0.f, 0.f, 1.f },
-			6.f,
-			gse::vec3<gse::displacement>(gse::meters(0.f), -outside, gse::meters(0.f)),
-			hanging,
-			gse::meters(0.f, -0.435f, 0.f),
-			{ 1.f, 0.f, 0.f }
-		),
-		probe(
-			"D",
-			{ 0.f, 0.f, 1.f },
-			9.f,
-			gse::vec3<gse::displacement>(gse::meters(0.f), -end, gse::meters(0.f)),
-			hanging,
-			gse::meters(0.f, -0.435f, 0.f),
-			{ 1.f, 0.f, 0.f }
-		),
-	};
-}
-
-auto sandbox::goldberg_lever_rig_name(const goldberg_lever_rig& probe) -> std::string {
-	return std::format("GoldbergLeverProbe Lever {}", probe.label);
-}
-
-auto sandbox::goldberg_lever_probe_scene_setup(gse::scene& s) -> void {
-	for (const goldberg_lever_rig& probe : goldberg_lever_rigs()) {
-		const gse::vec3<gse::position> post_center = probe.pivot - gse::meters(0.06f, 0.f, 0.f);
-		const gse::id post = s.spawn(
-			std::format("GoldbergLeverProbe Post {}", probe.label),
-			static_box(post_center, gse::meters(0.04f, 0.04f, 0.04f))
-		);
-		const gse::id lever = s.spawn(
-			goldberg_lever_rig_name(probe),
-			box(
-				probe.center,
-				probe.size,
-				gse::kilograms_per_cubic_meter(150.f) * probe.size.x() * probe.size.y() * probe.size.z()
-			)
-		);
-		s.build(std::format("GoldbergLeverProbe Hinge {}", probe.label))
-			.with<gse::physics::joint_spec>({
-				.entity_a = post,
-				.entity_b = lever,
-				.config = gse::physics::hinge_joint{
-					.anchor_a = probe.pivot - post_center,
-					.anchor_b = probe.pivot - probe.center,
-					.axis = probe.axis,
-					.limits = std::pair{ gse::radians(-1.2f), gse::radians(1.2f) },
-				},
-			});
-	}
 }
 
 auto sandbox::fluid_goldberg_scene_setup(gse::scene& s) -> void {

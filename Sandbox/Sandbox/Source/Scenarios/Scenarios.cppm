@@ -2551,20 +2551,6 @@ export namespace sandbox::scenarios {
 		gse::scenario::context& ctx
 	) -> gse::async::task<>;
 
-	[[
-		= gse::scenario::info{
-			.name = "goldberg_lever_probe",
-			.scene = "GoldbergLeverProbe",
-			.headless = true,
-			.warmup_frames = 0,
-			.frames = 200,
-		},
-		= gse::scenario::pin<^^ss::physics::velocity_sleep_threshold>{ gse::meters_per_second(0.f) }
-	]]
-	auto goldberg_lever_probe(
-		gse::scenario::context& ctx
-	) -> gse::async::task<>;
-
 	[[= gse::scenario::info{
 		.name = "fluid_player_splash",
 		.scene = "FluidPlayerSplash",

@@ -5387,6 +5387,135 @@ auto gse::tests::weather_column::ozone_layers_pass_the_whole_column_absorption_a
 	}
 }
 
+auto gse::tests::weather_column::reflected_light_rises_through_ozone_on_the_lacis_and_hansen_path(test::context& ctx) -> void {
+	const gse::weather::model_constants constants{};
+	const gse::weather::radiation_constants& radiation = constants.radiation;
+	const gse::weather::ozone_shortwave_fit& fit = radiation.ozone_shortwave;
+	gse::weather::column_world without = earth_world();
+	without.air.ozone_column = length_t<double>{};
+	gse::weather::column_world with = without;
+	with.air.ozone_column = centimeters(0.3);
+
+	const auto measured = [&](const gse::weather::column_world& air) {
+		gse::weather::column c = standing_column(40, air, resting_state(air), constants);
+		gse::weather::radiate(c, air, {}, constants, hours(0.0), column_step());
+		return c;
+	};
+	const gse::weather::column bare = measured(without);
+	const gse::weather::column ozoned = measured(with);
+
+	for (const double cosine : { 1.0, 0.5, 0.1 }) {
+		double rising = 1.0;
+		for (std::size_t layer = 0; layer < bare.air.temperature.size(); ++layer) {
+			ctx.expect_eq(
+				gse::weather::reflected_ozone_transmittance(bare, radiation, layer, cosine),
+				1.0
+			);
+			rising *= gse::weather::reflected_ozone_transmittance(ozoned, radiation, layer, cosine);
+		}
+		const length_t<double> falling = with.air.ozone_column * gse::weather::ozone_magnification(
+			fit,
+			cosine
+		);
+		const double escaping = (1.0 - gse::weather::ozone_absorbed(fit, falling + with.air.ozone_column * fit.reflected_magnification)) / (1.0 - gse::weather::ozone_absorbed(
+			fit,
+			falling
+		));
+		ctx.expect(std::abs(rising - escaping) < 1.0e-12);
+		ctx.expect(rising < 1.0);
+	}
+}
+
+auto gse::tests::weather_column::aerosol_layers_hold_the_whole_depth_and_only_with_aerosol(test::context& ctx) -> void {
+	const gse::weather::model_constants constants{};
+	const gse::weather::aerosol_optics& optics = constants.radiation.aerosol;
+	gse::weather::column_world without = earth_world();
+	without.air.aerosol_depth = 0.0;
+	gse::weather::column_world with = without;
+	with.air.aerosol_depth = 0.135;
+
+	const auto measured = [&](const gse::weather::column_world& air) {
+		gse::weather::column c = standing_column(40, air, resting_state(air), constants);
+		gse::weather::radiate(c, air, {}, constants, hours(0.0), column_step());
+		return c;
+	};
+	const gse::weather::column bare = measured(without);
+	const gse::weather::column hazy = measured(with);
+
+	ctx.expect(bare.base.radiation.aerosol_depth.empty());
+	const std::vector<double>& depths = hazy.base.radiation.aerosol_depth;
+	ctx.expect_eq(depths.size(), hazy.air.temperature.size());
+	const double whole = std::ranges::fold_left(depths, 0.0, std::plus{});
+	ctx.expect(std::abs(whole / with.air.aerosol_depth - 1.0) < 1.0e-12);
+	double below = 0.0;
+	for (std::size_t layer = 0; layer < depths.size(); ++layer) {
+		ctx.expect(depths[layer] >= 0.0);
+		if (hazy.work.edge_height[layer] < optics.scale_height) {
+			below += depths[layer];
+		}
+	}
+	ctx.expect(below > 0.5 * with.air.aerosol_depth);
+	ctx.expect(depths.back() < depths.front());
+}
+
+auto gse::tests::weather_column::aerosol_scatters_and_absorbs_by_its_single_scattering_albedo(test::context& ctx) -> void {
+	gse::weather::model_constants constants{};
+	gse::weather::column_world without = earth_world();
+	without.air.aerosol_depth = 0.0;
+	gse::weather::column_world with = without;
+	with.air.aerosol_depth = 0.135;
+
+	const auto measured = [&](const gse::weather::column_world& air, const gse::weather::model_constants& model) {
+		gse::weather::column c = standing_column(40, air, resting_state(air), model);
+		gse::weather::radiate(c, air, {}, model, hours(0.0), column_step());
+		return c;
+	};
+	const gse::weather::column bare = measured(without, constants);
+	const gse::weather::column hazy = measured(with, constants);
+	const gse::weather::radiation_constants& radiation = constants.radiation;
+	const gse::weather::aerosol_optics& optics = radiation.aerosol;
+	const double absorbing_share = 1.0 - optics.single_scattering_albedo;
+	const double upscatter = gse::weather::aerosol_upscatter(optics);
+
+	for (const double cosine : { 1.0, 0.5, 0.1 }) {
+		for (std::size_t layer = 0; layer < bare.air.temperature.size(); ++layer) {
+			const gse::weather::layer_optics clear = gse::weather::clear_optics(
+				bare,
+				radiation,
+				layer,
+				cosine
+			);
+			const gse::weather::layer_optics hazed = gse::weather::clear_optics(
+				hazy,
+				radiation,
+				layer,
+				cosine
+			);
+			const double depth = hazy.base.radiation.aerosol_depth[layer];
+			ctx.expect(
+				std::abs(hazed.scattered - clear.scattered - upscatter * optics.single_scattering_albedo * depth / cosine) < 1.0e-12
+			);
+			ctx.expect(
+				std::abs(hazed.gas / clear.gas - std::exp(-(absorbing_share * depth / cosine))) < 1.0e-12
+			);
+			ctx.expect(
+				std::abs(hazed.rising_gas / clear.rising_gas - std::exp(-(absorbing_share * depth * radiation.ozone_shortwave.reflected_magnification))) < 1.0e-12
+			);
+			ctx.expect(hazed.reflectance > clear.reflectance);
+			ctx.expect(hazed.transmittance < clear.transmittance);
+		}
+	}
+
+	constants.radiation.aerosol.single_scattering_albedo = 1.0;
+	const gse::weather::column white = measured(with, constants);
+	for (std::size_t layer = 0; layer < bare.air.temperature.size(); ++layer) {
+		ctx.expect_eq(
+			gse::weather::clear_optics(white, constants.radiation, layer, 0.5).gas,
+			gse::weather::clear_optics(bare, constants.radiation, layer, 0.5).gas
+		);
+	}
+}
+
 auto gse::tests::weather_column::water_rotation_lines_stay_opaque_in_cold_dry_air(test::context& ctx) -> void {
 	const gse::weather::column_world world = earth_world();
 	const gse::weather::model_constants constants{};

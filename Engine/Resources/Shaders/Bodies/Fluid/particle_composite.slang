@@ -1,11 +1,11 @@
 static const int particle_thickness_taps = 2;
 static const float particle_seam_reaches = 4.0;
-static const float particle_normal_spacings = 0.25;
+static const float particle_normal_spacings = 0.55;
 static const float particle_thickness_falloff = 0.5;
 static const float particle_spray_spacings = 2.0;
 static const float particle_gather_reaches = 0.5;
-static const float particle_lone_coverage = 0.3;
-static const float particle_body_coverage = 0.6;
+static const float particle_lone_coverage = 0.45;
+static const float particle_body_coverage = 0.85;
 
 [shader("vertex")]
 screen_vs_out vs_main(uint vid : SV_VertexID) {
@@ -45,8 +45,7 @@ float particle_spacing_pixels(float3 centre) {
     return abs(aside.x / aside.w - here.x / here.w) * 0.5 * float(pc.extent.x);
 }
 
-float3 particle_normal(int2 pixel, float3 centre) {
-    int stride = max(int(round(particle_spacing_pixels(centre) * particle_normal_spacings)), 1);
+float3 particle_normal_ring(int2 pixel, float3 centre, int stride) {
     float3 dx = particle_slope(pixel, int2(stride, 0), centre);
     float3 dy = particle_slope(pixel, int2(0, stride), centre);
     float3 n = cross(dy, dx);
@@ -55,6 +54,14 @@ float3 particle_normal(int2 pixel, float3 centre) {
     }
     n = normalize(n);
     return dot(n, -centre) < 0.0 ? -n : n;
+}
+
+float3 particle_normal(int2 pixel, float3 centre) {
+    int stride = max(int(round(particle_spacing_pixels(centre) * particle_normal_spacings)), 1);
+    float3 n_inner = particle_normal_ring(pixel, centre, stride);
+    float3 n_outer = particle_normal_ring(pixel, centre, stride * 2);
+    float3 blended = n_inner * 0.6 + n_outer * 0.4;
+    return dot(blended, blended) > 1.0e-12 ? normalize(blended) : n_inner;
 }
 
 int2 particle_outside_cell(float3 world, float2 inside, float2 beyond) {
@@ -124,10 +131,23 @@ particle_splat_sample particle_splat_gather(int2 pixel, float3 centre) {
     return gathered;
 }
 
-float particle_whitewater(particle_splat_sample gathered, float path) {
+float particle_whitewater(particle_splat_sample gathered, float path, float3 world_pos) {
     float spray = 1.0 - saturate(path / (particle_spray_spacings * 2.0 * pc.radius));
     float body = smoothstep(particle_lone_coverage, particle_body_coverage, gathered.coverage);
-    return saturate(gathered.foam * body * (1.0 + spray * body));
+    float raw = saturate(gathered.foam * body * (1.0 + 0.35 * spray * body));
+    float pattern = liquid_foam_pattern(world_pos);
+    float lacy = smoothstep(0.18, 0.82, pattern * 0.65 + raw * 0.72);
+    return min(raw * lacy, 0.68);
+}
+
+float3 particle_ripple_normal(float3 normal, float3 world_pos, float foam_amount) {
+    float strength = lerp(0.014, 0.055, saturate(foam_amount * 2.5));
+    float3 p = world_pos * 34.0;
+    float c = liquid_noise3(p);
+    float gx = liquid_noise3(p + float3(0.35, 0.0, 0.0)) - c;
+    float gz = liquid_noise3(p + float3(0.0, 0.0, 0.35)) - c;
+    float3 delta = float3(gx, 0.0, gz) * (strength * 4.0);
+    return normalize(normal + delta - normal * dot(delta, normal));
 }
 
 float particle_liquid_path(int2 pixel, float3 centre, particle_splat_sample gathered, out float reach) {
@@ -192,21 +212,23 @@ float4 fs_main(screen_vs_out input) : SV_Target {
     if (pc.sheet != 0u) {
         pool = particle_pool_at(centre, pool.normal);
     }
-    float3 view_normal = pool.normal;
-
-    float3 reflected = liquid_reflect(centre, view_normal);
-    float3 normal = liquid_world_direction(view_normal);
-    float3 to_eye = liquid_world_direction(normalize(-centre));
+    float3 world_pos = mul(camera_ubo.inv_view, float4(centre, 1.0)).xyz;
     particle_splat_sample gathered = particle_splat_gather(pixel, centre);
+    float3 normal = particle_ripple_normal(liquid_world_direction(pool.normal), world_pos, gathered.foam);
+    float3 view_normal = normalize(mul(camera_ubo.view, float4(normal, 0.0)).xyz);
+    float3 reflected = liquid_reflect(centre, view_normal);
+    float3 to_eye = liquid_world_direction(normalize(-centre));
+    float edge_alpha = smoothstep(0.04, 0.26, gathered.coverage);
 
     if (sheet > 0.0) {
         float through = float(thickness[index]) / pc.thickness_scale;
         float above = -liquid_view_at(liquid_pixel_uv(float2(pixel) + 0.5), sheet).z + centre.z;
-        float3 own = liquid_shade(optic, normal, to_eye, through, float3(0.0, 0.0, 0.0), reflected, liquid_ambient(), pc.sun_direction, pc.sun_color, particle_whitewater(gathered, through) * optic.foam);
+        float ww = particle_whitewater(gathered, through, world_pos) * optic.foam;
+        float3 own = liquid_shade(optic, normal, to_eye, through, float3(0.0, 0.0, 0.0), reflected, liquid_ambient(), pc.sun_direction, pc.sun_color, ww);
         float3 transmittance = liquid_transmittance(optic, through);
         float passed = dot(transmittance, float3(1.0, 1.0, 1.0)) / 3.0 * (1.0 - liquid_fresnel(saturate(dot(normal, to_eye)), optic.refractive_index));
         float opaque = max(1.0 - passed, 1.0e-4);
-        return float4(own / opaque, opaque * saturate(above / (2.0 * pc.radius)));
+        return float4(own / opaque, opaque * saturate(above / (2.0 * pc.radius)) * edge_alpha);
     }
 
     float reach;
@@ -214,6 +236,10 @@ float4 fs_main(screen_vs_out input) : SV_Target {
     float through = lerp(path, reach, pool.seam);
     float3 behind;
     liquid_refracted(pixel, centre, view_normal, through, optic.refractive_index, behind);
-    float3 color = liquid_shade(optic, normal, to_eye, through, behind, reflected, liquid_ambient(), pc.sun_direction, pc.sun_color, particle_whitewater(gathered, path) * optic.foam);
-    return float4(color, 1.0);
+    float ww = particle_whitewater(gathered, path, world_pos) * optic.foam;
+    float3 submerged = liquid_submerged_world(pixel, centre, view_normal, through, optic.refractive_index);
+    float caustic = liquid_caustics(submerged, pc.sun_direction, through) * (1.0 - ww);
+    behind += pc.sun_color * (caustic * 0.22);
+    float3 color = liquid_shade(optic, normal, to_eye, through, behind, reflected, liquid_ambient(), pc.sun_direction, pc.sun_color, ww);
+    return float4(color, edge_alpha);
 }

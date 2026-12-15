@@ -127,9 +127,14 @@ float4 fs_main(VS_OUT input) : SV_Target0 {
 
     float3 behind;
     float thickness = liquid_refracted(pixel, surface_view, view_normal, liquid_behind(pixel, surface_view, behind), optic.refractive_index, behind);
+    float foam_lacy = min(input.foam * optic.foam * smoothstep(0.18, 0.82, liquid_foam_pattern(input.world_pos) * 0.65 + input.foam * 0.72), 0.72);
+    float cover = max(foam_lacy, input.ice);
+    float3 submerged = liquid_submerged_world(pixel, surface_view, view_normal, thickness, optic.refractive_index);
+    float caustic = liquid_caustics(submerged, pc.sun_direction, thickness) * (1.0 - cover);
+    behind += pc.sun_color * (caustic * 0.22);
     float3 reflected = liquid_reflect(surface_view, view_normal);
     float3 eye = mul(camera_ubo.inv_view, float4(0.0, 0.0, 0.0, 1.0)).xyz;
     float3 to_eye = normalize(eye - input.world_pos);
-    float3 color = liquid_shade(optic, normal, to_eye, thickness, behind, reflected, liquid_ambient(), pc.sun_direction, pc.sun_color, max(input.foam * optic.foam, input.ice));
+    float3 color = liquid_shade(optic, normal, to_eye, thickness, behind, reflected, liquid_ambient(), pc.sun_direction, pc.sun_color, cover);
     return float4(color, 1.0);
 }

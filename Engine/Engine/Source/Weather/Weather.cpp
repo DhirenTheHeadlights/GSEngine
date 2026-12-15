@@ -138,6 +138,34 @@ auto gse::weather::record_longwave_probe(trace_sink& sink, const planetary_syste
 			});
 		}
 	}
+	for (const shortwave_probe_result& result : probe_shortwave(world, grids)) {
+		sink.shortwave.push_back({
+			.profile = result.profile,
+			.grid = result.grid,
+			.cosine = result.cosine,
+			.albedo = result.albedo,
+			.normal_irradiance = result.normal_irradiance,
+			.reflected = result.clear.reflected,
+			.surface_down = result.clear.surface_down,
+		});
+		if (result.cosine != shortwave_probe_cosines.front()) {
+			continue;
+		}
+		const bool lit_by_ozone = !result.ozone_above.empty();
+		const bool hazed = !result.aerosol_depth.empty();
+		for (std::size_t layer = 0; layer < result.mass.size(); ++layer) {
+			sink.shortwave_layers.push_back({
+				.profile = result.profile,
+				.grid = result.grid,
+				.layer = layer,
+				.mass = result.mass[layer],
+				.specific_humidity = result.air.vapour[layer],
+				.ozone_above_bottom = lit_by_ozone ? result.ozone_above[layer] : length_t<double>{},
+				.ozone_above_top = lit_by_ozone ? result.ozone_above[layer + 1] : length_t<double>{},
+				.aerosol_depth = hazed ? result.aerosol_depth[layer] : 0.0,
+			});
+		}
+	}
 }
 
 auto gse::weather::leading_star(const planetary_system& system, const site_location& site, const time_t<double> at) -> sky_position {

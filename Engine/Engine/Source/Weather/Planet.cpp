@@ -46,7 +46,7 @@ auto gse::weather::describes_a_body(const planet_body_source& body) -> bool {
 }
 
 auto gse::weather::describes_an_atmosphere(const atmosphere_description& atmosphere, const planet_air_source& air) -> bool {
-	return atmosphere.specific_gas_constant > specific_gas_constant_t<double>{} && atmosphere.specific_heat > atmosphere.specific_gas_constant && atmosphere.greenhouse >= 0.0 && atmosphere.ozone_column >= length_t<double>{} && air.mass > mass_t<double>{};
+	return atmosphere.specific_gas_constant > specific_gas_constant_t<double>{} && atmosphere.specific_heat > atmosphere.specific_gas_constant && atmosphere.greenhouse >= 0.0 && atmosphere.ozone_column >= length_t<double>{} && atmosphere.aerosol_depth >= 0.0 && air.mass > mass_t<double>{};
 }
 
 auto gse::weather::describes_an_ocean(const ocean_description& ocean) -> bool {
@@ -144,7 +144,7 @@ auto gse::weather::bake(const std::filesystem::path& src, planet::baked& out) ->
 		log::println(
 			log::level::warning,
 			log::category::assets,
-			"Planet {} needs a [Star] section with a positive mass and luminosity, an [Orbit] section with a positive semi_major_axis and an eccentricity from 0 to below {}, a [Spin] section with a positive rotation_period, a [Planet] section with a positive mass and radius, an [Atmosphere] section with a positive specific_gas_constant, a specific_heat above it, a greenhouse of 0 or more and a positive mass, and an [Ocean] section with a positive surface_layer_depth, each quantity with its unit; a [Land] section, when present, needs a centre_latitude within 90 deg, a centre_longitude and a radius between 0 and 180 deg; a [Surface] section, when present instead, needs columns and rows and as many land shares from 0 to 1, ice shares from 0 to the land share and finite heights with their unit as it has cells, written by weather_probe.py planet-surface; a [Companion] section, when present, needs the star's and the orbit's fields together",
+			"Planet {} needs a [Star] section with a positive mass and luminosity, an [Orbit] section with a positive semi_major_axis and an eccentricity from 0 to below {}, a [Spin] section with a positive rotation_period, a [Planet] section with a positive mass and radius, an [Atmosphere] section with a positive specific_gas_constant, a specific_heat above it, a greenhouse of 0 or more, an ozone_column and aerosol_depth of 0 or more and a positive mass, and an [Ocean] section with a positive surface_layer_depth, each quantity with its unit; a [Land] section, when present, needs a centre_latitude within 90 deg, a centre_longitude and a radius between 0 and 180 deg; a [Surface] section, when present instead, needs columns and rows and as many land shares from 0 to 1, ice shares from 0 to the land share and finite heights with their unit as it has cells, written by weather_probe.py planet-surface; a [Companion] section, when present, needs the star's and the orbit's fields together",
 			src.generic_display_string(),
 			solvable_eccentricity
 		);

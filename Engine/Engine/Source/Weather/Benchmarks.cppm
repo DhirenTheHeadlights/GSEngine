@@ -71,6 +71,19 @@ export namespace gse::weather {
 		irradiance_t<double> surface_down;
 	};
 
+	struct shortwave_probe_result {
+		std::string_view profile;
+		std::string_view grid;
+		double cosine = 0.0;
+		double albedo = 0.0;
+		air_column air;
+		std::vector<mass_per_area> mass;
+		std::vector<length_t<double>> ozone_above;
+		std::vector<double> aerosol_depth;
+		irradiance_t<double> normal_irradiance;
+		clear_sunlight clear;
+	};
+
 	using benchmark = std::variant<
 		held_suarez,
 		resting_mountain,
@@ -111,6 +124,11 @@ export namespace gse::weather {
 		const column_world& world,
 		std::span<const longwave_probe_grid> grids
 	) -> std::vector<longwave_probe_result>;
+
+	auto probe_shortwave(
+		const column_world& world,
+		std::span<const longwave_probe_grid> grids
+	) -> std::vector<shortwave_probe_result>;
 }
 
 namespace gse::weather {
@@ -127,6 +145,8 @@ namespace gse::weather {
 		longwave_absorbers::carbon_dioxide,
 		longwave_absorbers::trace,
 	};
+	constexpr std::array shortwave_probe_cosines{ 1.0, 0.5, 0.2 };
+	constexpr double shortwave_probe_albedo = 0.07;
 
 	struct longwave_profile {
 		std::string_view name;
@@ -177,6 +197,20 @@ namespace gse::weather {
 		longwave_absorbers absorbers,
 		std::size_t bins
 	) -> longwave_probe_result;
+
+	auto lay_probe_column(
+		const longwave_profile& profile,
+		const longwave_probe_grid& grid,
+		const column_world& world,
+		const model_constants& constants
+	) -> column;
+
+	auto shine_probe(
+		const longwave_profile& profile,
+		const longwave_probe_grid& grid,
+		const column_world& world,
+		double cosine
+	) -> shortwave_probe_result;
 
 	auto sunlight_sample_step(
 		const planetary_system& system

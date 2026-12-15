@@ -794,13 +794,6 @@ auto sandbox::world_catalog() -> std::span<const world_entry> {
 			.setup = &fluid_goldberg_scene_setup,
 			.group = world_group::probe,
 		},
-		world_entry{
-			.name = "GoldbergLeverProbe",
-			.label = "Goldberg Lever Probe",
-			.blurb = "Four copies of the goldberg lever on hinges, vertical and horizontal axes with the pivot at the end or outside the plate, for checking that a hinge turns under a small push",
-			.setup = &goldberg_lever_probe_scene_setup,
-			.group = world_group::probe,
-		},
 	};
 	return entries;
 }

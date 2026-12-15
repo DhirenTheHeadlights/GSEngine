@@ -504,6 +504,18 @@ auto gse::weather::probe_longwave(const column_world& world, const std::span<con
 	return results;
 }
 
+auto gse::weather::probe_shortwave(const column_world& world, const std::span<const longwave_probe_grid> grids) -> std::vector<shortwave_probe_result> {
+	std::vector<shortwave_probe_result> results;
+	for (const longwave_profile& profile : longwave_probe_profiles(world)) {
+		for (const longwave_probe_grid& grid : grids) {
+			for (const double cosine : shortwave_probe_cosines) {
+				results.push_back(shine_probe(profile, grid, world, cosine));
+			}
+		}
+	}
+	return results;
+}
+
 auto gse::weather::longwave_probe_pressure() -> pressure_t<double> {
 	return hectopascals(1000.0);
 }
@@ -528,7 +540,10 @@ auto gse::weather::humid_level(const double share, const temperature_t<double> t
 
 auto gse::weather::dried_upward(large_scale_state state) -> large_scale_state {
 	for (std::size_t level = 1; level < state.levels.size(); ++level) {
-		state.levels[level].specific_humidity = std::min(state.levels[level].specific_humidity, state.levels[level - 1].specific_humidity);
+		state.levels[level].specific_humidity = std::min(
+			state.levels[level].specific_humidity,
+			state.levels[level - 1].specific_humidity
+		);
 	}
 	return state;
 }
@@ -552,7 +567,9 @@ auto gse::weather::moist_adiabat_profile(const std::string_view name, const temp
 	for (std::size_t level = 0; level < longwave_probe_fine_levels; ++level) {
 		const double share = fine_share(level);
 		const pressure_t<double> pressure = longwave_probe_pressure() * share;
-		height += world.air.specific_gas_constant * below / world.gravity * std::log(pressure_below / pressure);
+		height += world.air.specific_gas_constant * below / world.gravity * std::log(
+			pressure_below / pressure
+		);
 		temperature_t<double> lifted = cap;
 		if (below > cap) {
 			const plume_air parcel = settle_parcel(held, height, pressure, world, phases, near);
@@ -563,11 +580,7 @@ auto gse::weather::moist_adiabat_profile(const std::string_view name, const temp
 		pressure_below = pressure;
 		below = lifted;
 	}
-	return {
-		.name = name,
-		.surface = surface,
-		.state = dried_upward(std::move(state)),
-	};
+	return { .name = name, .surface = surface, .state = dried_upward(std::move(state)) };
 }
 
 auto gse::weather::standard_humid_profile(const column_world& world) -> longwave_profile {
@@ -580,11 +593,7 @@ auto gse::weather::standard_humid_profile(const column_world& world) -> longwave
 		const temperature_t<double> lapsed = absolute_zero + (surface - absolute_zero) * std::pow(share, 0.19);
 		state.levels.push_back(humid_level(share, std::max(lapsed, stratosphere), world));
 	}
-	return {
-		.name = "standard",
-		.surface = surface,
-		.state = dried_upward(std::move(state)),
-	};
+	return { .name = "standard", .surface = surface, .state = dried_upward(std::move(state)) };
 }
 
 auto gse::weather::polar_winter_profile(const column_world& world) -> longwave_profile {
@@ -596,16 +605,10 @@ auto gse::weather::polar_winter_profile(const column_world& world) -> longwave_p
 	large_scale_state state{ .surface_pressure = longwave_probe_pressure() };
 	for (std::size_t level = 0; level < longwave_probe_fine_levels; ++level) {
 		const double share = fine_share(level);
-		const temperature_t<double> temperature = share >= inversion_share
-			? surface + (inversion_top - surface) * (std::log(share) / std::log(inversion_share))
-			: std::max(absolute_zero + (inversion_top - absolute_zero) * std::pow(share / inversion_share, 0.19), stratosphere);
+		const temperature_t<double> temperature = share >= inversion_share ? surface + (inversion_top - surface) * (std::log(share) / std::log(inversion_share)) : std::max(absolute_zero + (inversion_top - absolute_zero) * std::pow(share / inversion_share, 0.19), stratosphere);
 		state.levels.push_back(humid_level(share, temperature, world));
 	}
-	return {
-		.name = "polar_winter",
-		.surface = surface,
-		.state = dried_upward(std::move(state)),
-	};
+	return { .name = "polar_winter", .surface = surface, .state = dried_upward(std::move(state)) };
 }
 
 auto gse::weather::longwave_probe_profiles(const column_world& world) -> std::vector<longwave_profile> {
@@ -624,11 +627,7 @@ auto gse::weather::radiate_probe(const longwave_profile& profile, const longwave
 	model_constants constants{};
 	constants.radiation.longwave = absorbing_only(constants.radiation.longwave, absorbers);
 	constants.radiation.longwave.bins = bins;
-	column c = make_column(grid.levels, constants);
-	rest_column(c, profile.state);
-	set_skins(c.base, profile.surface);
-	measure_layers(c, world);
-	open_interval(c, world, constants);
+	column c = lay_probe_column(profile, grid, world, constants);
 	const air_column laid = c.air;
 	const radiative_exchange lit = radiate(c, world, {}, constants, seconds(0.0), minutes(30.0));
 	return {
@@ -640,5 +639,37 @@ auto gse::weather::radiate_probe(const longwave_profile& profile, const longwave
 		.skin = profile.surface,
 		.outgoing = lit.clear_longwave_out,
 		.surface_down = lit.clear_surface_longwave_down,
+	};
+}
+
+auto gse::weather::lay_probe_column(const longwave_profile& profile, const longwave_probe_grid& grid, const column_world& world, const model_constants& constants) -> column {
+	column c = make_column(grid.levels, constants);
+	rest_column(c, profile.state);
+	set_skins(c.base, profile.surface);
+	measure_layers(c, world);
+	open_interval(c, world, constants);
+	return c;
+}
+
+auto gse::weather::shine_probe(const longwave_profile& profile, const longwave_probe_grid& grid, const column_world& world, const double cosine) -> shortwave_probe_result {
+	const model_constants constants{};
+	column c = lay_probe_column(profile, grid, world, constants);
+	const air_column laid = c.air;
+	radiate(c, world, {}, constants, seconds(0.0), minutes(30.0));
+	const star_light star{
+		.zenith_cosine = cosine,
+		.normal_irradiance = watts(1361.0) / (meters(1.0) * meters(1.0)),
+	};
+	return {
+		.profile = profile.name,
+		.grid = grid.name,
+		.cosine = cosine,
+		.albedo = shortwave_probe_albedo,
+		.air = laid,
+		.mass = c.work.mass,
+		.ozone_above = c.base.radiation.ozone_above,
+		.aerosol_depth = c.base.radiation.aerosol_depth,
+		.normal_irradiance = star.normal_irradiance,
+		.clear = clear_sunlight_of(c, constants.radiation, star, shortwave_probe_albedo),
 	};
 }
