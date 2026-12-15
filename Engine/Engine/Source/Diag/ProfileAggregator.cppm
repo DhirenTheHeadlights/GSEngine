@@ -1,12 +1,11 @@
 export module gse.diag:profile_aggregator;
 
-import std;
-
+import gse.containers;
+import gse.core;
 import gse.math;
 import gse.meta;
-import gse.core;
-import gse.containers;
 import gse.time;
+import std;
 
 import :trace;
 
@@ -15,7 +14,7 @@ export namespace gse::profile {
 
 	enum struct domain : std::uint8_t {
 		cpu,
-		gpu
+		gpu,
 	};
 
 	struct row {
@@ -214,6 +213,11 @@ namespace gse::profile {
 	) -> bool;
 
 	auto process_id_text() -> std::string;
+
+	auto prune_runs_exclusively(
+		const std::filesystem::path& dir,
+		std::string_view prefix
+	) -> void;
 
 	constexpr std::size_t default_recorded_frames = 600;
 	constexpr std::size_t max_recorded_nodes = 4000000;

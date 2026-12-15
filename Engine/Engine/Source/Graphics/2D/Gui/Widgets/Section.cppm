@@ -74,14 +74,13 @@ auto gse::gui::section::draw(const draw_context& ctx, params p, id& hot, id& act
 
 	draw::label(
 		ctx,
-		rectf::from_position_size({ text_left, title_top }, { std::max(0.f, content_rect.right() - text_left), bar_height }),
+		rectf::from_position_size(
+			{ text_left, title_top },
+			{ std::max(0.f, content_rect.right() - text_left), bar_height }
+		),
 		p.title,
 		skin.title,
-		{
-			.color = skin.title_color,
-			.font = p.font,
-			.clip_rect = content_rect,
-		}
+		{ .color = skin.title_color, .font = p.font, .clip_rect = content_rect }
 	);
 
 	const float action_height = bar_height;
@@ -97,19 +96,32 @@ auto gse::gui::section::draw(const draw_context& ctx, params p, id& hot, id& act
 			{ icon_w, action_height }
 		);
 
-		const interaction::press button = interaction::press_in_rect(ctx, hot, active, ids::make(key), {
-			.rect = action_rect,
-		});
+		const interaction::press button = interaction::press_in_rect(
+			ctx,
+			hot,
+			active,
+			ids::make(key),
+			{ .rect = action_rect }
+		);
 
-		draw::fill_surface(ctx, action_rect, button.select(skin.action.surfaces), {
-			.anim = button.widget,
-		});
+		draw::fill_surface(
+			ctx,
+			action_rect,
+			button.select(skin.action.surfaces),
+			{ .anim = button.widget }
+		);
 
-		draw::label(ctx, action_rect, icon, skin.action.label, {
-			.color = button.select(skin.action.label_colors),
-			.font = p.font,
-			.clip_rect = action_rect,
-		});
+		draw::label(
+			ctx,
+			action_rect,
+			icon,
+			skin.action.label,
+			{
+				.color = button.select(skin.action.label_colors),
+				.font = p.font,
+				.clip_rect = action_rect,
+			}
+		);
 
 		if (button.activated) {
 			on_click();
@@ -129,14 +141,13 @@ auto gse::gui::section::draw(const draw_context& ctx, params p, id& hot, id& act
 		const rectf subtitle_row = lo::reserve_row(ctx, fnt_view->line_height(sty.font_size));
 		draw::label(
 			ctx,
-			rectf::from_position_size({ text_left, subtitle_row.top() }, { std::max(0.f, content_rect.right() - text_left), subtitle_row.height() }),
+			rectf::from_position_size(
+				{ text_left, subtitle_row.top() },
+				{ std::max(0.f, content_rect.right() - text_left), subtitle_row.height() }
+			),
 			p.subtitle,
 			skin.subtitle,
-			{
-				.color = skin.subtitle_color,
-				.font = p.font,
-				.clip_rect = content_rect,
-			}
+			{ .color = skin.subtitle_color, .font = p.font, .clip_rect = content_rect }
 		);
 	}
 

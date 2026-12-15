@@ -1,27 +1,26 @@
 export module gse.graphics:ui_renderer;
 
+import gse.assets;
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.math;
+import gse.os;
 import std;
 
-import :texture;
 import :font;
 import :render_layer;
 import :scene_snapshot_renderer;
-
-import gse.os;
-import gse.assets;
-import gse.gpu;
-import gse.core;
-import gse.containers;
-import gse.concurrency;
-import gse.ecs;
-import gse.math;
-import gse.gpu_record;
+import :texture;
 
 export namespace gse::renderer {
 	enum class sprite_shape : std::uint8_t {
 		rect,
 		arc,
-		ring
+		ring,
 	};
 
 	struct sprite_command {
@@ -68,7 +67,7 @@ export namespace gse::renderer {
 namespace gse::renderer::ui {
 	enum class command_type : std::uint8_t {
 		sprite,
-		text
+		text,
 	};
 
 	struct [[= shaders::shader_struct]] vertex {
@@ -167,7 +166,7 @@ export namespace gse::renderer::ui {
 		recording [[= record_state_info{ .label = "recording" }]],
 		truncated [[= record_state_info{ .label = "recording(budget exhausted)" }]],
 		skipped_no_frame [[= record_state_info{ .label = "skipped(no frame in progress)" }]],
-		skipped_no_batches [[= record_state_info{ .label = "skipped(no batches)" }]]
+		skipped_no_batches [[= record_state_info{ .label = "skipped(no batches)" }]],
 	};
 
 	struct [[= system_state<"Ui">{}]] data {

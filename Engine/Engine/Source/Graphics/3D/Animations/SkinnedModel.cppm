@@ -1,24 +1,23 @@
 export module gse.graphics:skinned_model;
 
+import gse.assets;
+import gse.concurrency;
+import gse.config;
+import gse.containers;
+import gse.core;
+import gse.diag;
+import gse.ecs;
+import gse.gpu;
+import gse.math;
+import gse.os;
+import gse.physics;
+import gse.time;
 import std;
 
 import :material;
 import :mesh;
 import :model;
 import :source_reader;
-
-import gse.config;
-import gse.core;
-import gse.containers;
-import gse.time;
-import gse.concurrency;
-import gse.diag;
-import gse.ecs;
-import gse.os;
-import gse.assets;
-import gse.gpu;
-import gse.math;
-import gse.physics;
 
 export namespace gse {
 	struct skinned_vertex {
@@ -77,8 +76,7 @@ export namespace gse {
 		};
 
 		explicit skinned_model(const std::filesystem::path& path)
-			: identifiable(config::asset_tag(path)), m_baked_path(path) {
-		}
+			: identifiable(config::asset_tag(path)), m_baked_path(path) {}
 
 		auto load(
 			asset::load_ctx& ctx
@@ -163,7 +161,10 @@ auto gse::bake(const std::filesystem::path& src, skinned_model::baked& out) -> b
 		}
 
 		mesh.indices.storage.resize(index_count);
-		reader->bytes(mesh.indices.storage.data(), mesh.indices.storage.size() * sizeof(std::uint32_t));
+		reader->bytes(
+			mesh.indices.storage.data(),
+			mesh.indices.storage.size() * sizeof(std::uint32_t)
+		);
 	}
 
 	return !reader->overran();
@@ -239,10 +240,7 @@ auto gse::skinned_model::load(asset::load_ctx& ctx) -> async::task<asset_result>
 		m_influence_buffers.push_back(
 			gpu_s.device->create_buffer<skin_influence>(
 				mesh_influences.size(),
-				{
-					.usage = gpu::buffer_flag::storage,
-					.data = mesh_influences.data(),
-				},
+				{ .usage = gpu::buffer_flag::storage, .data = mesh_influences.data() },
 				"skinned_model.influences"
 			)
 		);

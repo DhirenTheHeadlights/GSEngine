@@ -1,7 +1,7 @@
 export module sandbox:sidearm;
 
-import std;
 import gse;
+import std;
 
 import :character_controller;
 import :orbit_camera;
@@ -66,7 +66,6 @@ export namespace sandbox::sidearm {
 		gse::read<gse::player_controller> controllers,
 		gse::write<component> sidearms
 	) -> gse::async::task<>;
-
 }
 
 export namespace sandbox::sidearm::rounds {

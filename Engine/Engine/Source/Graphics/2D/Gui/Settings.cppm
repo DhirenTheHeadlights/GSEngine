@@ -167,7 +167,9 @@ auto gse::settings::field_widget_key(const register_settings_type& entry, const 
 auto gse::settings::capture_binding(gui::builder& b, binding& out) -> bool {
 	auto& ctx = b.ctx;
 
-	const key_modifiers mods = actions::held_modifiers_from([&ctx](const key k) { return ctx.key_held(k); });
+	const key_modifiers mods = actions::held_modifiers_from(
+		[&ctx](const key k) { return ctx.key_held(k); }
+	);
 
 	for (const auto k : enum_values<key>()) {
 		if (k == key::unknown || is_modifier_key(k) || k == key::escape) {
@@ -281,23 +283,22 @@ auto gse::settings::draw_field_control(gui::builder& b, panel_state& ps, const v
 		case settings_field_widget::boolean: {
 			bool value = false;
 			parse(pending.value, value);
-			b.draw<gui::toggle>({
-				.name = display_label,
-				.value = value
-			});
+			b.draw<gui::toggle>({ .name = display_label, .value = value });
 			pending.value = value ? "true" : "false";
 			break;
 		}
 		case settings_field_widget::choice:
 		case settings_field_widget::enumeration: {
-			const std::vector<settings_field_option> runtime = field.runtime_options
-				? field.runtime_options(settings_ptr)
-				: std::vector<settings_field_option>{};
+			const std::vector<settings_field_option> runtime = field.runtime_options ? field.runtime_options(settings_ptr) : std::vector<settings_field_option>{};
 			const std::vector<settings_field_option>& options = field.runtime_options ? runtime : field.options;
 			if (options.empty()) {
 				break;
 			}
-			const auto it = std::ranges::find(options, pending.value, &settings_field_option::value);
+			const auto it = std::ranges::find(
+				options,
+				pending.value,
+				&settings_field_option::value
+			);
 			std::size_t idx = it == options.end() ? 0 : static_cast<std::size_t>(std::ranges::distance(options.begin(), it));
 			std::vector<std::string> labels;
 			labels.reserve(options.size());
@@ -361,7 +362,14 @@ auto gse::settings::draw_field_control(gui::builder& b, panel_state& ps, const v
 			break;
 		}
 		case settings_field_widget::dimensioned: {
-			draw_dimensioned_field(b, ps.dimensioned_states[field_key], field, pending, field_key, display_label);
+			draw_dimensioned_field(
+				b,
+				ps.dimensioned_states[field_key],
+				field,
+				pending,
+				field_key,
+				display_label
+			);
 			break;
 		}
 		case settings_field_widget::text: {
@@ -401,7 +409,9 @@ auto gse::settings::draw_dimensioned_field(gui::builder& b, dimensioned_input_st
 
 	const auto text_view = ctx.fonts.text.resolve();
 	const float widget_height = text_view->line_height(ctx.style.font_size) + ctx.style.padding * 0.5f;
-	const rectf content_rect = ctx.current_menu->rect.inset({ ctx.style.padding, ctx.style.padding });
+	const rectf content_rect = ctx.current_menu->rect.inset(
+		{ ctx.style.padding, ctx.style.padding }
+	);
 	const float row_y = ctx.layout_cursor.y();
 
 	float widest_unit = 0.f;
@@ -410,8 +420,14 @@ auto gse::settings::draw_dimensioned_field(gui::builder& b, dimensioned_input_st
 	}
 
 	const float label_width = content_rect.width() * ctx.style.label_column_ratio;
-	const float unit_width = std::min(content_rect.width() * 0.25f, widest_unit + ctx.style.icon_extent + ctx.style.padding * 2.f);
-	const float value_width = std::max(0.f, content_rect.width() - label_width - unit_width - ctx.style.padding * 0.5f);
+	const float unit_width = std::min(
+		content_rect.width() * 0.25f,
+		widest_unit + ctx.style.icon_extent + ctx.style.padding * 2.f
+	);
+	const float value_width = std::max(
+		0.f,
+		content_rect.width() - label_width - unit_width - ctx.style.padding * 0.5f
+	);
 
 	const rectf label_rect = rectf::from_position_size(
 		{ content_rect.left(), row_y },
@@ -426,28 +442,46 @@ auto gse::settings::draw_dimensioned_field(gui::builder& b, dimensioned_input_st
 		{ unit_width, widget_height }
 	);
 
-	gui::draw::label(ctx, label_rect, display_label, ctx.style.input.label, {
-		.color = ctx.style.input.label_color,
-		.clip_rect = label_rect,
-	});
+	gui::draw::label(
+		ctx,
+		label_rect,
+		display_label,
+		ctx.style.input.label,
+		{ .color = ctx.style.input.label_color, .clip_rect = label_rect }
+	);
 
 	const id input_id = gui::ids::make_from_key(hash_of(field_key, "##Magnitude"));
 
 	float slider_min = 0.f;
 	float slider_max = 0.f;
-	const bool slider_bounds_ready = field.range.enabled
-		&& parse(field.convert_unit(std::format("{} {}", field.range.min, field.default_unit), state.unit), slider_min)
-		&& parse(field.convert_unit(std::format("{} {}", field.range.max, field.default_unit), state.unit), slider_max)
-		&& slider_max > slider_min;
+	const bool slider_bounds_ready = field.range.enabled && parse(field.convert_unit(std::format("{} {}", field.range.min, field.default_unit), state.unit), slider_min) && parse(field.convert_unit(std::format("{} {}", field.range.max, field.default_unit), state.unit), slider_max) && slider_max > slider_min;
 
 	if (slider_bounds_ready) {
 		float magnitude = 0.f;
 		parse(state.magnitude, magnitude);
-		gui::draw::slider_in_rect(ctx, value_rect, input_id, magnitude, slider_min, slider_max, b.hot_widget_id, b.active_widget_id, state.magnitude);
+		gui::draw::slider_in_rect(
+			ctx,
+			value_rect,
+			input_id,
+			magnitude,
+			slider_min,
+			slider_max,
+			b.hot_widget_id,
+			b.active_widget_id,
+			state.magnitude
+		);
 		state.magnitude = std::format("{}", magnitude);
 	}
 	else {
-		gui::draw::text_input_in_rect(ctx, input_id, state.magnitude, state.input_state, value_rect, b.hot_widget_id, b.focus_widget_id);
+		gui::draw::text_input_in_rect(
+			ctx,
+			input_id,
+			state.magnitude,
+			state.input_state,
+			value_rect,
+			b.hot_widget_id,
+			b.focus_widget_id
+		);
 	}
 
 	const auto selected = std::ranges::find(field.units, state.unit);
@@ -486,15 +520,23 @@ auto gse::settings::draw_restart_marker(gui::builder& b, const bool modified) ->
 	const float subline_size = ctx.style.font_size * ctx.style.screen.note.size_mult;
 	const auto text_view = ctx.fonts.text.resolve();
 	const float subline_height = text_view->line_height(subline_size) + ctx.style.padding * 0.25f;
-	const rectf content_rect = ctx.current_menu->rect.inset({ ctx.style.padding, ctx.style.padding });
+	const rectf content_rect = ctx.current_menu->rect.inset(
+		{ ctx.style.padding, ctx.style.padding }
+	);
 	const rectf subline_rect = rectf::from_position_size(
 		{ content_rect.left() + ctx.style.padding, ctx.layout_cursor.y() },
 		{ content_rect.width() - ctx.style.padding, subline_height }
 	);
-	gui::draw::label(ctx, subline_rect, "Requires restart to take effect", ctx.style.screen.note, {
-		.color = modified ? ctx.style.color_accent : ctx.style.color_text_secondary,
-		.clip_rect = subline_rect,
-	});
+	gui::draw::label(
+		ctx,
+		subline_rect,
+		"Requires restart to take effect",
+		ctx.style.screen.note,
+		{
+			.color = modified ? ctx.style.color_accent : ctx.style.color_text_secondary,
+			.clip_rect = subline_rect,
+		}
+	);
 	ctx.layout_cursor.y() -= subline_height;
 }
 
@@ -503,7 +545,9 @@ auto gse::settings::draw_field_tooltip(gui::builder& b, const settings_field& fi
 		return;
 	}
 	const float widget_height = b.ctx.fonts.text.resolve()->line_height(b.ctx.style.font_size) + b.ctx.style.padding * 0.5f;
-	const rectf content_rect = b.ctx.current_menu->rect.inset({ b.ctx.style.padding, b.ctx.style.padding });
+	const rectf content_rect = b.ctx.current_menu->rect.inset(
+		{ b.ctx.style.padding, b.ctx.style.padding }
+	);
 	const rectf row_rect = rectf::from_position_size(
 		{ content_rect.left(), row_y_before },
 		{ content_rect.width(), widget_height }
@@ -548,7 +592,7 @@ auto gse::settings::draw_fields_for_entry(gui::builder& b, panel_state& ps, cons
 				channels.push<override_request>({
 					.op = override_op::release_override,
 					.category = pending.category,
-					.key = pending.key
+					.key = pending.key,
 				});
 			}
 			pending.modified = false;
@@ -603,7 +647,7 @@ auto gse::settings::panel_state::apply_all(const change_request_writer channels)
 							.op = override_op::stage_value,
 							.category = field.category,
 							.key = field.key,
-							.value = field.value
+							.value = field.value,
 						});
 						restart_pending_applied = true;
 					}
@@ -611,7 +655,7 @@ auto gse::settings::panel_state::apply_all(const change_request_writer channels)
 						channels.push<override_request>({
 							.op = override_op::clear_staged,
 							.category = field.category,
-							.key = field.key
+							.key = field.key,
 						});
 					}
 				}
@@ -625,14 +669,12 @@ auto gse::settings::panel_state::apply_all(const change_request_writer channels)
 				channels.push<override_request>({
 					.op = override_op::release_override,
 					.category = field.category,
-					.key = field.key
+					.key = field.key,
 				});
 			}
 		}
 	}
-	channels.push<override_request>({
-		.op = override_op::persist,
-	});
+	channels.push<override_request>({ .op = override_op::persist });
 }
 
 auto gse::settings::panel_state::discard_all(const change_request_writer channels) -> void {
@@ -642,7 +684,7 @@ auto gse::settings::panel_state::discard_all(const change_request_writer channel
 				channels.push<override_request>({
 					.op = override_op::clear_staged,
 					.category = field.category,
-					.key = field.key
+					.key = field.key,
 				});
 			}
 		}
@@ -661,58 +703,60 @@ auto gse::settings::panel_state::discard_all(const change_request_writer channel
 auto gse::settings::panel(gui::builder& b, panel_state& ps, const panel_writer channels, const save::registry& save_reg, const std::string_view category_filter) -> void {
 	std::vector<std::string> category_order;
 	std::unordered_set<std::string> seen;
-	save_reg.for_each_entry([&](const register_settings_type& entry) {
-		if (!category_filter.empty() && entry.category != category_filter) {
-			return;
+	save_reg.for_each_entry(
+		[&](const register_settings_type& entry) {
+			if (!category_filter.empty() && entry.category != category_filter) {
+				return;
+			}
+			if (entry.fields.empty() && !entry.draw_page) {
+				return;
+			}
+			if (entry.category.empty()) {
+				return;
+			}
+			if (seen.insert(entry.category).second) {
+				category_order.push_back(entry.category);
+			}
 		}
-		if (entry.fields.empty() && !entry.draw_page) {
-			return;
-		}
-		if (entry.category.empty()) {
-			return;
-		}
-		if (seen.insert(entry.category).second) {
-			category_order.push_back(entry.category);
-		}
-	});
+	);
 	std::ranges::sort(category_order);
 
 	for (const auto& cat : category_order) {
 		bool category_has_hot = false;
-		save_reg.for_each_entry([&](const register_settings_type& entry) {
-			if (entry.category == cat && std::ranges::any_of(entry.fields, &settings_field::hot_reloadable)) {
-				category_has_hot = true;
+		save_reg.for_each_entry(
+			[&](const register_settings_type& entry) {
+				if (entry.category == cat && std::ranges::any_of(entry.fields, &settings_field::hot_reloadable)) {
+					category_has_hot = true;
+				}
 			}
-		});
+		);
 
 		b.scroll_region(
-			{
-				.id = cat
-			},
+			{ .id = cat },
 			[&](gui::builder& sub) {
 				sub.draw<gui::section>({
 					.title = cat,
 					.action_icon = category_has_hot ? std::string_view("\xE2\x86\x97 Live") : std::string_view{},
-					.on_action = category_has_hot ? std::function<void()>([&channels, cat] {
-						channels.push<gui::popout_toggle>({
-							.category = cat
-						});
-					})
-												  : std::function<void()>{},
+					.on_action = category_has_hot ? std::function<void()>(
+						[&channels, cat] {
+							channels.push<gui::popout_toggle>({ .category = cat });
+						}
+					)
+					: std::function<void()>{},
 					.secondary_action_icon = "\xE2\x86\xBA Reset",
 					.on_secondary_action = [&channels, &save_reg, &ps, cat] {
-						save_reg.for_each_entry([&](const register_settings_type& entry) {
-							if (entry.category != cat) {
-								return;
+						save_reg.for_each_entry(
+							[&](const register_settings_type& entry) {
+								if (entry.category != cat) {
+									return;
+								}
+								if (entry.reset_to_defaults) {
+									entry.reset_to_defaults(channels);
+								}
+								ps.pending_by_type.erase(entry.type_id);
 							}
-							if (entry.reset_to_defaults) {
-								entry.reset_to_defaults(channels);
-							}
-							ps.pending_by_type.erase(entry.type_id);
-						});
-						channels.push<override_request>({
-							.op = override_op::persist,
-						});
+						);
+						channels.push<override_request>({ .op = override_op::persist });
 						ps.input_buffers.clear();
 						ps.input_states.clear();
 						for (auto& state : std::views::values(ps.dimensioned_states)) {
@@ -721,17 +765,19 @@ auto gse::settings::panel(gui::builder& b, panel_state& ps, const panel_writer c
 						}
 					},
 				});
-				save_reg.for_each_entry([&](const register_settings_type& entry) {
-					if (entry.category != cat) {
-						return;
+				save_reg.for_each_entry(
+					[&](const register_settings_type& entry) {
+						if (entry.category != cat) {
+							return;
+						}
+						if (entry.draw_page && entry.settings_ptr) {
+							entry.draw_page(&sub, &ps, channels, &entry);
+						}
+						else if (!entry.fields.empty() && entry.settings_ptr) {
+							draw_fields_for_entry(sub, ps, channels, entry, false, &save_reg);
+						}
 					}
-					if (entry.draw_page && entry.settings_ptr) {
-						entry.draw_page(&sub, &ps, channels, &entry);
-					}
-					else if (!entry.fields.empty() && entry.settings_ptr) {
-						draw_fields_for_entry(sub, ps, channels, entry, false, &save_reg);
-					}
-				});
+				);
 			}
 		);
 	}

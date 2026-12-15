@@ -145,16 +145,28 @@ auto gse::simd::add(const span auto& lhs, const span auto& rhs, span auto result
 
 #ifdef GSE_SIMD_X86
 	if constexpr (is_float<type> && size == 8) {
-		_mm256_storeu_ps(result.data(), _mm256_add_ps(_mm256_loadu_ps(lhs.data()), _mm256_loadu_ps(rhs.data())));
+		_mm256_storeu_ps(
+			result.data(),
+			_mm256_add_ps(_mm256_loadu_ps(lhs.data()), _mm256_loadu_ps(rhs.data()))
+		);
 	}
 	else if constexpr (is_float<type> && size == 4) {
-		_mm_storeu_ps(result.data(), _mm_add_ps(_mm_loadu_ps(lhs.data()), _mm_loadu_ps(rhs.data())));
+		_mm_storeu_ps(
+			result.data(),
+			_mm_add_ps(_mm_loadu_ps(lhs.data()), _mm_loadu_ps(rhs.data()))
+		);
 	}
 	else if constexpr (is_double<type> && size == 4) {
-		_mm256_storeu_pd(result.data(), _mm256_add_pd(_mm256_loadu_pd(lhs.data()), _mm256_loadu_pd(rhs.data())));
+		_mm256_storeu_pd(
+			result.data(),
+			_mm256_add_pd(_mm256_loadu_pd(lhs.data()), _mm256_loadu_pd(rhs.data()))
+		);
 	}
 	else if constexpr (is_double<type> && size == 2) {
-		_mm_storeu_pd(result.data(), _mm_add_pd(_mm_loadu_pd(lhs.data()), _mm_loadu_pd(rhs.data())));
+		_mm_storeu_pd(
+			result.data(),
+			_mm_add_pd(_mm_loadu_pd(lhs.data()), _mm_loadu_pd(rhs.data()))
+		);
 	}
 	else if constexpr (is_int32<type> && size == 8) {
 		_mm256_storeu_si256(
@@ -189,16 +201,28 @@ auto gse::simd::sub(const span auto& lhs, const span auto& rhs, span auto result
 
 #ifdef GSE_SIMD_X86
 	if constexpr (is_float<type> && size == 8) {
-		_mm256_storeu_ps(result.data(), _mm256_sub_ps(_mm256_loadu_ps(lhs.data()), _mm256_loadu_ps(rhs.data())));
+		_mm256_storeu_ps(
+			result.data(),
+			_mm256_sub_ps(_mm256_loadu_ps(lhs.data()), _mm256_loadu_ps(rhs.data()))
+		);
 	}
 	else if constexpr (is_float<type> && size == 4) {
-		_mm_storeu_ps(result.data(), _mm_sub_ps(_mm_loadu_ps(lhs.data()), _mm_loadu_ps(rhs.data())));
+		_mm_storeu_ps(
+			result.data(),
+			_mm_sub_ps(_mm_loadu_ps(lhs.data()), _mm_loadu_ps(rhs.data()))
+		);
 	}
 	else if constexpr (is_double<type> && size == 4) {
-		_mm256_storeu_pd(result.data(), _mm256_sub_pd(_mm256_loadu_pd(lhs.data()), _mm256_loadu_pd(rhs.data())));
+		_mm256_storeu_pd(
+			result.data(),
+			_mm256_sub_pd(_mm256_loadu_pd(lhs.data()), _mm256_loadu_pd(rhs.data()))
+		);
 	}
 	else if constexpr (is_double<type> && size == 2) {
-		_mm_storeu_pd(result.data(), _mm_sub_pd(_mm_loadu_pd(lhs.data()), _mm_loadu_pd(rhs.data())));
+		_mm_storeu_pd(
+			result.data(),
+			_mm_sub_pd(_mm_loadu_pd(lhs.data()), _mm_loadu_pd(rhs.data()))
+		);
 	}
 	else if constexpr (is_int32<type> && size == 8) {
 		_mm256_storeu_si256(
@@ -233,16 +257,28 @@ auto gse::simd::mul(const span auto& lhs, const span auto& rhs, span auto result
 
 #ifdef GSE_SIMD_X86
 	if constexpr (is_float<type> && size == 8) {
-		_mm256_storeu_ps(result.data(), _mm256_mul_ps(_mm256_loadu_ps(lhs.data()), _mm256_loadu_ps(rhs.data())));
+		_mm256_storeu_ps(
+			result.data(),
+			_mm256_mul_ps(_mm256_loadu_ps(lhs.data()), _mm256_loadu_ps(rhs.data()))
+		);
 	}
 	else if constexpr (is_float<type> && size == 4) {
-		_mm_storeu_ps(result.data(), _mm_mul_ps(_mm_loadu_ps(lhs.data()), _mm_loadu_ps(rhs.data())));
+		_mm_storeu_ps(
+			result.data(),
+			_mm_mul_ps(_mm_loadu_ps(lhs.data()), _mm_loadu_ps(rhs.data()))
+		);
 	}
 	else if constexpr (is_double<type> && size == 4) {
-		_mm256_storeu_pd(result.data(), _mm256_mul_pd(_mm256_loadu_pd(lhs.data()), _mm256_loadu_pd(rhs.data())));
+		_mm256_storeu_pd(
+			result.data(),
+			_mm256_mul_pd(_mm256_loadu_pd(lhs.data()), _mm256_loadu_pd(rhs.data()))
+		);
 	}
 	else if constexpr (is_double<type> && size == 2) {
-		_mm_storeu_pd(result.data(), _mm_mul_pd(_mm_loadu_pd(lhs.data()), _mm_loadu_pd(rhs.data())));
+		_mm_storeu_pd(
+			result.data(),
+			_mm_mul_pd(_mm_loadu_pd(lhs.data()), _mm_loadu_pd(rhs.data()))
+		);
 	}
 	else if constexpr (is_int32<type> && size == 8) {
 		_mm256_storeu_si256(
@@ -277,16 +313,28 @@ auto gse::simd::div(const span auto& lhs, const span auto& rhs, span auto result
 
 #ifdef GSE_SIMD_X86
 	if constexpr (is_float<type> && size == 8) {
-		_mm256_storeu_ps(result.data(), _mm256_div_ps(_mm256_loadu_ps(lhs.data()), _mm256_loadu_ps(rhs.data())));
+		_mm256_storeu_ps(
+			result.data(),
+			_mm256_div_ps(_mm256_loadu_ps(lhs.data()), _mm256_loadu_ps(rhs.data()))
+		);
 	}
 	else if constexpr (is_float<type> && size == 4) {
-		_mm_storeu_ps(result.data(), _mm_div_ps(_mm_loadu_ps(lhs.data()), _mm_loadu_ps(rhs.data())));
+		_mm_storeu_ps(
+			result.data(),
+			_mm_div_ps(_mm_loadu_ps(lhs.data()), _mm_loadu_ps(rhs.data()))
+		);
 	}
 	else if constexpr (is_double<type> && size == 4) {
-		_mm256_storeu_pd(result.data(), _mm256_div_pd(_mm256_loadu_pd(lhs.data()), _mm256_loadu_pd(rhs.data())));
+		_mm256_storeu_pd(
+			result.data(),
+			_mm256_div_pd(_mm256_loadu_pd(lhs.data()), _mm256_loadu_pd(rhs.data()))
+		);
 	}
 	else if constexpr (is_double<type> && size == 2) {
-		_mm_storeu_pd(result.data(), _mm_div_pd(_mm_loadu_pd(lhs.data()), _mm_loadu_pd(rhs.data())));
+		_mm_storeu_pd(
+			result.data(),
+			_mm_div_pd(_mm_loadu_pd(lhs.data()), _mm_loadu_pd(rhs.data()))
+		);
 	}
 	else
 #endif
@@ -303,7 +351,10 @@ auto gse::simd::dot(const span auto& lhs, const span auto& rhs, simd_val auto& r
 
 #ifdef GSE_SIMD_X86
 	if constexpr (is_float<type> && size == 8) {
-		const __m256 product = _mm256_mul_ps(_mm256_loadu_ps(lhs.data()), _mm256_loadu_ps(rhs.data()));
+		const __m256 product = _mm256_mul_ps(
+			_mm256_loadu_ps(lhs.data()),
+			_mm256_loadu_ps(rhs.data())
+		);
 		__m128 sum = _mm_add_ps(_mm256_castps256_ps128(product), _mm256_extractf128_ps(product, 1));
 		sum = _mm_hadd_ps(sum, sum);
 		sum = _mm_hadd_ps(sum, sum);
@@ -313,8 +364,14 @@ auto gse::simd::dot(const span auto& lhs, const span auto& rhs, simd_val auto& r
 		result = _mm_cvtss_f32(_mm_dp_ps(_mm_loadu_ps(lhs.data()), _mm_loadu_ps(rhs.data()), 0xF1));
 	}
 	else if constexpr (is_double<type> && size == 4) {
-		const __m256d product = _mm256_mul_pd(_mm256_loadu_pd(lhs.data()), _mm256_loadu_pd(rhs.data()));
-		__m128d sum = _mm_add_pd(_mm256_castpd256_pd128(product), _mm256_extractf128_pd(product, 1));
+		const __m256d product = _mm256_mul_pd(
+			_mm256_loadu_pd(lhs.data()),
+			_mm256_loadu_pd(rhs.data())
+		);
+		__m128d sum = _mm_add_pd(
+			_mm256_castpd256_pd128(product),
+			_mm256_extractf128_pd(product, 1)
+		);
 		sum = _mm_hadd_pd(sum, sum);
 		result = _mm_cvtsd_f64(sum);
 	}
@@ -327,7 +384,10 @@ auto gse::simd::dot(const span auto& lhs, const span auto& rhs, simd_val auto& r
 			_mm256_loadu_si256(reinterpret_cast<const __m256i*>(lhs.data())),
 			_mm256_loadu_si256(reinterpret_cast<const __m256i*>(rhs.data()))
 		);
-		__m128i sum = _mm_add_epi32(_mm256_castsi256_si128(product), _mm256_extracti128_si256(product, 1));
+		__m128i sum = _mm_add_epi32(
+			_mm256_castsi256_si128(product),
+			_mm256_extracti128_si256(product, 1)
+		);
 		sum = _mm_hadd_epi32(sum, sum);
 		sum = _mm_hadd_epi32(sum, sum);
 		result = _mm_cvtsi128_si32(sum);
@@ -417,16 +477,28 @@ auto gse::simd::min(const span auto& lhs, const span auto& rhs, span auto result
 
 #ifdef GSE_SIMD_X86
 	if constexpr (is_float<type> && size == 8) {
-		_mm256_storeu_ps(result.data(), _mm256_min_ps(_mm256_loadu_ps(lhs.data()), _mm256_loadu_ps(rhs.data())));
+		_mm256_storeu_ps(
+			result.data(),
+			_mm256_min_ps(_mm256_loadu_ps(lhs.data()), _mm256_loadu_ps(rhs.data()))
+		);
 	}
 	else if constexpr (is_float<type> && size == 4) {
-		_mm_storeu_ps(result.data(), _mm_min_ps(_mm_loadu_ps(lhs.data()), _mm_loadu_ps(rhs.data())));
+		_mm_storeu_ps(
+			result.data(),
+			_mm_min_ps(_mm_loadu_ps(lhs.data()), _mm_loadu_ps(rhs.data()))
+		);
 	}
 	else if constexpr (is_double<type> && size == 4) {
-		_mm256_storeu_pd(result.data(), _mm256_min_pd(_mm256_loadu_pd(lhs.data()), _mm256_loadu_pd(rhs.data())));
+		_mm256_storeu_pd(
+			result.data(),
+			_mm256_min_pd(_mm256_loadu_pd(lhs.data()), _mm256_loadu_pd(rhs.data()))
+		);
 	}
 	else if constexpr (is_double<type> && size == 2) {
-		_mm_storeu_pd(result.data(), _mm_min_pd(_mm_loadu_pd(lhs.data()), _mm_loadu_pd(rhs.data())));
+		_mm_storeu_pd(
+			result.data(),
+			_mm_min_pd(_mm_loadu_pd(lhs.data()), _mm_loadu_pd(rhs.data()))
+		);
 	}
 	else if constexpr (is_int32<type> && size == 8) {
 		_mm256_storeu_si256(
@@ -466,16 +538,28 @@ auto gse::simd::max(const span auto& lhs, const span auto& rhs, span auto result
 
 #ifdef GSE_SIMD_X86
 	if constexpr (is_float<type> && size == 8) {
-		_mm256_storeu_ps(result.data(), _mm256_max_ps(_mm256_loadu_ps(lhs.data()), _mm256_loadu_ps(rhs.data())));
+		_mm256_storeu_ps(
+			result.data(),
+			_mm256_max_ps(_mm256_loadu_ps(lhs.data()), _mm256_loadu_ps(rhs.data()))
+		);
 	}
 	else if constexpr (is_float<type> && size == 4) {
-		_mm_storeu_ps(result.data(), _mm_max_ps(_mm_loadu_ps(lhs.data()), _mm_loadu_ps(rhs.data())));
+		_mm_storeu_ps(
+			result.data(),
+			_mm_max_ps(_mm_loadu_ps(lhs.data()), _mm_loadu_ps(rhs.data()))
+		);
 	}
 	else if constexpr (is_double<type> && size == 4) {
-		_mm256_storeu_pd(result.data(), _mm256_max_pd(_mm256_loadu_pd(lhs.data()), _mm256_loadu_pd(rhs.data())));
+		_mm256_storeu_pd(
+			result.data(),
+			_mm256_max_pd(_mm256_loadu_pd(lhs.data()), _mm256_loadu_pd(rhs.data()))
+		);
 	}
 	else if constexpr (is_double<type> && size == 2) {
-		_mm_storeu_pd(result.data(), _mm_max_pd(_mm_loadu_pd(lhs.data()), _mm_loadu_pd(rhs.data())));
+		_mm_storeu_pd(
+			result.data(),
+			_mm_max_pd(_mm_loadu_pd(lhs.data()), _mm_loadu_pd(rhs.data()))
+		);
 	}
 	else if constexpr (is_int32<type> && size == 8) {
 		_mm256_storeu_si256(
@@ -515,7 +599,10 @@ auto gse::simd::clamp(const span auto& v, const span auto& min_v, const span aut
 
 #ifdef GSE_SIMD_X86
 	if constexpr (is_float<type> && size == 8) {
-		const __m256 upper = _mm256_min_ps(_mm256_loadu_ps(v.data()), _mm256_loadu_ps(max_v.data()));
+		const __m256 upper = _mm256_min_ps(
+			_mm256_loadu_ps(v.data()),
+			_mm256_loadu_ps(max_v.data())
+		);
 		_mm256_storeu_ps(result.data(), _mm256_max_ps(upper, _mm256_loadu_ps(min_v.data())));
 	}
 	else if constexpr (is_float<type> && size == 4) {
@@ -523,7 +610,10 @@ auto gse::simd::clamp(const span auto& v, const span auto& min_v, const span aut
 		_mm_storeu_ps(result.data(), _mm_max_ps(upper, _mm_loadu_ps(min_v.data())));
 	}
 	else if constexpr (is_double<type> && size == 4) {
-		const __m256d upper = _mm256_min_pd(_mm256_loadu_pd(v.data()), _mm256_loadu_pd(max_v.data()));
+		const __m256d upper = _mm256_min_pd(
+			_mm256_loadu_pd(v.data()),
+			_mm256_loadu_pd(max_v.data())
+		);
 		_mm256_storeu_pd(result.data(), _mm256_max_pd(upper, _mm256_loadu_pd(min_v.data())));
 	}
 	else if constexpr (is_double<type> && size == 2) {
@@ -537,7 +627,10 @@ auto gse::simd::clamp(const span auto& v, const span auto& min_v, const span aut
 		);
 		_mm256_storeu_si256(
 			reinterpret_cast<__m256i*>(result.data()),
-			_mm256_max_epi32(upper, _mm256_loadu_si256(reinterpret_cast<const __m256i*>(min_v.data())))
+			_mm256_max_epi32(
+				upper,
+				_mm256_loadu_si256(reinterpret_cast<const __m256i*>(min_v.data()))
+			)
 		);
 	}
 	else if constexpr (is_int32<type> && size == 4) {
@@ -587,11 +680,7 @@ auto gse::simd::mul_mat4(const float* lhs, const float* rhs, float* result) -> v
 		const float* b_col = rhs + col * 4;
 
 		for (int row = 0; row < 4; ++row) {
-			result[col * 4 + row] =
-				lhs[row] * b_col[0] +
-				lhs[4 + row] * b_col[1] +
-				lhs[8 + row] * b_col[2] +
-				lhs[12 + row] * b_col[3];
+			result[col * 4 + row] = lhs[row] * b_col[0] + lhs[4 + row] * b_col[1] + lhs[8 + row] * b_col[2] + lhs[12 + row] * b_col[3];
 		}
 	}
 #endif
@@ -603,13 +692,19 @@ auto gse::simd::add_s(const span auto& lhs, const simd_val auto& scalar, span au
 
 #ifdef GSE_SIMD_X86
 	if constexpr (is_float<type> && size == 8) {
-		_mm256_storeu_ps(result.data(), _mm256_add_ps(_mm256_loadu_ps(lhs.data()), _mm256_set1_ps(scalar)));
+		_mm256_storeu_ps(
+			result.data(),
+			_mm256_add_ps(_mm256_loadu_ps(lhs.data()), _mm256_set1_ps(scalar))
+		);
 	}
 	else if constexpr (is_float<type> && size == 4) {
 		_mm_storeu_ps(result.data(), _mm_add_ps(_mm_loadu_ps(lhs.data()), _mm_set1_ps(scalar)));
 	}
 	else if constexpr (is_double<type> && size == 4) {
-		_mm256_storeu_pd(result.data(), _mm256_add_pd(_mm256_loadu_pd(lhs.data()), _mm256_set1_pd(scalar)));
+		_mm256_storeu_pd(
+			result.data(),
+			_mm256_add_pd(_mm256_loadu_pd(lhs.data()), _mm256_set1_pd(scalar))
+		);
 	}
 	else if constexpr (is_double<type> && size == 2) {
 		_mm_storeu_pd(result.data(), _mm_add_pd(_mm_loadu_pd(lhs.data()), _mm_set1_pd(scalar)));
@@ -647,13 +742,19 @@ auto gse::simd::sub_s(const span auto& lhs, const simd_val auto& scalar, span au
 
 #ifdef GSE_SIMD_X86
 	if constexpr (is_float<type> && size == 8) {
-		_mm256_storeu_ps(result.data(), _mm256_sub_ps(_mm256_loadu_ps(lhs.data()), _mm256_set1_ps(scalar)));
+		_mm256_storeu_ps(
+			result.data(),
+			_mm256_sub_ps(_mm256_loadu_ps(lhs.data()), _mm256_set1_ps(scalar))
+		);
 	}
 	else if constexpr (is_float<type> && size == 4) {
 		_mm_storeu_ps(result.data(), _mm_sub_ps(_mm_loadu_ps(lhs.data()), _mm_set1_ps(scalar)));
 	}
 	else if constexpr (is_double<type> && size == 4) {
-		_mm256_storeu_pd(result.data(), _mm256_sub_pd(_mm256_loadu_pd(lhs.data()), _mm256_set1_pd(scalar)));
+		_mm256_storeu_pd(
+			result.data(),
+			_mm256_sub_pd(_mm256_loadu_pd(lhs.data()), _mm256_set1_pd(scalar))
+		);
 	}
 	else if constexpr (is_double<type> && size == 2) {
 		_mm_storeu_pd(result.data(), _mm_sub_pd(_mm_loadu_pd(lhs.data()), _mm_set1_pd(scalar)));
@@ -691,13 +792,19 @@ auto gse::simd::mul_s(const span auto& lhs, const simd_val auto& scalar, span au
 
 #ifdef GSE_SIMD_X86
 	if constexpr (is_float<type> && size == 8) {
-		_mm256_storeu_ps(result.data(), _mm256_mul_ps(_mm256_loadu_ps(lhs.data()), _mm256_set1_ps(scalar)));
+		_mm256_storeu_ps(
+			result.data(),
+			_mm256_mul_ps(_mm256_loadu_ps(lhs.data()), _mm256_set1_ps(scalar))
+		);
 	}
 	else if constexpr (is_float<type> && size == 4) {
 		_mm_storeu_ps(result.data(), _mm_mul_ps(_mm_loadu_ps(lhs.data()), _mm_set1_ps(scalar)));
 	}
 	else if constexpr (is_double<type> && size == 4) {
-		_mm256_storeu_pd(result.data(), _mm256_mul_pd(_mm256_loadu_pd(lhs.data()), _mm256_set1_pd(scalar)));
+		_mm256_storeu_pd(
+			result.data(),
+			_mm256_mul_pd(_mm256_loadu_pd(lhs.data()), _mm256_set1_pd(scalar))
+		);
 	}
 	else if constexpr (is_double<type> && size == 2) {
 		_mm_storeu_pd(result.data(), _mm_mul_pd(_mm_loadu_pd(lhs.data()), _mm_set1_pd(scalar)));
@@ -735,13 +842,19 @@ auto gse::simd::div_s(const span auto& lhs, const simd_val auto& scalar, span au
 
 #ifdef GSE_SIMD_X86
 	if constexpr (is_float<type> && size == 8) {
-		_mm256_storeu_ps(result.data(), _mm256_div_ps(_mm256_loadu_ps(lhs.data()), _mm256_set1_ps(scalar)));
+		_mm256_storeu_ps(
+			result.data(),
+			_mm256_div_ps(_mm256_loadu_ps(lhs.data()), _mm256_set1_ps(scalar))
+		);
 	}
 	else if constexpr (is_float<type> && size == 4) {
 		_mm_storeu_ps(result.data(), _mm_div_ps(_mm_loadu_ps(lhs.data()), _mm_set1_ps(scalar)));
 	}
 	else if constexpr (is_double<type> && size == 4) {
-		_mm256_storeu_pd(result.data(), _mm256_div_pd(_mm256_loadu_pd(lhs.data()), _mm256_set1_pd(scalar)));
+		_mm256_storeu_pd(
+			result.data(),
+			_mm256_div_pd(_mm256_loadu_pd(lhs.data()), _mm256_set1_pd(scalar))
+		);
 	}
 	else if constexpr (is_double<type> && size == 2) {
 		_mm_storeu_pd(result.data(), _mm_div_pd(_mm_loadu_pd(lhs.data()), _mm_set1_pd(scalar)));
@@ -761,13 +874,19 @@ auto gse::simd::min_s(const span auto& lhs, const simd_val auto& scalar, span au
 
 #ifdef GSE_SIMD_X86
 	if constexpr (is_float<type> && size == 8) {
-		_mm256_storeu_ps(result.data(), _mm256_min_ps(_mm256_loadu_ps(lhs.data()), _mm256_set1_ps(scalar)));
+		_mm256_storeu_ps(
+			result.data(),
+			_mm256_min_ps(_mm256_loadu_ps(lhs.data()), _mm256_set1_ps(scalar))
+		);
 	}
 	else if constexpr (is_float<type> && size == 4) {
 		_mm_storeu_ps(result.data(), _mm_min_ps(_mm_loadu_ps(lhs.data()), _mm_set1_ps(scalar)));
 	}
 	else if constexpr (is_double<type> && size == 4) {
-		_mm256_storeu_pd(result.data(), _mm256_min_pd(_mm256_loadu_pd(lhs.data()), _mm256_set1_pd(scalar)));
+		_mm256_storeu_pd(
+			result.data(),
+			_mm256_min_pd(_mm256_loadu_pd(lhs.data()), _mm256_set1_pd(scalar))
+		);
 	}
 	else if constexpr (is_double<type> && size == 2) {
 		_mm_storeu_pd(result.data(), _mm_min_pd(_mm_loadu_pd(lhs.data()), _mm_set1_pd(scalar)));
@@ -810,13 +929,19 @@ auto gse::simd::max_s(const span auto& lhs, const simd_val auto& scalar, span au
 
 #ifdef GSE_SIMD_X86
 	if constexpr (is_float<type> && size == 8) {
-		_mm256_storeu_ps(result.data(), _mm256_max_ps(_mm256_loadu_ps(lhs.data()), _mm256_set1_ps(scalar)));
+		_mm256_storeu_ps(
+			result.data(),
+			_mm256_max_ps(_mm256_loadu_ps(lhs.data()), _mm256_set1_ps(scalar))
+		);
 	}
 	else if constexpr (is_float<type> && size == 4) {
 		_mm_storeu_ps(result.data(), _mm_max_ps(_mm_loadu_ps(lhs.data()), _mm_set1_ps(scalar)));
 	}
 	else if constexpr (is_double<type> && size == 4) {
-		_mm256_storeu_pd(result.data(), _mm256_max_pd(_mm256_loadu_pd(lhs.data()), _mm256_set1_pd(scalar)));
+		_mm256_storeu_pd(
+			result.data(),
+			_mm256_max_pd(_mm256_loadu_pd(lhs.data()), _mm256_set1_pd(scalar))
+		);
 	}
 	else if constexpr (is_double<type> && size == 2) {
 		_mm_storeu_pd(result.data(), _mm_max_pd(_mm_loadu_pd(lhs.data()), _mm_set1_pd(scalar)));

@@ -1,29 +1,27 @@
 module gse.graphics:ui_renderer_impl;
 
-import std;
-
-import :ui_renderer;
-import :texture;
-import :font;
-import :forward_renderer;
-import :scene_snapshot_renderer;
-import :physics_debug_renderer;
-import :sdf_grid_renderer;
-import :tonemap_renderer;
-import :world_text_renderer;
-
-
-import gse.os;
 import gse.assets;
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.ecs;
 import gse.gpu;
 import gse.gpu_record;
-import gse.core;
-import gse.containers;
-import gse.concurrency;
-import gse.ecs;
+import gse.log;
 import gse.math;
 import gse.meta;
-import gse.log;
+import gse.os;
+import std;
+
+import :font;
+import :forward_renderer;
+import :physics_debug_renderer;
+import :scene_snapshot_renderer;
+import :sdf_grid_renderer;
+import :texture;
+import :tonemap_renderer;
+import :ui_renderer;
+import :world_text_renderer;
 
 namespace gse::renderer::ui {
 	struct record_stats {
@@ -46,7 +44,10 @@ namespace gse::renderer::ui {
 			++d.frames_since_state_change;
 			return;
 		}
-		const record_state_info from = annotation_from_enum(d.last_record_state, record_state_info{});
+		const record_state_info from = annotation_from_enum(
+			d.last_record_state,
+			record_state_info{}
+		);
 		const record_state_info to = annotation_from_enum(state, record_state_info{});
 		log::println(
 			log::category::render,
@@ -95,10 +96,10 @@ namespace gse::renderer::ui {
 
 	using quad_pass = gpu::specs<
 		gpu::vertex_stage<>,
-		gpu::fragment_stage<>,
-		gpu::rasterization<gpu::polygon_mode::fill, gpu::cull_mode::none>,
-		gpu::depth<false, false>,
-		gpu::blend<gpu::blend_preset::alpha>
+	gpu::fragment_stage<>,
+	gpu::rasterization<gpu::polygon_mode::fill, gpu::cull_mode::none>,
+	gpu::depth<false, false>,
+	gpu::blend<gpu::blend_preset::alpha>
 	>;
 
 	template <fixed_string Texture, typename... BindingSpecs>
@@ -130,10 +131,24 @@ namespace gse::renderer::ui {
 		quad_pass
 	>;
 
-	using sprite_entry = sprite_entry_for<"Ui/ui_texture_bindless", gpu::bindings<vertex_bindings, shaders::bindless::sampler>, gpu::bindless_textures>;
-	using msdf_entry = msdf_entry_for<"Ui/ui_texture_bindless", gpu::bindings<vertex_bindings, shaders::bindless::sampler>, gpu::bindless_textures>;
-	using sprite_bound_entry = sprite_entry_for<"Ui/ui_texture_bound", gpu::bindings<vertex_bindings, bound_texture_bindings>>;
-	using msdf_bound_entry = msdf_entry_for<"Ui/ui_texture_bound", gpu::bindings<vertex_bindings, bound_texture_bindings>>;
+	using sprite_entry = sprite_entry_for<
+		"Ui/ui_texture_bindless",
+		gpu::bindings<vertex_bindings, shaders::bindless::sampler>,
+		gpu::bindless_textures
+	>;
+	using msdf_entry = msdf_entry_for<
+		"Ui/ui_texture_bindless",
+		gpu::bindings<vertex_bindings, shaders::bindless::sampler>,
+		gpu::bindless_textures
+	>;
+	using sprite_bound_entry = sprite_entry_for<
+		"Ui/ui_texture_bound",
+		gpu::bindings<vertex_bindings, bound_texture_bindings>
+	>;
+	using msdf_bound_entry = msdf_entry_for<
+		"Ui/ui_texture_bound",
+		gpu::bindings<vertex_bindings, bound_texture_bindings>
+	>;
 }
 
 auto gse::renderer::ui::add_sprite_quad(linear_vector<vertex>& vertices, linear_vector<std::uint32_t>& indices, const unified_command& cmd) -> std::size_t {
@@ -165,10 +180,18 @@ auto gse::renderer::ui::add_sprite_quad(linear_vector<vertex>& vertices, linear_
 
 	const auto shape_kind = static_cast<std::uint32_t>(cmd.shape);
 
-	vertices.push_back(vertex{ p0, { u0, v0 }, cmd.color, l0, half, cmd.corner_radius, shape_kind, cmd.arc_radius, cmd.arc_half_sweep, cmd.stroke_thickness });
-	vertices.push_back(vertex{ p1, { u1, v0 }, cmd.color, l1, half, cmd.corner_radius, shape_kind, cmd.arc_radius, cmd.arc_half_sweep, cmd.stroke_thickness });
-	vertices.push_back(vertex{ p2, { u1, v1 }, cmd.color, l2, half, cmd.corner_radius, shape_kind, cmd.arc_radius, cmd.arc_half_sweep, cmd.stroke_thickness });
-	vertices.push_back(vertex{ p3, { u0, v1 }, cmd.color, l3, half, cmd.corner_radius, shape_kind, cmd.arc_radius, cmd.arc_half_sweep, cmd.stroke_thickness });
+	vertices.push_back(
+		vertex{ p0, { u0, v0 }, cmd.color, l0, half, cmd.corner_radius, shape_kind, cmd.arc_radius, cmd.arc_half_sweep, cmd.stroke_thickness }
+	);
+	vertices.push_back(
+		vertex{ p1, { u1, v0 }, cmd.color, l1, half, cmd.corner_radius, shape_kind, cmd.arc_radius, cmd.arc_half_sweep, cmd.stroke_thickness }
+	);
+	vertices.push_back(
+		vertex{ p2, { u1, v1 }, cmd.color, l2, half, cmd.corner_radius, shape_kind, cmd.arc_radius, cmd.arc_half_sweep, cmd.stroke_thickness }
+	);
+	vertices.push_back(
+		vertex{ p3, { u0, v1 }, cmd.color, l3, half, cmd.corner_radius, shape_kind, cmd.arc_radius, cmd.arc_half_sweep, cmd.stroke_thickness }
+	);
 
 	indices.push_back(base_index + 0);
 	indices.push_back(base_index + 2);
@@ -231,7 +254,10 @@ auto gse::renderer::ui::init(const shared_view<gpu::context::data> gpu_s, data& 
 	d.bound_textures = !gpu_s.device->capabilities().bindless_texture_table;
 	{
 		gpu::program_batch batch(*gpu_s.device);
-		batch.add(d.sprite_pipeline, d.bound_textures ? sprite_bound_entry::pod : sprite_entry::pod);
+		batch.add(
+			d.sprite_pipeline,
+			d.bound_textures ? sprite_bound_entry::pod : sprite_entry::pod
+		);
 		batch.add(d.text_pipeline, d.bound_textures ? msdf_bound_entry::pod : msdf_entry::pod);
 	}
 
@@ -250,10 +276,7 @@ auto gse::renderer::ui::init(const shared_view<gpu::context::data> gpu_s, data& 
 		);
 
 		index_buffer = gpu_s.device->create_buffer(
-			{
-				.size = index_buffer_size,
-				.usage = gpu::buffer_flag::index,
-			}
+			{ .size = index_buffer_size, .usage = gpu::buffer_flag::index }
 		);
 	}
 
@@ -451,30 +474,42 @@ auto gse::renderer::ui::run(context& ctx, const shared_view<gpu::context::data> 
 
 auto gse::renderer::ui::frame(context& ctx, shared_view<gpu::context::data> gpu_s, data& d, const channel_write<gpu::render_pass_request> pass_out, const std::optional<shared_view<scene_snapshot::data>> snapshot_s) -> async::task<> {
 	if (!gpu_s.render_graph->frame_in_progress()) {
-		note_record_state(d, record_state::skipped_no_frame, { .extent = gpu_s.render_graph->extent() });
+		note_record_state(
+			d,
+			record_state::skipped_no_frame,
+			{ .extent = gpu_s.render_graph->extent() }
+		);
 		co_return;
 	}
 
 	const auto& [vertices, indices, batches, dropped_quads, dropped_batches] = d.buffered_frames.read();
 
 	if (batches.empty()) {
-		note_record_state(d, record_state::skipped_no_batches, {
-			.extent = gpu_s.render_graph->extent(),
-			.vertices = vertices.size(),
-			.indices = indices.size(),
-		});
+		note_record_state(
+			d,
+			record_state::skipped_no_batches,
+			{
+				.extent = gpu_s.render_graph->extent(),
+				.vertices = vertices.size(),
+				.indices = indices.size(),
+			}
+		);
 		co_return;
 	}
 
 	const bool truncated = dropped_quads > 0 || dropped_batches > 0;
-	note_record_state(d, truncated ? record_state::truncated : record_state::recording, {
-		.extent = gpu_s.render_graph->extent(),
-		.batches = batches.size(),
-		.vertices = vertices.size(),
-		.indices = indices.size(),
-		.dropped_quads = dropped_quads,
-		.dropped_batches = dropped_batches,
-	});
+	note_record_state(
+		d,
+		truncated ? record_state::truncated : record_state::recording,
+		{
+			.extent = gpu_s.render_graph->extent(),
+			.batches = batches.size(),
+			.vertices = vertices.size(),
+			.indices = indices.size(),
+			.dropped_quads = dropped_quads,
+			.dropped_batches = dropped_batches,
+		}
+	);
 	++d.recorded_frames;
 
 	const auto frame_index = gpu_s.render_graph->current_frame();
@@ -542,9 +577,7 @@ auto gse::renderer::ui::frame(context& ctx, shared_view<gpu::context::data> gpu_
 
 		const vec2u ext_size{ width, height };
 
-		auto builder = window.exists()
-			? gpu::pass(pass_out, find_or_generate_id(std::format("gse::renderer::ui::frame#{}", window.number())))
-			: gpu::pass<^^frame>(pass_out);
+		auto builder = window.exists() ? gpu::pass(pass_out, find_or_generate_id(std::format("gse::renderer::ui::frame#{}", window.number()))) : gpu::pass<^^frame>(pass_out);
 
 		auto rec = co_await std::move(builder)
 			.color(gpu::load_color())
@@ -552,7 +585,10 @@ auto gse::renderer::ui::frame(context& ctx, shared_view<gpu::context::data> gpu_
 			.after<^^forward::frame, ^^scene_snapshot::frame, ^^physics_debug::frame, ^^sdf_grid::frame, ^^tonemap::frame, ^^world_text::frame>();
 
 		if (snapshot_idx != shaders::bindless::invalid_index) {
-			rec.sample_image(snapshot_s->snapshots[frame_index], gpu::pipeline_stage_flag::fragment_shader);
+			rec.sample_image(
+				snapshot_s->snapshots[frame_index],
+				gpu::pipeline_stage_flag::fragment_shader
+			);
 		}
 
 		rec.bind_index(index_buffer);
@@ -629,13 +665,15 @@ auto gse::renderer::ui::frame(context& ctx, shared_view<gpu::context::data> gpu_
 				}
 				else {
 					sprite_pc.tex_idx = tex_idx;
-					sprite_pc.snapshot_tex_idx = sample_scene_snapshot ? snapshot_idx : shaders::bindless::invalid_index;
+					if (sample_scene_snapshot) {
+						sprite_pc.snapshot_tex_idx = snapshot_idx;
+					}
+					else {
+						sprite_pc.snapshot_tex_idx = shaders::bindless::invalid_index;
+					}
 					rec.push_bindings<sprite_entry>(
 						sprite_pc,
-						{
-							.vertex_buffer = vertex_buffer,
-							.textures_sampler = d.ui_sampler,
-						}
+						{ .vertex_buffer = vertex_buffer, .textures_sampler = d.ui_sampler }
 					);
 				}
 			}
@@ -660,10 +698,7 @@ auto gse::renderer::ui::frame(context& ctx, shared_view<gpu::context::data> gpu_
 					text_pc.tex_idx = tex_idx;
 					rec.push_bindings<msdf_entry>(
 						text_pc,
-						{
-							.vertex_buffer = vertex_buffer,
-							.textures_sampler = d.ui_sampler,
-						}
+						{ .vertex_buffer = vertex_buffer, .textures_sampler = d.ui_sampler }
 					);
 				}
 			}

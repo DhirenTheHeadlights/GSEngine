@@ -1,0 +1,653 @@
+{
+ "elements": {
+  "mean_temperature_c": "monthly mean air temperature, degrees Celsius",
+  "daily_maximum_c": "monthly mean of the daily maximum air temperature, degrees Celsius",
+  "daily_minimum_c": "monthly mean of the daily minimum air temperature, degrees Celsius",
+  "precipitation_mm": "monthly precipitation total, millimetres",
+  "wet_days": "days in the month with at least 1 mm of precipitation",
+  "cloud_cover": "monthly mean total cloud cover, as a fraction of the sky"
+ },
+ "sites": {
+  "London": {
+   "mean_temperature_c": {
+    "monthly": [5.6, 5.8, 7.9, 10.5, 13.7, 16.8, 19.0, 18.7, 15.9, 12.3, 8.4, 5.9],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-6-WMO-Normals-9120/UnitedKingdom/CSV/Heathrow_03772.csv",
+    "retrieved_utc": "2026-11-20T03:11:13Z"
+   },
+   "daily_maximum_c": {
+    "monthly": [8.4, 9.0, 11.7, 15.0, 18.4, 21.6, 23.9, 23.4, 20.2, 15.8, 11.5, 8.8],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-6-WMO-Normals-9120/UnitedKingdom/CSV/Heathrow_03772.csv",
+    "retrieved_utc": "2026-11-20T03:11:13Z"
+   },
+   "daily_minimum_c": {
+    "monthly": [2.7, 2.6, 4.1, 6.0, 9.1, 12.0, 14.2, 14.1, 11.6, 8.8, 5.3, 3.1],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-6-WMO-Normals-9120/UnitedKingdom/CSV/Heathrow_03772.csv",
+    "retrieved_utc": "2026-11-20T03:11:13Z"
+   },
+   "precipitation_mm": {
+    "monthly": [58.8, 45.0, 38.8, 42.3, 45.9, 47.2, 45.8, 52.8, 49.6, 65.1, 66.6, 57.0],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-6-WMO-Normals-9120/UnitedKingdom/CSV/Heathrow_03772.csv",
+    "retrieved_utc": "2026-11-20T03:11:13Z"
+   },
+   "wet_days": {
+    "monthly": [11.5, 9.5, 8.5, 8.8, 8.0, 8.3, 7.9, 8.4, 7.9, 10.8, 11.2, 10.8],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-6-WMO-Normals-9120/UnitedKingdom/CSV/Heathrow_03772.csv",
+    "retrieved_utc": "2026-11-20T03:11:13Z"
+   },
+   "cloud_cover": {
+    "monthly": [0.7412, 0.7346, 0.7295, 0.6902, 0.6586, 0.6738, 0.6473, 0.6326, 0.6618, 0.6905, 0.711, 0.7325],
+    "kind": "published",
+    "period": "1971-1996",
+    "quantity": "total cloud cover as a fraction of the sky, from human surface observations, the average of the day mean and the night mean",
+    "station": {
+     "wmo_number": 3772,
+     "latitude_deg": 51.48,
+     "longitude_deg": -0.45,
+     "elevation_m": 24.0
+    },
+    "same_station": true,
+    "distance_from_site_km": 0.1,
+    "source": "https://atmos.washington.edu/~rmeast/NDP-026D_data/cat08-09/08_MMCA.01.tc.Z to 08_MMCA.12.tc.Z",
+    "retrieved_utc": "2026-11-20T03:11:14Z"
+   }
+  },
+  "Singapore": {
+   "mean_temperature_c": {
+    "monthly": [26.8, 27.3, 27.8, 28.2, 28.6, 28.5, 28.2, 28.1, 28.0, 27.9, 27.2, 26.8],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-5-WMO-Normals-9120/Singapore/CSV/ChangiAirport_48698.csv",
+    "retrieved_utc": "2026-11-20T03:16:05Z"
+   },
+   "daily_maximum_c": {
+    "monthly": [30.6, 31.5, 32.2, 32.4, 32.3, 31.9, 31.4, 31.4, 31.6, 31.8, 31.2, 30.5],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-5-WMO-Normals-9120/Singapore/CSV/ChangiAirport_48698.csv",
+    "retrieved_utc": "2026-11-20T03:16:05Z"
+   },
+   "daily_minimum_c": {
+    "monthly": [24.3, 24.6, 24.9, 25.3, 25.7, 25.7, 25.4, 25.3, 25.2, 25.0, 24.6, 24.3],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-5-WMO-Normals-9120/Singapore/CSV/ChangiAirport_48698.csv",
+    "retrieved_utc": "2026-11-20T03:16:05Z"
+   },
+   "precipitation_mm": {
+    "monthly": [221.6, 105.0, 151.1, 163.8, 163.8, 137.1, 144.8, 148.9, 124.6, 166.4, 254.1, 332.1],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-5-WMO-Normals-9120/Singapore/CSV/ChangiAirport_48698.csv",
+    "retrieved_utc": "2026-11-20T03:16:05Z"
+   },
+   "wet_days": {
+    "monthly": [10.7, 6.5, 9.4, 11.3, 11.2, 10.4, 10.4, 11.1, 9.8, 12.0, 15.4, 16.3],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-5-WMO-Normals-9120/Singapore/CSV/ChangiAirport_48698.csv",
+    "retrieved_utc": "2026-11-20T03:16:05Z"
+   },
+   "cloud_cover": {
+    "monthly": [0.8346, 0.7761, 0.7843, 0.8196, 0.8129, 0.8223, 0.8154, 0.8443, 0.8594, 0.8518, 0.8782, 0.8657],
+    "kind": "published",
+    "period": "1971-1996",
+    "quantity": "total cloud cover as a fraction of the sky, from human surface observations, the average of the day mean and the night mean",
+    "station": {
+     "wmo_number": 48698,
+     "latitude_deg": 1.37,
+     "longitude_deg": 103.98,
+     "elevation_m": 16.0
+    },
+    "same_station": true,
+    "distance_from_site_km": 0.4,
+    "source": "https://atmos.washington.edu/~rmeast/NDP-026D_data/cat08-09/08_MMCA.01.tc.Z to 08_MMCA.12.tc.Z",
+    "retrieved_utc": "2026-11-20T03:11:14Z"
+   }
+  },
+  "Mumbai": {
+   "mean_temperature_c": {
+    "monthly": [24.05, 24.9, 27.1, 28.8, 30.35, 29.55, 27.95, 27.7, 27.9, 28.75, 27.75, 25.5],
+    "kind": "computed",
+    "period": "1991-2020",
+    "method": "half the sum of the daily maximum and daily minimum normals, because the source gives no mean temperature",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-2-WMO-Normals-9120/India/CSV/MUMBAI_SANTACRUZ_43003.csv",
+    "retrieved_utc": "2026-11-20T03:11:23Z"
+   },
+   "daily_maximum_c": {
+    "monthly": [31.2, 31.7, 33.1, 33.4, 33.7, 32.5, 30.4, 30.2, 30.9, 33.6, 34.1, 32.6],
+    "kind": "published",
+    "period": "1991-2020",
+    "years_used": [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-2-WMO-Normals-9120/India/CSV/MUMBAI_SANTACRUZ_43003.csv",
+    "retrieved_utc": "2026-11-20T03:11:23Z"
+   },
+   "daily_minimum_c": {
+    "monthly": [16.9, 18.1, 21.1, 24.2, 27.0, 26.6, 25.5, 25.2, 24.9, 23.9, 21.4, 18.4],
+    "kind": "published",
+    "period": "1991-2020",
+    "years_used": [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-2-WMO-Normals-9120/India/CSV/MUMBAI_SANTACRUZ_43003.csv",
+    "retrieved_utc": "2026-11-20T03:11:23Z"
+   },
+   "precipitation_mm": {
+    "monthly": [0.2, 0.2, 0.1, 0.1, 7.3, 526.3, 919.9, 560.8, 383.5, 91.3, 11.0, 1.6],
+    "kind": "published",
+    "period": "1991-2020",
+    "years_used": [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-2-WMO-Normals-9120/India/CSV/MUMBAI_SANTACRUZ_43003.csv",
+    "retrieved_utc": "2026-11-20T03:11:23Z"
+   },
+   "wet_days": {
+    "gap": "the station's file in the WMO 1991-2020 normals has no row for this element",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-2-WMO-Normals-9120/India/CSV/MUMBAI_SANTACRUZ_43003.csv",
+    "retrieved_utc": "2026-11-20T03:11:23Z"
+   },
+   "cloud_cover": {
+    "monthly": [0.118, 0.1055, 0.1404, 0.2101, 0.4268, 0.734, 0.8602, 0.8472, 0.7011, 0.3814, 0.2041, 0.168],
+    "kind": "published",
+    "period": "1971-1996",
+    "quantity": "total cloud cover as a fraction of the sky, from human surface observations, the average of the day mean and the night mean",
+    "station": {
+     "wmo_number": 43003,
+     "latitude_deg": 19.12,
+     "longitude_deg": 72.85,
+     "elevation_m": 14.0
+    },
+    "same_station": true,
+    "distance_from_site_km": 0.4,
+    "source": "https://atmos.washington.edu/~rmeast/NDP-026D_data/cat08-09/08_MMCA.01.tc.Z to 08_MMCA.12.tc.Z",
+    "retrieved_utc": "2026-11-20T03:11:14Z"
+   }
+  },
+  "Darwin": {
+   "mean_temperature_c": {
+    "monthly": [28.5, 28.3, 28.5, 28.6, 27.3, 25.6, 25.2, 25.9, 28.0, 29.3, 29.6, 29.3],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-5-WMO-Normals-9120/Australia/CSV/DarwinAirport_94120.csv",
+    "retrieved_utc": "2026-11-20T03:16:14Z"
+   },
+   "daily_maximum_c": {
+    "monthly": [32.0, 31.7, 32.2, 33.0, 32.3, 31.1, 31.2, 31.9, 33.1, 33.8, 33.8, 33.0],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-5-WMO-Normals-9120/Australia/CSV/DarwinAirport_94120.csv",
+    "retrieved_utc": "2026-11-20T03:16:14Z"
+   },
+   "daily_minimum_c": {
+    "monthly": [25.0, 25.0, 24.8, 24.2, 22.3, 20.0, 19.3, 19.8, 22.9, 24.8, 25.4, 25.5],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-5-WMO-Normals-9120/Australia/CSV/DarwinAirport_94120.csv",
+    "retrieved_utc": "2026-11-20T03:16:14Z"
+   },
+   "precipitation_mm": {
+    "monthly": [470.7, 412.4, 313.7, 105.1, 20.7, 2.2, 0.9, 0.8, 14.3, 68.9, 143.5, 279.3],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-5-WMO-Normals-9120/Australia/CSV/DarwinAirport_94120.csv",
+    "retrieved_utc": "2026-11-20T03:16:14Z"
+   },
+   "wet_days": {
+    "monthly": [19.6, 18.2, 16.8, 7.6, 1.7, 0.2, 0.1, 0.2, 1.5, 5.5, 10.1, 15.0],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-5-WMO-Normals-9120/Australia/CSV/DarwinAirport_94120.csv",
+    "retrieved_utc": "2026-11-20T03:16:14Z"
+   },
+   "cloud_cover": {
+    "monthly": [0.7956, 0.7921, 0.6979, 0.5542, 0.3585, 0.3088, 0.2742, 0.2467, 0.3099, 0.4276, 0.5876, 0.7419],
+    "kind": "published",
+    "period": "1971-1996",
+    "quantity": "total cloud cover as a fraction of the sky, from human surface observations, the average of the day mean and the night mean",
+    "station": {
+     "wmo_number": 94120,
+     "latitude_deg": -12.4,
+     "longitude_deg": 130.87,
+     "elevation_m": 30.0
+    },
+    "same_station": true,
+    "distance_from_site_km": 3.6,
+    "source": "https://atmos.washington.edu/~rmeast/NDP-026D_data/cat08-09/08_MMCA.01.tc.Z to 08_MMCA.12.tc.Z",
+    "retrieved_utc": "2026-11-20T03:11:14Z"
+   }
+  },
+  "Cairo": {
+   "mean_temperature_c": {
+    "monthly": [14.36, 15.61, 18.28, 21.82, 25.57, 28.19, 29.09, 29.21, 27.63, 24.62, 20.01, 15.89],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-1-WMO-Normals-9120/Egypt/CSV/CairoAP_62366.csv",
+    "retrieved_utc": "2026-11-20T03:11:28Z"
+   },
+   "daily_maximum_c": {
+    "monthly": [18.93, 20.53, 23.81, 28.11, 32.19, 34.62, 35.0, 34.93, 33.36, 29.98, 24.93, 20.52],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-1-WMO-Normals-9120/Egypt/CSV/CairoAP_62366.csv",
+    "retrieved_utc": "2026-11-20T03:11:28Z"
+   },
+   "daily_minimum_c": {
+    "monthly": [10.08, 10.99, 13.16, 15.92, 19.31, 22.2, 23.79, 24.27, 22.72, 19.95, 15.6, 11.7],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-1-WMO-Normals-9120/Egypt/CSV/CairoAP_62366.csv",
+    "retrieved_utc": "2026-11-20T03:11:28Z"
+   },
+   "precipitation_mm": {
+    "monthly": [4.77, 3.75, 6.28, 1.34, 0.21, 0.0, 0.0, 0.0, 0.0, 0.73, 4.29, 3.4],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-1-WMO-Normals-9120/Egypt/CSV/CairoAP_62366.csv",
+    "retrieved_utc": "2026-11-20T03:11:28Z"
+   },
+   "wet_days": {
+    "monthly": [1.3, 2.03, 1.17, 1.3, 0.6, 0.57, 0.67, 1.03, 0.73, 0.13, 0.63, 0.83],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-1-WMO-Normals-9120/Egypt/CSV/CairoAP_62366.csv",
+    "retrieved_utc": "2026-11-20T03:11:28Z"
+   },
+   "cloud_cover": {
+    "monthly": [0.3274, 0.3084, 0.2847, 0.2513, 0.1873, 0.1045, 0.1398, 0.1522, 0.1155, 0.162, 0.2395, 0.2926],
+    "kind": "published",
+    "period": "1971-1996",
+    "quantity": "total cloud cover as a fraction of the sky, from human surface observations, the average of the day mean and the night mean",
+    "station": {
+     "wmo_number": 62366,
+     "latitude_deg": 30.13,
+     "longitude_deg": 31.4,
+     "elevation_m": 74.0
+    },
+    "same_station": true,
+    "distance_from_site_km": 0.4,
+    "source": "https://atmos.washington.edu/~rmeast/NDP-026D_data/cat08-09/08_MMCA.01.tc.Z to 08_MMCA.12.tc.Z",
+    "retrieved_utc": "2026-11-20T03:11:14Z"
+   }
+  },
+  "Denver": {
+   "mean_temperature_c": {
+    "monthly": [-0.2, 0.4, 5.3, 8.8, 14.1, 20.1, 23.9, 22.7, 18.2, 10.6, 4.1, -0.5],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-4-WMO-Normals-9120/UnitedStates/CSV/DENVER_INTL_AP_72565.csv",
+    "retrieved_utc": "2026-11-20T03:11:32Z"
+   },
+   "daily_maximum_c": {
+    "monthly": [7.0, 7.6, 13.2, 16.5, 21.8, 28.5, 32.2, 30.8, 26.5, 18.5, 11.6, 6.6],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-4-WMO-Normals-9120/UnitedStates/CSV/DENVER_INTL_AP_72565.csv",
+    "retrieved_utc": "2026-11-20T03:11:32Z"
+   },
+   "daily_minimum_c": {
+    "monthly": [-7.4, -6.9, -2.5, 1.0, 6.4, 11.7, 15.7, 14.6, 10.0, 2.8, -3.4, -7.6],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-4-WMO-Normals-9120/UnitedStates/CSV/DENVER_INTL_AP_72565.csv",
+    "retrieved_utc": "2026-11-20T03:11:32Z"
+   },
+   "precipitation_mm": {
+    "monthly": [9.7, 10.4, 21.7, 42.6, 55.0, 49.3, 54.4, 40.2, 34.3, 25.2, 16.2, 9.0],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-4-WMO-Normals-9120/UnitedStates/CSV/DENVER_INTL_AP_72565.csv",
+    "retrieved_utc": "2026-11-20T03:11:32Z"
+   },
+   "wet_days": {
+    "monthly": [2.8, 2.9, 3.9, 6.7, 7.4, 5.9, 6.0, 5.2, 3.9, 3.6, 3.2, 2.9],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-4-WMO-Normals-9120/UnitedStates/CSV/DENVER_INTL_AP_72565.csv",
+    "retrieved_utc": "2026-11-20T03:11:32Z"
+   },
+   "cloud_cover": {
+    "monthly": [0.517, 0.5568, 0.6018, 0.5946, 0.6046, 0.5044, 0.4889, 0.4964, 0.446, 0.4494, 0.537, 0.5208],
+    "kind": "published",
+    "period": "1971-1996",
+    "quantity": "total cloud cover as a fraction of the sky, from human surface observations, the average of the day mean and the night mean",
+    "station": {
+     "wmo_number": 72469,
+     "latitude_deg": 39.75,
+     "longitude_deg": -104.87,
+     "elevation_m": 1625.0
+    },
+    "same_station": false,
+    "distance_from_site_km": 20.4,
+    "note": "a different station: Denver International opened in 1995 and is not in the cloud climatology, so the values are from Denver Stapleton, the airport it replaced",
+    "source": "https://atmos.washington.edu/~rmeast/NDP-026D_data/cat08-09/08_MMCA.01.tc.Z to 08_MMCA.12.tc.Z",
+    "retrieved_utc": "2026-11-20T03:11:14Z"
+   }
+  },
+  "Athens": {
+   "mean_temperature_c": {
+    "monthly": [9.98, 10.45, 12.56, 15.95, 20.57, 25.5, 28.32, 28.55, 24.39, 19.8, 15.29, 11.63],
+    "kind": "computed",
+    "period": "1991-2020",
+    "method": "from the station's daily record in NOAA GHCN-Daily, leaving out values that failed a quality check; the record's own daily mean temperature; a month's mean needs at most 10 missing days and no more than 4 in a row",
+    "years_used": [28, 28, 28, 28, 28, 27, 27, 27, 27, 27, 28, 28],
+    "source": "https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/GR000016716.csv",
+    "retrieved_utc": "2026-11-20T03:11:38Z"
+   },
+   "daily_maximum_c": {
+    "gap": "fewer than 24 of the 30 years have a usable month (December 23); from the station's daily record in NOAA GHCN-Daily, leaving out values that failed a quality check; a month's mean needs at most 10 missing days and no more than 4 in a row",
+    "source": "https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/GR000016716.csv",
+    "retrieved_utc": "2026-11-20T03:11:38Z"
+   },
+   "daily_minimum_c": {
+    "monthly": [6.89, 7.14, 8.82, 11.83, 16.13, 20.68, 23.44, 23.84, 20.15, 16.14, 12.11, 8.71],
+    "kind": "computed",
+    "period": "1991-2020",
+    "method": "from the station's daily record in NOAA GHCN-Daily, leaving out values that failed a quality check; a month's mean needs at most 10 missing days and no more than 4 in a row",
+    "years_used": [29, 29, 28, 30, 29, 28, 29, 29, 30, 30, 29, 29],
+    "source": "https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/GR000016716.csv",
+    "retrieved_utc": "2026-11-20T03:11:38Z"
+   },
+   "precipitation_mm": {
+    "gap": "fewer than 24 of the 30 years have a usable month (January 18, February 23, March 19, April 23, May 19, June 22, July 20, August 19, September 19, October 18, November 20, December 19); from the station's daily record in NOAA GHCN-Daily, leaving out values that failed a quality check; a month counts only when every day is present",
+    "source": "https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/GR000016716.csv",
+    "retrieved_utc": "2026-11-20T03:11:38Z"
+   },
+   "wet_days": {
+    "gap": "fewer than 24 of the 30 years have a usable month (January 18, February 23, March 19, April 23, May 19, June 22, July 20, August 19, September 19, October 18, November 20, December 19); from the station's daily record in NOAA GHCN-Daily, leaving out values that failed a quality check; days of at least 1.0 mm; a month counts only when every day is present",
+    "source": "https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/GR000016716.csv",
+    "retrieved_utc": "2026-11-20T03:11:38Z"
+   },
+   "cloud_cover": {
+    "monthly": [0.5958, 0.6028, 0.5395, 0.5026, 0.4185, 0.2321, 0.1358, 0.1196, 0.1978, 0.4351, 0.5484, 0.5779],
+    "kind": "published",
+    "period": "1971-1996",
+    "quantity": "total cloud cover as a fraction of the sky, from human surface observations, the average of the day mean and the night mean",
+    "station": {
+     "wmo_number": 16716,
+     "latitude_deg": 37.9,
+     "longitude_deg": 23.73,
+     "elevation_m": 15.0
+    },
+    "same_station": true,
+    "distance_from_site_km": 1.8,
+    "source": "https://atmos.washington.edu/~rmeast/NDP-026D_data/cat08-09/08_MMCA.01.tc.Z to 08_MMCA.12.tc.Z",
+    "retrieved_utc": "2026-11-20T03:11:14Z"
+   }
+  },
+  "Oklahoma City": {
+   "mean_temperature_c": {
+    "monthly": [3.4, 5.7, 10.7, 15.2, 20.1, 24.9, 27.6, 27.0, 22.6, 16.2, 9.5, 4.4],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-4-WMO-Normals-9120/UnitedStates/CSV/OKLAHOMA_CITY_WILL_ROGERS_AP_72353.csv",
+    "retrieved_utc": "2026-11-20T03:16:31Z"
+   },
+   "daily_maximum_c": {
+    "monthly": [9.6, 12.1, 17.2, 21.7, 26.1, 30.9, 33.9, 33.5, 28.8, 22.6, 15.9, 10.2],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-4-WMO-Normals-9120/UnitedStates/CSV/OKLAHOMA_CITY_WILL_ROGERS_AP_72353.csv",
+    "retrieved_utc": "2026-11-20T03:16:31Z"
+   },
+   "daily_minimum_c": {
+    "monthly": [-2.8, -0.7, 4.2, 8.6, 14.2, 19.0, 21.3, 20.6, 16.4, 9.7, 3.2, -1.4],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-4-WMO-Normals-9120/UnitedStates/CSV/OKLAHOMA_CITY_WILL_ROGERS_AP_72353.csv",
+    "retrieved_utc": "2026-11-20T03:16:31Z"
+   },
+   "precipitation_mm": {
+    "monthly": [33.4, 36.0, 64.8, 91.5, 134.8, 114.1, 91.1, 91.5, 94.4, 84.4, 42.7, 45.4],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-4-WMO-Normals-9120/UnitedStates/CSV/OKLAHOMA_CITY_WILL_ROGERS_AP_72353.csv",
+    "retrieved_utc": "2026-11-20T03:16:31Z"
+   },
+   "wet_days": {
+    "monthly": [3.3, 3.9, 5.6, 5.8, 8.1, 7.4, 5.0, 5.9, 5.9, 5.9, 4.4, 4.3],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-4-WMO-Normals-9120/UnitedStates/CSV/OKLAHOMA_CITY_WILL_ROGERS_AP_72353.csv",
+    "retrieved_utc": "2026-11-20T03:16:31Z"
+   },
+   "cloud_cover": {
+    "monthly": [0.5647, 0.5259, 0.5599, 0.5481, 0.5982, 0.5274, 0.4076, 0.4608, 0.4718, 0.4581, 0.5234, 0.5363],
+    "kind": "published",
+    "period": "1971-1996",
+    "quantity": "total cloud cover as a fraction of the sky, from human surface observations, the average of the day mean and the night mean",
+    "station": {
+     "wmo_number": 72353,
+     "latitude_deg": 35.4,
+     "longitude_deg": -97.6,
+     "elevation_m": 397.0
+    },
+    "same_station": true,
+    "distance_from_site_km": 1.2,
+    "source": "https://atmos.washington.edu/~rmeast/NDP-026D_data/cat08-09/08_MMCA.01.tc.Z to 08_MMCA.12.tc.Z",
+    "retrieved_utc": "2026-11-20T03:11:14Z"
+   }
+  },
+  "Miami": {
+   "mean_temperature_c": {
+    "monthly": [20.3, 21.5, 22.8, 24.8, 26.7, 28.2, 28.9, 29.0, 28.3, 26.7, 23.8, 21.8],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-4-WMO-Normals-9120/UnitedStates/CSV/MIAMI_INTL_AP_72202.csv",
+    "retrieved_utc": "2026-11-20T03:16:35Z"
+   },
+   "daily_maximum_c": {
+    "monthly": [24.6, 25.7, 27.0, 28.7, 30.4, 31.8, 32.6, 32.6, 31.7, 30.0, 27.4, 25.6],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-4-WMO-Normals-9120/UnitedStates/CSV/MIAMI_INTL_AP_72202.csv",
+    "retrieved_utc": "2026-11-20T03:16:35Z"
+   },
+   "daily_minimum_c": {
+    "monthly": [16.1, 17.3, 18.7, 21.0, 23.0, 24.6, 25.3, 25.4, 24.9, 23.4, 20.2, 17.9],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-4-WMO-Normals-9120/UnitedStates/CSV/MIAMI_INTL_AP_72202.csv",
+    "retrieved_utc": "2026-11-20T03:16:35Z"
+   },
+   "precipitation_mm": {
+    "monthly": [46.6, 54.5, 62.5, 85.5, 160.6, 266.9, 187.0, 243.2, 259.6, 194.3, 89.6, 62.0],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-4-WMO-Normals-9120/UnitedStates/CSV/MIAMI_INTL_AP_72202.csv",
+    "retrieved_utc": "2026-11-20T03:16:35Z"
+   },
+   "wet_days": {
+    "monthly": [5.3, 4.8, 4.5, 5.4, 8.5, 14.9, 14.0, 16.4, 15.4, 11.3, 6.3, 5.6],
+    "kind": "published",
+    "period": "1991-2020",
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-4-WMO-Normals-9120/UnitedStates/CSV/MIAMI_INTL_AP_72202.csv",
+    "retrieved_utc": "2026-11-20T03:16:35Z"
+   },
+   "cloud_cover": {
+    "monthly": [0.4864, 0.4922, 0.4936, 0.4698, 0.5461, 0.6402, 0.6142, 0.6197, 0.6281, 0.5153, 0.5342, 0.509],
+    "kind": "published",
+    "period": "1971-1996",
+    "quantity": "total cloud cover as a fraction of the sky, from human surface observations, the average of the day mean and the night mean",
+    "station": {
+     "wmo_number": 72202,
+     "latitude_deg": 25.8,
+     "longitude_deg": -80.28,
+     "elevation_m": 4.0
+    },
+    "same_station": true,
+    "distance_from_site_km": 3.8,
+    "source": "https://atmos.washington.edu/~rmeast/NDP-026D_data/cat08-09/08_MMCA.01.tc.Z to 08_MMCA.12.tc.Z",
+    "retrieved_utc": "2026-11-20T03:11:14Z"
+   }
+  },
+  "Moscow": {
+   "mean_temperature_c": {
+    "monthly": [-6.2, -5.9, -0.7, 6.9, 13.6, 17.3, 19.7, 17.6, 11.9, 5.8, -0.5, -4.4],
+    "kind": "published",
+    "period": "1991-2020",
+    "years_used": [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-6-WMO-Normals-9120/RussianFederation/CSV/Moskva_27612.csv",
+    "retrieved_utc": "2026-11-20T03:16:40Z"
+   },
+   "daily_maximum_c": {
+    "monthly": [-3.9, -3.0, 3.0, 11.7, 19.0, 22.4, 24.7, 22.7, 16.4, 8.9, 1.6, -2.3],
+    "kind": "published",
+    "period": "1991-2020",
+    "years_used": [30, 30, 30, 30, 30, 29, 30, 30, 30, 30, 30, 30],
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-6-WMO-Normals-9120/RussianFederation/CSV/Moskva_27612.csv",
+    "retrieved_utc": "2026-11-20T03:16:40Z"
+   },
+   "daily_minimum_c": {
+    "monthly": [-8.7, -8.8, -4.2, 2.3, 8.1, 12.2, 14.8, 13.0, 8.0, 3.0, -2.4, -6.5],
+    "kind": "published",
+    "period": "1991-2020",
+    "years_used": [30, 30, 30, 30, 30, 29, 30, 30, 30, 30, 30, 30],
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-6-WMO-Normals-9120/RussianFederation/CSV/Moskva_27612.csv",
+    "retrieved_utc": "2026-11-20T03:16:40Z"
+   },
+   "precipitation_mm": {
+    "monthly": [53.0, 43.9, 38.9, 36.6, 61.2, 77.1, 83.8, 78.2, 66.1, 70.0, 52.0, 50.9],
+    "kind": "published",
+    "period": "1991-2020",
+    "years_used": [30, 30, 30, 30, 30, 29, 30, 30, 30, 30, 30, 30],
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-6-WMO-Normals-9120/RussianFederation/CSV/Moskva_27612.csv",
+    "retrieved_utc": "2026-11-20T03:16:40Z"
+   },
+   "wet_days": {
+    "monthly": [13.0, 11.0, 9.0, 7.0, 10.0, 10.0, 10.0, 9.0, 9.0, 11.0, 10.0, 12.0],
+    "kind": "published",
+    "period": "1991-2020",
+    "years_used": [30, 30, 30, 30, 30, 29, 30, 30, 30, 30, 30, 30],
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-6-WMO-Normals-9120/RussianFederation/CSV/Moskva_27612.csv",
+    "retrieved_utc": "2026-11-20T03:16:40Z"
+   },
+   "cloud_cover": {
+    "monthly": [0.7716, 0.7255, 0.6879, 0.6817, 0.5868, 0.6177, 0.6109, 0.5965, 0.6957, 0.7497, 0.8658, 0.8417],
+    "kind": "published",
+    "period": "1971-1996",
+    "quantity": "total cloud cover as a fraction of the sky, from human surface observations, the average of the day mean and the night mean",
+    "station": {
+     "wmo_number": 27612,
+     "latitude_deg": 55.75,
+     "longitude_deg": 37.57,
+     "elevation_m": 156.0
+    },
+    "same_station": true,
+    "distance_from_site_km": 9.7,
+    "source": "https://atmos.washington.edu/~rmeast/NDP-026D_data/cat08-09/08_MMCA.01.tc.Z to 08_MMCA.12.tc.Z",
+    "retrieved_utc": "2026-11-20T03:11:14Z"
+   }
+  },
+  "Yakutsk": {
+   "mean_temperature_c": {
+    "monthly": [-36.9, -32.9, -19.1, -3.7, 8.0, 17.0, 19.9, 15.6, 6.4, -6.9, -25.9, -37.0],
+    "kind": "published",
+    "period": "1991-2020",
+    "years_used": [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 29],
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-2-WMO-Normals-9120/RussianFederation/CSV/Jakutsk_24959.csv",
+    "retrieved_utc": "2026-11-20T03:16:44Z"
+   },
+   "daily_maximum_c": {
+    "monthly": [-34.0, -27.9, -11.7, 2.6, 13.8, 23.1, 25.8, 21.8, 11.9, -3.0, -22.3, -34.3],
+    "kind": "published",
+    "period": "1991-2020",
+    "years_used": [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 29],
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-2-WMO-Normals-9120/RussianFederation/CSV/Jakutsk_24959.csv",
+    "retrieved_utc": "2026-11-20T03:16:44Z"
+   },
+   "daily_minimum_c": {
+    "monthly": [-39.8, -37.2, -26.1, -10.4, 1.5, 9.8, 13.1, 9.3, 1.3, -11.0, -29.6, -39.5],
+    "kind": "published",
+    "period": "1991-2020",
+    "years_used": [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 29],
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-2-WMO-Normals-9120/RussianFederation/CSV/Jakutsk_24959.csv",
+    "retrieved_utc": "2026-11-20T03:16:44Z"
+   },
+   "precipitation_mm": {
+    "monthly": [9.7, 8.5, 6.3, 7.9, 20.1, 29.5, 40.1, 37.1, 29.6, 18.6, 16.9, 8.5],
+    "kind": "published",
+    "period": "1991-2020",
+    "years_used": [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 29],
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-2-WMO-Normals-9120/RussianFederation/CSV/Jakutsk_24959.csv",
+    "retrieved_utc": "2026-11-20T03:16:44Z"
+   },
+   "wet_days": {
+    "monthly": [3.0, 3.0, 2.0, 2.0, 5.0, 5.0, 7.0, 6.0, 6.0, 6.0, 5.0, 2.0],
+    "kind": "published",
+    "period": "1991-2020",
+    "years_used": [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 29],
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-2-WMO-Normals-9120/RussianFederation/CSV/Jakutsk_24959.csv",
+    "retrieved_utc": "2026-11-20T03:16:44Z"
+   },
+   "cloud_cover": {
+    "monthly": [0.8016, 0.725, 0.5882, 0.6346, 0.7051, 0.6723, 0.6384, 0.6375, 0.6896, 0.8005, 0.7621, 0.7934],
+    "kind": "published",
+    "period": "1971-1996",
+    "quantity": "total cloud cover as a fraction of the sky, from human surface observations, the average of the day mean and the night mean",
+    "station": {
+     "wmo_number": 24959,
+     "latitude_deg": 62.08,
+     "longitude_deg": 129.75,
+     "elevation_m": 103.0
+    },
+    "same_station": true,
+    "distance_from_site_km": 7.3,
+    "source": "https://atmos.washington.edu/~rmeast/NDP-026D_data/cat08-09/08_MMCA.01.tc.Z to 08_MMCA.12.tc.Z",
+    "retrieved_utc": "2026-11-20T03:11:14Z"
+   }
+  },
+  "Vostok": {
+   "mean_temperature_c": {
+    "monthly": [-31.89, -44.04, -58.12, -64.79, -65.93, -65.91, -65.94, -66.86, -65.7, -56.43, -41.43, -31.31],
+    "kind": "computed",
+    "period": "1991-2020",
+    "method": "from the monthly means in the SCAR READER table of all synoptic hours, using only months READER marks as holding at least 90 % of their observations",
+    "years_used": [27, 25, 26, 27, 26, 25, 27, 27, 27, 27, 27, 27],
+    "source": "https://legacy.bas.ac.uk/met/READER/surface/Vostok.All.temperature.html",
+    "retrieved_utc": "2026-11-20T03:11:44Z"
+   },
+   "daily_maximum_c": {
+    "gap": "READER holds monthly mean temperature and pressure for this station and nothing else",
+    "source": "https://legacy.bas.ac.uk/met/READER/surface/Vostok.All.temperature.html",
+    "retrieved_utc": "2026-11-20T03:11:44Z"
+   },
+   "daily_minimum_c": {
+    "gap": "READER holds monthly mean temperature and pressure for this station and nothing else",
+    "source": "https://legacy.bas.ac.uk/met/READER/surface/Vostok.All.temperature.html",
+    "retrieved_utc": "2026-11-20T03:11:44Z"
+   },
+   "precipitation_mm": {
+    "gap": "READER holds monthly mean temperature and pressure for this station and nothing else; no published precipitation normal was found for the station",
+    "source": "https://legacy.bas.ac.uk/met/READER/surface/Vostok.All.temperature.html",
+    "retrieved_utc": "2026-11-20T03:11:44Z"
+   },
+   "wet_days": {
+    "gap": "READER holds monthly mean temperature and pressure for this station and nothing else",
+    "source": "https://legacy.bas.ac.uk/met/READER/surface/Vostok.All.temperature.html",
+    "retrieved_utc": "2026-11-20T03:11:44Z"
+   },
+   "cloud_cover": {
+    "monthly": [0.366, 0.3597, 0.4181, 0.4093, 0.4071, 0.4794, 0.4159, 0.4634, 0.4718, 0.4579, 0.371, 0.3361],
+    "kind": "published",
+    "period": "1971-1996",
+    "quantity": "total cloud cover as a fraction of the sky, from human surface observations, the average of the day mean and the night mean",
+    "station": {
+     "wmo_number": 89606,
+     "latitude_deg": -78.45,
+     "longitude_deg": 106.87,
+     "elevation_m": 3420.0
+    },
+    "same_station": true,
+    "distance_from_site_km": 5.6,
+    "source": "https://atmos.washington.edu/~rmeast/NDP-026D_data/cat08-09/08_MMCA.01.tc.Z to 08_MMCA.12.tc.Z",
+    "retrieved_utc": "2026-11-20T03:11:14Z"
+   }
+  }
+ }
+}

@@ -21,7 +21,36 @@ auto gse::ide::search_system::poll_watcher(data& d) -> void {
 		d.next_watcher_poll.store(system_clock::now<time>() + milliseconds(500.f), std::memory_order_release);
 		d.watcher_polling.store(false, std::memory_order_release);
 	});
+	d.polled_paths.clear();
 	d.watcher.poll_now();
+	if (d.polled_paths.empty()) {
+		return;
+	}
+
+	const std::vector<std::optional<search::file_id>> ids = search::update_files(*d.index, d.polled_paths);
+	std::vector<watched_change> prepared;
+	prepared.reserve(d.polled_paths.size());
+	for (const auto& [changed, indexed] : std::views::zip(d.polled_paths, ids)) {
+		watched_change change{
+			.symbol_source = search::is_symbol_source(changed),
+		};
+		if (build_runner::is_build_source(changed)) {
+			std::error_code time_ec;
+			const std::filesystem::file_time_type written = std::filesystem::last_write_time(changed, time_ec);
+			const std::filesystem::file_time_type mtime = time_ec ? std::filesystem::file_time_type::clock::now() : written;
+			change.build_source = build_runner::source_changed{
+				.path = changed,
+				.file = indexed ? *indexed : config::path_id(changed),
+				.mtime = static_cast<std::int64_t>(mtime.time_since_epoch().count()),
+			};
+		}
+		prepared.push_back(std::move(change));
+	}
+	{
+		std::lock_guard _(d.watcher_changes_mutex);
+		std::ranges::move(prepared, std::back_inserter(d.watcher_changes));
+	}
+	frame_demand::request_redraw();
 }
 
 auto gse::ide::search_system::init(data& d) -> async::task<> {
@@ -64,11 +93,7 @@ auto gse::ide::search_system::init(data& d) -> async::task<> {
 		d.watcher.watch_directory(
 			path,
 			[&d](const std::filesystem::path& changed) {
-				{
-					std::lock_guard _(d.watcher_changes_mutex);
-					d.watcher_changes.push_back(changed);
-				}
-				frame_demand::request_redraw();
+				d.polled_paths.push_back(changed);
 			},
 			{},
 			true,
@@ -86,36 +111,37 @@ auto gse::ide::search_system::init(data& d) -> async::task<> {
 }
 
 auto gse::ide::search_system::frame(const context& ctx, data& d, const channel_read<search::index_file_update_request, search::index_merge_request, build_runner::build_finished> requests_in, const channel_write<build_runner::source_changed> events_out, const shared_view<build_runner::data> build_d) -> async::task<> {
-	d.index->cancel.store(build_runner::analysis_pause_requested(), std::memory_order_release);
-	build_runner::report_analysis_busy(search::index_busy(d.index->phase.load(std::memory_order_acquire)));
+	const bool paused = build_runner::analysis_pause_requested();
+	const bool busy = search::index_busy(d.index->phase.load(std::memory_order_acquire));
+	if (paused && busy) {
+		d.symbols_dirty = true;
+	}
+	d.index->cancel.store(paused, std::memory_order_release);
+	build_runner::report_analysis_busy(busy);
 
 	search::publish_file_build(*d.index);
 	search::publish_symbol_build(*d.index);
 	const time now = system_clock::now<time>();
 	if (d.index->files.loaded.load(std::memory_order_acquire) && now >= d.next_watcher_poll.load(std::memory_order_acquire) && !d.watcher_polling.exchange(true, std::memory_order_acq_rel)) {
-		task::post([&d] {
+		task::post_io([&d] {
 			poll_watcher(d);
 		});
 	}
-	std::vector<std::filesystem::path> watcher_changes;
+	std::vector<watched_change> watcher_changes;
 	{
 		std::lock_guard _(d.watcher_changes_mutex);
 		watcher_changes.swap(d.watcher_changes);
 	}
-	for (const std::filesystem::path& path : watcher_changes) {
-		search::update_file(*d.index, path);
-		if (search::is_symbol_source(path)) {
+	if (watcher_changes.size() >= 256) {
+		log::println(log::level::info, log::category::general, "search: {} watched file changes arrived in one frame", watcher_changes.size());
+	}
+	for (watched_change& change : watcher_changes) {
+		if (change.symbol_source) {
 			d.symbols_dirty = true;
 			d.last_index_change = now;
 		}
-		if (build_runner::is_build_source(path)) {
-			std::error_code time_ec;
-			const std::filesystem::file_time_type written = std::filesystem::last_write_time(path, time_ec);
-			const std::filesystem::file_time_type mtime = time_ec ? std::filesystem::file_time_type::clock::now() : written;
-			events_out.push<build_runner::source_changed>({
-				.path = path,
-				.mtime = static_cast<std::int64_t>(mtime.time_since_epoch().count()),
-			});
+		if (change.build_source) {
+			events_out.push<build_runner::source_changed>(std::move(*change.build_source));
 		}
 	}
 	for (const auto& req : requests_in.of<search::index_file_update_request>()) {
@@ -126,20 +152,22 @@ auto gse::ide::search_system::frame(const context& ctx, data& d, const channel_r
 		}
 	}
 	for (const auto& req : requests_in.of<search::index_merge_request>()) {
-		d.index->merge_file_symbols(req.path, req.symbols, req.refs, req.params, req.files);
+		d.index->merge_file_symbols(req.file,req.symbols, req.refs, req.params, req.files);
 	}
 
-	if (!requests_in.of<build_runner::build_finished>().empty()) {
+	if (std::ranges::any_of(requests_in.of<build_runner::build_finished>(), &build_runner::build_finished::built)) {
 		d.symbols_dirty = true;
 		d.last_index_change = {};
 	}
-	if (d.symbols_dirty && now - d.last_index_change > milliseconds(500.f) && !build_d.building && !search::index_busy(d.index->phase.load(std::memory_order_acquire))) {
+	if (d.symbols_dirty && now - d.last_index_change > milliseconds(500.f) && !paused && !build_d.building && !search::index_busy(d.index->phase.load(std::memory_order_acquire))) {
 		d.symbols_dirty = false;
 		search::request_symbol_build(*d.index);
 	}
-	if (now >= d.next_query_poll) {
-		d.next_query_poll = now + milliseconds(100.f);
-		search::poll_agent_queries(*d.index);
+	search::answer_agent_queries(*d.index, d.query_scan.take().value_or(std::vector<search::resolved_query>{}));
+	if (!d.query_scan.active() && d.query_poll.tick()) {
+		d.query_scan.start([] {
+			return search::scan_agent_queries();
+		}, trace_id<"search::query_scan">(), task::lane::io);
 	}
 	return {};
 }

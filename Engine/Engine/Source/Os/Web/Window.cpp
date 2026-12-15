@@ -1,23 +1,31 @@
 module gse.os:window_impl;
 
-import std;
-
 import gse.core;
 import gse.ecs;
 import gse.log;
 import gse.math;
 import gse.meta;
 import gse.time;
+import std;
 
 import :input_events;
 import :keys;
 import :window;
 
-extern "C" auto gse_host_surface(std::int32_t* out) -> void;
-extern "C" auto gse_host_input(void* out, std::int32_t max) -> std::int32_t;
-extern "C" auto gse_host_wait(double milliseconds) -> void;
+extern "C" auto gse_host_surface(
+	std::int32_t* out
+) -> void;
+extern "C" auto gse_host_input(
+	void* out,
+	std::int32_t max
+) -> std::int32_t;
+extern "C" auto gse_host_wait(
+	double milliseconds
+) -> void;
 extern "C" auto gse_host_wake() -> void;
-extern "C" auto gse_host_capture(std::int32_t want) -> void;
+extern "C" auto gse_host_capture(
+	std::int32_t want
+) -> void;
 
 namespace gse::window {
 	struct host_surface {
@@ -232,7 +240,13 @@ auto gse::window::key_from_dom_code(const std::string_view code) -> std::optiona
 
 auto gse::window::log_key_codes() -> void {
 	for (const auto& [code, value] : dom_key_codes) {
-		log::println(log::level::debug, log::category::general, "keymap {} {}", code, enum_to_string(value));
+		log::println(
+			log::level::debug,
+			log::category::general,
+			"keymap {} {}",
+			code,
+			enum_to_string(value)
+		);
 	}
 }
 
@@ -334,7 +348,13 @@ auto gse::window::handle_record(window_surface& surface, const host_input_record
 		}
 		case host_input_kind::button_down:
 		case host_input_kind::button_up:
-			handle_mouse_button(surface, static_cast<mouse_button>(record.value), record.x, record.y, record.kind == host_input_kind::button_down);
+			handle_mouse_button(
+				surface,
+				static_cast<mouse_button>(record.value),
+				record.x,
+				record.y,
+				record.kind == host_input_kind::button_down
+			);
 			return;
 		case host_input_kind::move:
 			handle_mouse_move(surface, record.x, record.y);
@@ -347,7 +367,10 @@ auto gse::window::handle_record(window_surface& surface, const host_input_record
 			return;
 		case host_input_kind::raw_move:
 			if (surface.cursor_capture_active) {
-				push_event(surface, input::mouse_raw_moved{ .x_delta = record.x, .y_delta = record.y });
+				push_event(
+					surface,
+					input::mouse_raw_moved{ .x_delta = record.x, .y_delta = record.y }
+				);
 			}
 			return;
 	}
@@ -379,12 +402,15 @@ auto gse::window::read_host_surface() -> host_surface {
 }
 
 auto gse::window::apply_cursor_mode(data& d, const bool locked) -> void {
-	const bool want = d.primary.focused
-		&& !d.cursor_suppressed
-		&& (d.primary.cursor_captured || !d.mouse_visible);
+	const bool want = d.primary.focused && !d.cursor_suppressed && (d.primary.cursor_captured || !d.mouse_visible);
 
 	if (want != capture_requested || locked != d.primary.cursor_capture_active) {
-		log::println(log::category::general, "window: cursor capture want {} locked {}", want, locked);
+		log::println(
+			log::category::general,
+			"window: cursor capture want {} locked {}",
+			want,
+			locked
+		);
 	}
 	if (want != capture_requested) {
 		capture_requested = want;
@@ -407,12 +433,26 @@ auto gse::window::tick(scheduler& sched, data& d) -> void {
 		seen_mark = mark;
 	}
 	if (size != d.primary.size) {
-		log::println(log::category::general, "window: tick {} resize seq {} {}x{} -> {}x{}", tick_index, resize_seq, d.primary.size.x(), d.primary.size.y(), size.x(), size.y());
+		log::println(
+			log::category::general,
+			"window: tick {} resize seq {} {}x{} -> {}x{}",
+			tick_index,
+			resize_seq,
+			d.primary.size.x(),
+			d.primary.size.y(),
+			size.x(),
+			size.y()
+		);
 		d.primary.size = size;
 		d.primary.framebuffer_resized = true;
 	}
 	else if (resize_seq != seen_resize_seq) {
-		log::println(log::category::general, "window: tick {} resize seq {}", tick_index, resize_seq);
+		log::println(
+			log::category::general,
+			"window: tick {} resize seq {}",
+			tick_index,
+			resize_seq
+		);
 	}
 	seen_resize_seq = resize_seq;
 

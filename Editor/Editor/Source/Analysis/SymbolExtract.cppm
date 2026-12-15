@@ -9,7 +9,12 @@ import std;
 export namespace gse::ide::analysis {
 	using file_id = id;
 
-	using interned_file_cache = std::unordered_map<std::string, file_id, transparent_hash, transparent_equal>;
+	using interned_file_cache = std::unordered_map<
+		std::string,
+		file_id,
+		transparent_hash,
+		transparent_equal
+	>;
 
 	auto canonical_path_id(
 		const std::filesystem::path& path
@@ -34,7 +39,7 @@ export namespace gse::ide::analysis {
 		name_space [[= gse::analysis::semantic_kind::name_space]],
 		enumeration [[= definition_symbol_kind{}, = type_symbol_kind{}, = gse::analysis::semantic_kind::type]],
 		alias [[= gse::analysis::semantic_kind::type]],
-		concept_decl [[= definition_symbol_kind{}, = type_symbol_kind{}, = gse::analysis::semantic_kind::type]]
+		concept_decl [[= definition_symbol_kind{}, = type_symbol_kind{}, = gse::analysis::semantic_kind::type]],
 	};
 
 	[[nodiscard]] constexpr auto is_definition_kind(
@@ -119,8 +124,13 @@ export namespace gse::ide::analysis {
 	};
 
 	struct symbol_tokens {
-		static auto kind_from(std::string_view name) -> std::optional<symbol_kind>;
-		static auto parse(std::string_view text, std::string_view main_file) -> symbol_set;
+		static auto kind_from(
+			std::string_view name
+		) -> std::optional<symbol_kind>;
+		static auto parse(
+			std::string_view text,
+			std::string_view main_file
+		) -> symbol_set;
 	};
 }
 
@@ -141,7 +151,14 @@ namespace gse::ide::analysis {
 		if (discarded > 8) {
 			return;
 		}
-		log::println(log::level::warning, log::category::general, "[semantic] {}: {}: |{}|", main_file, reason, line);
+		log::println(
+			log::level::warning,
+			log::category::general,
+			"[semantic] {}: {}: |{}|",
+			main_file,
+			reason,
+			line
+		);
 	}
 }
 
@@ -196,13 +213,20 @@ auto gse::ide::analysis::symbol_tokens::parse(std::string_view text, std::string
 			const std::size_t count = split_fields(line, '\t', fields);
 			if (count < 5) {
 				++discarded;
-				report_discarded_record(main_file, line, "a GSETOK record carries fewer than the 5 required fields", discarded);
+				report_discarded_record(
+					main_file,
+					line,
+					"a GSETOK record carries fewer than the 5 required fields",
+					discarded
+				);
 				continue;
 			}
 			std::uint32_t ln = 0;
 			std::uint32_t col = 0;
 			std::uint32_t len = 0;
-			const std::optional<gse::analysis::semantic_kind> kind = gse::analysis::semantic_kind_from(fields[4]);
+			const std::optional<gse::analysis::semantic_kind> kind = gse::analysis::semantic_kind_from(
+				fields[4]
+			);
 			if (gse::parse(fields[1], ln) && gse::parse(fields[2], col) && gse::parse(fields[3], len) && kind) {
 				out.params.push_back({
 					.file = intern_cached(out.files, paths, main_file),
@@ -214,7 +238,12 @@ auto gse::ide::analysis::symbol_tokens::parse(std::string_view text, std::string
 				continue;
 			}
 			++discarded;
-			report_discarded_record(main_file, line, "a GSETOK record has a non-numeric position or an unknown kind, so the token will not be coloured", discarded);
+			report_discarded_record(
+				main_file,
+				line,
+				"a GSETOK record has a non-numeric position or an unknown kind, so the token will not be coloured",
+				discarded
+			);
 			continue;
 		}
 
@@ -223,7 +252,12 @@ auto gse::ide::analysis::symbol_tokens::parse(std::string_view text, std::string
 			const std::size_t count = split_fields(line, '\t', fields);
 			if (count < 6) {
 				++discarded;
-				report_discarded_record(main_file, line, "a GSESYM record carries fewer than the 6 required fields", discarded);
+				report_discarded_record(
+					main_file,
+					line,
+					"a GSESYM record carries fewer than the 6 required fields",
+					discarded
+				);
 				continue;
 			}
 			const std::optional<symbol_kind> kind = kind_from(fields[2]);
@@ -243,7 +277,12 @@ auto gse::ide::analysis::symbol_tokens::parse(std::string_view text, std::string
 				continue;
 			}
 			++discarded;
-			report_discarded_record(main_file, line, "a GSESYM record has an empty name, an unknown kind, or a non-numeric position, so the symbol will be missing from the index", discarded);
+			report_discarded_record(
+				main_file,
+				line,
+				"a GSESYM record has an empty name, an unknown kind, or a non-numeric position, so the symbol will be missing from the index",
+				discarded
+			);
 			continue;
 		}
 
@@ -252,7 +291,12 @@ auto gse::ide::analysis::symbol_tokens::parse(std::string_view text, std::string
 			const std::size_t count = split_fields(line, '\t', fields);
 			if (count < 5) {
 				++discarded;
-				report_discarded_record(main_file, line, "a GSEQUAL record carries fewer than the 5 required fields", discarded);
+				report_discarded_record(
+					main_file,
+					line,
+					"a GSEQUAL record carries fewer than the 5 required fields",
+					discarded
+				);
 				continue;
 			}
 			std::uint32_t ln = 0;
@@ -269,7 +313,12 @@ auto gse::ide::analysis::symbol_tokens::parse(std::string_view text, std::string
 				continue;
 			}
 			++discarded;
-			report_discarded_record(main_file, line, "a GSEQUAL record has a non-numeric position", discarded);
+			report_discarded_record(
+				main_file,
+				line,
+				"a GSEQUAL record has a non-numeric position",
+				discarded
+			);
 			continue;
 		}
 
@@ -278,7 +327,12 @@ auto gse::ide::analysis::symbol_tokens::parse(std::string_view text, std::string
 			const std::size_t count = split_fields(line, '\t', fields);
 			if (count < 6) {
 				++discarded;
-				report_discarded_record(main_file, line, "a GSETARG record carries fewer than the 6 required fields", discarded);
+				report_discarded_record(
+					main_file,
+					line,
+					"a GSETARG record carries fewer than the 6 required fields",
+					discarded
+				);
 				continue;
 			}
 			std::uint32_t ln = 0;
@@ -296,7 +350,12 @@ auto gse::ide::analysis::symbol_tokens::parse(std::string_view text, std::string
 				continue;
 			}
 			++discarded;
-			report_discarded_record(main_file, line, "a GSETARG record has a non-numeric position", discarded);
+			report_discarded_record(
+				main_file,
+				line,
+				"a GSETARG record has a non-numeric position",
+				discarded
+			);
 			continue;
 		}
 
@@ -305,7 +364,12 @@ auto gse::ide::analysis::symbol_tokens::parse(std::string_view text, std::string
 			const std::size_t count = split_fields(line, '\t', fields);
 			if (count < 6) {
 				++discarded;
-				report_discarded_record(main_file, line, "a GSEUNUSED record carries fewer than the 6 required fields", discarded);
+				report_discarded_record(
+					main_file,
+					line,
+					"a GSEUNUSED record carries fewer than the 6 required fields",
+					discarded
+				);
 				continue;
 			}
 			std::uint32_t ln = 0;
@@ -322,7 +386,12 @@ auto gse::ide::analysis::symbol_tokens::parse(std::string_view text, std::string
 				continue;
 			}
 			++discarded;
-			report_discarded_record(main_file, line, "a GSEUNUSED record has an empty name or a non-numeric position", discarded);
+			report_discarded_record(
+				main_file,
+				line,
+				"a GSEUNUSED record has an empty name or a non-numeric position",
+				discarded
+			);
 			continue;
 		}
 
@@ -331,13 +400,23 @@ auto gse::ide::analysis::symbol_tokens::parse(std::string_view text, std::string
 			const std::size_t count = split_fields(line, '\t', fields);
 			if (count < 4) {
 				++discarded;
-				report_discarded_record(main_file, line, "a GSEIMPORT record carries fewer than the 4 required fields", discarded);
+				report_discarded_record(
+					main_file,
+					line,
+					"a GSEIMPORT record carries fewer than the 4 required fields",
+					discarded
+				);
 				continue;
 			}
 			std::uint32_t ln = 0;
 			if (fields[3].empty() || !gse::parse(fields[2], ln) || ln == 0) {
 				++discarded;
-				report_discarded_record(main_file, line, "a GSEIMPORT record has an empty module name or a non-numeric line", discarded);
+				report_discarded_record(
+					main_file,
+					line,
+					"a GSEIMPORT record has an empty module name or a non-numeric line",
+					discarded
+				);
 				continue;
 			}
 			narrowable_import entry{
@@ -359,7 +438,12 @@ auto gse::ide::analysis::symbol_tokens::parse(std::string_view text, std::string
 			const std::size_t count = split_fields(line, '\t', fields);
 			if (count < 9) {
 				++discarded;
-				report_discarded_record(main_file, line, "a GSEREF record carries fewer than the 9 required fields, so this reference will not resolve", discarded);
+				report_discarded_record(
+					main_file,
+					line,
+					"a GSEREF record carries fewer than the 9 required fields, so this reference will not resolve",
+					discarded
+				);
 				continue;
 			}
 			std::uint32_t ln = 0;
@@ -385,13 +469,24 @@ auto gse::ide::analysis::symbol_tokens::parse(std::string_view text, std::string
 				continue;
 			}
 			++discarded;
-			report_discarded_record(main_file, line, "a GSEREF record has a non-numeric position or an empty definition file, so this reference will not resolve", discarded);
+			report_discarded_record(
+				main_file,
+				line,
+				"a GSEREF record has a non-numeric position or an empty definition file, so this reference will not resolve",
+				discarded
+			);
 			continue;
 		}
 	}
 
 	if (discarded > 8) {
-		log::println(log::level::warning, log::category::general, "[semantic] {}: {} plugin records discarded, 8 listed above", main_file, discarded);
+		log::println(
+			log::level::warning,
+			log::category::general,
+			"[semantic] {}: {} plugin records discarded, 8 listed above",
+			main_file,
+			discarded
+		);
 	}
 
 	return out;

@@ -1,20 +1,19 @@
 export module gse.graphics:popout_system;
 
-import std;
-
-import gse.core;
-import gse.containers;
-import gse.time;
 import gse.concurrency;
+import gse.containers;
+import gse.core;
 import gse.diag;
 import gse.ecs;
 import gse.save;
+import gse.time;
+import std;
 
 import :builder;
+import :gui;
 import :menu_stack;
 import :settings;
 import :types;
-import :gui;
 
 export namespace gse::gui::popout_system {
 	struct popout_entry {
@@ -73,11 +72,13 @@ auto gse::gui::make_popout_menu_name(const std::string_view category) -> std::st
 
 auto gse::gui::find_hot_entry(const save::registry& save_reg, const std::string_view category) -> std::optional<settings::register_settings_type> {
 	std::optional<settings::register_settings_type> found;
-	save_reg.for_each_entry([&](const settings::register_settings_type& entry) {
-		if (entry.category == category && entry.settings_ptr && std::ranges::any_of(entry.fields, &settings::settings_field::hot_reloadable)) {
-			found = entry;
+	save_reg.for_each_entry(
+		[&](const settings::register_settings_type& entry) {
+			if (entry.category == category && entry.settings_ptr && std::ranges::any_of(entry.fields, &settings::settings_field::hot_reloadable)) {
+				found = entry;
+			}
 		}
-	});
+	);
 	return found;
 }
 
@@ -169,7 +170,13 @@ auto gse::gui::popout_system::run(context& ctx, data& d, const channel_read<popo
 				if (!shown || !shown->entry) {
 					return;
 				}
-				settings::draw_fields_for_entry(b, panel_d.panel_state, settings_out, *shown->entry, true);
+				settings::draw_fields_for_entry(
+					b,
+					panel_d.panel_state,
+					settings_out,
+					*shown->entry,
+					true
+				);
 			},
 		});
 	}

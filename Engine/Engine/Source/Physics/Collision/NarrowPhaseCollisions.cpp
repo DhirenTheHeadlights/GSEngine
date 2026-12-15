@@ -1,6 +1,7 @@
 module gse.physics:narrow_phase_collision_impl;
 
 import std;
+
 import :narrow_phase_collision;
 
 namespace gse::narrow_phase_collision {

@@ -56,7 +56,11 @@ auto gse::decode_utf8(std::string_view text, std::size_t& pos) -> char32_t {
 	return 0xFFFD;
 }
 
-gse::glyph::glyph(const info& i) : m_ft_glyph_index(i.ft_glyph_index), m_atlas_uv(i.atlas_uv), m_plane_bounds(i.plane_bounds), m_x_advance(i.x_advance) {}
+gse::glyph::glyph(const info& i)
+	: m_ft_glyph_index(i.ft_glyph_index)
+	, m_atlas_uv(i.atlas_uv)
+	, m_plane_bounds(i.plane_bounds)
+	, m_x_advance(i.x_advance) {}
 
 auto gse::glyph::ft_glyph_index() const -> std::uint32_t {
 	return m_ft_glyph_index;
@@ -74,7 +78,8 @@ auto gse::glyph::x_advance() const -> float {
 	return m_x_advance;
 }
 
-gse::font::font(const std::filesystem::path& path) : identifiable(config::asset_tag(path)), m_baked_path(path) {}
+gse::font::font(const std::filesystem::path& path)
+	: identifiable(config::asset_tag(path)), m_baked_path(path) {}
 
 gse::font::~font() = default;
 
@@ -205,8 +210,7 @@ auto gse::font::width(const std::string_view text, const float scale) const -> f
 		}
 
 		if (previous_glyph_index != 0) {
-			const std::uint64_t key =
-				(static_cast<std::uint64_t>(previous_glyph_index) << 32) | current_glyph.ft_glyph_index();
+			const std::uint64_t key = (static_cast<std::uint64_t>(previous_glyph_index) << 32) | current_glyph.ft_glyph_index();
 			if (const auto kit = m_kerning.find(key); kit != m_kerning.end()) {
 				total_width += kit->second * scale;
 			}
@@ -286,7 +290,12 @@ auto gse::font::wrap(const std::string_view text, const float max_width, const f
 			}
 
 			const std::size_t line_end = accepted == std::string_view::npos ? rest.size() : accepted;
-			const std::size_t taken = break_at_width(*this, rest.substr(start, line_end - start), max_width, scale);
+			const std::size_t taken = break_at_width(
+				*this,
+				rest.substr(start, line_end - start),
+				max_width,
+				scale
+			);
 			lines.push_back(rest.substr(start, taken));
 			start += taken;
 		}
@@ -310,8 +319,7 @@ auto gse::font::caret_offsets(const std::string_view text, const float scale) co
 		if (const auto it = m_glyphs.find(cp); it != m_glyphs.end() && it->second.ft_glyph_index() != 0) {
 			const glyph& current_glyph = it->second;
 			if (previous_glyph_index != 0) {
-				const std::uint64_t key =
-					(static_cast<std::uint64_t>(previous_glyph_index) << 32) | current_glyph.ft_glyph_index();
+				const std::uint64_t key = (static_cast<std::uint64_t>(previous_glyph_index) << 32) | current_glyph.ft_glyph_index();
 				if (const auto kit = m_kerning.find(key); kit != m_kerning.end()) {
 					total += kit->second * scale;
 				}

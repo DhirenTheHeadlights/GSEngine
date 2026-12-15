@@ -1,13 +1,12 @@
 export module gse.vulkan:commands;
 
+import gse.assert;
+import gse.gpu_backend;
+import gse.math;
 import std;
 import vulkan;
 
 import :types;
-import gse.gpu_backend;
-
-import gse.math;
-import gse.assert;
 
 export namespace gse::vulkan {
 	struct command_buffer;
@@ -337,8 +336,7 @@ export namespace gse::vulkan {
 	};
 }
 
-gse::vulkan::commands::commands(const gpu::command_buffer_handle cmd) : m_cmd(cmd) {
-}
+gse::vulkan::commands::commands(const gpu::command_buffer_handle cmd) : m_cmd(cmd) {}
 
 auto gse::vulkan::commands::native() const -> gpu::command_buffer_handle {
 	return m_cmd;
@@ -354,17 +352,29 @@ auto gse::vulkan::commands::raw() const -> vk::CommandBuffer {
 
 auto gse::vulkan::commands::begin() const -> void {
 	const auto result = raw().begin(vk::CommandBufferBeginInfo{});
-	assert(result == vk::Result::eSuccess, "failed to begin command buffer: {}", vk::to_string(result));
+	assert(
+		result == vk::Result::eSuccess,
+		"failed to begin command buffer: {}",
+		vk::to_string(result)
+	);
 }
 
 auto gse::vulkan::commands::end() const -> void {
 	const auto result = raw().end();
-	assert(result == vk::Result::eSuccess, "failed to end command buffer: {}", vk::to_string(result));
+	assert(
+		result == vk::Result::eSuccess,
+		"failed to end command buffer: {}",
+		vk::to_string(result)
+	);
 }
 
 auto gse::vulkan::commands::reset() const -> void {
 	const auto result = raw().reset();
-	assert(result == vk::Result::eSuccess, "failed to reset command buffer: {}", vk::to_string(result));
+	assert(
+		result == vk::Result::eSuccess,
+		"failed to reset command buffer: {}",
+		vk::to_string(result)
+	);
 }
 
 namespace gse::vulkan {
@@ -474,10 +484,7 @@ auto gse::vulkan::commands::bind_shaders(const std::span<const gpu::stage_flag> 
 
 auto gse::vulkan::commands::bind_resource_heap(const gpu::device_address heap_address, const gpu::device_size heap_size, const gpu::device_size reserved_offset, const gpu::device_size reserved_size) const -> void {
 	const vk::BindHeapInfoEXT info{
-		.heapRange = {
-			.address = heap_address,
-			.size = heap_size
-		},
+		.heapRange = { .address = heap_address, .size = heap_size },
 		.reservedRangeOffset = reserved_offset,
 		.reservedRangeSize = reserved_size,
 	};
@@ -486,10 +493,7 @@ auto gse::vulkan::commands::bind_resource_heap(const gpu::device_address heap_ad
 
 auto gse::vulkan::commands::bind_sampler_heap(const gpu::device_address heap_address, const gpu::device_size heap_size, const gpu::device_size reserved_offset, const gpu::device_size reserved_size) const -> void {
 	const vk::BindHeapInfoEXT info{
-		.heapRange = {
-			.address = heap_address,
-			.size = heap_size
-		},
+		.heapRange = { .address = heap_address, .size = heap_size },
 		.reservedRangeOffset = reserved_offset,
 		.reservedRangeSize = reserved_size,
 	};
@@ -499,10 +503,7 @@ auto gse::vulkan::commands::bind_sampler_heap(const gpu::device_address heap_add
 auto gse::vulkan::commands::push_data(const std::uint32_t offset, const std::span<const std::byte> data) const -> void {
 	const vk::PushDataInfoEXT info{
 		.offset = offset,
-		.data = {
-			.address = data.data(),
-			.size = data.size(),
-		},
+		.data = { .address = data.data(), .size = data.size() },
 	};
 	raw().pushDataEXT(info);
 }
@@ -519,7 +520,13 @@ auto gse::vulkan::commands::unbind_shaders(const std::span<const gpu::stage_flag
 }
 
 auto gse::vulkan::commands::push_constants(const gpu::handle<gpu::pipeline_layout> layout, const gpu::stage_flags stages, const std::uint32_t offset, const std::uint32_t size, const void* data) const -> void {
-	raw().pushConstants(std::bit_cast<vk::PipelineLayout>(layout), to_vk(stages), offset, size, data);
+	raw().pushConstants(
+		std::bit_cast<vk::PipelineLayout>(layout),
+		to_vk(stages),
+		offset,
+		size,
+		data
+	);
 }
 
 auto gse::vulkan::commands::bind_index_buffer_2(const gpu::handle<gpu::buffer> buffer, const gpu::device_size offset, const gpu::device_size size, const gpu::index_type type) const -> void {
@@ -632,18 +639,13 @@ auto gse::vulkan::commands::release_swapchain_image_to_present(const gpu::handle
 			.layerCount = 1,
 		},
 	};
-	const vk::DependencyInfo dep{
-		.imageMemoryBarrierCount = 1,
-		.pImageMemoryBarriers = &barrier,
-	};
+	const vk::DependencyInfo dep{ .imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &barrier };
 	raw().pipelineBarrier2(dep);
 }
 
 auto gse::vulkan::commands::begin_debug_label(const std::string_view label) const -> void {
 	const std::string null_terminated(label);
-	const vk::DebugUtilsLabelEXT info{
-		.pLabelName = null_terminated.c_str(),
-	};
+	const vk::DebugUtilsLabelEXT info{ .pLabelName = null_terminated.c_str() };
 	raw().beginDebugUtilsLabelEXT(info);
 }
 
@@ -677,26 +679,21 @@ auto gse::vulkan::commands::build_acceleration_structures(const gpu::acceleratio
 			vk_geometry_type = vk::GeometryTypeKHR::eTriangles;
 			data.triangles = vk::AccelerationStructureGeometryTrianglesDataKHR{
 				.vertexFormat = to_vk(g.triangles.vertex_format),
-				.vertexData =
-					vk::DeviceOrHostAddressConstKHR{
-						.deviceAddress = g.triangles.vertex_data
-					},
+				.vertexData = vk::DeviceOrHostAddressConstKHR{
+					.deviceAddress = g.triangles.vertex_data,
+				},
 				.vertexStride = g.triangles.vertex_stride,
 				.maxVertex = g.triangles.max_vertex,
 				.indexType = to_vk(g.triangles.index_type),
-				.indexData =
-					vk::DeviceOrHostAddressConstKHR{
-						.deviceAddress = g.triangles.index_data
-					},
+				.indexData = vk::DeviceOrHostAddressConstKHR{
+					.deviceAddress = g.triangles.index_data,
+				},
 			};
 		}
 		else {
 			data.instances = vk::AccelerationStructureGeometryInstancesDataKHR{
 				.arrayOfPointers = g.instances.array_of_pointers ? vk::True : vk::False,
-				.data =
-					vk::DeviceOrHostAddressConstKHR{
-						.deviceAddress = g.instances.data
-					},
+				.data = vk::DeviceOrHostAddressConstKHR{ .deviceAddress = g.instances.data },
 			};
 		}
 		vk_geometries.push_back(
@@ -712,14 +709,15 @@ auto gse::vulkan::commands::build_acceleration_structures(const gpu::acceleratio
 		.type = to_vk(build_info.type),
 		.flags = to_vk(build_info.flags),
 		.mode = to_vk(build_info.mode),
-		.srcAccelerationStructure = std::bit_cast<vk::AccelerationStructureKHR>(build_info.src.value),
-		.dstAccelerationStructure = std::bit_cast<vk::AccelerationStructureKHR>(build_info.dst.value),
+		.srcAccelerationStructure = std::bit_cast<vk::AccelerationStructureKHR>(
+			build_info.src.value
+		),
+		.dstAccelerationStructure = std::bit_cast<vk::AccelerationStructureKHR>(
+			build_info.dst.value
+		),
 		.geometryCount = static_cast<std::uint32_t>(vk_geometries.size()),
 		.pGeometries = vk_geometries.data(),
-		.scratchData =
-			vk::DeviceOrHostAddressKHR{
-				.deviceAddress = build_info.scratch_address
-			},
+		.scratchData = vk::DeviceOrHostAddressKHR{ .deviceAddress = build_info.scratch_address },
 	};
 
 	std::vector<vk::AccelerationStructureBuildRangeInfoKHR> vk_ranges;
@@ -741,7 +739,7 @@ auto gse::vulkan::build_vk_attachment(const gpu::rendering_attachment_info& att,
 	if (is_depth) {
 		clear.depthStencil = vk::ClearDepthStencilValue{
 			.depth = att.depth_clear_value.depth,
-			.stencil = 0
+			.stencil = 0,
 		};
 	}
 	else {
@@ -778,14 +776,11 @@ auto gse::vulkan::build_vk_rendering_info(const gpu::rendering_info& info, rende
 	const auto min = info.render_area.min();
 	const auto size = info.render_area.size();
 	return vk::RenderingInfo{
-		.flags = info.secondary_command_buffers
-			? vk::RenderingFlags{ vk::RenderingFlagBits::eContentsSecondaryCommandBuffers }
-			: vk::RenderingFlags{},
-		.renderArea =
-			vk::Rect2D{
-				.offset = vk::Offset2D{ min.x(), min.y() },
-				.extent = vk::Extent2D{ static_cast<std::uint32_t>(size.x()), static_cast<std::uint32_t>(size.y()) },
-			},
+		.flags = info.secondary_command_buffers ? vk::RenderingFlags{ vk::RenderingFlagBits::eContentsSecondaryCommandBuffers } : vk::RenderingFlags{},
+		.renderArea = vk::Rect2D{
+			.offset = vk::Offset2D{ min.x(), min.y() },
+			.extent = vk::Extent2D{ static_cast<std::uint32_t>(size.x()), static_cast<std::uint32_t>(size.y()) },
+		},
 		.layerCount = info.layer_count,
 		.colorAttachmentCount = static_cast<std::uint32_t>(scratch.color.size()),
 		.pColorAttachments = scratch.color.data(),
@@ -821,14 +816,13 @@ auto gse::vulkan::build_vk_dependency_info(const gpu::dependency_info& dep, depe
 				.srcQueueFamilyIndex = vk::QueueFamilyIgnored,
 				.dstQueueFamilyIndex = vk::QueueFamilyIgnored,
 				.image = std::bit_cast<vk::Image>(b.image),
-				.subresourceRange =
-					vk::ImageSubresourceRange{
-						.aspectMask = to_vk(b.aspects),
-						.baseMipLevel = 0,
-						.levelCount = vk::RemainingMipLevels,
-						.baseArrayLayer = 0,
-						.layerCount = vk::RemainingArrayLayers,
-					},
+				.subresourceRange = vk::ImageSubresourceRange{
+					.aspectMask = to_vk(b.aspects),
+					.baseMipLevel = 0,
+					.levelCount = vk::RemainingMipLevels,
+					.baseArrayLayer = 0,
+					.layerCount = vk::RemainingArrayLayers,
+				},
 			}
 		);
 	}

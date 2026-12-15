@@ -594,6 +594,7 @@ auto gse::resource::loader<R>::launch_reload(const id rid, const std::uint64_t r
 		slot->current_state.enter(state::loaded);
 		assert(slot->started_reload == revision, "Resource reload revision changed while in flight");
 	}
+	frame_demand::request_redraw();
 
 	log::println(log::category::assets, "Hot reload reloaded resource: {}", path.filename().generic_display_string());
 }

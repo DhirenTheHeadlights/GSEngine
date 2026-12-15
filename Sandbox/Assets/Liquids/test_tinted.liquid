@@ -1,0 +1,26 @@
+# A synthetic test liquid for the liquid renderer: water's mechanics with
+# strong blue and green absorption, so a shallow pool of it reads amber beside
+# water in the two-liquid stills.
+#
+# It is not a real substance. The mechanics are water's (see engine:Liquids/water),
+# so it flows exactly as water does; only the optics differ.
+
+[Mechanics]
+rest_density = 998.2 kg/m^3
+viscosity = 1.002 mPa-s
+surface_tension = 72.75 mN/m
+freezing_point = 273.15 K
+latent_heat = 333.55 kJ/kg
+
+[Optics]
+absorption_red = 4.0 1/m
+absorption_green = 30.0 1/m
+absorption_blue = 90.0 1/m
+scattering_red = 3.0 1/m
+scattering_green = 2.0 1/m
+scattering_blue = 1.0 1/m
+refractive_index = 1.34
+foam = 0.3
+
+[Sources]
+# Synthetic: optics chosen for fluid goal criteria 7 and 11; mechanics are water's.

@@ -144,6 +144,10 @@ export namespace gse::gpu {
 
 	constexpr std::size_t queue_id_count = 2;
 
+	constexpr auto to_queue_type(
+		queue_id id
+	) -> queue_type;
+
 	constexpr std::uint32_t max_frames_in_flight = 2;
 
 	enum class frame_status : std::uint8_t {
@@ -305,4 +309,12 @@ export namespace gse::gpu {
 		e32,
 		e64,
 	};
+}
+
+constexpr auto gse::gpu::to_queue_type(const queue_id id) -> queue_type {
+	switch (id) {
+		case queue_id::graphics: return queue_type::graphics;
+		case queue_id::compute: return queue_type::compute;
+	}
+	std::unreachable();
 }

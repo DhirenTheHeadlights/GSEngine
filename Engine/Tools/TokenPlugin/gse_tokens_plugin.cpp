@@ -3669,7 +3669,7 @@ struct emitted_targ_range {
 static auto_vec<emitted_targ_range, 32> *g_emitted_targ_lists = nullptr;
 
 static void emit_targ_range(const source_token& lt, const source_token& gt) {
-	const int end_column = gt.column + 1;
+	const int end_column = gt.column + (int)(gt.finish - gt.start);
 	if (!g_emitted_targ_lists) {
 		g_emitted_targ_lists = new auto_vec<emitted_targ_range, 32>();
 	}
@@ -3681,31 +3681,26 @@ static void emit_targ_range(const source_token& lt, const source_token& gt) {
 }
 
 struct targ_list_span {
+	int name = -1;
 	int open = -1;
 	int close = -1;
 	bool brace_init = false;
+	auto_vec<int, 8> commas;
 };
 
-static bool find_explicit_targ_list(location_t use, tree name_id, bool allow_brace, targ_list_span *out) {
-	if (!main_input_filename || use == UNKNOWN_LOCATION || !name_id || TREE_CODE(name_id) != IDENTIFIER_NODE) return false;
-	const location_t start = get_start(use);
-	if (!in_main_file(start)) return false;
-	const int first = source_token_at(start, source_token_kind::identifier);
-	if (first < 0) return false;
-	const int limit = (int)g_source_tokens->length();
-	int cursor = first;
-	while (cursor + 1 < limit && (*g_source_tokens)[cursor + 1].kind == source_token_kind::scope) {
-		cursor += 2;
-		if (cursor < limit && source_token_equals(cursor, "template")) ++cursor;
-		if (cursor >= limit || (*g_source_tokens)[cursor].kind != source_token_kind::identifier) return false;
-	}
-	const source_token& name = (*g_source_tokens)[cursor];
+static bool name_token_is(int index, tree name_id) {
+	if (index < 0 || !name_id || TREE_CODE(name_id) != IDENTIFIER_NODE) return false;
+	const source_token& name = (*g_source_tokens)[index];
 	const long name_len = name.finish - name.start;
-	if (name_len != (long)IDENTIFIER_LENGTH(name_id) || strncmp(g_src + name.start, IDENTIFIER_POINTER(name_id), name_len) != 0) return false;
-	const int open = cursor + 1;
-	if (open >= limit || (*g_source_tokens)[open].kind != source_token_kind::less) return false;
+	return name.kind == source_token_kind::identifier && name_len == (long)IDENTIFIER_LENGTH(name_id) && strncmp(g_src + name.start, IDENTIFIER_POINTER(name_id), name_len) == 0;
+}
+
+static bool close_targ_list(targ_list_span *out) {
+	const int limit = (int)g_source_tokens->length();
+	const int open = out->open;
 	if (open + 1 < limit && (*g_source_tokens)[open + 1].kind == source_token_kind::greater) return false;
-	int close = -1;
+	out->commas.truncate(0);
+	out->close = -1;
 	int angle = 1;
 	int paren = 0;
 	int brace = 0;
@@ -3718,15 +3713,53 @@ static bool find_explicit_targ_list(location_t use, tree name_id, bool allow_bra
 		if (paren > 0 || brace > 0) continue;
 		if (kind == source_token_kind::semicolon) return false;
 		if (kind == source_token_kind::less) ++angle;
-		else if (kind == source_token_kind::greater && --angle == 0) { close = scan; break; }
+		else if (kind == source_token_kind::comma && angle == 1) out->commas.safe_push(scan);
+		else if (kind == source_token_kind::greater && --angle == 0) { out->close = scan; break; }
 	}
-	if (close < 0 || close + 1 >= limit) return false;
-	const source_token_kind next = (*g_source_tokens)[close + 1].kind;
+	return out->close >= 0;
+}
+
+static bool targ_list_ending_at(int close, targ_list_span *out) {
+	if (close < 1 || (*g_source_tokens)[close].kind != source_token_kind::greater) return false;
+	int angle = 1;
+	int nest = 0;
+	int open = -1;
+	for (int scan = close - 1; scan >= 0 && close - scan < 256; --scan) {
+		const source_token_kind kind = (*g_source_tokens)[scan].kind;
+		if (kind == source_token_kind::right_paren || kind == source_token_kind::right_brace) { ++nest; continue; }
+		if (kind == source_token_kind::left_paren || kind == source_token_kind::left_brace) { if (--nest < 0) return false; continue; }
+		if (nest > 0) continue;
+		if (kind == source_token_kind::semicolon) return false;
+		if (kind == source_token_kind::greater) ++angle;
+		else if (kind == source_token_kind::less && --angle == 0) { open = scan; break; }
+	}
+	if (open < 1 || (*g_source_tokens)[open - 1].kind != source_token_kind::identifier) return false;
+	out->name = open - 1;
+	out->open = open;
+	return close_targ_list(out) && out->close == close;
+}
+
+static bool find_explicit_targ_list(location_t use, bool allow_brace, targ_list_span *out) {
+	if (!main_input_filename || use == UNKNOWN_LOCATION) return false;
+	const location_t start = get_start(use);
+	if (!in_main_file(start)) return false;
+	const int first = source_token_at(start, source_token_kind::identifier);
+	if (first < 0) return false;
+	const int limit = (int)g_source_tokens->length();
+	int cursor = first;
+	while (cursor + 1 < limit && (*g_source_tokens)[cursor + 1].kind == source_token_kind::scope) {
+		cursor += 2;
+		if (cursor < limit && source_token_equals(cursor, "template")) ++cursor;
+		if (cursor >= limit || (*g_source_tokens)[cursor].kind != source_token_kind::identifier) return false;
+	}
+	out->name = cursor;
+	out->open = cursor + 1;
+	if (out->open >= limit || (*g_source_tokens)[out->open].kind != source_token_kind::less) return false;
+	if (!close_targ_list(out) || out->close + 1 >= limit) return false;
+	const source_token_kind next = (*g_source_tokens)[out->close + 1].kind;
 	if (next == source_token_kind::left_paren) out->brace_init = false;
 	else if (allow_brace && next == source_token_kind::left_brace) out->brace_init = true;
 	else return false;
-	out->open = open;
-	out->close = close;
 	return true;
 }
 
@@ -3747,8 +3780,8 @@ static tree deduction_source_arg(tree arg, bool *lossy) {
 			arg = inner;
 			continue;
 		}
-		if (code == TARGET_EXPR) {
-			tree init = TARGET_EXPR_INITIAL(arg);
+		if (code == TARGET_EXPR || code == AGGR_INIT_EXPR) {
+			tree init = code == TARGET_EXPR ? TARGET_EXPR_INITIAL(arg) : arg;
 			if (!init || TREE_CODE(init) != AGGR_INIT_EXPR || !AGGR_INIT_VIA_CTOR_P(init)) return arg;
 			tree ctor = AGGR_INIT_EXPR_FN(init);
 			if (ctor && TREE_CODE(ctor) == ADDR_EXPR) ctor = TREE_OPERAND(ctor, 0);
@@ -3765,22 +3798,175 @@ static tree deduction_source_arg(tree arg, bool *lossy) {
 	return arg;
 }
 
-static bool template_args_deducible(tree call, tree fn) {
+struct element_span {
+	int first = -1;
+	int last = -1;
+};
+
+static int matching_paren(int open) {
+	const int limit = (int)g_source_tokens->length();
+	int depth = 0;
+	for (int scan = open; scan < limit; ++scan) {
+		const source_token& token = (*g_source_tokens)[scan];
+		if (token.kind == source_token_kind::left_brace) {
+			if (token.pair < 0) return -1;
+			scan = token.pair;
+			continue;
+		}
+		if (token.kind == source_token_kind::semicolon) return -1;
+		if (token.kind == source_token_kind::left_paren) ++depth;
+		else if (token.kind == source_token_kind::right_paren && --depth == 0) return scan;
+	}
+	return -1;
+}
+
+static int statement_end(int first) {
+	const int limit = (int)g_source_tokens->length();
+	int paren = 0;
+	for (int scan = first; scan < limit; ++scan) {
+		const source_token& token = (*g_source_tokens)[scan];
+		if (token.kind == source_token_kind::left_brace) {
+			if (token.pair < 0) return -1;
+			scan = token.pair;
+			continue;
+		}
+		if (token.kind == source_token_kind::right_brace) return -1;
+		if (token.kind == source_token_kind::left_paren) ++paren;
+		else if (token.kind == source_token_kind::right_paren && --paren < 0) return -1;
+		else if (paren == 0 && token.kind == source_token_kind::semicolon) return scan;
+	}
+	return -1;
+}
+
+static bool split_source_elements(int first, int end, auto_vec<element_span, 8> *out) {
+	out->truncate(0);
+	int start = first;
+	int paren = 0;
+	for (int scan = first; scan < end; ++scan) {
+		const source_token& token = (*g_source_tokens)[scan];
+		if (token.kind == source_token_kind::left_brace) {
+			if (token.pair < 0 || token.pair >= end) return false;
+			scan = token.pair;
+			continue;
+		}
+		if (token.kind == source_token_kind::right_brace) return false;
+		if (token.kind == source_token_kind::left_paren) ++paren;
+		else if (token.kind == source_token_kind::right_paren) { if (--paren < 0) return false; }
+		else if (token.kind == source_token_kind::comma && paren == 0) {
+			if (scan == start) return false;
+			out->safe_push({ .first = start, .last = scan - 1 });
+			start = scan + 1;
+		}
+	}
+	if (paren != 0) return false;
+	if (start < end) out->safe_push({ .first = start, .last = end - 1 });
+	return true;
+}
+
+static tree literal_type(int index) {
+	const source_token& token = (*g_source_tokens)[index];
+	if (source_token_equals(index, "true") || source_token_equals(index, "false")) return boolean_type_node;
+	const char *text = g_src + token.start;
+	const long length = token.finish - token.start;
+	if (length < 1 || !ISDIGIT(text[0])) return NULL_TREE;
+	const bool hex = length > 1 && text[0] == '0' && (text[1] == 'x' || text[1] == 'X');
+	bool floating = false;
+	for (long i = 0; i < length; ++i) {
+		const char c = text[i];
+		if (c == '.' || (!hex && (c == 'e' || c == 'E')) || (hex && (c == 'p' || c == 'P'))) floating = true;
+	}
+	const char last = text[length - 1];
+	if (floating) {
+		if (last == 'f' || last == 'F') return float_type_node;
+		if (last == 'l' || last == 'L') return long_double_type_node;
+		return ISDIGIT(last) || last == '.' ? double_type_node : NULL_TREE;
+	}
+	long digits = length;
+	while (digits > 0 && strchr("uUlL", text[digits - 1])) --digits;
+	char suffix[4] = {};
+	const long suffix_length = length - digits;
+	if (suffix_length > 3) return NULL_TREE;
+	for (long i = 0; i < suffix_length; ++i) suffix[i] = (char)TOLOWER(text[digits + i]);
+	if (suffix_length == 0) return !hex && text[0] != '0' && digits <= 9 ? integer_type_node : NULL_TREE;
+	if (strcmp(suffix, "u") == 0) return unsigned_type_node;
+	if (strcmp(suffix, "l") == 0) return long_integer_type_node;
+	if (strcmp(suffix, "ul") == 0 || strcmp(suffix, "lu") == 0) return long_unsigned_type_node;
+	if (strcmp(suffix, "ll") == 0) return long_long_integer_type_node;
+	if (strcmp(suffix, "ull") == 0 || strcmp(suffix, "llu") == 0) return long_long_unsigned_type_node;
+	return NULL_TREE;
+}
+
+static bool source_spells_value(const element_span& element, tree value) {
+	if (element.first < 0 || element.last < element.first) return false;
+	tree type = TYPE_MAIN_VARIANT(TREE_TYPE(value));
+	if (element.first == element.last) {
+		tree natural = literal_type(element.first);
+		return natural && same_type_p(type, natural);
+	}
+	const source_token& closing = (*g_source_tokens)[element.last];
+	int opening = -1;
+	if (closing.kind == source_token_kind::right_brace) {
+		opening = closing.pair;
+	}
+	else if (closing.kind == source_token_kind::right_paren) {
+		for (int scan = element.first; scan < element.last && opening < 0; ++scan) {
+			if ((*g_source_tokens)[scan].kind == source_token_kind::left_paren && matching_paren(scan) == element.last) opening = scan;
+		}
+	}
+	if (opening <= element.first) return false;
+	int name = opening - 1;
+	targ_list_span spelled;
+	if ((*g_source_tokens)[name].kind == source_token_kind::greater) {
+		if (!targ_list_ending_at(name, &spelled)) return false;
+		name = spelled.name;
+	}
+	if (name < element.first || !name_token_is(name, TYPE_IDENTIFIER(type))) return false;
+	for (int scan = element.first; scan < name; ++scan) {
+		const source_token& token = (*g_source_tokens)[scan];
+		if (token.kind != source_token_kind::identifier && token.kind != source_token_kind::scope) return false;
+	}
+	return true;
+}
+
+static bool deduction_args(const auto_vec<tree, 8>& raw, const auto_vec<element_span, 8>& elements, auto_vec<tree, 8> *args) {
+	if (raw.length() != elements.length()) return false;
+	for (unsigned i = 0; i < raw.length(); ++i) {
+		bool lossy = false;
+		tree arg = deduction_source_arg(raw[i], &lossy);
+		if (lossy || !arg || !TREE_TYPE(arg)) return false;
+		if (!DECL_P(arg) && TREE_CONSTANT(arg) && !source_spells_value(elements[i], arg)) return false;
+		args->safe_push(arg);
+	}
+	return true;
+}
+
+static bool template_args_deducible(tree fn, const auto_vec<tree, 8>& args, int kept) {
 	tree tmpl = DECL_TI_TEMPLATE(fn);
 	if (!tmpl || TREE_CODE(tmpl) != TEMPLATE_DECL) return false;
-	const int nargs = call_expr_nargs(call);
-	if (nargs < 0) return false;
-	tree *args = XALLOCAVEC(tree, nargs ? nargs : 1);
-	for (int i = 0; i < nargs; ++i) {
-		bool lossy = false;
-		args[i] = deduction_source_arg(CALL_EXPR_ARG(call, i), &lossy);
-		if (lossy || !args[i] || !TREE_TYPE(args[i])) return false;
+	tree explicit_targs = NULL_TREE;
+	if (kept > 0) {
+		tree written = INNERMOST_TEMPLATE_ARGS(DECL_TI_ARGS(fn));
+		if (!written || TREE_VEC_LENGTH(written) < kept) return false;
+		explicit_targs = make_tree_vec(kept);
+		for (int i = 0; i < kept; ++i) TREE_VEC_ELT(explicit_targs, i) = TREE_VEC_ELT(written, i);
 	}
+	const unsigned nargs = args.length();
+	tree *values = XALLOCAVEC(tree, nargs ? nargs : 1);
+	for (unsigned i = 0; i < nargs; ++i) values[i] = args[i];
 	tree targs = make_tree_vec(DECL_NTPARMS(tmpl));
 	struct conversion **convs = XALLOCAVEC(struct conversion *, nargs ? nargs : 1);
 	memset(convs, 0, sizeof(struct conversion *) * (size_t)(nargs ? nargs : 1));
-	tree deduced = fn_type_unification(tmpl, NULL_TREE, targs, args, (unsigned)nargs, NULL_TREE, DEDUCE_CALL, LOOKUP_NORMAL, convs, false, false);
+	tree deduced = fn_type_unification(tmpl, explicit_targs, targs, values, nargs, NULL_TREE, DEDUCE_CALL, LOOKUP_NORMAL, convs, false, false);
 	return deduced == fn;
+}
+
+static int trimmable_targ_count(tree fn, int written) {
+	tree parms = INNERMOST_TEMPLATE_PARMS(DECL_TEMPLATE_PARMS(DECL_TI_TEMPLATE(fn)));
+	if (!parms || TREE_VEC_LENGTH(parms) < written) return 0;
+	for (int i = 0; i < written; ++i) {
+		if (template_parameter_pack_p(TREE_VALUE(TREE_VEC_ELT(parms, i)))) return 0;
+	}
+	return written;
 }
 
 static void maybe_emit_deducible_template_args(tree call, tree fn, location_t use) {
@@ -3789,73 +3975,252 @@ static void maybe_emit_deducible_template_args(tree call, tree fn, location_t us
 	tree fntype = TREE_TYPE(fn);
 	if (!fntype || TREE_CODE(fntype) != FUNCTION_TYPE) return;
 	targ_list_span span;
-	if (!find_explicit_targ_list(use, DECL_NAME(fn), false, &span)) return;
-	if (!template_args_deducible(call, fn)) return;
-	emit_targ_range((*g_source_tokens)[span.open], (*g_source_tokens)[span.close]);
+	if (!find_explicit_targ_list(use, false, &span) || !name_token_is(span.name, DECL_NAME(fn))) return;
+	const int end = matching_paren(span.close + 1);
+	auto_vec<element_span, 8> elements;
+	if (end < 0 || !split_source_elements(span.close + 2, end, &elements)) return;
+	if ((int)elements.length() > call_expr_nargs(call)) return;
+	auto_vec<tree, 8> raw;
+	for (unsigned i = 0; i < elements.length(); ++i) raw.safe_push(CALL_EXPR_ARG(call, i));
+	auto_vec<tree, 8> args;
+	if (!deduction_args(raw, elements, &args)) return;
+	if (template_args_deducible(fn, args, 0)) {
+		emit_targ_range((*g_source_tokens)[span.open], (*g_source_tokens)[span.close]);
+		return;
+	}
+	const int written = trimmable_targ_count(fn, (int)span.commas.length() + 1);
+	for (int kept = 1; kept < written; ++kept) {
+		if (template_args_deducible(fn, args, kept)) {
+			emit_targ_range((*g_source_tokens)[span.commas[kept - 1]], (*g_source_tokens)[span.close - 1]);
+			return;
+		}
+	}
 }
 
-static bool class_targs_deducible(tree type, tree tmpl, tree init) {
+enum class deduction_form {
+	paren,
+	direct_list,
+	copy_list,
+	copy
+};
+
+static tree spelled_class_template(tree type, int name) {
+	if (!type || !TYPE_P(type)) return NULL_TREE;
+	if (typedef_variant_p(type)) {
+		if (tree info = TYPE_ALIAS_TEMPLATE_INFO(type)) {
+			tree alias = TI_TEMPLATE(info);
+			if (alias && TREE_CODE(alias) == TEMPLATE_DECL && PRIMARY_TEMPLATE_P(alias) && ctad_template_p(alias) && name_token_is(name, DECL_NAME(alias))) {
+				return alias;
+			}
+		}
+	}
+	tree main = TYPE_MAIN_VARIANT(type);
+	if (!CLASS_TYPE_P(main) || !TYPE_LANG_SPECIFIC(main) || !CLASSTYPE_TEMPLATE_INFO(main) || !CLASSTYPE_USE_TEMPLATE(main)) return NULL_TREE;
+	tree tmpl = CLASSTYPE_TI_TEMPLATE(main);
+	if (!tmpl || TREE_CODE(tmpl) != TEMPLATE_DECL || !ctad_template_p(tmpl) || !name_token_is(name, DECL_NAME(tmpl))) return NULL_TREE;
+	return tmpl;
+}
+
+static bool is_class_template_specialization(tree type) {
+	tree main = type && TYPE_P(type) ? TYPE_MAIN_VARIANT(type) : NULL_TREE;
+	return main && CLASS_TYPE_P(main) && TYPE_LANG_SPECIFIC(main) && CLASSTYPE_TEMPLATE_INFO(main) && CLASSTYPE_USE_TEMPLATE(main);
+}
+
+static bool push_constructor_values(tree ctor, bool elided, auto_vec<tree, 8> *raw) {
+	if (CONSTRUCTOR_IS_DESIGNATED_INIT(ctor)) return false;
+	if (elided && CONSTRUCTOR_NELTS(ctor) == 1) {
+		tree only = CONSTRUCTOR_ELT(ctor, 0)->value;
+		if (only && TREE_CODE(only) == CONSTRUCTOR && TREE_TYPE(only) && TREE_CODE(TREE_TYPE(only)) == ARRAY_TYPE) ctor = only;
+	}
+	unsigned ix;
+	tree index;
+	tree value;
+	FOR_EACH_CONSTRUCTOR_ELT(CONSTRUCTOR_ELTS(ctor), ix, index, value) {
+		HOST_WIDE_INT repeat = 1;
+		if (index && TREE_CODE(index) == RANGE_EXPR) {
+			tree low = TREE_OPERAND(index, 0);
+			tree high = TREE_OPERAND(index, 1);
+			if (!tree_fits_shwi_p(low) || !tree_fits_shwi_p(high)) return false;
+			repeat = tree_to_shwi(high) - tree_to_shwi(low) + 1;
+			if (repeat < 1 || repeat > 4096) return false;
+		}
+		for (HOST_WIDE_INT i = 0; i < repeat; ++i) raw->safe_push(value);
+	}
+	return true;
+}
+
+static bool push_constructor_call_args(tree value, auto_vec<tree, 8> *raw) {
+	if (TREE_CODE(value) == TARGET_EXPR) value = TARGET_EXPR_INITIAL(value);
+	if (!value) return false;
+	if (TREE_CODE(value) == AGGR_INIT_EXPR) {
+		if (!AGGR_INIT_VIA_CTOR_P(value)) return false;
+		for (int i = 1; i < aggr_init_expr_nargs(value); ++i) raw->safe_push(AGGR_INIT_EXPR_ARG(value, i));
+		return true;
+	}
+	if (TREE_CODE(value) == CALL_EXPR) {
+		tree fn = cp_get_callee_fndecl_nofold(value);
+		if (!fn || !DECL_CONSTRUCTOR_P(fn)) return false;
+		for (int i = 1; i < call_expr_nargs(value); ++i) raw->safe_push(CALL_EXPR_ARG(value, i));
+		return true;
+	}
+	return false;
+}
+
+static bool class_targs_deducible(tree type, tree tmpl, tree init, int flags) {
 	tree placeholder = make_template_placeholder(tmpl);
 	if (!placeholder || placeholder == error_mark_node) return false;
-	tree deduced = do_auto_deduction(placeholder, init, placeholder, tf_none, adc_variable_type, NULL_TREE, LOOKUP_NORMAL);
+	tree deduced = do_auto_deduction(placeholder, init, placeholder, tf_none, adc_variable_type, NULL_TREE, flags);
 	return deduced && deduced != error_mark_node && TYPE_P(deduced) && same_type_ignoring_top_level_qualifiers_p(deduced, type);
 }
 
-static void maybe_emit_deducible_class_targs(tree t) {
-	if (g_index_only) return;
-	tree type = TREE_TYPE(t);
-	if (!type || !CLASS_TYPE_P(type) || !TYPE_LANG_SPECIFIC(type)) return;
-	if (!CLASSTYPE_TEMPLATE_INFO(type) || !CLASSTYPE_USE_TEMPLATE(type)) return;
-	tree tmpl = CLASSTYPE_TI_TEMPLATE(type);
-	if (!tmpl || TREE_CODE(tmpl) != TEMPLATE_DECL || !ctad_template_p(tmpl)) return;
-	location_t use = EXPR_LOCATION(t);
-	if (use == UNKNOWN_LOCATION) use = g_use_anchor;
-	targ_list_span span;
-	if (!find_explicit_targ_list(use, DECL_NAME(tmpl), true, &span)) return;
-	tree init = NULL_TREE;
-	if (TREE_CODE(t) == AGGR_INIT_EXPR) {
-		if (!AGGR_INIT_VIA_CTOR_P(t)) return;
-		const int nargs = aggr_init_expr_nargs(t);
-		auto_vec<tree, 8> args;
-		for (int i = 1; i < nargs; ++i) {
-			bool lossy = false;
-			tree a = deduction_source_arg(AGGR_INIT_EXPR_ARG(t, i), &lossy);
-			if (lossy || !a || !TREE_TYPE(a)) return;
-			args.safe_push(a);
-		}
-		if (span.brace_init) {
-			vec<constructor_elt, va_gc> *elts = NULL;
-			for (unsigned i = 0; i < args.length(); ++i) {
-				CONSTRUCTOR_APPEND_ELT(elts, NULL_TREE, args[i]);
-			}
-			init = build_constructor(init_list_type_node, elts);
-			CONSTRUCTOR_IS_DIRECT_INIT(init) = true;
-		}
-		else {
-			for (unsigned i = args.length(); i > 0; --i) {
-				init = tree_cons(NULL_TREE, args[i - 1], init);
-			}
-		}
-	}
-	else if (TREE_CODE(t) == CONSTRUCTOR) {
-		if (!span.brace_init || CONSTRUCTOR_IS_DESIGNATED_INIT(t)) return;
-		vec<constructor_elt, va_gc> *elts = NULL;
-		unsigned ix;
-		tree val;
-		FOR_EACH_CONSTRUCTOR_VALUE(CONSTRUCTOR_ELTS(t), ix, val) {
-			bool lossy = false;
-			tree a = deduction_source_arg(val, &lossy);
-			if (lossy || !a || !TREE_TYPE(a)) return;
-			CONSTRUCTOR_APPEND_ELT(elts, NULL_TREE, a);
-		}
-		init = build_constructor(init_list_type_node, elts);
-		CONSTRUCTOR_IS_DIRECT_INIT(init) = true;
-	}
+static void emit_deducible_class_targs(tree type, const targ_list_span& span, tree value, deduction_form form, int list_start) {
+	tree tmpl = spelled_class_template(type, span.name);
+	if (!tmpl || !value || value == error_mark_node || list_start < 0) return;
+	const bool list = form == deduction_form::direct_list || form == deduction_form::copy_list;
+	int end = -1;
+	int first = list_start + 1;
+	if (list) end = (*g_source_tokens)[list_start].pair;
+	else if (form == deduction_form::paren) end = matching_paren(list_start);
 	else {
+		first = list_start;
+		end = statement_end(list_start);
+	}
+	auto_vec<element_span, 8> elements;
+	if (end < first || !split_source_elements(first, end, &elements)) return;
+	auto_vec<tree, 8> raw;
+	if (form == deduction_form::copy) {
+		raw.safe_push(value);
+	}
+	else if (TREE_CODE(value) == CONSTRUCTOR) {
+		const bool braced_single = elements.length() == 1 && (*g_source_tokens)[elements[0].first].kind == source_token_kind::left_brace && (*g_source_tokens)[elements[0].first].pair == elements[0].last;
+		if (!push_constructor_values(value, !braced_single, &raw)) return;
+	}
+	else if (!push_constructor_call_args(value, &raw)) {
 		return;
 	}
-	if (!class_targs_deducible(type, tmpl, init)) return;
+	auto_vec<tree, 8> args;
+	if (!deduction_args(raw, elements, &args)) return;
+	tree init = NULL_TREE;
+	if (list) {
+		vec<constructor_elt, va_gc> *elts = NULL;
+		for (unsigned i = 0; i < args.length(); ++i) {
+			CONSTRUCTOR_APPEND_ELT(elts, NULL_TREE, args[i]);
+		}
+		init = build_constructor(init_list_type_node, elts);
+		CONSTRUCTOR_IS_DIRECT_INIT(init) = form == deduction_form::direct_list;
+	}
+	else if (form == deduction_form::paren) {
+		if (args.is_empty()) return;
+		for (unsigned i = args.length(); i > 0; --i) {
+			init = tree_cons(NULL_TREE, args[i - 1], init);
+		}
+	}
+	else {
+		if (args.length() != 1) return;
+		init = args[0];
+	}
+	const int flags = form == deduction_form::copy || form == deduction_form::copy_list ? LOOKUP_IMPLICIT : LOOKUP_NORMAL;
+	if (!class_targs_deducible(type, tmpl, init, flags)) return;
 	emit_targ_range((*g_source_tokens)[span.open], (*g_source_tokens)[span.close]);
+}
+
+static location_t first_main_location(tree node) {
+	location_t found = UNKNOWN_LOCATION;
+	tree probe = node;
+	walk_tree_without_duplicates(&probe, first_loc_cb, &found);
+	return found;
+}
+
+static bool find_braced_targ_list(tree ctor, tree type, targ_list_span *out) {
+	const location_t inner = first_main_location(ctor);
+	if (inner == UNKNOWN_LOCATION) {
+		if (g_use_anchor == UNKNOWN_LOCATION || !in_main_file(g_use_anchor)) return false;
+		const int limit = (int)g_source_tokens->length();
+		int found = 0;
+		targ_list_span candidate;
+		for (int index = source_token_lower_bound(g_use_anchor), guard = 0; index < limit && guard < 64; ++index, ++guard) {
+			const source_token& token = (*g_source_tokens)[index];
+			if (token.kind == source_token_kind::semicolon) break;
+			if (token.kind != source_token_kind::left_brace || index < 1) continue;
+			if (targ_list_ending_at(index - 1, &candidate) && spelled_class_template(type, candidate.name)) {
+				if (++found > 1) return false;
+				out->name = candidate.name;
+				out->open = candidate.open;
+				out->close = candidate.close;
+			}
+		}
+		return found == 1;
+	}
+	const int at = source_token_lower_bound(inner);
+	int last_at = at;
+	if (const unsigned count = CONSTRUCTOR_NELTS(ctor)) {
+		const location_t last = first_main_location(CONSTRUCTOR_ELT(ctor, count - 1)->value);
+		if (last != UNKNOWN_LOCATION) last_at = source_token_lower_bound(last);
+	}
+	for (int index = at, guard = 0; index >= 0 && guard < 256; --index, ++guard) {
+		const source_token& token = (*g_source_tokens)[index];
+		if (token.kind == source_token_kind::semicolon) return false;
+		if (token.kind != source_token_kind::left_brace || token.pair <= at || token.pair <= last_at) continue;
+		if (index < 1 || (*g_source_tokens)[index - 1].kind != source_token_kind::greater) return false;
+		if (targ_list_ending_at(index - 1, out) && spelled_class_template(type, out->name)) return true;
+	}
+	return false;
+}
+
+static void maybe_emit_deducible_class_targs(tree t) {
+	if (g_index_only || !ensure_source_tokens()) return;
+	tree type = TREE_TYPE(t);
+	if (!type || (!is_class_template_specialization(type) && !typedef_variant_p(type))) return;
+	targ_list_span span;
+	if (TREE_CODE(t) == AGGR_INIT_EXPR) {
+		location_t use = EXPR_LOCATION(t);
+		if (use == UNKNOWN_LOCATION) use = g_use_anchor;
+		if (!find_explicit_targ_list(use, true, &span)) return;
+		emit_deducible_class_targs(type, span, t, span.brace_init ? deduction_form::direct_list : deduction_form::paren, span.close + 1);
+		return;
+	}
+	if (TREE_CODE(t) == CONSTRUCTOR && find_braced_targ_list(t, type, &span)) {
+		emit_deducible_class_targs(type, span, t, deduction_form::direct_list, span.close + 1);
+	}
+}
+
+static void maybe_emit_deducible_decl_targs(tree decl, tree value) {
+	if (g_index_only || !decl || !VAR_P(decl) || DECL_ARTIFICIAL(decl) || !value || value == error_mark_node) return;
+	tree type = TREE_TYPE(decl);
+	if (!type || !CLASS_TYPE_P(type) || processing_template_decl || uses_template_parms(type) || !ensure_source_tokens()) return;
+	const location_t location = DECL_SOURCE_LOCATION(decl);
+	if (!main_input_filename || location == UNKNOWN_LOCATION || !in_main_file(location)) return;
+	const int declarator = source_token_at(location, source_token_kind::identifier);
+	const int limit = (int)g_source_tokens->length();
+	if (declarator < 1 || declarator + 1 >= limit) return;
+	int close = declarator - 1;
+	while (close > 0 && (source_token_equals(close, "const") || source_token_equals(close, "volatile"))) --close;
+	targ_list_span span;
+	if (!targ_list_ending_at(close, &span)) return;
+	const int after = declarator + 1;
+	const source_token_kind next = (*g_source_tokens)[after].kind;
+	if (next == source_token_kind::left_brace) {
+		emit_deducible_class_targs(type, span, value, deduction_form::direct_list, after);
+	}
+	else if (next == source_token_kind::left_paren) {
+		emit_deducible_class_targs(type, span, value, deduction_form::paren, after);
+	}
+	else if (source_token_equals(after, "=") && after + 1 < limit) {
+		const bool braced = (*g_source_tokens)[after + 1].kind == source_token_kind::left_brace;
+		emit_deducible_class_targs(type, span, value, braced ? deduction_form::copy_list : deduction_form::copy, after + 1);
+	}
+}
+
+static void maybe_emit_deducible_initialized_targs(tree t) {
+	if (TREE_CODE(t) == INIT_EXPR) {
+		maybe_emit_deducible_decl_targs(TREE_OPERAND(t, 0), TREE_OPERAND(t, 1));
+		return;
+	}
+	if (TREE_CODE(t) != CALL_EXPR || call_expr_nargs(t) < 1) return;
+	tree fn = cp_get_callee_fndecl_nofold(t);
+	if (!fn || !DECL_CONSTRUCTOR_P(fn)) return;
+	tree object = tree_strip_nop_conversions(CALL_EXPR_ARG(t, 0));
+	if (object && TREE_CODE(object) == ADDR_EXPR) maybe_emit_deducible_decl_targs(TREE_OPERAND(object, 0), t);
 }
 
 static tree callee_identifier(tree fn) {
@@ -4672,6 +5037,7 @@ static tree walk_cb(tree *tp, int *walk_subtrees, void *) {
 				if (init) {
 					walk_with_anchor(init, DECL_SOURCE_LOCATION(decl));
 					scan_decl_designators(decl, init);
+					maybe_emit_deducible_decl_targs(decl, init);
 				}
 			}
 			else if (decl && TREE_CODE(decl) == TYPE_DECL) {
@@ -4716,6 +5082,7 @@ static tree walk_cb(tree *tp, int *walk_subtrees, void *) {
 			break;
 		}
 		case CALL_EXPR: {
+			maybe_emit_deducible_initialized_targs(t);
 			tree fn = CALL_EXPR_FN(t);
 			location_t use = fn ? EXPR_LOCATION(fn) : UNKNOWN_LOCATION;
 			if (fn) fn = tree_strip_any_location_wrapper(fn);
@@ -4873,6 +5240,7 @@ static tree walk_cb(tree *tp, int *walk_subtrees, void *) {
 					}
 				}
 			}
+			maybe_emit_deducible_class_targs(t);
 			break;
 		}
 		case LAMBDA_EXPR: {
@@ -4882,8 +5250,11 @@ static tree walk_cb(tree *tp, int *walk_subtrees, void *) {
 			break;
 		}
 		default:
-			if (TREE_CODE(t) == AGGR_INIT_EXPR || TREE_CODE(t) == CONSTRUCTOR) {
+			if (TREE_CODE(t) == AGGR_INIT_EXPR) {
 				maybe_emit_deducible_class_targs(t);
+			}
+			if (TREE_CODE(t) == INIT_EXPR) {
+				maybe_emit_deducible_initialized_targs(t);
 			}
 			if (g_use_anchor != UNKNOWN_LOCATION && DECL_P(t) && !DECL_ARTIFICIAL(t) && (TREE_CODE(t) == FUNCTION_DECL || TREE_CODE(t) == VAR_DECL || TREE_CODE(t) == CONST_DECL)) {
 				emit_at_name(g_use_anchor, kind_of(t), DECL_NAME(t));
@@ -5292,6 +5663,7 @@ static void on_finish_decl(void *gcc_data, void *) {
 	if (!ctx || (TREE_CODE(ctx) != NAMESPACE_DECL && !TYPE_P(ctx))) return;
 	record_lexical_namespace(d);
 	scan_declaration_type_qualifiers(d);
+	if (TREE_CODE(d) == VAR_DECL) maybe_emit_deducible_decl_targs(d, DECL_INITIAL(d));
 	if (TREE_CODE(ctx) != NAMESPACE_DECL) return;
 	tree id = DECL_NAME(d);
 	if (!id || TREE_CODE(id) != IDENTIFIER_NODE) return;

@@ -1,18 +1,16 @@
 export module gse.ide.graph;
 
-import std;
-
 import gse;
 import gse.graph;
-
-import gse.ide.search;
 import gse.ide.navigation;
+import gse.ide.search;
+import std;
 
 export namespace gse::ide {
 	enum class graph_load_error {
 		unavailable,
 		incompatible,
-		incomplete
+		incomplete,
 	};
 
 	struct channel_link_draw {
@@ -44,7 +42,7 @@ export namespace gse::ide {
 
 	enum class graph_view : std::uint8_t {
 		graph,
-		lifetime
+		lifetime,
 	};
 
 	struct data_access_info {
@@ -76,7 +74,7 @@ export namespace gse::ide {
 		consume [[= data_access_info{
 			.verb = "consumes",
 			.color_of = introspection::edge_kind::channel,
-		}]]
+		}]],
 	};
 
 	struct lifetime_cell {

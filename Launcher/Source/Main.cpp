@@ -1,11 +1,10 @@
-import std;
-
 import gse;
 import gse.gpu;
 import gse.system_manifest;
 import gse.win32;
 import gse.win32.environment;
 import launcher;
+import std;
 
 auto main(int argc, char** argv) -> int {
 	const auto args = gse::parse_args<launcher::arguments>(argc, argv).config;

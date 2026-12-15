@@ -1,9 +1,8 @@
 export module gse.http:request;
 
-import std;
-
 import gse.math;
 import gse.meta;
+import std;
 
 export namespace gse::http {
 	struct method_info {
@@ -12,27 +11,12 @@ export namespace gse::http {
 	};
 
 	enum struct method : std::uint8_t {
-		get [[= method_info{
-			.verb = "GET",
-		}]],
-		head [[= method_info{
-			.verb = "HEAD",
-		}]],
-		post [[= method_info{
-			.verb = "POST",
-			.sends_body = true,
-		}]],
-		put [[= method_info{
-			.verb = "PUT",
-			.sends_body = true,
-		}]],
-		patch [[= method_info{
-			.verb = "PATCH",
-			.sends_body = true,
-		}]],
-		remove [[= method_info{
-			.verb = "DELETE",
-		}]]
+		get [[= method_info{ .verb = "GET" }]],
+		head [[= method_info{ .verb = "HEAD" }]],
+		post [[= method_info{ .verb = "POST", .sends_body = true }]],
+		put [[= method_info{ .verb = "PUT", .sends_body = true }]],
+		patch [[= method_info{ .verb = "PATCH", .sends_body = true }]],
+		remove [[= method_info{ .verb = "DELETE" }]],
 	};
 
 	struct error_info {
@@ -41,46 +25,24 @@ export namespace gse::http {
 	};
 
 	enum struct error : std::uint8_t {
-		bad_url [[= error_info{
-			.message = "malformed url",
-		}]],
-		unsupported_scheme [[= error_info{
-			.message = "unsupported url scheme",
-		}]],
-		unsupported_platform [[= error_info{
-			.message = "no http backend on this platform",
-		}]],
-		session_failed [[= error_info{
-			.message = "could not open an http session",
-		}]],
+		bad_url [[= error_info{ .message = "malformed url" }]],
+		unsupported_scheme [[= error_info{ .message = "unsupported url scheme" }]],
+		unsupported_platform [[= error_info{ .message = "no http backend on this platform" }]],
+		session_failed [[= error_info{ .message = "could not open an http session" }]],
 		connect_failed [[= error_info{
 			.message = "could not connect to host",
 			.retryable = true,
 		}]],
-		request_failed [[= error_info{
-			.message = "could not open the request",
-		}]],
-		send_failed [[= error_info{
-			.message = "could not send the request",
-			.retryable = true,
-		}]],
+		request_failed [[= error_info{ .message = "could not open the request" }]],
+		send_failed [[= error_info{ .message = "could not send the request", .retryable = true }]],
 		receive_failed [[= error_info{
 			.message = "could not read the response",
 			.retryable = true,
 		}]],
-		timed_out [[= error_info{
-			.message = "request timed out",
-			.retryable = true,
-		}]],
-		cancelled [[= error_info{
-			.message = "request cancelled",
-		}]],
-		too_large [[= error_info{
-			.message = "response exceeded the body limit",
-		}]],
-		sink_failed [[= error_info{
-			.message = "could not write the response to disk",
-		}]]
+		timed_out [[= error_info{ .message = "request timed out", .retryable = true }]],
+		cancelled [[= error_info{ .message = "request cancelled" }]],
+		too_large [[= error_info{ .message = "response exceeded the body limit" }]],
+		sink_failed [[= error_info{ .message = "could not write the response to disk" }]],
 	};
 
 	struct header {
@@ -135,15 +97,11 @@ export namespace gse::http {
 }
 
 constexpr auto gse::http::method_of(const method verb) -> method_info {
-	return annotation_from_enum(verb, method_info{
-		.verb = "GET",
-	});
+	return annotation_from_enum(verb, method_info{ .verb = "GET" });
 }
 
 constexpr auto gse::http::error_of(const error code) -> error_info {
-	return annotation_from_enum(code, error_info{
-		.message = "unknown error",
-	});
+	return annotation_from_enum(code, error_info{ .message = "unknown error" });
 }
 
 auto gse::http::method_name(const method verb) -> std::string {

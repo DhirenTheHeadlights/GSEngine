@@ -41,9 +41,18 @@ auto gse::gui::draw_screen_caption(builder& b, viewport_state& vp, screen& top, 
 	draw::fill_surface(ctx, bar_rect, sty.screen.body, {});
 
 	const float button_w = bar_rect.height() * 1.5f;
-	const rectf close_rect = rectf::from_position_size({ bar_rect.right() - button_w, bar_rect.top() }, { button_w, bar_rect.height() });
-	const rectf max_rect = rectf::from_position_size({ bar_rect.right() - button_w * 2.f, bar_rect.top() }, { button_w, bar_rect.height() });
-	const rectf min_rect = rectf::from_position_size({ bar_rect.right() - button_w * 3.f, bar_rect.top() }, { button_w, bar_rect.height() });
+	const rectf close_rect = rectf::from_position_size(
+		{ bar_rect.right() - button_w, bar_rect.top() },
+		{ button_w, bar_rect.height() }
+	);
+	const rectf max_rect = rectf::from_position_size(
+		{ bar_rect.right() - button_w * 2.f, bar_rect.top() },
+		{ button_w, bar_rect.height() }
+	);
+	const rectf min_rect = rectf::from_position_size(
+		{ bar_rect.right() - button_w * 3.f, bar_rect.top() },
+		{ button_w, bar_rect.height() }
+	);
 
 	const rectf content_rect = rectf::from_position_size(
 		{ bar_rect.left(), bar_rect.top() },
@@ -92,20 +101,12 @@ auto gse::gui::process_screen(data& d, viewport_state& vp, const input::state& i
 		{ full_rect.left(), full_rect.top() },
 		{ full_rect.width(), caption_height }
 	);
-	const rectf body_rect = wants_caption
-		? rectf::from_position_size(
-			{ full_rect.left(), full_rect.top() - caption_height },
-			{ full_rect.width(), std::max(0.f, full_rect.height() - caption_height) }
-		)
-		: full_rect;
+	const rectf body_rect = wants_caption ? rectf::from_position_size({ full_rect.left(), full_rect.top() - caption_height }, { full_rect.width(), std::max(0.f, full_rect.height() - caption_height) }) : full_rect;
 
 	if (!vp.screen_surface) {
 		vp.screen_surface.emplace(
 			"__gui_screen__",
-			menu_data{
-				.rect = body_rect,
-				.parent_id = id(),
-			}
+			menu_data{ .rect = body_rect, .parent_id = id() }
 		);
 	}
 	vp.screen_surface->rect = body_rect;
@@ -115,12 +116,18 @@ auto gse::gui::process_screen(data& d, viewport_state& vp, const input::state& i
 
 	ids::scope _(vp.screen_surface->id().number());
 
-	widget_context ctx{ widget_context_init(d, vp, render_layer::popup, 0, {
-		.current_menu = *vp.screen_surface,
-		.style = vp.fstate.sty,
-		.layout_cursor = layout_cursor,
-		.clip = body_rect,
-	}), input_state };
+	widget_context ctx{ widget_context_init(
+		d,
+		vp,
+		render_layer::popup,
+		0,
+		{
+			.current_menu = *vp.screen_surface,
+			.style = vp.fstate.sty,
+			.layout_cursor = layout_cursor,
+			.clip = body_rect,
+		}
+	), input_state };
 
 	vp.hot_widget_id = {};
 	d.context = &ctx;
@@ -134,9 +141,7 @@ auto gse::gui::process_screen(data& d, viewport_state& vp, const input::state& i
 		.focus_widget_id = vp.focus_widget_id,
 	};
 
-	if (top->dismissable()
-		&& input_state.mouse_button_pressed(mouse_button::button_1)
-		&& !body_rect.contains(input_state.mouse_position())) {
+	if (top->dismissable() && input_state.mouse_button_pressed(mouse_button::button_1) && !body_rect.contains(input_state.mouse_position())) {
 		ctx.consume_press(mouse_button::button_1);
 		vp.menu_stack.pop();
 		d.context = nullptr;

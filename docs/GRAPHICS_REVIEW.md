@@ -2265,3 +2265,11 @@ The recurring style deviations are: definitions written inside `export namespace
 ### Verification status
 
 **Nothing in this document was compiled.** The repository owner performs all builds. Findings marked **[verified]** were re-checked by hand against the source after the originating pass reported them; the rest carry the originating pass's stated confidence. Where a claim depends on a fact that could not be established without building — barrier derivation behaviour, replication encoder details, scheduling reachability — that is stated at the finding rather than assumed either way.
+
+## Appendix: reading DX12 hang diagnostics
+
+- **Queue-op ring.** `dump_dred_once` prints the last 256 queue ops as `[seq] <queue> <kind> fence=<ptr> value=<v> lists=<n>`. Each op is recorded before its API call, so on a hang the newest entry is the op in flight. Queue-side kinds are `wait`, `signal` and `execute`; CPU-side kinds are `cpu_signal` (swapchain acquire) and `cpu_wait` (frame-begin `wait_for_fence`, `wait_idle`).
+- **Sync-point registry.** Every created fence and semaphore is listed with its timeline flag, the CPU-side expected value and `GetCompletedValue`, marked `<< LAGGING` when completed is below expected.
+- **After device removal** `GetCompletedValue` returns `UINT64_MAX` for everything, so LAGGING markers in a post-removal dump mean nothing; the ring's history is the reliable signal. A CPU wait recorded after the stall returned only because a removed device satisfies every wait.
+- **DRED.** Breadcrumb nodes carry the queue and list names (`gse.graphics_queue`, `gse.worker compute f1 #3`, `gse.frame_primary graphics f0`, `gse.transient graphics p2 #0`). It is off by default because it costs a breadcrumb per draw, dispatch, copy and barrier; turn on the `dred` device setting and reproduce. A dump taken without it says so and still prints the ring.
+- **Fence shape per frame.** The compute graph timeline is waited and signalled by compute and waited by graphics. Per-image `render_finished` fences are signalled by graphics and waited on the graphics queue before `Present` (a `wait` op, not a CPU wait). Per-slot `image_available` fences are CPU-signalled at acquire. Per-queue in-flight fences are signalled at submit end and CPU-waited at frame begin.

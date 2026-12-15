@@ -1,20 +1,19 @@
 export module gse.examples:free_camera;
 
-import std;
-
-import gse.runtime;
-import gse.core;
-import gse.containers;
-import gse.time;
+import gse.assets;
 import gse.concurrency;
+import gse.containers;
+import gse.core;
 import gse.diag;
 import gse.ecs;
+import gse.gpu;
 import gse.graphics;
 import gse.meta;
-import gse.physics;
 import gse.os;
-import gse.assets;
-import gse.gpu;
+import gse.physics;
+import gse.runtime;
+import gse.time;
+import std;
 
 export namespace gse::free_camera {
 	struct component {
@@ -62,7 +61,6 @@ export namespace gse::free_camera {
 	struct owner_state {
 		bool detached = false;
 	};
-
 }
 
 export namespace gse::free_camera::system {

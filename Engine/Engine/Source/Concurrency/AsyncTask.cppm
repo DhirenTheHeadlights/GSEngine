@@ -1,11 +1,10 @@
 export module gse.concurrency:async_task;
 
-import std;
-
 import gse.assert;
 import gse.core;
 import gse.diag;
 import gse.log;
+import std;
 
 import :frame_arena;
 import :task;
@@ -240,7 +239,10 @@ namespace gse::async {
 template <typename P>
 auto gse::async::final_awaiter::await_suspend(std::coroutine_handle<P> h) noexcept -> std::coroutine_handle<> {
 	const bool detached = h.promise().m_detached.load(std::memory_order_acquire);
-	void* const previous = h.promise().m_continuation.exchange(completed_marker(), std::memory_order_acq_rel);
+	void* const previous = h.promise().m_continuation.exchange(
+		completed_marker(),
+		std::memory_order_acq_rel
+	);
 	if (detached) {
 		h.destroy();
 	}
@@ -289,8 +291,7 @@ auto gse::async::value_promise<T&>::result() -> T& {
 }
 
 template <typename T>
-gse::async::task<T>::task(handle_type h) noexcept : m_handle(h) {
-}
+gse::async::task<T>::task(handle_type h) noexcept : m_handle(h) {}
 
 template <typename T>
 gse::async::task<T>::~task() {

@@ -1,0 +1,72 @@
+# An all-ocean planet with Earth's values, for the global model's aquaplanet
+# experiments (criterion 4). Every section below is earth.planet's, copied: the
+# star, orbit, spin, size, mass, air and mixed layer are Earth's. A planet
+# description holds no surface map, so the weather system covers every cell of
+# the global model with the heat-storing sea; Earth itself differs from this
+# planet only once stage 5 gives it its map of land, ice and mountains.
+#
+# Every angle is given in the mean ecliptic and equinox of J2000: the reference
+# plane is the J2000 ecliptic and longitudes are counted from the J2000 equinox.
+# Nothing here is fitted to an ephemeris. Each value is a published constant or a
+# published polynomial evaluated at the epoch, and [Sources] says which.
+#
+# T is Julian centuries of Terrestrial Time from J2000 at the epoch,
+# T = (2461041.5 + 69.184 / 86400 - 2451545.0) / 36525 = 0.2600000219.
+
+[Epoch]
+utc = 2026-01-01T00:00:00Z
+
+[Star]
+mass = 1.98840987e30 kg
+luminosity = 3.828e26 W
+
+[Orbit]
+semi_major_axis = 1.0000040712 au
+eccentricity = 0.0166998108
+inclination = -0.0033814471 deg
+ascending_node = 0 deg
+periapsis_argument = 103.0217330835 deg
+mean_anomaly_at_epoch = 357.2804647446 deg
+
+[Spin]
+tilt = 23.4392785093 deg
+pole_longitude = 89.6361299052 deg
+rotation_period = 86164.0989036903 s
+meridian_at_epoch = 100.6615602653 deg
+
+[Planet]
+mass = 5.97217e24 kg
+radius = 6371.0088 km
+
+[Atmosphere]
+specific_gas_constant = 287.05287 J/(kg-K)
+specific_heat = 1004.685 J/(kg-K)
+greenhouse = 1
+mass = 5.1480e18 kg
+
+[Ocean]
+surface_layer_depth = 50 m
+
+[Sources]
+star_mass = IAU 2015 Resolution B3 nominal solar mass parameter 1.3271244e20 m^3/s^2, divided by the CODATA 2018 gravitational constant 6.67430e-11 m^3/(kg s^2), which is the constant the engine multiplies by
+star_luminosity = IAU 2015 Resolution B3 nominal solar luminosity
+orbit = E. M. Standish, Keplerian Elements for Approximate Positions of the Major Planets (JPL Solar System Dynamics), Table 1, Earth-Moon barycentre, valid 1800 to 2050, each element as value + rate * T
+semi_major_axis = 1.00000261 + 0.00000562 T au
+eccentricity = 0.01671123 - 0.00004392 T
+inclination = -0.00001531 - 0.01294668 T deg
+ascending_node = 0 deg, with no rate
+periapsis_argument = longitude of perihelion 102.93768193 + 0.32327364 T deg, less the node
+mean_anomaly_at_epoch = mean longitude 100.46457166 + 35999.37244981 T deg, less the longitude of perihelion
+precession = IAU 2006 precession, Capitaine, Wallace and Chapront 2003, Astronomy and Astrophysics 412, 567, the quantities psi_A, omega_A and chi_A that place the mean equator of date on the fixed J2000 ecliptic
+tilt = omega_A = 84381.406 - 0.025754 T + 0.0512623 T^2 - 0.00772503 T^3 arcseconds
+pole_longitude = 90 deg - psi_A, with psi_A = 5038.481507 T - 1.0790069 T^2 - 0.00114045 T^3 arcseconds
+rotation_period = 86400 s / 1.00273781191135448, the rate of the Earth Rotation Angle, IERS Conventions 2010 equation 5.15
+meridian_at_epoch = Earth Rotation Angle 2 pi (0.7790572732640 + 1.00273781191135448 (JD_UT1 - 2451545.0)) at JD 2461041.5 taking UT1 as UTC, plus the Greenwich mean sidereal time polynomial 0.014506 + 4612.156534 T + 1.3915817 T^2 - 0.00000044 T^3 arcseconds (IERS Conventions 2010 equation 5.32), plus chi_A = 10.556403 T - 2.3814292 T^2 - 0.00121197 T^3 arcseconds
+planet_mass = IAU 2015 Resolution B3 nominal terrestrial mass parameter 3.986004e14 m^3/s^2, divided by the same gravitational constant
+planet_radius = mean radius (2 a + b) / 3 of the Geodetic Reference System 1980 ellipsoid, a = 6378.137 km and b = 6356.7523141 km (H. Moritz, Geodetic Reference System 1980, Journal of Geodesy 74, 128, 2000); with the mass above it gives a surface gravity of 9.8203 m/s^2
+specific_gas_constant = dry air of the ICAO Standard Atmosphere (ICAO Doc 7488/3, 1993), the universal gas constant 8314.32 J/(kmol K) over the molar mass 28.964420 kg/kmol
+atmosphere_mass = the total mass of the atmosphere, water vapour included, 5.1480e18 kg, of K. E. Trenberth and L. Smith, The mass of the atmosphere: a constraint on global analyses, Journal of Climate 18, 864-875, 2005, from its abstract; from memory, not re-read when this was written. With the radius and gravity above it gives a mean surface pressure of 991.2 hPa
+specific_heat = the same standard's ratio of specific heats 1.4, which makes the specific heat at constant pressure 3.5 times the gas constant
+surface_layer_depth = the depth of the ocean's mixed layer, 50 m, the round global annual mean usually quoted for the climatology of C. de Boyer Montegut, G. Madec, A. S. Fischer, A. Lazar and D. Iudicone, Mixed layer depth over the global ocean: an examination of profile data and a profile-based climatology, Journal of Geophysical Research 109, C12003, 2004; from memory, not re-read: the paper could not be fetched when this was written
+greenhouse = 1 by definition: it multiplies the weather model's longwave absorption by the well-mixed gases, whose coefficients are those of the present-day Earth
+left_out = the Moon, perturbations by the other planets, nutation, polar motion, UT1 - UTC, light time and aberration; the axis is held fixed at its direction at the epoch, so precession adds about 0.014 deg a year away from it

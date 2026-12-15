@@ -87,11 +87,13 @@ auto gse::gui::toggle_in_rect(const draw_context& ctx, const rectf& row_rect, co
 		}
 	);
 
-	draw::label(ctx, label_rect, p.name, skin.label, {
-		.color = skin.label_color,
-		.font = p.font,
-		.clip_rect = label_rect,
-	});
+	draw::label(
+		ctx,
+		label_rect,
+		p.name,
+		skin.label,
+		{ .color = skin.label_color, .font = p.font, .clip_rect = label_rect }
+	);
 
 	const rectf track_rect = layout::align_in(
 		control_rect,
@@ -102,23 +104,30 @@ auto gse::gui::toggle_in_rect(const draw_context& ctx, const rectf& row_rect, co
 
 	const id track_anim_id = ids::make_from_key(hash_of(name_key, "##track"));
 
-	draw::fill_surface(ctx, track_rect, p.value ? skin.track_on : skin.track_off, {
-		.anim = track_anim_id,
-	});
+	draw::fill_surface(
+		ctx,
+		track_rect,
+		p.value ? skin.track_on : skin.track_off,
+		{ .anim = track_anim_id }
+	);
 
 	const float knob_size = std::max(0.f, skin.track_height - skin.knob_inset * 2.f);
-	const float knob_left = p.value
-		? track_rect.right() - knob_size - skin.knob_inset
-		: track_rect.left() + skin.knob_inset;
+	const float knob_left = p.value ? track_rect.right() - knob_size - skin.knob_inset : track_rect.left() + skin.knob_inset;
 
 	surface knob = skin.knob;
 	if (hovered) {
 		knob.fill = skin.knob_hovered;
 	}
 
-	draw::fill_surface(ctx, rectf::from_position_size({ knob_left, track_rect.top() - skin.knob_inset }, { knob_size, knob_size }), knob, {
-		.anim = widget_id,
-	});
+	draw::fill_surface(
+		ctx,
+		rectf::from_position_size(
+			{ knob_left, track_rect.top() - skin.knob_inset },
+			{ knob_size, knob_size }
+		),
+		knob,
+		{ .anim = widget_id }
+	);
 
 	return toggled;
 }

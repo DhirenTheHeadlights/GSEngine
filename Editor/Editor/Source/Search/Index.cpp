@@ -253,7 +253,8 @@ auto gse::ide::search::parse_module_declaration(const std::string_view line) -> 
 }
 
 auto gse::ide::search::scan_modules(const std::filesystem::path& path, const std::string_view blob, const std::span<const std::uint32_t> starts, module_index& modules) -> void {
-	const file_id fid = modules.file_for(path);
+	const file_id fid = generate_temp_id(path);
+	modules.files.try_emplace(fid, path);
 	for (std::size_t line = 0; line < starts.size(); ++line) {
 		if (std::optional<std::pair<std::string, std::uint32_t>> decl = parse_module_declaration(line_at(blob, starts, line))) {
 			auto [name, column] = std::move(*decl);
@@ -556,7 +557,7 @@ auto gse::ide::search::select_symbol(const symbol_index& index, const std::span<
 	return selection;
 }
 
-auto gse::ide::search::matching_definition(const symbol_index& index, const std::string_view identity, const std::string_view qualified, const file_id from_file, const std::uint32_t from_line, const std::uint32_t from_column) -> std::optional<location> {
+auto gse::ide::search::matching_definition(const symbol_index& index, const std::string_view identity, const std::string_view qualified, const file_id from_file, const std::uint32_t from_line, const std::uint32_t from_column) -> std::optional<symbol_site> {
 	const std::vector<std::uint32_t>* candidates = nullptr;
 	if (!identity.empty()) {
 		if (const auto it = index.definitions_by_identity.find(identity); it != index.definitions_by_identity.end()) {
@@ -574,15 +575,19 @@ auto gse::ide::search::matching_definition(const symbol_index& index, const std:
 	for (const std::uint32_t id : *candidates) {
 		const symbol_entry& symbol = index.symbols[id];
 		if (symbol.is_definition && (symbol.file != from_file || symbol.line != from_line || symbol.column != from_column)) {
-			return symbol_location(index, symbol);
+			return symbol_site{
+				.file = symbol.file,
+				.line = symbol.line,
+				.column = symbol.column,
+			};
 		}
 	}
 	return std::nullopt;
 }
 
-auto gse::ide::search::promoted_definition(const symbol_index& index, const file_id file, const std::uint32_t line, const std::uint32_t column, const std::string_view identity, const std::string_view qualified) -> location {
-	const location target{
-		.path = index.path_for(file),
+auto gse::ide::search::promoted_definition(const symbol_index& index, const file_id file, const std::uint32_t line, const std::uint32_t column, const std::string_view identity, const std::string_view qualified) -> symbol_site {
+	const symbol_site target{
+		.file = file,
 		.line = line,
 		.column = column,
 	};
@@ -593,6 +598,14 @@ auto gse::ide::search::promoted_definition(const symbol_index& index, const file
 		return target;
 	}
 	return matching_definition(index, identity, qualified, file, line, column).value_or(target);
+}
+
+auto gse::ide::search::site_location(const symbol_index& index, const symbol_site& site) -> location {
+	return location{
+		.path = index.path_for(site.file),
+		.line = site.line,
+		.column = site.column,
+	};
 }
 
 auto gse::ide::search::log_index_phase_completion(const index_state& idx) -> void {
@@ -834,10 +847,10 @@ auto gse::ide::search::index_busy(const index_phase phase) -> bool {
 
 auto gse::ide::search::report_lookup_failure(const index_state& index, const lookup_probe& probe, const std::span<const std::string> causes) -> void {
 	const std::uint64_t generation = index.generation.load(std::memory_order_acquire);
-	const std::string path = probe.file.generic_display_string();
+	const std::string path = probe.file.path.generic_display_string();
 
 	std::shared_lock _(index.mutex);
-	const file_id fid = canonical_path_id(probe.file).second;
+	const file_id fid = probe.file.id;
 	const index_phase phase = index.phase.load(std::memory_order_acquire);
 	const index_phase_info info = annotation_from_enum<index_phase_info>(phase, {});
 	const auto failure = index.symbols.failures.find(fid);
@@ -878,24 +891,24 @@ auto gse::ide::search::report_lookup_failure(const index_state& index, const loo
 	log::println(log::level::warning, log::category::general, "[semantic]   sem tokens on line {}: {}", probe.line + 1, params_on_line(index.symbols, fid, probe.line));
 }
 
-auto gse::ide::search::index_state::definition_at(const std::filesystem::path& file, const std::uint32_t line, const std::uint32_t column) const -> std::expected<location, lookup_error> {
+auto gse::ide::search::index_state::definition_at(const file_key& file, const std::uint32_t line, const std::uint32_t column) const -> std::expected<location, lookup_error> {
 	std::shared_lock _(mutex);
-	const file_id fid = canonical_path_id(file).second;
+	const file_id fid = file.id;
 	if (!symbols_ready.load(std::memory_order_acquire) || pending_symbol_files.contains(fid)) {
-		return unexpected_lookup(lookup_failure::index_building, file.generic_display_string());
+		return unexpected_lookup(lookup_failure::index_building, file.path.generic_display_string());
 	}
 	if (!symbols.files.contains(fid)) {
-		return unexpected_lookup(lookup_failure::file_not_indexed, file.generic_display_string());
+		return unexpected_lookup(lookup_failure::file_not_indexed, file.path.generic_display_string());
 	}
 	if (const auto failure = symbols.failures.find(fid); failure != symbols.failures.end()) {
 		return std::unexpected(lookup_error{
 			.reason = lookup_failure::translation_unit_failed,
-			.subject = file.generic_display_string(),
+			.subject = file.path.generic_display_string(),
 			.detail = failure->second,
 		});
 	}
 	if (const xref_entry* xref = xref_at(symbols, fid, line, column)) {
-		location definition = promoted_definition(symbols, xref->def_file, xref->def_line, xref->def_column, xref->identity.tag(), xref->qualified.tag());
+		location definition = site_location(symbols, promoted_definition(symbols, xref->def_file, xref->def_line, xref->def_column, xref->identity.tag(), xref->qualified.tag()));
 		if (definition.path.empty()) {
 			return unexpected_lookup(lookup_failure::definition_not_found, std::string(xref->qualified.tag()));
 		}
@@ -905,30 +918,30 @@ auto gse::ide::search::index_state::definition_at(const std::filesystem::path& f
 		if (symbol->is_definition) {
 			return symbol_location(symbols, *symbol);
 		}
-		if (const std::optional<location> definition = matching_definition(symbols, symbol->identity, symbol->qualified, fid, symbol->line, symbol->column)) {
-			return *definition;
+		if (const std::optional<symbol_site> definition = matching_definition(symbols, symbol->identity, symbol->qualified, fid, symbol->line, symbol->column)) {
+			return site_location(symbols, *definition);
 		}
 		return unexpected_lookup(lookup_failure::definition_not_found, symbol->qualified);
 	}
 	return std::unexpected(lookup_error{
 		.reason = lookup_failure::reference_not_found,
-		.subject = std::format("{}:{}:{}", file.generic_display_string(), line + 1, column + 1),
+		.subject = std::format("{}:{}:{}", file.path.generic_display_string(), line + 1, column + 1),
 	});
 }
 
-auto gse::ide::search::index_state::symbol_at(const std::filesystem::path& file, const std::uint32_t line, const std::uint32_t column) const -> std::expected<hover_hit, lookup_error> {
+auto gse::ide::search::index_state::symbol_at(const file_key& file, const std::uint32_t line, const std::uint32_t column) const -> std::expected<hover_hit, lookup_error> {
 	std::shared_lock _(mutex);
-	const file_id fid = canonical_path_id(file).second;
+	const file_id fid = file.id;
 	if (!symbols_ready.load(std::memory_order_acquire) || pending_symbol_files.contains(fid)) {
-		return unexpected_lookup(lookup_failure::index_building, file.generic_display_string());
+		return unexpected_lookup(lookup_failure::index_building, file.path.generic_display_string());
 	}
 	if (!symbols.files.contains(fid)) {
-		return unexpected_lookup(lookup_failure::file_not_indexed, file.generic_display_string());
+		return unexpected_lookup(lookup_failure::file_not_indexed, file.path.generic_display_string());
 	}
 	if (const auto failure = symbols.failures.find(fid); failure != symbols.failures.end()) {
 		return std::unexpected(lookup_error{
 			.reason = lookup_failure::translation_unit_failed,
-			.subject = file.generic_display_string(),
+			.subject = file.path.generic_display_string(),
 			.detail = failure->second,
 		});
 	}
@@ -936,17 +949,17 @@ auto gse::ide::search::index_state::symbol_at(const std::filesystem::path& file,
 	if (!xref) {
 		return std::unexpected(lookup_error{
 			.reason = lookup_failure::reference_not_found,
-			.subject = std::format("{}:{}:{}", file.generic_display_string(), line + 1, column + 1),
+			.subject = std::format("{}:{}:{}", file.path.generic_display_string(), line + 1, column + 1),
 		});
 	}
-	const location definition = promoted_definition(symbols, xref->def_file, xref->def_line, xref->def_column, xref->identity.tag(), xref->qualified.tag());
+	const symbol_site site = promoted_definition(symbols, xref->def_file, xref->def_line, xref->def_column, xref->identity.tag(), xref->qualified.tag());
+	const location definition = site_location(symbols, site);
 	if (definition.path.empty()) {
 		return unexpected_lookup(lookup_failure::definition_not_found, std::string(xref->qualified.tag()));
 	}
 	std::string kind;
 	std::vector<lookup_error> issues;
-	const file_id definition_file = canonical_path_id(definition.path).second;
-	if (const symbol_entry* symbol = symbol_at_location(symbols, definition_file, definition.line, definition.column, false)) {
+	if (const symbol_entry* symbol = symbol_at_location(symbols, site.file, site.line, site.column, false)) {
 		kind = std::format("{}", symbol->kind);
 		const bool needs_type = symbol->kind == analysis::symbol_kind::variable || symbol->kind == analysis::symbol_kind::parameter || symbol->kind == analysis::symbol_kind::member;
 		if (needs_type && xref->type.empty()) {
@@ -972,7 +985,7 @@ auto gse::ide::search::index_state::symbol_at(const std::filesystem::path& file,
 	};
 }
 
-auto gse::ide::search::index_state::symbol_definition(const std::string_view name, const std::string_view qualifier, const std::filesystem::path& click_file) const -> std::expected<location, lookup_error> {
+auto gse::ide::search::index_state::symbol_definition(const std::string_view name, const std::string_view qualifier, const std::optional<file_id> click_file) const -> std::expected<location, lookup_error> {
 	std::shared_lock _(mutex);
 	if (!symbols_ready.load(std::memory_order_acquire)) {
 		return unexpected_lookup(lookup_failure::index_building, std::string(name));
@@ -981,10 +994,7 @@ auto gse::ide::search::index_state::symbol_definition(const std::string_view nam
 	if (candidates == symbols.symbols_by_name.end()) {
 		return unexpected_lookup(lookup_failure::symbol_not_found, std::string(name));
 	}
-	const std::optional<file_id> click_fid = click_file.empty()
-		? std::nullopt
-		: std::optional{ canonical_path_id(click_file).second };
-	const symbol_selection selected = select_symbol(symbols, candidates->second, name, qualifier, click_fid, symbol_selection_mode::definition);
+	const symbol_selection selected = select_symbol(symbols, candidates->second, name, qualifier, click_file, symbol_selection_mode::definition);
 	std::string subject;
 	subject.reserve(qualifier.size() + name.size());
 	subject.append(qualifier);
@@ -1009,12 +1019,11 @@ auto gse::ide::search::is_symbol_source(const std::filesystem::path& path) -> bo
 	return is_cpp_ext(to_lower(path.extension().native_encoded_string()));
 }
 
-auto gse::ide::search::index_state::module_definition(const std::string_view name, const std::filesystem::path& click_file) const -> std::expected<location, lookup_error> {
+auto gse::ide::search::index_state::module_definition(const std::string_view name, const file_id file_identity) const -> std::expected<location, lookup_error> {
 	if (name.empty()) {
 		return unexpected_lookup(lookup_failure::module_name_empty);
 	}
 	std::string target(name);
-	const file_id file_identity = canonical_path_id(click_file).second;
 	std::shared_lock _(mutex);
 	if (!files.loaded.load(std::memory_order_acquire)) {
 		return unexpected_lookup(lookup_failure::index_building, target);
@@ -1134,10 +1143,9 @@ auto gse::ide::search::index_state::semantic_kind_of(const std::string_view name
 	return analysis::to_semantic_kind(selected.value->kind);
 }
 
-auto gse::ide::search::index_state::semantic_tokens_in(const std::filesystem::path& file, const std::uint32_t line_begin, const std::uint32_t line_end) const -> std::vector<positioned_kind> {
+auto gse::ide::search::index_state::semantic_tokens_in(const file_id fid, const std::uint32_t line_begin, const std::uint32_t line_end) const -> std::vector<positioned_kind> {
 	std::shared_lock _(mutex);
 	std::vector<positioned_kind> out;
-	const file_id fid = canonical_path_id(file).second;
 	if (!symbols.files.contains(fid)) {
 		return out;
 	}
@@ -1288,10 +1296,10 @@ auto gse::ide::search::build_files_and_content(index_state& idx, const std::span
 	}
 }
 
-auto gse::ide::search::update_file(index_state& idx, const std::filesystem::path& path) -> void {
+auto gse::ide::search::apply_file_update(index_state& idx, const std::filesystem::path& path) -> std::optional<file_update> {
 	const index_root* owner = owning_root(idx.roots, path);
 	if (!owner) {
-		return;
+		return std::nullopt;
 	}
 
 	std::error_code type_ec;
@@ -1361,7 +1369,6 @@ auto gse::ide::search::update_file(index_state& idx, const std::filesystem::path
 	if (indexed_content && is_symbol_source(resolved)) {
 		scan_modules(resolved, indexed_content->blob, indexed_content->line_starts, idx.modules);
 	}
-	rebuild_module_lookups(idx.modules);
 
 	bool symbols_changed = false;
 	idx.symbol_overlays.erase(file_identity);
@@ -1383,6 +1390,16 @@ auto gse::ide::search::update_file(index_state& idx, const std::filesystem::path
 		}
 	}
 
+	return file_update{
+		.file = file_identity,
+		.symbols_changed = symbols_changed,
+	};
+}
+
+auto gse::ide::search::finish_file_updates(index_state& idx, const bool symbols_changed) -> void {
+	std::unique_lock _(idx.mutex);
+	rebuild_module_lookups(idx.modules);
+
 	loc_counts loc;
 	for (const std::shared_ptr<content_entry>& entry_ptr : idx.content.entries.items()) {
 		const content_entry& entry = *entry_ptr;
@@ -1402,6 +1419,29 @@ auto gse::ide::search::update_file(index_state& idx, const std::filesystem::path
 	if (symbols_changed) {
 		publish_symbol_search_snapshot(idx);
 	}
+}
+
+auto gse::ide::search::update_file(index_state& idx, const std::filesystem::path& path) -> void {
+	if (const std::optional<file_update> applied = apply_file_update(idx, path)) {
+		finish_file_updates(idx, applied->symbols_changed);
+	}
+}
+
+auto gse::ide::search::update_files(index_state& idx, const std::span<const std::filesystem::path> paths) -> std::vector<std::optional<file_id>> {
+	std::vector<std::optional<file_id>> ids;
+	ids.reserve(paths.size());
+	bool any_applied = false;
+	bool symbols_changed = false;
+	for (const std::filesystem::path& path : paths) {
+		const std::optional<file_update> applied = apply_file_update(idx, path);
+		ids.push_back(applied ? std::optional(applied->file) : std::nullopt);
+		any_applied = any_applied || applied.has_value();
+		symbols_changed = symbols_changed || (applied && applied->symbols_changed);
+	}
+	if (any_applied) {
+		finish_file_updates(idx, symbols_changed);
+	}
+	return ids;
 }
 
 auto gse::ide::search::make_xref_entry(const file_id definition_file, analysis::symbol_ref ref) -> xref_entry {
@@ -1935,11 +1975,11 @@ auto gse::ide::search::apply_symbol_overlay(symbol_index& index, const symbol_ov
 	}
 }
 
-auto gse::ide::search::index_state::merge_file_symbols(const std::filesystem::path& file, const std::span<const analysis::symbol_token> syms, const std::span<const analysis::symbol_ref> refs, const std::span<const analysis::param_token> params, const std::unordered_map<file_id, std::filesystem::path>& files) -> void {
+auto gse::ide::search::index_state::merge_file_symbols(const file_key& file, const std::span<const analysis::symbol_token> syms, const std::span<const analysis::symbol_ref> refs, const std::span<const analysis::param_token> params, const std::unordered_map<file_id, std::filesystem::path>& files) -> void {
 	std::unique_lock _(mutex);
-	const auto [canonical, fid] = canonical_path_id(file);
+	const file_id fid = file.id;
 	symbol_overlay& overlay = symbol_overlays[fid];
-	overlay = build_symbol_overlay(canonical, fid, syms, refs, params, files);
+	overlay = build_symbol_overlay(file.path, fid, syms, refs, params, files);
 	apply_symbol_overlay(symbols, overlay, true);
 	pending_symbol_files.erase(fid);
 	symbol_count.store(symbols.symbols.size(), std::memory_order_release);

@@ -1,12 +1,11 @@
 module gse.audio:room_impl;
 
-import std;
-
 import gse.assets;
 import gse.core;
 import gse.ecs;
 import gse.math;
 import gse.physics;
+import std;
 
 import :material;
 import :reverb_network;
@@ -45,7 +44,12 @@ auto gse::audio::trace_ray(const room_scene& scene, const vec3f& direction) -> r
 	vec3f heading = direction;
 	std::array ignored{ scene.unheard[0], scene.unheard[1], id{} };
 	for (std::uint32_t bounce = 0; bounce < room_bounce_count; ++bounce) {
-		const auto hit = physics::nearest_hit(scene.targets, from, from + heading * horizon, ignored);
+		const auto hit = physics::nearest_hit(
+			scene.targets,
+			from,
+			from + heading * horizon,
+			ignored
+		);
 		++ray.surfaces;
 		if (!hit) {
 			ray.absorbed += 1.f;
@@ -85,7 +89,12 @@ auto gse::audio::trace_room(room& traced, const room_scene& scene, const std::ui
 	}
 
 	for (const auto [wall, toward] : std::views::zip(traced.walls, axes)) {
-		const auto hit = physics::nearest_hit(scene.targets, scene.ear, scene.ear + toward * horizon, scene.unheard);
+		const auto hit = physics::nearest_hit(
+			scene.targets,
+			scene.ear,
+			scene.ear + toward * horizon,
+			scene.unheard
+		);
 		wall = {
 			.toward = toward,
 			.reach = hit ? hit->distance : length{},
@@ -131,7 +140,11 @@ auto gse::audio::estimate_room(const room& traced) -> room_estimate {
 	}
 
 	const length mean_free_path = reference * (static_cast<float>(rated) / hit_rate);
-	const float absorption = std::clamp(absorbed / static_cast<float>(surfaces), least_absorption, most_absorption);
+	const float absorption = std::clamp(
+		absorbed / static_cast<float>(surfaces),
+		least_absorption,
+		most_absorption
+	);
 	const float enclosed_share = static_cast<float>(enclosed) / static_cast<float>(room_ray_count);
 	const volume size = reached * (sphere / static_cast<float>(reaching));
 	const area surface = size / mean_free_path * 4.f;
@@ -168,7 +181,10 @@ auto gse::audio::reverb_of(const room& traced, const physics::transform_componen
 			continue;
 		}
 		const length path = wall.reach * 2.f;
-		const float gain = (1.f - wall.absorption) * heard.enclosed * (reference / std::max(path, reference));
+		const float gain = (1.f - wall.absorption) * heard.enclosed * (reference / std::max(
+			path,
+			reference
+		));
 		const angle pan = degrees(45.f) * (dot(wall.toward, rightward) + 1.f);
 		early = {
 			.delay = path / speed_of_sound(),
@@ -184,9 +200,7 @@ auto gse::audio::settle_reflections(room& traced, reverb_setting& setting, const
 
 	for (const auto [early, tap] : std::views::zip(setting.early, traced.taps)) {
 		if (motion.jumped) {
-			tap = {
-				.delay = early.delay,
-			};
+			tap = { .delay = early.delay };
 			continue;
 		}
 		const bool continuous = std::max(early.delay, tap.delay) - std::min(early.delay, tap.delay) <= motion.slide;
@@ -201,8 +215,6 @@ auto gse::audio::settle_reflections(room& traced, reverb_setting& setting, const
 			tap.delay = early.delay;
 		}
 		tap.settling_steps -= std::min(tap.settling_steps, motion.steps);
-		early = {
-			.delay = tap.delay,
-		};
+		early = { .delay = tap.delay };
 	}
 }

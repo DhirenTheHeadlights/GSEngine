@@ -29,6 +29,16 @@ export namespace gse::ide {
 		std::uint32_t end_col = 0;
 	};
 
+	struct link_token {
+		std::uint32_t start_col = 0;
+		std::uint32_t end_col = 0;
+	};
+
+	auto link_token_at(
+		std::string_view row,
+		std::uint32_t column
+	) -> std::optional<link_token>;
+
 	auto path_link_at(
 		std::string_view row,
 		std::uint32_t column,

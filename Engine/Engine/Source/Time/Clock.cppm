@@ -1,7 +1,7 @@
 export module gse.time:clock;
 
-import std;
 import gse.math;
+import std;
 
 export namespace gse {
 	class clock {
@@ -23,8 +23,7 @@ export namespace gse {
 	) -> std::chrono::nanoseconds;
 }
 
-gse::clock::clock() : m_start_time(std::chrono::steady_clock::now()) {
-}
+gse::clock::clock() : m_start_time(std::chrono::steady_clock::now()) {}
 
 template <typename T>
 auto gse::clock::reset() -> time_t<T> {

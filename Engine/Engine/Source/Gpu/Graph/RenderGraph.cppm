@@ -24,6 +24,7 @@ import :transient_pool;
 export namespace gse::gpu {
 	class render_graph;
 	struct render_pass_data;
+	struct recording_context_init;
 
 	struct color_output_info {
 		bool is_swapchain = false;
@@ -70,7 +71,7 @@ export namespace gse::gpu {
 		std::vector<color_output_info> color_outputs;
 		std::optional<depth_output_info> depth_output;
 		std::coroutine_handle<> record_handle;
-		void* record_ctx_slot = nullptr;
+		recording_context_init* record_ctx_slot = nullptr;
 	};
 
 	struct rec_touch {
@@ -220,6 +221,8 @@ export namespace gse::gpu {
 
 		[[nodiscard]] auto frame_in_progress() const -> bool;
 
+		auto reset_pending_submits() -> void;
+
 		[[nodiscard]] auto take_aux_submissions() -> std::vector<queue_submission>;
 
 		[[nodiscard]] auto take_graphics_extra_waits() -> std::vector<semaphore_submit_info>;
@@ -327,6 +330,14 @@ export namespace gse::gpu {
 			std::uint64_t signal_counter = 0;
 		};
 
+		struct pending_submits {
+			std::vector<queue_submission> aux_submissions;
+			std::vector<semaphore_submit_info> graphics_extra_waits;
+			std::vector<semaphore_submit_info> graphics_extra_signals;
+			std::vector<command_buffer_handle> graphics_buffers;
+			std::vector<command_buffer_handle> graphics_leading_buffers;
+		};
+
 		static int s_live_count;
 
 		device* m_device;
@@ -334,8 +345,10 @@ export namespace gse::gpu {
 		frame_output m_output;
 		image m_depth;
 		std::vector<resize_callback> m_resize_callbacks;
+		std::mutex m_resize_callbacks_mutex;
 		gpu::transient_pool m_transient_pool;
 		std::unordered_map<id, std::unique_ptr<registered_image>> m_framebuffer_images;
+		mutable std::shared_mutex m_framebuffer_images_mutex;
 		interval_timer<> m_graph_report{ seconds(5.f) };
 		std::size_t m_graph_report_hash = 0;
 		std::array<per_frame_resource<gpu_profile_slot>, queue_type_count> m_profile_slots{
@@ -351,11 +364,8 @@ export namespace gse::gpu {
 		time_t<double> m_timestamp_period_per_tick = nanoseconds(1.0);
 		std::uint64_t m_frames_submitted = 0;
 		std::array<queue_state, queue_type_count> m_queue_states;
-		std::vector<queue_submission> m_pending_aux_submissions;
-		std::vector<semaphore_submit_info> m_pending_graphics_extra_waits;
-		std::vector<semaphore_submit_info> m_pending_graphics_extra_signals;
-		std::vector<command_buffer_handle> m_pending_graphics_buffers;
-		std::vector<command_buffer_handle> m_pending_graphics_leading_buffers;
+		pending_submits m_pending;
+		std::vector<std::vector<resource_usage>> m_usage_lists;
 		std::set<std::pair<id, id>> m_warned_ambiguous_pairs;
 		std::set<std::pair<std::size_t, std::size_t>> m_warned_queue_cycles;
 		std::set<std::pair<std::size_t, std::size_t>> m_warned_dropped_waits;

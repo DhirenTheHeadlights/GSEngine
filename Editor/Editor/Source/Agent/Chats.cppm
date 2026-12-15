@@ -1,7 +1,7 @@
 export module gse.ide.agent:chats;
 
-import std;
 import gse;
+import std;
 
 import :model;
 

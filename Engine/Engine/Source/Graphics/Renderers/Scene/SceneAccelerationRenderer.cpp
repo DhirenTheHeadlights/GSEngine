@@ -1,25 +1,24 @@
 module gse.graphics:scene_acceleration_renderer_impl;
 
+import gse.assets;
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.log;
+import gse.math;
+import gse.os;
 import std;
 
-import :scene_acceleration_renderer;
 import :deformed_target;
 import :geometry_collector;
 import :lighting_source;
 import :mesh;
 import :physics_transform_renderer;
+import :scene_acceleration_renderer;
 import :skin_renderer;
-
-import gse.os;
-import gse.assets;
-import gse.gpu;
-import gse.gpu_record;
-import gse.core;
-import gse.containers;
-import gse.concurrency;
-import gse.ecs;
-import gse.math;
-import gse.log;
 
 namespace gse::renderer::scene_acceleration {
 	struct [[= shaders::shader_struct]] push_constants {
@@ -32,7 +31,12 @@ namespace gse::renderer::scene_acceleration {
 		shaders::rw_byte_address_buffer tlas_instances;
 	};
 
-	using entry = gpu::compute_entry<gpu::body_path<"Compute/tlas_transform_update">,gpu::bindings<transform_bindings>, gpu::threads<64>, gpu::push_constant<push_constants>>;
+	using entry = gpu::compute_entry<
+		gpu::body_path<"Compute/tlas_transform_update">,
+		gpu::bindings<transform_bindings>,
+		gpu::threads<64>,
+		gpu::push_constant<push_constants>
+	>;
 
 	constexpr gpu::build_acceleration_structure_flags rebuilt_blas_flags{ gpu::build_acceleration_structure_flag::prefer_fast_build };
 	constexpr gpu::build_acceleration_structure_flags refit_blas_flags{ gpu::build_acceleration_structure_flag::prefer_fast_build, gpu::build_acceleration_structure_flag::allow_update };
@@ -62,9 +66,10 @@ namespace gse::renderer::scene_acceleration {
 
 auto gse::renderer::scene_acceleration::deformed_key_of(const normal_instance_batch& batch) -> blas_key {
 	const auto mesh_index = static_cast<std::uint32_t>(batch.key.mesh_index);
-	return batch.key.skinned.valid()
-		? blas_key{ batch.key.skinned_owner, mesh_index }
-		: blas_key{ batch.key.model, mesh_index };
+	if (batch.key.skinned.valid()) {
+		return blas_key{ batch.key.skinned_owner, mesh_index };
+	}
+	return blas_key{ batch.key.model, mesh_index };
 }
 
 auto gse::renderer::scene_acceleration::deformed_vertices_of(const normal_instance_batch& batch, const shared_view<skin::data> skin_s) -> const gpu::buffer* {
@@ -85,7 +90,10 @@ auto gse::renderer::scene_acceleration::write_tlas_slots(const shared_view<gpu::
 		if (!d.tlas_slots[i].valid()) {
 			d.tlas_slots[i] = gpu_s.device->allocate_acceleration_structure_slot();
 		}
-		gpu_s.device->write_acceleration_structure(d.tlas_slots[i].slot(), d.tlas_per_frame[i].device_address());
+		gpu_s.device->write_acceleration_structure(
+			d.tlas_slots[i].slot(),
+			d.tlas_per_frame[i].device_address()
+		);
 	}
 }
 
@@ -93,7 +101,10 @@ auto gse::renderer::scene_acceleration::init(context& ctx, const shared_view<gpu
 	log::println(log::category::render, "RT shadow: initialized");
 
 	for (std::size_t i = 0; i < per_frame_resource<gpu::tlas>::frames_in_flight; ++i) {
-		d.tlas_per_frame[i] = gpu::build_tlas(*gpu_s.device, geometry_collector::data::max_instances + contributed_instance_capacity);
+		d.tlas_per_frame[i] = gpu::build_tlas(
+			*gpu_s.device,
+			geometry_collector::data::max_instances + contributed_instance_capacity
+		);
 		d.instances[i].reserve(geometry_collector::data::max_instances);
 	}
 
@@ -111,9 +122,7 @@ auto gse::renderer::scene_acceleration::init(context& ctx, const shared_view<gpu
 }
 
 auto gse::renderer::scene_acceleration::frame(context& ctx, shared_view<gpu::context::data> gpu_s, data& d, const channel_write<gpu::render_pass_request> pass_out, const channel_write<lighting_source::ray_traced_scene> scene_out, const channel_read<geometry_collector::render_data> geometry_in, shared_view<geometry_collector::data> gc_r, const shared_view<skin::data> skin_s, const channel_read<instance_reservation> reservations_in) -> async::task<> {
-	lighting_source::ray_traced_scene scene{
-		.pass = gpu::pass_id<^^frame>(),
-	};
+	lighting_source::ray_traced_scene scene{ .pass = gpu::pass_id<^^frame>() };
 	for (std::size_t i = 0; i < per_frame_resource<gpu::tlas>::frames_in_flight; ++i) {
 		scene.tlas_addresses[i] = d.tlas_per_frame[i].device_address();
 		scene.tlas_slots[i] = d.tlas_slots[i].slot();
@@ -153,8 +162,12 @@ auto gse::renderer::scene_acceleration::frame(context& ctx, shared_view<gpu::con
 			if (vertices == nullptr || !m.upload_token().ready()) {
 				continue;
 			}
-			const auto vertex_count = static_cast<std::uint32_t>(m.vertex_gpu_buffer().size() / sizeof(vertex));
-			const auto index_count = static_cast<std::uint32_t>(m.index_gpu_buffer().size() / sizeof(std::uint32_t));
+			const auto vertex_count = static_cast<std::uint32_t>(
+				m.vertex_gpu_buffer().size() / sizeof(vertex)
+			);
+			const auto index_count = static_cast<std::uint32_t>(
+				m.index_gpu_buffer().size() / sizeof(std::uint32_t)
+			);
 			if (vertex_count == 0 || index_count < 3) {
 				continue;
 			}
@@ -163,13 +176,17 @@ auto gse::renderer::scene_acceleration::frame(context& ctx, shared_view<gpu::con
 				.vertex_count = vertex_count,
 				.vertex_stride = static_cast<std::uint32_t>(sizeof(vertex)),
 				.index_buffer = &m.index_gpu_buffer(),
-				.index_count = index_count
+				.index_count = index_count,
 			});
 			const std::uint32_t prim_count = index_count / 3;
 			const auto key = deformed_key_of(batch);
 			auto& entry = d.deformed_blas[key][frame_index];
 			if (!entry.blas.valid() || entry.source != &m || entry.vertex_count != vertex_count || entry.prim_count != prim_count) {
-				const auto sizes = gpu_s.device->query_blas_build_sizes(geometry, prim_count, refit_blas_flags);
+				const auto sizes = gpu_s.device->query_blas_build_sizes(
+					geometry,
+					prim_count,
+					refit_blas_flags
+				);
 				entry = {
 					.blas = gpu_s.device->create_blas(geometry, prim_count, refit_blas_flags),
 					.source = &m,
@@ -206,8 +223,12 @@ auto gse::renderer::scene_acceleration::frame(context& ctx, shared_view<gpu::con
 			continue;
 		}
 
-		const auto vertex_count = static_cast<std::uint32_t>(m.vertex_gpu_buffer().size() / sizeof(vertex));
-		const auto index_count = static_cast<std::uint32_t>(m.index_gpu_buffer().size() / sizeof(std::uint32_t));
+		const auto vertex_count = static_cast<std::uint32_t>(
+			m.vertex_gpu_buffer().size() / sizeof(vertex)
+		);
+		const auto index_count = static_cast<std::uint32_t>(
+			m.index_gpu_buffer().size() / sizeof(std::uint32_t)
+		);
 
 		if (vertex_count == 0 || index_count == 0) {
 			continue;
@@ -220,7 +241,15 @@ auto gse::renderer::scene_acceleration::frame(context& ctx, shared_view<gpu::con
 		}
 		const bool indices_out_of_range = !mesh_indices.empty() && max_index >= vertex_count;
 		if (indices_out_of_range) {
-			log::println(log::level::warning, log::category::render, "scene_acceleration: BLAS skipped, index out of range: verts={} gpu_indices={} cpu_indices={} max_index={}", vertex_count, index_count, mesh_indices.size(), max_index);
+			log::println(
+				log::level::warning,
+				log::category::render,
+				"scene_acceleration: BLAS skipped, index out of range: verts={} gpu_indices={} cpu_indices={} max_index={}",
+				vertex_count,
+				index_count,
+				mesh_indices.size(),
+				max_index
+			);
 			continue;
 		}
 
@@ -229,7 +258,7 @@ auto gse::renderer::scene_acceleration::frame(context& ctx, shared_view<gpu::con
 			.vertex_count = vertex_count,
 			.vertex_stride = static_cast<std::uint32_t>(sizeof(vertex)),
 			.index_buffer = &m.index_gpu_buffer(),
-			.index_count = index_count
+			.index_count = index_count,
 		});
 		const std::uint32_t prim_count = index_count / 3;
 
@@ -237,11 +266,15 @@ auto gse::renderer::scene_acceleration::frame(context& ctx, shared_view<gpu::con
 			cache_key,
 			blas_entry{
 				.source = mesh_ptr,
-				.blas = gpu_s.device->create_blas(geometry, prim_count, rebuilt_blas_flags)
+				.blas = gpu_s.device->create_blas(geometry, prim_count, rebuilt_blas_flags),
 			}
 		);
 
-		const auto sizes = gpu_s.device->query_blas_build_sizes(geometry, prim_count, rebuilt_blas_flags);
+		const auto sizes = gpu_s.device->query_blas_build_sizes(
+			geometry,
+			prim_count,
+			rebuilt_blas_flags
+		);
 		max_blas_scratch = std::max(max_blas_scratch, sizes.build_scratch_size);
 
 		new_blas_keys.push_back(cache_key);
@@ -273,14 +306,19 @@ auto gse::renderer::scene_acceleration::frame(context& ctx, shared_view<gpu::con
 			}
 
 			const auto* mesh_ptr = &batch.key.model_snapshot->meshes()[batch.key.mesh_index];
-			const auto it = d.blas_cache.find({ batch.key.model, static_cast<std::uint32_t>(batch.key.mesh_index) });
+			const auto it = d.blas_cache.find(
+				{ batch.key.model, static_cast<std::uint32_t>(batch.key.mesh_index) }
+			);
 			if (it == d.blas_cache.end() || it->second.source != mesh_ptr) {
 				continue;
 			}
 
 			blas_address = it->second.blas.device_address();
 		}
-		const auto count = std::min<std::size_t>(batch.instance_count, geometry_collector::data::max_instances - instances.size());
+		const auto count = std::min<std::size_t>(
+			batch.instance_count,
+			geometry_collector::data::max_instances - instances.size()
+		);
 		for (std::uint32_t k = 0; k < count; ++k) {
 			const std::uint32_t instance_index = batch.first_instance + k;
 			const auto& staged = data.instance_staging[instance_index];
@@ -288,7 +326,7 @@ auto gse::renderer::scene_acceleration::frame(context& ctx, shared_view<gpu::con
 				.transform = staged.model_matrix,
 				.custom_index = staged.material_index,
 				.cull_disable = true,
-				.blas_address = blas_address
+				.blas_address = blas_address,
 			});
 			mapping.push_back(instance_index);
 		}
@@ -298,10 +336,18 @@ auto gse::renderer::scene_acceleration::frame(context& ctx, shared_view<gpu::con
 
 	std::uint32_t contributed_count = 0;
 	for (const auto& [owner, capacity] : d.reservations) {
-		d.contributed.emplace(owner, instance_range{ .first = instance_count + contributed_count, .capacity = capacity });
+		d.contributed.emplace(
+			owner,
+			instance_range{ .first = instance_count + contributed_count, .capacity = capacity }
+		);
 		contributed_count += capacity;
 	}
-	assert(contributed_count <= contributed_instance_capacity, "scene_acceleration: {} contributed TLAS instances exceed the capacity of {}", contributed_count, contributed_instance_capacity);
+	assert(
+		contributed_count <= contributed_instance_capacity,
+		"scene_acceleration: {} contributed TLAS instances exceed the capacity of {}",
+		contributed_count,
+		contributed_instance_capacity
+	);
 
 	if (max_blas_scratch != 0) {
 		const auto scratch_alignment = gpu_s.device->acceleration_structure_scratch_alignment();
@@ -325,7 +371,11 @@ auto gse::renderer::scene_acceleration::frame(context& ctx, shared_view<gpu::con
 		if (!d.tlas_instance_views[frame_index].valid()) {
 			d.tlas_instance_views[frame_index] = gpu_s.device->allocate_buffer_slot();
 		}
-		gpu_s.device->write_storage_buffer(d.tlas_instance_views[frame_index].slot(), tlas_inst_buf, total_instances * sizeof(gpu::acceleration_structure_instance));
+		gpu_s.device->write_storage_buffer(
+			d.tlas_instance_views[frame_index].slot(),
+			tlas_inst_buf,
+			total_instances * sizeof(gpu::acceleration_structure_instance)
+		);
 	}
 
 	if (instance_count != 0) {
@@ -351,19 +401,32 @@ auto gse::renderer::scene_acceleration::frame(context& ctx, shared_view<gpu::con
 		for (const auto& cache_key : new_blas_keys) {
 			auto& cached = d.blas_cache.at(cache_key);
 			const auto* mesh_ptr = cached.source;
-			const auto vertex_count = static_cast<std::uint32_t>(mesh_ptr->vertex_gpu_buffer().size() / sizeof(vertex));
-			const auto index_count = static_cast<std::uint32_t>(mesh_ptr->index_gpu_buffer().size() / sizeof(std::uint32_t));
+			const auto vertex_count = static_cast<std::uint32_t>(
+				mesh_ptr->vertex_gpu_buffer().size() / sizeof(vertex)
+			);
+			const auto index_count = static_cast<std::uint32_t>(
+				mesh_ptr->index_gpu_buffer().size() / sizeof(std::uint32_t)
+			);
 
 			const auto geometry = gpu::make_blas_geometry({
 				.vertex_buffer = &mesh_ptr->vertex_gpu_buffer(),
 				.vertex_count = vertex_count,
 				.vertex_stride = static_cast<std::uint32_t>(sizeof(vertex)),
 				.index_buffer = &mesh_ptr->index_gpu_buffer(),
-				.index_count = index_count
+				.index_count = index_count,
 			});
 			const std::uint32_t prim_count = index_count / 3;
 
-			gpu::build_blas_in_place(*gpu_s.device, cached.blas.handle(), geometry, prim_count, rebuilt_blas_flags, gpu::build_acceleration_structure_mode::build, d.blas_scratch[frame_index], rec);
+			gpu::build_blas_in_place(
+				*gpu_s.device,
+				cached.blas.handle(),
+				geometry,
+				prim_count,
+				rebuilt_blas_flags,
+				gpu::build_acceleration_structure_mode::build,
+				d.blas_scratch[frame_index],
+				rec
+			);
 		}
 		for (const auto& build : deformed_builds) {
 			const auto geometry = gpu::make_blas_geometry({
@@ -371,18 +434,25 @@ auto gse::renderer::scene_acceleration::frame(context& ctx, shared_view<gpu::con
 				.vertex_count = build.vertex_count,
 				.vertex_stride = static_cast<std::uint32_t>(sizeof(vertex)),
 				.index_buffer = &build.source->index_gpu_buffer(),
-				.index_count = build.index_count
+				.index_count = build.index_count,
 			});
 			auto& entry = d.deformed_blas.at(build.key)[frame_index];
 			const auto mode = entry.built ? gpu::build_acceleration_structure_mode::update : gpu::build_acceleration_structure_mode::build;
-			gpu::build_blas_in_place(*gpu_s.device, entry.blas.handle(), geometry, entry.prim_count, refit_blas_flags, mode, d.blas_scratch[frame_index], rec);
+			gpu::build_blas_in_place(
+				*gpu_s.device,
+				entry.blas.handle(),
+				geometry,
+				entry.prim_count,
+				refit_blas_flags,
+				mode,
+				d.blas_scratch[frame_index],
+				rec
+			);
 			entry.built = true;
 		}
 		if (instance_count != 0) {
 			rec.dispatch<entry>(
-				{
-					.count = instance_count,
-				},
+				{ .count = instance_count },
 				{
 					.source_instance_data = gc_r.instance_buffer[frame_index],
 					.index_mapping = d.mapping_buffers[frame_index],
@@ -393,7 +463,11 @@ auto gse::renderer::scene_acceleration::frame(context& ctx, shared_view<gpu::con
 		}
 		if (contributed_count != 0) {
 			constexpr std::size_t instance_bytes = sizeof(gpu::acceleration_structure_instance);
-			rec.fill_buffer(d.tlas_per_frame[frame_index].instance_buffer(), instance_count * instance_bytes, contributed_count * instance_bytes);
+			rec.fill_buffer(
+				d.tlas_per_frame[frame_index].instance_buffer(),
+				instance_count * instance_bytes,
+				contributed_count * instance_bytes
+			);
 		}
 	}
 

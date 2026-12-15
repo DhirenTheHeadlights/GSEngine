@@ -13,6 +13,11 @@ export namespace gse::fs {
 		const std::filesystem::path& to
 	) -> std::expected<std::size_t, std::string>;
 
+	auto copy_runtime(
+		const std::filesystem::path& from,
+		const std::filesystem::path& to
+	) -> std::expected<std::size_t, std::string>;
+
 	auto read_text(
 		const std::filesystem::path& path
 	) -> std::string;
@@ -24,7 +29,44 @@ export namespace gse::fs {
 }
 
 namespace gse::fs {
+	constexpr std::string_view runtime_manifest_name = "gse.runtime";
+
 	std::atomic<std::uint64_t> staging_id{ 0 };
+
+	auto runtime_files(
+		const std::filesystem::path& exe_dir
+	) -> std::expected<std::vector<std::filesystem::path>, std::string>;
+}
+
+auto gse::fs::runtime_files(const std::filesystem::path& exe_dir) -> std::expected<std::vector<std::filesystem::path>, std::string> {
+	const std::filesystem::path manifest = exe_dir / runtime_manifest_name;
+	std::ifstream in(manifest);
+	if (!in) {
+		return std::unexpected(std::format("{} is missing - rebuild to regenerate it", manifest.generic_display_string()));
+	}
+	std::vector<std::filesystem::path> files{ std::filesystem::path(runtime_manifest_name) };
+	for (std::string line; std::getline(in, line);) {
+		if (!line.empty() && line.back() == '\r') {
+			line.pop_back();
+		}
+		if (!line.empty()) {
+			files.emplace_back(line);
+		}
+	}
+	return files;
+}
+
+auto gse::fs::copy_runtime(const std::filesystem::path& from, const std::filesystem::path& to) -> std::expected<std::size_t, std::string> {
+	const std::expected<std::vector<std::filesystem::path>, std::string> files = runtime_files(from);
+	if (!files) {
+		return std::unexpected(files.error());
+	}
+	for (const std::filesystem::path& file : *files) {
+		if (const std::expected<void, std::string> copied = fs::copy_file(from / file, to / file); !copied) {
+			return std::unexpected(copied.error());
+		}
+	}
+	return files->size();
 }
 
 auto gse::fs::copy_file(const std::filesystem::path& from, const std::filesystem::path& to) -> std::expected<void, std::string> {

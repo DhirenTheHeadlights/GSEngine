@@ -10,14 +10,24 @@ namespace gse {
 }
 
 export namespace gse {
-	template <typename Container, typename T = std::remove_reference_t<decltype(**std::begin(std::declval<Container&>()))>, typename Ret, typename... Args>
+	template <
+		typename Container,
+		typename T = std::remove_reference_t<decltype(**std::begin(std::declval<Container&>()))>,
+		typename Ret,
+		typename... Args
+	>
 	auto bulk_invoke(
 		Container&& container,
 		Ret (T::*func)(Args...) const,
 		Args&&... args
 	) -> void;
 
-	template <typename Container, typename T = std::remove_reference_t<decltype(**std::begin(std::declval<Container&>()))>, typename Ret, typename... Args>
+	template <
+		typename Container,
+		typename T = std::remove_reference_t<decltype(**std::begin(std::declval<Container&>()))>,
+		typename Ret,
+		typename... Args
+	>
 	auto bulk_invoke(
 		Container&& container,
 		Ret (T::*func)(Args...),
@@ -129,8 +139,7 @@ auto gse::ellipsize_path(const std::string_view path) -> std::string {
 
 template <gse::is_trivially_copyable... Src>
 auto gse::memcpy(std::byte* dest, const Src&... src) -> void
-requires(!std::is_pointer_v<Src> && ...)
-{
+requires(!std::is_pointer_v<Src> && ...) {
 	std::byte* out = dest;
 	((std::memcpy(out, std::addressof(src), sizeof(Src)), out += sizeof(Src)), ...);
 }
@@ -154,8 +163,7 @@ auto gse::memcpy(std::byte* dest, const T (&src)[N]) -> void {
 
 template <typename T, std::size_t Extent, gse::is_trivially_copyable... Src>
 auto gse::memcpy(std::span<T, Extent> dest, const Src&... src) -> void
-requires(Extent != std::dynamic_extent && (!std::is_pointer_v<Src> && ...))
-{
+requires(Extent != std::dynamic_extent && (!std::is_pointer_v<Src> && ...)) {
 	static_assert((sizeof(Src) + ... + 0) <= Extent * sizeof(T), "gse::memcpy: source bytes exceed fixed-extent destination span");
 	std::byte* out = reinterpret_cast<std::byte*>(dest.data());
 	((std::memcpy(out, std::addressof(src), sizeof(Src)), out += sizeof(Src)), ...);

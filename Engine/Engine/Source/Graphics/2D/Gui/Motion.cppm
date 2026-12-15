@@ -1,11 +1,10 @@
 export module gse.graphics:motion;
 
-import std;
-
 import gse.core;
 import gse.math;
 import gse.meta;
 import gse.time;
+import std;
 
 export namespace gse::gui {
 	enum class motion_channel : std::uint8_t {
@@ -67,13 +66,16 @@ auto gse::gui::motion_store::sample(const id& widget, const motion_channel chann
 	const std::uint64_t key = hash_of(widget.number(), static_cast<std::uint64_t>(channel));
 	const auto now = system_clock::now<time_t<double>>();
 
-	const auto [it, inserted] = m_entries.try_emplace(key, entry{
-		.from = initial,
-		.to = target,
-		.start = now,
-		.duration = spec.duration,
-		.curve = spec.curve,
-	});
+	const auto [it, inserted] = m_entries.try_emplace(
+		key,
+		entry{
+			.from = initial,
+			.to = target,
+			.start = now,
+			.duration = spec.duration,
+			.curve = spec.curve,
+		}
+	);
 
 	entry& e = it->second;
 	e.seen = true;
@@ -98,9 +100,12 @@ auto gse::gui::motion_store::sample(const id& widget, const motion_channel chann
 auto gse::gui::motion_store::sweep() -> void {
 	const auto now = system_clock::now<time_t<double>>();
 
-	std::erase_if(m_entries, [](const auto& item) {
-		return !item.second.seen;
-	});
+	std::erase_if(
+		m_entries,
+		[](const auto& item) {
+			return !item.second.seen;
+		}
+	);
 
 	m_stats = {};
 	for (entry& e : std::views::values(m_entries)) {

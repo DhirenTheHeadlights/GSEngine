@@ -27,14 +27,6 @@ export namespace gse::gpu {
 
 		auto submit_sync() -> sync_token;
 
-		auto retain(
-			buffer&& resource
-		) && -> submission&&;
-
-		auto retain(
-			std::vector<buffer>&& resources
-		) && -> submission&&;
-
 	private:
 		device* m_gpu_device;
 		transient_queue<device>* m_queue;
@@ -62,16 +54,6 @@ export namespace gse::gpu {
 
 gse::gpu::submission::submission(device& gpu_dev, transient_queue<device>& queue, frame_resource_bin& bin, transient_command_buffer&& cmd)
 	: m_gpu_device(&gpu_dev), m_queue(&queue), m_bin(&bin), m_cmd(std::move(cmd)) {
-}
-
-auto gse::gpu::submission::retain(buffer&& resource) && -> submission&& {
-	m_pending_retains.push_back(std::make_unique<frame_resource_bin::retained_holder<buffer>>(std::move(resource)));
-	return std::move(*this);
-}
-
-auto gse::gpu::submission::retain(std::vector<buffer>&& resources) && -> submission&& {
-	m_pending_retains.push_back(std::make_unique<frame_resource_bin::retained_holder<std::vector<buffer>>>(std::move(resources)));
-	return std::move(*this);
 }
 
 template <typename T>
@@ -117,7 +99,7 @@ auto gse::gpu::submission::submit_sync() -> sync_token {
 			.signal_semaphores = std::span(&signal, 1),
 		};
 
-		m_gpu_device->submit(m_queue->id() == queue_id::graphics ? queue_type::graphics : queue_type::compute, info);
+		m_gpu_device->submit(to_queue_type(m_queue->id()), info);
 	}
 	m_submitted = true;
 

@@ -1,7 +1,7 @@
 module sandbox:ambient_sound_impl;
 
-import std;
 import gse;
+import std;
 
 import :ambient_sound;
 

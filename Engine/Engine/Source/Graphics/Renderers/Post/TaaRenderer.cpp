@@ -1,25 +1,23 @@
 module gse.graphics:taa_renderer_impl;
 
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.math;
+import gse.meta;
 import std;
 
-import :taa_renderer;
 import :depth_prepass_renderer;
 import :forward_renderer;
 import :physics_debug_renderer;
 import :render_targets;
 import :sdf_grid_renderer;
 import :sky_renderer;
+import :taa_renderer;
 import :world_text_renderer;
-
-
-import gse.gpu;
-import gse.gpu_record;
-import gse.core;
-import gse.containers;
-import gse.concurrency;
-import gse.ecs;
-import gse.math;
-import gse.meta;
 
 namespace gse::renderer::taa {
 	struct taa_bindings {
@@ -129,9 +127,7 @@ auto gse::renderer::taa::init(context& ctx, const shared_view<gpu::context::data
 }
 
 auto gse::renderer::taa::frame(const context& ctx, shared_view<gpu::context::data> gpu_s, data& d, const channel_write<gpu::render_pass_request> pass_out, const channel_write<camera::jitter_request> jitter_out, const channel_read<camera::temporal_reset_request> reset_in) -> async::task<> {
-	jitter_out.push<camera::jitter_request>({
-		.enabled = d.taa_enabled,
-	});
+	jitter_out.push<camera::jitter_request>({ .enabled = d.taa_enabled });
 
 	if (!reset_in.of<camera::temporal_reset_request>().empty()) {
 		d.frames_since_history_invalid = 0;

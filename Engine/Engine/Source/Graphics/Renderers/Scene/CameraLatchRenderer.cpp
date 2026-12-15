@@ -1,21 +1,20 @@
 module gse.graphics:camera_latch_renderer_impl;
 
-import std;
-
-import :camera_latch_renderer;
-import :camera_data;
-import :camera_system;
-import :shared_shaders;
-
 import gse.assert;
-import gse.os;
-import gse.gpu;
-import gse.gpu_record;
+import gse.concurrency;
 import gse.containers;
 import gse.core;
-import gse.concurrency;
 import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
 import gse.math;
+import gse.os;
+import std;
+
+import :camera_data;
+import :camera_latch_renderer;
+import :camera_system;
+import :shared_shaders;
 
 namespace gse::renderer::camera_latch {
 	struct [[= shaders::shader_struct]] push_constants {
@@ -56,39 +55,30 @@ auto gse::renderer::camera_latch::init(context& ctx, const shared_view<gpu::cont
 
 	d.mouse_totals = gpu_s.device->create_buffer<std::uint32_t>(
 		2,
-		{
-			.usage = gpu::buffer_flag::storage,
-		},
+		{ .usage = gpu::buffer_flag::storage },
 		"camera_latch.mouse_totals"
 	);
-	assert(d.mouse_totals.mapped<std::uint64_t>() != nullptr, "camera latch mouse totals must be persistently mapped");
+	assert(
+		d.mouse_totals.mapped<std::uint64_t>() != nullptr,
+		"camera latch mouse totals must be persistently mapped"
+	);
 	input::set_mouse_latch_sink(d.mouse_totals.mapped<std::uint64_t>());
 
 	d.history = gpu_s.device->create_buffer<latch_history>(
 		1,
-		{
-			.usage = gpu::buffer_flag::storage,
-			.writable = true,
-			.device_local = true,
-		},
+		{ .usage = gpu::buffer_flag::storage, .writable = true, .device_local = true },
 		"camera_latch.history"
 	);
 
 	for (std::size_t i = 0; i < per_frame_resource<gpu::buffer>::frames_in_flight; ++i) {
 		d.camera_in_buffers[i] = gpu_s.device->create_buffer<shaders::common::camera_data>(
 			1,
-			{
-				.usage = gpu::buffer_flag::storage,
-			},
+			{ .usage = gpu::buffer_flag::storage },
 			"camera_latch.camera_in"
 		);
 		d.camera_buffers[i] = gpu_s.device->create_buffer<shaders::common::camera_data>(
 			1,
-			{
-				.usage = gpu::buffer_flag::storage,
-				.writable = true,
-				.device_local = true,
-			},
+			{ .usage = gpu::buffer_flag::storage, .writable = true, .device_local = true },
 			"camera_latch.camera"
 		);
 	}

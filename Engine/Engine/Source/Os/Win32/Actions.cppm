@@ -22,7 +22,7 @@ export namespace gse {
 		ctrl = 1 << 0,
 		shift = 1 << 1,
 		alt = 1 << 2,
-		super = 1 << 3
+		super = 1 << 3,
 	};
 
 	using key_modifiers = flags<key_modifier>;
@@ -101,8 +101,7 @@ export namespace gse::actions {
 	class handle {
 	public:
 		handle() = default;
-		explicit handle(const id action_id) : m_action_id(action_id) {
-		}
+		explicit handle(const id action_id) : m_action_id(action_id) {}
 
 		auto id() const -> id {
 			return m_action_id;
@@ -120,8 +119,7 @@ export namespace gse::actions {
 	class description : public identifiable {
 	public:
 		explicit description(const std::string_view name, const std::uint16_t bit_index)
-			: identifiable(std::string(name)), m_bit_index(bit_index) {
-		}
+			: identifiable(std::string(name)), m_bit_index(bit_index) {}
 
 		auto bit_index() const -> std::uint16_t {
 			return m_bit_index;
@@ -546,7 +544,10 @@ export namespace gse::actions {
 }
 
 namespace gse::actions {
-	using settings_doc = std::unordered_map<std::string, std::unordered_map<std::string, std::string>>;
+	using settings_doc = std::unordered_map<
+		std::string,
+		std::unordered_map<std::string, std::string>
+	>;
 
 	auto write_bindings(
 		settings_doc& out,
@@ -812,8 +813,16 @@ auto gse::actions::state::camera_pitch() const -> angle {
 }
 
 auto gse::actions::registry::add(std::vector<registration> entries, std::vector<axis_registration> axes) -> void {
-	m_entries.insert(m_entries.end(), std::make_move_iterator(entries.begin()), std::make_move_iterator(entries.end()));
-	m_axes.insert(m_axes.end(), std::make_move_iterator(axes.begin()), std::make_move_iterator(axes.end()));
+	m_entries.insert(
+		m_entries.end(),
+		std::make_move_iterator(entries.begin()),
+		std::make_move_iterator(entries.end())
+	);
+	m_axes.insert(
+		m_axes.end(),
+		std::make_move_iterator(axes.begin()),
+		std::make_move_iterator(axes.end())
+	);
 	++m_revision;
 }
 
@@ -944,8 +953,7 @@ auto gse::actions::read_bindings(const settings_doc& in, const std::string_view 
 			continue;
 		}
 
-		const bool matches_default = parsed.size() == defaults.size() &&
-			std::ranges::equal(parsed, defaults, same_binding);
+		const bool matches_default = parsed.size() == defaults.size() && std::ranges::equal(parsed, defaults, same_binding);
 
 		if (matches_default) {
 			d.rebinds.erase(action_id);
@@ -979,10 +987,12 @@ auto gse::actions::push_binding_change(const settings::change_request_writer cha
 		.state_type = id_of<data>(),
 		.apply = [action = generate_id(key), parsed = std::move(parsed)](void* p) {
 			auto& d = *static_cast<data*>(p);
-			const auto declared = std::ranges::find(d.pending_actions, action, &pending_action::action_id);
-			const bool matches_default = declared != d.pending_actions.end() &&
-				parsed.size() == declared->defaults.size() &&
-				std::ranges::equal(parsed, declared->defaults, same_binding);
+			const auto declared = std::ranges::find(
+				d.pending_actions,
+				action,
+				&pending_action::action_id
+			);
+			const bool matches_default = declared != d.pending_actions.end() && parsed.size() == declared->defaults.size() && std::ranges::equal(parsed, declared->defaults, same_binding);
 
 			if (matches_default) {
 				d.rebinds.erase(action);
@@ -1000,7 +1010,10 @@ auto gse::actions::settings_record(data& d, const settings::draw_page_thunk page
 	std::vector<settings::settings_key_info> keys;
 	keys.reserve(d.pending_actions.size());
 	for (const auto& [_, action_id] : d.pending_actions) {
-		keys.push_back({ .key = std::string(action_id.tag()), .scope = settings::scope_kind::user });
+		keys.push_back({
+			.key = std::string(action_id.tag()),
+			.scope = settings::scope_kind::user,
+		});
 	}
 
 	return {
@@ -1127,7 +1140,10 @@ auto gse::actions::run(context& ctx, data& d, const channel_read<rebind_request>
 	for (const auto& [axis, left_action, right_action, back_action, fwd_action, scale] : d.resolved.axes2_digital) {
 		const int x = (action_state.held(right_action) ? 1 : 0) - (action_state.held(left_action) ? 1 : 0);
 		const int y = (action_state.held(back_action) ? 1 : 0) - (action_state.held(fwd_action) ? 1 : 0);
-		action_state.set_axis2(axis, { static_cast<float>(x) * scale, static_cast<float>(y) * scale });
+		action_state.set_axis2(
+			axis,
+			{ static_cast<float>(x) * scale, static_cast<float>(y) * scale }
+		);
 	}
 
 	const auto mouse_delta = in.mouse_delta();
@@ -1161,7 +1177,9 @@ auto gse::actions::description_of(const shared_view<data> d, const id action_id)
 
 auto gse::actions::binding_text(const shared_view<data> d, const handle h) -> std::string {
 	const auto* desc = description_of(d, h.id());
-	return bindings_to_string(desc ? std::span<const binding>(desc->bound) : std::span<const binding>());
+	return bindings_to_string(
+		desc ? std::span<const binding>(desc->bound) : std::span<const binding>()
+	);
 }
 
 auto gse::actions::finalize_bindings(data& d) -> void {
@@ -1217,10 +1235,7 @@ auto gse::actions::finalize_bindings(data& d) -> void {
 				});
 				break;
 			case axis_source::scroll:
-				d.resolved.axes1_from_scroll.push_back({
-					.axis = axis_bits,
-					.scale = axis.scale,
-				});
+				d.resolved.axes1_from_scroll.push_back({ .axis = axis_bits, .scale = axis.scale });
 				break;
 		}
 	}
@@ -1233,7 +1248,10 @@ auto gse::actions::finalize_bindings(data& d) -> void {
 		d.axis1_ids_cache.push_back(a.axis);
 	}
 	std::ranges::sort(d.axis1_ids_cache);
-	d.axis1_ids_cache.erase(std::ranges::unique(d.axis1_ids_cache).begin(), d.axis1_ids_cache.end());
+	d.axis1_ids_cache.erase(
+		std::ranges::unique(d.axis1_ids_cache).begin(),
+		d.axis1_ids_cache.end()
+	);
 
 	d.axis2_ids_cache.clear();
 	for (const auto& a : d.resolved.axes2_digital) {
@@ -1243,7 +1261,10 @@ auto gse::actions::finalize_bindings(data& d) -> void {
 		d.axis2_ids_cache.push_back(a.axis);
 	}
 	std::ranges::sort(d.axis2_ids_cache);
-	d.axis2_ids_cache.erase(std::ranges::unique(d.axis2_ids_cache).begin(), d.axis2_ids_cache.end());
+	d.axis2_ids_cache.erase(
+		std::ranges::unique(d.axis2_ids_cache).begin(),
+		d.axis2_ids_cache.end()
+	);
 }
 
 auto gse::actions::add_description(data& d, const std::string_view tag, const id action_id) -> description& {

@@ -1,15 +1,14 @@
 export module gse.graphics:animation_components;
 
-import std;
-
-import :clip;
-import :skinned_model;
-
+import gse.assets;
 import gse.core;
 import gse.ecs;
 import gse.math;
 import gse.time;
-import gse.assets;
+import std;
+
+import :clip;
+import :skinned_model;
 
 export namespace gse {
 	struct skeleton_instance_component {

@@ -1,7 +1,7 @@
 export module sandbox:orbit_camera;
 
-import std;
 import gse;
+import std;
 
 export namespace sandbox::orbit_camera {
 	struct component {
@@ -56,7 +56,6 @@ export namespace sandbox::orbit_camera {
 		[[= gse::actions::axis1_scroll<"Orbit Zoom">{}]]
 		gse::id zoom_axis_id;
 	};
-
 }
 
 export namespace sandbox::orbit_camera {

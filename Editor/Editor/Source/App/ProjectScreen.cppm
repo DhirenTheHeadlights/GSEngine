@@ -98,6 +98,8 @@ export namespace gse::ide {
 		std::string m_new_name;
 		std::string m_error;
 		std::string m_error_name;
+		std::optional<std::string> m_validated_name;
+		std::string m_new_problem;
 		gui::text_input_state m_input;
 		bool m_dismiss = false;
 		bool m_hub = false;
@@ -348,6 +350,7 @@ auto gse::ide::project_screen::build(gui::builder& ui, gui::nav&) -> void {
 		m_creating = true;
 		m_new_name.clear();
 		m_error.clear();
+		m_validated_name.reset();
 	}
 
 	ctx.queue_sprite({
@@ -599,7 +602,11 @@ auto gse::ide::project_screen::build_create(gui::builder& ui) -> void {
 	}
 
 	const std::filesystem::path destination = gse::config::projects_root() / m_new_name;
-	const std::string problem = project::validate_new(m_new_name, gse::config::projects_root());
+	if (m_validated_name != m_new_name) {
+		m_validated_name = m_new_name;
+		m_new_problem = project::validate_new(m_new_name, gse::config::projects_root());
+	}
+	const std::string& problem = m_new_problem;
 
 	const std::string hint = !m_error.empty() ? m_error : problem.empty() ? destination.generic_display_string() : problem;
 

@@ -169,6 +169,8 @@ function(gse_copy_runtime_deps target)
                 "${_vcpkg_bin}"
                 "$<TARGET_FILE_DIR:${target}>"
         )
+        file(GLOB_RECURSE _vcpkg_files RELATIVE "${_vcpkg_bin}" "${_vcpkg_bin}/*")
+        set_property(TARGET ${target} APPEND PROPERTY GSE_RUNTIME_FILES ${_vcpkg_files})
     endif()
 
     # The GCC toolchain's own runtime DLLs live in the compiler's bin dir, not vcpkg's.
@@ -190,6 +192,7 @@ function(gse_copy_runtime_deps target)
                         "${_gcc_bin_dir}/${_runtime_dll}"
                         "$<TARGET_FILE_DIR:${target}>"
                 )
+                set_property(TARGET ${target} APPEND PROPERTY GSE_RUNTIME_FILES "${_runtime_dll}")
             endif()
         endforeach()
     endif()
@@ -200,26 +203,34 @@ function(gse_copy_runtime_deps target)
                 "${GSE_WGPU_NATIVE_LIB_DIR}/wgpu_native.dll"
                 "$<TARGET_FILE_DIR:${target}>"
         )
+        set_property(TARGET ${target} APPEND PROPERTY GSE_RUNTIME_FILES wgpu_native.dll)
     endif()
 
     # DirectX 12 Agility SDK runtime, fetched in Engine/CMakeLists.txt. The exe's exported
-    # D3D12SDKPath points at this D3D12/ subfolder, so the OS loader uses this runtime instead
-    # of the machine's.
+    # D3D12SDKPath points at this GSE_AGILITY_SUBDIR subfolder, so the OS loader uses this
+    # runtime instead of the machine's.
     if(GSE_AGILITY_BIN_DIR)
         add_custom_command(TARGET ${target} POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${target}>/D3D12"
+            COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${target}>/${GSE_AGILITY_SUBDIR}"
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 "${GSE_AGILITY_BIN_DIR}/D3D12Core.dll"
-                "$<TARGET_FILE_DIR:${target}>/D3D12/"
+                "$<TARGET_FILE_DIR:${target}>/${GSE_AGILITY_SUBDIR}/"
         )
+        set_property(TARGET ${target} APPEND PROPERTY GSE_RUNTIME_FILES "${GSE_AGILITY_SUBDIR}/D3D12Core.dll")
         if(EXISTS "${GSE_AGILITY_BIN_DIR}/d3d12SDKLayers.dll")
             add_custom_command(TARGET ${target} POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different
                     "${GSE_AGILITY_BIN_DIR}/d3d12SDKLayers.dll"
-                    "$<TARGET_FILE_DIR:${target}>/D3D12/"
+                    "$<TARGET_FILE_DIR:${target}>/${GSE_AGILITY_SUBDIR}/"
             )
+            set_property(TARGET ${target} APPEND PROPERTY GSE_RUNTIME_FILES "${GSE_AGILITY_SUBDIR}/d3d12SDKLayers.dll")
         endif()
     endif()
+
+    file(GENERATE
+        OUTPUT "$<TARGET_FILE_DIR:${target}>/gse.runtime"
+        CONTENT "$<JOIN:$<TARGET_PROPERTY:${target},GSE_RUNTIME_FILES>,\n>\n"
+    )
 endfunction()
 
 # The gse_tokens GCC plugin extracts semantic tokens from the compiler's own AST; the
@@ -299,6 +310,7 @@ function(gse_token_plugin target)
     )
     add_dependencies(gse_tokens_plugin_${target} gse_tokens_plugin)
     add_dependencies(${target} gse_tokens_plugin_${target})
+    set_property(TARGET ${target} APPEND PROPERTY GSE_RUNTIME_FILES gse_tokens.dll toolchain.json)
     file(GENERATE
         OUTPUT "$<TARGET_FILE_DIR:${target}>/toolchain.json"
         CONTENT "{\n\t\"compiler\": \"${CMAKE_CXX_COMPILER}\",\n\t\"plugin\": \"$<TARGET_FILE_DIR:${target}>/gse_tokens.dll\"\n}\n"

@@ -1,15 +1,14 @@
 export module gse.graphics:gui_overlay;
 
-import std;
-
-import gse.os;
 import gse.core;
 import gse.ecs;
 import gse.math;
+import gse.os;
+import std;
 
 import :gui;
-import :types;
 import :menu_stack;
+import :types;
 import :ui_renderer;
 
 namespace gse::gui {

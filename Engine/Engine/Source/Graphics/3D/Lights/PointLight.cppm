@@ -1,6 +1,5 @@
 export module gse.graphics:point_light;
 
-
 import gse.math;
 
 export namespace gse {

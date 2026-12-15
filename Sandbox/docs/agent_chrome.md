@@ -167,11 +167,14 @@ same `<` / `>` and "k/N" label (`lifecycle_of`, `lifecycle_pages`, `draw_lifecyc
   after the previous `seen`, and a warning-tinted banner above the page reads "since you were here
   (<UTC time>): N stages run · V steering verdicts · 1 question waiting · F failures ·
   waiting on you" (`digest_line`). The digest counts only what was stamped while the owner was
-  away: after the previous visit's last `seen` (`arrived`) and no later than the moment this visit
-  began (`entered`), so nothing that happens during the visit enters it. The owner's own answers
+  away: after the previous visit's last `seen` (`chat_visit::unseen_since`) and no later than the
+  moment this visit began (`chat_visit::entered`), so nothing that happens during the visit enters
+  it. A chat that is not the active tab has no visit, so the query computes its digest from `seen`
+  up to now — what arriving now would show — and prints `arrived`/`entered` as `away`
+  (`since_for`). The owner's own answers
   are never counted; the question clause appears only for a question asked while away that is
   still unanswered. An empty digest draws no banner. **Catch up** jumps to the newest cycle's last page and dismisses
-  it; paging to the newest cycle with `>>` dismisses it too; it shrinks out through `presence`.
+  it (`unseen_since` cleared); paging to the newest cycle with `>>` dismisses it too; it shrinks out through `presence`.
   Builds are not in the digest: blame and fix records carry no time stamp.
 - **ask about this stage.** Below any goal-chat stage page that has a run, "Ask about this stage"
   opens a line input with Ask and Close; disabled ("wait for the turn to end") while the chat's turn
@@ -200,7 +203,7 @@ same `<` / `>` and "k/N" label (`lifecycle_of`, `lifecycle_pages`, `draw_lifecyc
   latest steering run's `criteria` on `gse_phase_done` (`goal_state::criteria`); with none, the
   tally reads "criteria not reported". Nothing is parsed from the record except the aim line.
 - **every other stage** has one empty page reading "<stage> · no screen for this stage yet".
-- **Summary is the default.** `session::mode` is not archived, so every chat opens in Summary,
+- **Summary is the default.** `session::chosen_view` is not archived, so every chat opens in Summary,
   existing ones included. Switching to Transcript lasts until the editor restarts. The saved
   page is clamped to the current page count every frame, so `<` never acts on a page that no
   longer exists.
@@ -318,7 +321,7 @@ Read from source as of this change. Where a row says "transcript row", the event
 | phase reported (`gate`) | transcript row "<phase> reported done/N finding(s)"; note on the status row if gated |
 | scope approved | the gate block leaves; the Summary view's scoping pages stay, read from the scope run, without Revise/Approve |
 | gate needing the owner, scope with `steps` | in Summary, the scope plan page carries **Revise** and the `gate_label` button and the input's approve button is not drawn; in Transcript/Everything the transcript stays full height and the input row's approve button is drawn; note, state and tab as below |
-| gate raised after a send that switched to Transcript | `entry_mode` ends the send's Transcript switch at once: the body returns to Summary and lands on the gated scope page (`arriving` re-armed), without waiting for the next tab entry |
+| gate raised after a send that switched to Transcript | `note_visits` ends the send's Transcript switch at once (`send_switched` cleared): the body returns to Summary and lands on the gated scope page (the visit's `placing` set), without waiting for the next tab entry |
 | owner follows up while the scope gate is held | the split opens: a follow-up column slides in from the right (the stored `plan_followup` split, default 38% of the width, eased by `animated_rect`, snapping to the cursor while its divider is dragged) holding the conversation from the row where the gate was first raised; the plan narrows to the rest. Summary view only; Transcript shows the same conversation inline. Query: `plans[].split on` |
 | scope re-reports while its gate is held | the plan updates in place and the split stays open; `first_row` is kept so the column keeps the whole follow-up exchange |
 | scope gate released (approve or the phase moving on) | the split closes: the column eases back to zero width and the plan widens |
@@ -506,8 +509,8 @@ ratio.
 **Before any summary exists** the rules below do not apply. `plan_chrome` sets
 `summary_ready` once a page from `lifecycle_at(s, latest)` has content, which means any page other
 than "no screen for this stage yet". A goal chat is always ready because its goal page always
-exists. A sync chat never is. Until then the body draws Transcript, whatever `s.mode` says (the
-mode is not written), and `toggle_shown` is false, so the Summary/Transcript button takes no
+exists. A sync chat never is. Until then the body draws Transcript, whatever `s.chosen_view` says
+(`view_of` decides what is shown; the choice is not written), and `toggle_shown` is false, so the Summary/Transcript button takes no
 width. Diffs is a separate control and stays. When the first summary appears, the button grows
 in through `ctx.presence` and the Summary page fades in. The Agent query reports `summary`
 (ready|none), the effective `view` (summary|transcript|everything) and `toggle` (shown|hidden).
@@ -530,12 +533,15 @@ owner acts. The digest banner and " · new" marks still show what is unseen. Wit
 owner's paging is left alone, so a phase change mid-visit does not move the page.
 
 **Mode on entry** (`entry_mode`, applied by `note_visits`). The page rule above places the pager;
-the mode decides whether the pager is seen. Entering a chat whose plan action is approve (a held
-gate, `summary_ready`) sets Summary, even if Transcript was chosen on an earlier visit. Entering
-any chat after a send that switched to Transcript also sets Summary, as before. The one mid-visit
-exception: while a send's Transcript switch is still on, a gate appearing ends it immediately and
-re-arms `arriving`, so the gated page opens. A Transcript the owner picks by hand during the
-visit is never overridden. Nothing is lost by the forced mode: the plan, its steps and
+the view decides whether the pager is seen. What is shown is `view_of(session, summary_ready)`:
+the owner's `chosen_view`, except that Summary reads as Transcript before any summary exists or
+while the visit's `send_switched` is on. Entering a chat whose plan action is approve (a held
+gate, `summary_ready`) sets `chosen_view` to Summary, even if Transcript was chosen on an earlier
+visit. A send past scope while Summary is chosen sets `send_switched` on the current
+`chat_visit`, which ends with the visit, so the next entry shows the chosen view again; a send
+while Transcript or Everything is chosen changes nothing. The one mid-visit exception: while
+`send_switched` is on, a gate appearing clears it and sets the visit's `placing`, so the gated
+page opens. A view the owner picks by hand during the visit is never overridden. Nothing is lost by the forced mode: the plan, its steps and
 Revise/Approve are on the Summary scope pages, the toggle returns to Transcript, and approve is in
 the input row there.
 

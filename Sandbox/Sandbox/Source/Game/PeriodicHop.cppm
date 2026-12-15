@@ -1,7 +1,7 @@
 export module sandbox:periodic_hop;
 
-import std;
 import gse;
+import std;
 
 export namespace sandbox::periodic_hop {
 	struct component {
@@ -11,8 +11,7 @@ export namespace sandbox::periodic_hop {
 		gse::time waited;
 	};
 
-	struct [[= gse::system_state<"PeriodicHop">{}]]
-	data {};
+	struct [[= gse::system_state<"PeriodicHop">{}]] data {};
 
 	[[= gse::system_run<>{}]]
 	auto run(

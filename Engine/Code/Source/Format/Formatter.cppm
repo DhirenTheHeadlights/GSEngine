@@ -56,6 +56,11 @@ export namespace gse::format {
 		const options& opts
 	) -> std::vector<block_edit>;
 
+	auto compute_member_initializers(
+		std::span<const std::string> lines,
+		const options& opts
+	) -> std::vector<block_edit>;
+
 	auto compute_calls(
 		std::span<const std::string> lines,
 		const options& opts
@@ -66,12 +71,22 @@ export namespace gse::format {
 		const options& opts
 	) -> std::vector<block_edit>;
 
+	auto compute_angle_lists(
+		std::span<const std::string> lines,
+		const options& opts
+	) -> std::vector<block_edit>;
+
 	auto compute_case_bodies(
 		std::span<const std::string> lines,
 		const options& opts
 	) -> std::vector<block_edit>;
 
 	auto compute_else_breaks(
+		std::span<const std::string> lines,
+		const options& opts
+	) -> std::vector<block_edit>;
+
+	auto compute_statement_breaks(
 		std::span<const std::string> lines,
 		const options& opts
 	) -> std::vector<block_edit>;
@@ -96,12 +111,37 @@ export namespace gse::format {
 		const options& opts
 	) -> std::vector<block_edit>;
 
+	auto compute_multi_declarators(
+		std::span<const std::string> lines,
+		const options& opts
+	) -> std::vector<block_edit>;
+
+	auto compute_declarators(
+		std::span<const std::string> lines,
+		const options& opts
+	) -> std::vector<block_edit>;
+
+	auto compute_spacing(
+		std::span<const std::string> lines,
+		const options& opts
+	) -> std::vector<block_edit>;
+
 	auto compute_body_braces(
 		std::span<const std::string> lines,
 		const options& opts
 	) -> std::vector<block_edit>;
 
+	auto compute_class_heads(
+		std::span<const std::string> lines,
+		const options& opts
+	) -> std::vector<block_edit>;
+
 	auto compute_blank_lines(
+		std::span<const std::string> lines,
+		const options& opts
+	) -> std::vector<block_edit>;
+
+	auto compute_file_hygiene(
 		std::span<const std::string> lines,
 		const options& opts
 	) -> std::vector<block_edit>;
@@ -136,6 +176,11 @@ namespace gse::format {
 		int angle_level = 0;
 	};
 
+	struct pending_ternary {
+		std::size_t depth = 0;
+		int indent = 0;
+	};
+
 	struct formatter_state {
 		std::vector<bracket> stack;
 		int paren_depth = 0;
@@ -145,6 +190,7 @@ namespace gse::format {
 		bool continuation = false;
 		int statement_indent = 0;
 		int angle_depth = 0;
+		std::vector<pending_ternary> ternaries;
 	};
 
 	struct conditional_state {
@@ -181,6 +227,11 @@ namespace gse::format {
 	auto is_label_keyword(std::string_view w) -> bool;
 	auto leading_whitespace(std::string_view s) -> std::string_view;
 	auto indent_of(std::string_view ws, int width) -> int;
+	auto display_width(
+		std::string_view s,
+		int tab,
+		int start = 0
+	) -> int;
 	auto make_indent(
 		int level,
 		int width,
@@ -466,6 +517,25 @@ namespace gse::format {
 		std::size_t index
 	) -> bool;
 
+	auto continued_assignment(
+		std::span<const syntax::token> tokens,
+		std::span<const code_unit> units,
+		std::size_t index
+	) -> bool;
+
+	auto split_qualifier(
+		std::span<const syntax::token> tokens,
+		std::span<const code_unit> units,
+		std::size_t index
+	) -> bool;
+
+	auto trailing_pipe(
+		std::span<const std::string> lines,
+		std::span<const syntax::token> tokens,
+		std::span<const code_unit> units,
+		std::size_t index
+	) -> bool;
+
 	auto in_chains(
 		std::span<const syntax::token> tokens,
 		std::span<const code_unit> units,
@@ -514,7 +584,7 @@ auto gse::format::clears_continuation(const char c) -> bool {
 
 auto gse::format::punct_starts_statement(const std::string_view text, const char last_code) -> bool {
 	const char c = text.front();
-	if (is_closer(c) || c == '{' || c == '[' || c == '(' || c == '~' || c == '^') {
+	if (text == "::" || is_closer(c) || c == '{' || c == '[' || c == '(' || c == '~' || c == '^') {
 		return true;
 	}
 	if (c == '+') {
@@ -624,6 +694,54 @@ auto gse::format::indent_of(const std::string_view ws, const int width) -> int {
 		col = c == '\t' ? (col / width + 1) * width : col + 1;
 	}
 	return col / width;
+}
+
+auto gse::format::display_width(const std::string_view s, const int tab, const int start) -> int {
+	const auto code_point_width = [](const char32_t cp) {
+		if ((cp >= 0x0300 && cp <= 0x036F) || (cp >= 0x200B && cp <= 0x200F) || (cp >= 0x20D0 && cp <= 0x20FF) || (cp >= 0xFE00 && cp <= 0xFE0F)) {
+			return 0;
+		}
+		const bool wide = (cp >= 0x1100 && cp <= 0x115F) || (cp >= 0x2E80 && cp <= 0xA4CF) || (cp >= 0xAC00 && cp <= 0xD7A3) || (cp >= 0xF900 && cp <= 0xFAFF) || (cp >= 0xFE30 && cp <= 0xFE4F) || (cp >= 0xFF00 && cp <= 0xFF60) || (cp >= 0xFFE0 && cp <= 0xFFE6) || (cp >= 0x1F300 && cp <= 0x1F64F) || (cp >= 0x1F900 && cp <= 0x1F9FF) || (cp >= 0x20000 && cp <= 0x3FFFD);
+		return wide ? 2 : 1;
+	};
+	int col = start;
+	std::size_t i = 0;
+	while (i < s.size()) {
+		const auto lead = static_cast<unsigned char>(s[i]);
+		if (lead == '\t') {
+			col = (col / tab + 1) * tab;
+			++i;
+			continue;
+		}
+		std::size_t length = 1;
+		char32_t cp = lead;
+		if (lead >= 0xF0 && lead < 0xF8) {
+			length = 4;
+			cp = lead & 0x07;
+		}
+		else if (lead >= 0xE0) {
+			length = 3;
+			cp = lead & 0x0F;
+		}
+		else if (lead >= 0xC0) {
+			length = 2;
+			cp = lead & 0x1F;
+		}
+		bool valid = lead < 0x80 || (length > 1 && i + length <= s.size());
+		for (std::size_t k = 1; valid && k < length; ++k) {
+			const auto next = static_cast<unsigned char>(s[i + k]);
+			valid = (next & 0xC0) == 0x80;
+			cp = (cp << 6) | (next & 0x3F);
+		}
+		if (!valid) {
+			col += 1;
+			++i;
+			continue;
+		}
+		col += code_point_width(cp);
+		i += length;
+	}
+	return col;
 }
 
 auto gse::format::make_indent(const int level, const int width, const options& opts) -> std::string {
@@ -762,6 +880,8 @@ auto gse::format::compute(const std::span<const std::string> lines, const option
 		const bool operator_start = first.type == syntax::token_type::punctuation && !annotation_start && !punct_starts_statement(first.text, trigger);
 		const bool chain_start = first.type == syntax::token_type::punctuation
 			&& (first.text.front() == '.' || (first.text.size() > 1 && first.text[0] == '-' && first.text[1] == '>'));
+		const bool ternary_close = first.type == syntax::token_type::punctuation && first.text.front() == ':' && !first.text.starts_with("::") && !state.ternaries.empty() && state.ternaries.back().depth == state.stack.size();
+		const bool ternary_line = ternary_close || (first.type == syntax::token_type::punctuation && first.text.front() == '?');
 		const bool angle_closer = first.type == syntax::token_type::punctuation && first.text.front() == '>';
 		const bool in_angle_block = !state.stack.empty() && state.stack.back().kind == '<' && state.angle_depth == state.stack.back().angle_level;
 		const bool angle_line = in_angle_block && normal_start && !is_comment(first.type)
@@ -811,6 +931,16 @@ auto gse::format::compute(const std::span<const std::string> lines, const option
 				});
 			}
 		}
+		else if (ternary_close && normal_start) {
+			effective = state.ternaries.back().indent;
+			if (std::string replacement = make_indent(effective, width, opts); replacement != ws) {
+				edits.push_back({
+					.line = line,
+					.expected = std::string(ws),
+					.replacement = std::move(replacement),
+				});
+			}
+		}
 
 		int cross_line_pop = -1;
 		const syntax::token* prev_token = nullptr;
@@ -827,7 +957,7 @@ auto gse::format::compute(const std::span<const std::string> lines, const option
 				prev_token = &t;
 				continue;
 			}
-			const bool after_ident = prev_token && prev_token->type == syntax::token_type::identifier && prev_token->end == t.start;
+			const bool after_ident = prev_token && prev_token->type == syntax::token_type::identifier && (prev_token->end == t.start || prev_token->text == "template");
 			prev_token = &t;
 			for (std::size_t ci = 0; ci < t.text.size(); ++ci) {
 				const char c = t.text[ci];
@@ -849,7 +979,20 @@ auto gse::format::compute(const std::span<const std::string> lines, const option
 					}
 					--state.angle_depth;
 				}
-				else if (c == ';' || c == '{' || c == '}') {
+				else if (c == '?') {
+					state.ternaries.push_back({ .depth = state.stack.size(), .indent = effective });
+				}
+				else if (c == ':' && !(ci > 0 && t.text[ci - 1] == ':') && !(ci + 1 < t.text.size() && t.text[ci + 1] == ':')) {
+					if (!state.ternaries.empty() && state.ternaries.back().depth == state.stack.size()) {
+						state.ternaries.pop_back();
+					}
+				}
+				if (c == ';') {
+					std::erase_if(state.ternaries, [&](const pending_ternary& pending) {
+						return pending.depth >= state.stack.size();
+					});
+				}
+				if (c == ';' || c == '{' || c == '}') {
 					const auto block = std::ranges::find(state.stack | std::views::reverse, '<', &bracket::kind);
 					state.angle_depth = block == std::ranges::end(state.stack | std::views::reverse) ? 0 : block->angle_level;
 				}
@@ -863,7 +1006,10 @@ auto gse::format::compute(const std::span<const std::string> lines, const option
 					}
 					int anchor = effective;
 					if (c == '{') {
-						if (cross_line_pop >= 0) {
+						if (ternary_line && !eligible) {
+							anchor = effective;
+						}
+						else if (cross_line_pop >= 0) {
 							anchor = cross_line_pop;
 						}
 						else if (!eligible && operator_start && !chain_start) {
@@ -889,6 +1035,9 @@ auto gse::format::compute(const std::span<const std::string> lines, const option
 						cross_line_pop = state.stack.back().open_indent;
 					}
 					state.stack.pop_back();
+					std::erase_if(state.ternaries, [&](const pending_ternary& pending) {
+						return pending.depth > state.stack.size();
+					});
 				}
 				else if (c == ';') {
 					state.switch_pending = false;
@@ -1333,7 +1482,8 @@ auto gse::format::parse_designated(const std::span<const syntax::token> tokens, 
 
 auto gse::format::visual_width(const std::string_view s, const int width) -> int {
 	const std::string_view ws = leading_whitespace(s);
-	return indent_of(ws, width) * width + static_cast<int>(s.size() - ws.size());
+	const int indent = indent_of(ws, width) * width;
+	return display_width(s.substr(ws.size()), width, indent);
 }
 
 auto gse::format::suffix_width(const std::span<const std::string> lines, const source_position close, const source_position limit) -> int {
@@ -1341,7 +1491,7 @@ auto gse::format::suffix_width(const std::span<const std::string> lines, const s
 	const std::size_t from = std::min<std::size_t>(close.column + 1, line.size());
 	const std::size_t to = limit.line == close.line ? std::min<std::size_t>(limit.column, line.size()) : line.size();
 	const std::string_view rest = line.substr(from, to > from ? to - from : 0);
-	return static_cast<int>(rest.find_last_not_of(" \t\r") + 1);
+	return display_width(rest.substr(0, rest.find_last_not_of(" \t\r") + 1), 1);
 }
 
 auto gse::format::flat_designated(const std::span<const std::string> lines, const designated_list& list) -> std::optional<std::string> {
@@ -1379,7 +1529,7 @@ auto gse::format::flat_designated(const std::span<const std::string> lines, cons
 auto gse::format::write_designated(line_writer& writer, const designated_list& list, const int suffix, const options& opts) -> void {
 	const int width = std::max(1, opts.indent_width);
 	if (const std::optional<std::string> flat = flat_designated(writer.lines, list)) {
-		if (visual_width(writer.current, width) + static_cast<int>(flat->size()) + suffix <= opts.column_limit) {
+		if (display_width(*flat, width, visual_width(writer.current, width)) + suffix <= opts.column_limit) {
 			writer.current += *flat;
 			return;
 		}
@@ -1919,6 +2069,143 @@ auto gse::format::compute_signatures(const std::span<const std::string> lines, c
 	return edits;
 }
 
+auto gse::format::compute_member_initializers(const std::span<const std::string> lines, const options& opts) -> std::vector<block_edit> {
+	std::vector<std::string_view> views;
+	views.reserve(lines.size());
+	for (const std::string& l : lines) {
+		views.emplace_back(l);
+	}
+	const syntax::lex_result lex = syntax::tokenize(views);
+	const std::span<const syntax::token> tokens = lex.tokens;
+	const std::vector<code_unit> units = flatten_units(tokens);
+	const std::optional<bracket_links> links = link_brackets(units);
+	if (!links) {
+		return {};
+	}
+	const int width = std::max(1, opts.indent_width);
+
+	const auto initializers = [&](const std::size_t colon) -> std::optional<std::pair<std::vector<parameter_range>, std::size_t>> {
+		std::vector<parameter_range> items;
+		std::size_t i = colon + 1;
+		while (i < units.size() && !word_of(tokens, units[i]).empty()) {
+			const std::size_t first = i;
+			for (; i < units.size() && units[i].c != '(' && units[i].c != '{'; ++i) {
+				const char c = units[i].c;
+				if (c == ';' || c == '}' || c == ')' || c == '[' || c == '=' || c == '?') {
+					return std::nullopt;
+				}
+			}
+			if (i >= units.size()) {
+				return std::nullopt;
+			}
+			items.push_back({
+				.first = first,
+				.last = links->match[i],
+			});
+			i = links->match[i] + 1;
+			if (i >= units.size()) {
+				return std::nullopt;
+			}
+			if (units[i].c == '{') {
+				return std::pair{ std::move(items), i };
+			}
+			if (units[i].c != ',') {
+				return std::nullopt;
+			}
+			++i;
+		}
+		return std::nullopt;
+	};
+
+	const auto clean = [&](const std::size_t colon, const std::size_t body) {
+		for (std::uint32_t l = units[colon].start.line; l <= units[body].start.line; ++l) {
+			if (lex.line_start_modes[l] != syntax::lex_mode::normal) {
+				return false;
+			}
+		}
+		for (std::size_t j = colon; j <= body; ++j) {
+			if (units[j].c == '\0' && (is_comment(tokens[units[j].token].type) || tokens[units[j].token].type == syntax::token_type::preprocessor)) {
+				return false;
+			}
+		}
+		return true;
+	};
+
+	const auto same = [](const std::string& a, const std::string& b) {
+		return trimmed(a) == trimmed(b);
+	};
+
+	std::vector<block_edit> edits;
+	for (std::size_t k = 1; k < units.size(); ++k) {
+		if (!single_colon(units, k) || (units[k - 1].c != ')' && word_of(tokens, units[k - 1]) != "noexcept")) {
+			continue;
+		}
+		const auto found = initializers(k);
+		if (!found || !clean(k, found->second)) {
+			continue;
+		}
+		const auto& [items, body] = *found;
+		const std::uint32_t first = units[k].start.line;
+		const std::uint32_t last = units[body].start.line;
+		const std::string_view colon_line(lines[first]);
+		const bool leads = units[k].start.column == leading_whitespace(colon_line).size();
+		if (first == last && visual_width(colon_line, width) <= opts.column_limit) {
+			k = body;
+			continue;
+		}
+
+		const std::string indent = make_indent(indent_of(leading_whitespace(lines[units[k - 1].start.line]), width) + 1, width, opts);
+		const std::string tail(trimmed(std::string_view(lines[last]).substr(units[body].start.column)));
+		std::vector<std::string> replacement;
+		if (!leads) {
+			std::string head(colon_line.substr(0, units[k].start.column));
+			head.erase(head.find_last_not_of(" \t") + 1);
+			replacement.push_back(std::move(head));
+		}
+
+		std::string flat = indent + ": ";
+		for (std::size_t j = 0; j < items.size(); ++j) {
+			if (j > 0) {
+				flat += ", ";
+			}
+			flat += joined_text(lines, units[items[j].first].start, units[items[j].last].end);
+		}
+		flat += ' ' + tail;
+		if (visual_width(flat, width) <= opts.column_limit) {
+			replacement.push_back(std::move(flat));
+		}
+		else {
+			for (std::size_t j = 0; j < items.size(); ++j) {
+				const source_position from = units[items[j].first].start;
+				const source_position to = units[items[j].last].end;
+				for (std::uint32_t l = from.line; l <= to.line; ++l) {
+					const std::string_view line(lines[l]);
+					const std::size_t end = l == to.line ? to.column : line.size();
+					if (l == from.line) {
+						replacement.push_back(indent + (j == 0 ? ": " : ", ") + std::string(trimmed(line.substr(from.column, end - from.column))));
+					}
+					else {
+						replacement.emplace_back(line.substr(0, end));
+					}
+				}
+			}
+			replacement.back() += ' ' + tail;
+		}
+
+		if (!std::ranges::equal(replacement, lines.subspan(first, last - first + 1), same)) {
+			edits.push_back({
+				.first_line = first,
+				.last_line = last,
+				.replacement = std::move(replacement),
+			});
+		}
+		k = body;
+	}
+
+	std::ranges::reverse(edits);
+	return edits;
+}
+
 auto gse::format::apply(std::vector<std::string>& lines, const std::span<const line_edit> edits) -> std::size_t {
 	std::size_t applied = 0;
 	for (const line_edit& e : edits) {
@@ -2070,10 +2357,24 @@ auto gse::format::compute_calls(const std::span<const std::string> lines, const 
 		return !name.empty() && !excluded_name(name) && !std::ranges::contains(statement_words, name);
 	};
 
+	const auto short_trailing_call = [&](const std::size_t open, const std::size_t close, const std::span<const parameter_range> arguments) {
+		constexpr int short_call_columns = 16;
+		const bool simple = std::ranges::all_of(arguments, [&](const parameter_range& argument) {
+			const syntax::token_type type = tokens[units[argument.first].token].type;
+			const bool literal = type == syntax::token_type::identifier || type == syntax::token_type::number || type == syntax::token_type::string;
+			return argument.first == argument.last && units[argument.first].c == '\0' && literal;
+		});
+		const std::string_view span = std::string_view(lines[units[open].start.line]).substr(units[open - 1].start.column, units[close].end.column - units[open - 1].start.column);
+		return simple && (arguments.size() == 1 || display_width(span, std::max(1, opts.indent_width)) <= short_call_columns);
+	};
+
 	const int width = std::max(1, opts.indent_width);
 	const auto needs_wrap = [&](const std::size_t open, const std::size_t close, const std::span<const parameter_range> arguments) {
 		const std::uint32_t first = units[open].start.line;
 		if (first == units[close].start.line) {
+			if (short_trailing_call(open, close, arguments)) {
+				return false;
+			}
 			const std::string_view rest = std::string_view(lines[first]).substr(units[close].end.column);
 			const bool ends_line = rest.find_first_not_of(" \t\r;,){") == std::string_view::npos;
 			return ends_line && body_line[open] != first && visual_width(lines[first], width) > opts.column_limit;
@@ -2175,10 +2476,95 @@ auto gse::format::compute_templates(const std::span<const std::string> lines, co
 		return std::nullopt;
 	};
 
+	const auto constraint_end = [&](std::size_t j) -> std::optional<std::size_t> {
+		while (j < units.size()) {
+			if (units[j].c == '(') {
+				int depth = 0;
+				for (; j < units.size(); ++j) {
+					const char c = units[j].c;
+					if (c == ';' || c == '{' || c == '}') {
+						return std::nullopt;
+					}
+					if (c == '(' || c == '[') {
+						++depth;
+					}
+					else if ((c == ')' || c == ']') && --depth == 0) {
+						break;
+					}
+				}
+				if (j == units.size()) {
+					return std::nullopt;
+				}
+				++j;
+			}
+			else {
+				bool name = false;
+				bool expects_word = true;
+				while (j < units.size()) {
+					if (expects_word && units[j].c == '\0' && !word_of(tokens, units[j]).empty()) {
+						name = true;
+						expects_word = false;
+						++j;
+					}
+					else if (units[j].c == ':' && tokens[units[j].token].text == "::") {
+						expects_word = true;
+						j += 2;
+					}
+					else if (name && !expects_word && opens_angle(tokens, units, j)) {
+						const std::optional<std::size_t> close = closing_angle(j);
+						if (!close) {
+							return std::nullopt;
+						}
+						j = *close + 1;
+					}
+					else {
+						break;
+					}
+				}
+				if (!name || (j < units.size() && (units[j].c == '(' || units[j].c == '<'))) {
+					return std::nullopt;
+				}
+			}
+			if (j >= units.size()) {
+				return std::nullopt;
+			}
+			const std::string_view text = tokens[units[j].token].text;
+			if (units[j].c != '\0' && (text == "&&" || text == "||")) {
+				j += 2;
+			}
+			else if (const std::string_view word = word_of(tokens, units[j]); word == "and" || word == "or") {
+				++j;
+			}
+			else {
+				return j;
+			}
+		}
+		return std::nullopt;
+	};
+
+	std::vector<bool> head_close(units.size(), false);
+
 	for (std::size_t i = 0; i < units.size(); ++i) {
 		const code_unit& unit = units[i];
 		if (unit.c == '\0') {
 			const std::string_view word = word_of(tokens, unit);
+			if (word == "requires" && i > 0 && head_close[i - 1]) {
+				const std::optional<std::size_t> end = constraint_end(i + 1);
+				if (end && *end > i + 1) {
+					const code_unit& last = units[*end - 1];
+					const code_unit& next = units[*end];
+					const bool comment = next.c == '\0' && is_comment(tokens[next.token].type);
+					if (next.start.line == last.end.line && !comment && plain(last.end.line)) {
+						breaks.push_back({
+							.line = last.end.line,
+							.from = last.end.column,
+							.to = next.start.column,
+							.split = true,
+						});
+					}
+				}
+				continue;
+			}
 			if (word == "template" && declaration_scope() && i + 1 < units.size() && opens_angle(tokens, units, i + 1)) {
 				const char before = i > 0 ? units[i - 1].c : ';';
 				const bool joined = i > 1 && units[i - 1].token == units[i - 2].token;
@@ -2194,6 +2580,7 @@ auto gse::format::compute_templates(const std::span<const std::string> lines, co
 							.to = angle.start.column,
 						});
 					}
+					head_close[*close] = true;
 					const code_unit& end = units[*close];
 					if (*close + 1 < units.size() && plain(end.end.line)) {
 						const code_unit& next = units[*close + 1];
@@ -2246,6 +2633,113 @@ auto gse::format::compute_templates(const std::span<const std::string> lines, co
 	}
 
 	return render_breaks(lines, breaks);
+}
+
+auto gse::format::compute_angle_lists(const std::span<const std::string> lines, const options& opts) -> std::vector<block_edit> {
+	std::vector<std::string_view> views;
+	views.reserve(lines.size());
+	for (const std::string& l : lines) {
+		views.emplace_back(l);
+	}
+	const syntax::lex_result lex = syntax::tokenize(views);
+	const std::span<const syntax::token> tokens = lex.tokens;
+	const std::vector<code_unit> units = flatten_units(tokens);
+	const int width = std::max(1, opts.indent_width);
+
+	const auto closing_angle = [&](const std::size_t open) -> std::optional<std::size_t> {
+		std::vector<char> nest;
+		for (std::size_t j = open; j < units.size(); ++j) {
+			const char c = units[j].c;
+			if (c == ';') {
+				return std::nullopt;
+			}
+			if (opens_angle(tokens, units, j)) {
+				nest.push_back('<');
+			}
+			else if (c == '(' || c == '[' || c == '{') {
+				nest.push_back(c);
+			}
+			else if (closes_angle(units, j) && !nest.empty() && nest.back() == '<') {
+				nest.pop_back();
+				if (nest.empty()) {
+					return j;
+				}
+			}
+			else if (is_closer(c)) {
+				while (!nest.empty() && nest.back() == '<') {
+					nest.pop_back();
+				}
+				if (nest.empty() || nest.back() != matching_opener(c)) {
+					return std::nullopt;
+				}
+				nest.pop_back();
+			}
+		}
+		return std::nullopt;
+	};
+
+	const auto first_on_line = [&](const std::size_t i) {
+		return i == 0 || units[i - 1].end.line != units[i].start.line;
+	};
+
+	const auto last_on_line = [&](const std::size_t i) {
+		return i + 1 >= units.size() || units[i + 1].start.line != units[i].end.line;
+	};
+
+	const auto alias_open = [&](const std::size_t i) -> std::optional<std::size_t> {
+		if (i + 3 >= units.size() || word_of(tokens, units[i + 1]).empty() || units[i + 2].c != '=') {
+			return std::nullopt;
+		}
+		std::size_t j = i + 3;
+		while (j < units.size() && (!word_of(tokens, units[j]).empty() || units[j].c == ':')) {
+			++j;
+		}
+		if (j == i + 3 || j >= units.size() || !opens_angle(tokens, units, j)) {
+			return std::nullopt;
+		}
+		return j;
+	};
+
+	const auto template_open = [&](const std::size_t i) -> std::optional<std::size_t> {
+		if (i + 1 < units.size() && opens_angle(tokens, units, i + 1)) {
+			return i + 1;
+		}
+		return std::nullopt;
+	};
+
+	std::vector<block_edit> edits;
+	for (std::size_t i = 0; i < units.size(); ++i) {
+		const std::string_view word = word_of(tokens, units[i]);
+		const bool alias = word == "using";
+		if ((!alias && word != "template") || !first_on_line(i)) {
+			continue;
+		}
+		const std::uint32_t line = units[i].start.line;
+		if (lex.line_start_modes[line] != syntax::lex_mode::normal || visual_width(lines[line], width) <= opts.column_limit) {
+			continue;
+		}
+		const std::optional<std::size_t> open = alias ? alias_open(i) : template_open(i);
+		const std::optional<std::size_t> close = open ? closing_angle(*open) : std::nullopt;
+		if (!close || units[*close].start.line != line) {
+			continue;
+		}
+		const std::size_t end = alias ? *close + 1 : *close;
+		if (end >= units.size() || (alias && units[end].c != ';') || !last_on_line(end)) {
+			continue;
+		}
+		const std::optional<std::vector<parameter_range>> arguments = argument_ranges(tokens, units, *open, *close);
+		if (!arguments) {
+			continue;
+		}
+		edits.push_back({
+			.first_line = line,
+			.last_line = line,
+			.replacement = render_parenthesised(lines, units, *arguments, *open, *close, true, opts),
+		});
+	}
+
+	std::ranges::reverse(edits);
+	return edits;
 }
 
 auto gse::format::compute_case_bodies(const std::span<const std::string> lines, const options&) -> std::vector<block_edit> {
@@ -2365,6 +2859,192 @@ auto gse::format::compute_else_breaks(const std::span<const std::string> lines, 
 	return render_breaks(lines, breaks);
 }
 
+auto gse::format::compute_statement_breaks(const std::span<const std::string> lines, const options&) -> std::vector<block_edit> {
+	std::vector<std::string_view> views;
+	views.reserve(lines.size());
+	for (const std::string& l : lines) {
+		views.emplace_back(l);
+	}
+	const syntax::lex_result lex = syntax::tokenize(views);
+	const std::span<const syntax::token> tokens = lex.tokens;
+	const std::vector<code_unit> units = flatten_units(tokens);
+
+	enum class block_kind {
+		declaration,
+		statement,
+		other,
+	};
+
+	struct pending_break {
+		line_break at;
+		bool closes = false;
+	};
+
+	struct frame {
+		char c = '\0';
+		block_kind kind = block_kind::other;
+		std::size_t open = 0;
+		bool annotated = false;
+		std::vector<pending_break> pending;
+	};
+
+	const auto classify = [&](const std::size_t open, const block_kind parent) -> block_kind {
+		int depth = 0;
+		bool called = false;
+		bool captured = false;
+		bool assigned = false;
+		for (std::size_t j = open; j-- > 0;) {
+			const code_unit& unit = units[j];
+			if (unit.c == ')' || unit.c == ']') {
+				if (depth == 0 && unit.c == ')') {
+					called = true;
+				}
+				++depth;
+				continue;
+			}
+			if (unit.c == '(' || unit.c == '[') {
+				if (depth == 0) {
+					break;
+				}
+				--depth;
+				if (depth == 0 && unit.c == '[' && units[j + 1].c != '[') {
+					captured = true;
+				}
+				if (depth == 0 && unit.c == '(' && j > 0 && word_of(tokens, units[j - 1]) == "requires") {
+					return block_kind::other;
+				}
+				continue;
+			}
+			if (depth > 0) {
+				continue;
+			}
+			if (unit.c == ';' || unit.c == '{' || unit.c == '}') {
+				break;
+			}
+			if (unit.c == '=') {
+				assigned = true;
+			}
+			else if (unit.c == '\0') {
+				const std::string_view word = word_of(tokens, unit);
+				if (word == "namespace" || word == "struct" || word == "class" || word == "union" || word == "extern" || word == "export") {
+					return parent == block_kind::statement ? block_kind::other : block_kind::declaration;
+				}
+				if (word == "enum" || word == "requires" || word == "concept" || word == "return" || word == "co_return" || word == "co_yield" || word == "throw") {
+					return block_kind::other;
+				}
+			}
+		}
+		if (captured) {
+			return block_kind::other;
+		}
+		if (parent == block_kind::declaration) {
+			return called ? block_kind::statement : block_kind::other;
+		}
+		const code_unit& previous = units[open - 1];
+		const std::string_view keyword = previous.c == '\0' ? word_of(tokens, previous) : std::string_view();
+		const bool opens_statement = previous.c == ')' || previous.c == '{' || previous.c == '}' || previous.c == ';' || previous.c == ':' || keyword == "else" || keyword == "do" || keyword == "try";
+		return assigned || !opens_statement ? block_kind::other : block_kind::statement;
+	};
+
+	const auto breakable = [&](const std::size_t at) {
+		return at + 1 < units.size() && units[at + 1].start.line == units[at].end.line && lex.line_start_modes[units[at].end.line] == syntax::lex_mode::normal;
+	};
+
+	const auto break_after = [&](const std::size_t at) -> line_break {
+		return {
+			.line = units[at].end.line,
+			.from = units[at].end.column,
+			.to = units[at + 1].start.column,
+			.split = true,
+		};
+	};
+
+	std::vector<line_break> breaks;
+	std::vector<frame> stack;
+	stack.push_back({
+		.kind = block_kind::declaration,
+	});
+
+	for (std::size_t i = 0; i < units.size(); ++i) {
+		const code_unit& unit = units[i];
+		frame& top = stack.back();
+		if (unit.c == '\0') {
+			const syntax::token_type type = tokens[unit.token].type;
+			if (is_comment(type) || type == syntax::token_type::preprocessor) {
+				top.annotated = true;
+			}
+			continue;
+		}
+		if (unit.c == '(' || unit.c == '[') {
+			stack.push_back({
+				.c = unit.c,
+			});
+			continue;
+		}
+		if (unit.c == '{') {
+			const block_kind parent = top.c == '{' || stack.size() == 1 ? top.kind : block_kind::other;
+			const block_kind kind = parent == block_kind::other ? block_kind::other : classify(i, parent);
+			stack.push_back({
+				.c = '{',
+				.kind = kind,
+				.open = i,
+			});
+			continue;
+		}
+		if (unit.c == ')' || unit.c == ']') {
+			if (stack.size() == 1 || stack.back().c != (unit.c == ')' ? '(' : '[')) {
+				return {};
+			}
+			stack.pop_back();
+			continue;
+		}
+		if (unit.c == '}') {
+			if (stack.size() == 1 || top.c != '{') {
+				return {};
+			}
+			frame closed = std::move(top);
+			stack.pop_back();
+			const bool several = std::ranges::any_of(closed.pending, [](const pending_break& p) {
+				return !p.closes;
+			});
+			if (closed.kind == block_kind::statement && several && !closed.annotated) {
+				if (breakable(closed.open)) {
+					breaks.push_back(break_after(closed.open));
+				}
+				for (const pending_break& p : closed.pending) {
+					breaks.push_back(p.at);
+				}
+			}
+			frame& parent = stack.back();
+			if (closed.kind == block_kind::statement && parent.c == '{' && parent.kind == block_kind::statement && breakable(i)) {
+				const code_unit& next = units[i + 1];
+				const std::string_view word = next.c == '\0' ? word_of(tokens, next) : std::string_view();
+				const bool continues = next.c == ';' || next.c == ',' || next.c == ')' || next.c == ']' || word == "else" || word == "while" || word == "catch";
+				const bool comment = next.c == '\0' && is_comment(tokens[next.token].type);
+				if (!continues && !comment) {
+					parent.pending.push_back({
+						.at = break_after(i),
+						.closes = next.c == '}',
+					});
+				}
+			}
+			continue;
+		}
+		if (unit.c == ';' && top.c == '{' && top.kind == block_kind::statement && breakable(i)) {
+			const code_unit& next = units[i + 1];
+			if (next.c == '\0' && is_comment(tokens[next.token].type)) {
+				continue;
+			}
+			top.pending.push_back({
+				.at = break_after(i),
+				.closes = next.c == '}',
+			});
+		}
+	}
+
+	return render_breaks(lines, breaks);
+}
+
 auto gse::format::compute_control_headers(const std::span<const std::string> lines, const options&) -> std::vector<block_edit> {
 	std::vector<std::string_view> views;
 	views.reserve(lines.size());
@@ -2459,7 +3139,7 @@ auto gse::format::joined_text(const std::span<const std::string> lines, const so
 		if (rest.empty()) {
 			continue;
 		}
-		if (joined.back() != '(' && joined.back() != '[' && rest.front() != ')' && rest.front() != ']') {
+		if (joined.back() != '(' && joined.back() != '[' && !joined.ends_with("::") && rest.front() != ')' && rest.front() != ']') {
 			joined += ' ';
 		}
 		joined += rest;
@@ -2531,7 +3211,7 @@ auto gse::format::ternary_spans(const std::span<const syntax::token> tokens, con
 
 	std::vector<ternary_span> spans;
 	for (std::size_t i = 0; i + 1 < units.size(); ++i) {
-		if (units[i].c != '?' || units[i + 1].c == ':' || (!spans.empty() && i <= spans.back().end)) {
+		if (units[i].c != '?' || units[i + 1].c == ':') {
 			continue;
 		}
 
@@ -2873,7 +3553,7 @@ auto gse::format::binary_logical(const std::span<const syntax::token> tokens, co
 	const auto operand = [&](const code_unit& u) {
 		return u.c == '\0' && !is_comment(tokens[u.token].type) && tokens[u.token].type != syntax::token_type::preprocessor;
 	};
-	const bool ends = operand(left) || left.c == ')' || left.c == ']' || left.c == '>';
+	const bool ends = operand(left) || left.c == ')' || left.c == ']' || left.c == '>' || left.c == '}';
 	const bool begins = operand(right) || right.c == '(' || right.c == '!' || right.c == '[' || right.c == '~';
 	return ends && begins;
 }
@@ -2918,6 +3598,71 @@ auto gse::format::binary_arithmetic(const std::span<const std::string> lines, co
 	};
 	const bool ends = operand(left) || left.c == ')' || left.c == ']';
 	const bool begins = operand(right) || right.c == '(' || right.c == '!' || right.c == '~';
+	return ends && begins;
+}
+
+auto gse::format::continued_assignment(const std::span<const syntax::token> tokens, const std::span<const code_unit> units, const std::size_t index) -> bool {
+	if (index == 0 || index + 1 >= units.size()) {
+		return false;
+	}
+	const code_unit& unit = units[index];
+	if (unit.c != '=' || tokens[unit.token].text != "=") {
+		return false;
+	}
+	const code_unit& left = units[index - 1];
+	const code_unit& right = units[index + 1];
+	if (right.start.line == unit.end.line || left.end.line != unit.start.line) {
+		return false;
+	}
+	if (right.c == '\0') {
+		const syntax::token_type type = tokens[right.token].type;
+		return !is_comment(type) && type != syntax::token_type::preprocessor && type != syntax::token_type::string;
+	}
+	return true;
+}
+
+auto gse::format::split_qualifier(const std::span<const syntax::token> tokens, const std::span<const code_unit> units, const std::size_t index) -> bool {
+	if (index == 0 || index + 2 >= units.size()) {
+		return false;
+	}
+	const code_unit& unit = units[index];
+	if (unit.c != ':' || tokens[unit.token].text != "::" || units[index - 1].token == unit.token) {
+		return false;
+	}
+	const code_unit& left = units[index - 1];
+	const code_unit& right = units[index + 2];
+	if (right.start.line == unit.end.line || left.end.line != unit.start.line) {
+		return false;
+	}
+	const bool name_left = left.c == '>' || (left.c == '\0' && tokens[left.token].type == syntax::token_type::identifier);
+	const bool name_right = right.c == '\0' && tokens[right.token].type == syntax::token_type::identifier;
+	return name_left && name_right;
+}
+
+auto gse::format::trailing_pipe(const std::span<const std::string> lines, const std::span<const syntax::token> tokens, const std::span<const code_unit> units, const std::size_t index) -> bool {
+	if (index == 0 || index + 1 >= units.size()) {
+		return false;
+	}
+	const code_unit& unit = units[index];
+	if (unit.c != '|' || tokens[unit.token].text != "|" || units[index - 1].token == unit.token) {
+		return false;
+	}
+	const code_unit& left = units[index - 1];
+	const code_unit& right = units[index + 1];
+	if (left.end.line != unit.start.line || right.start.line == unit.end.line) {
+		return false;
+	}
+	const auto pipeline = [&](const std::uint32_t line) {
+		return lines[line].contains("views::") || lines[line].contains("ranges::");
+	};
+	if (!pipeline(left.end.line) && !pipeline(right.start.line)) {
+		return false;
+	}
+	const auto operand = [&](const code_unit& u) {
+		return u.c == '\0' && !is_comment(tokens[u.token].type) && tokens[u.token].type != syntax::token_type::preprocessor;
+	};
+	const bool ends = operand(left) || left.c == ')' || left.c == ']';
+	const bool begins = operand(right) || right.c == '(';
 	return ends && begins;
 }
 
@@ -2976,7 +3721,32 @@ auto gse::format::compute_chains(const std::span<const std::string> lines, const
 		return false;
 	};
 
-	const auto joinable = [&](const std::size_t around, const std::uint32_t first, const std::uint32_t last) {
+	const auto value_opener = [&](const std::uint32_t line) -> std::size_t {
+		std::size_t open = no_unit;
+		for (std::size_t j = 0; j < units.size() && units[j].start.line <= line; ++j) {
+			if (units[j].start.line != line) {
+				continue;
+			}
+			if (open != no_unit) {
+				return no_unit;
+			}
+			const code_unit& unit = units[j];
+			if (unit.c == '{') {
+				if (units[links->match[j]].start.line == line) {
+					return no_unit;
+				}
+				open = j;
+				continue;
+			}
+			const bool name = unit.c == '\0' && tokens[unit.token].type == syntax::token_type::identifier;
+			if (!name && unit.c != ':' && unit.c != '<' && unit.c != '>' && unit.c != ',') {
+				return no_unit;
+			}
+		}
+		return open;
+	};
+
+	const auto joinable = [&](const std::size_t around, const std::uint32_t first, const std::uint32_t last, const std::size_t allowed = no_unit) {
 		for (std::uint32_t l = first; l <= last; ++l) {
 			if (lex.line_start_modes[l] != syntax::lex_mode::normal) {
 				return false;
@@ -2994,7 +3764,7 @@ auto gse::format::compute_chains(const std::span<const std::string> lines, const
 					return false;
 				}
 			}
-			else if (unit.c == '{' && units[links->match[j]].start.line != unit.start.line) {
+			else if (unit.c == '{' && j != allowed && units[links->match[j]].start.line != unit.start.line) {
 				return false;
 			}
 		}
@@ -3004,13 +3774,34 @@ auto gse::format::compute_chains(const std::span<const std::string> lines, const
 	std::vector<block_edit> edits;
 	std::optional<std::uint32_t> consumed;
 	for (std::size_t k = 0; k < units.size(); ++k) {
-		if ((!binary_logical(tokens, units, k) && !binary_arithmetic(lines, tokens, units, k)) || in_control_header(k)) {
+		if (trailing_pipe(lines, tokens, units, k) && !in_control_header(k)) {
+			const std::uint32_t first = units[k].start.line;
+			const std::uint32_t last = units[k + 1].start.line;
+			if (last != first + 1 || (consumed && first <= *consumed) || !joinable(k, first, last)) {
+				continue;
+			}
+			std::string head = lines[first].substr(0, units[k].start.column);
+			head.erase(head.find_last_not_of(" \t") + 1);
+			const std::string_view next(lines[last]);
+			const std::string_view indent = leading_whitespace(next);
+			edits.push_back({
+				.first_line = first,
+				.last_line = last,
+				.replacement = { std::move(head), std::string(indent) + "| " + std::string(next.substr(indent.size())) },
+			});
+			consumed = last;
+			continue;
+		}
+		const bool assignment = continued_assignment(tokens, units, k);
+		const bool joins = assignment || binary_logical(tokens, units, k) || binary_arithmetic(lines, tokens, units, k) || split_qualifier(tokens, units, k);
+		if (!joins || in_control_header(k)) {
 			continue;
 		}
 		const std::size_t last_unit = tokens[units[k].token].type == syntax::token_type::identifier ? k : k + tokens[units[k].token].text.size() - 1;
 		const std::uint32_t first = units[k - 1].end.line;
 		const std::uint32_t last = units[last_unit + 1].start.line;
-		if (first == last || (consumed && first <= *consumed) || !joinable(k, first, last)) {
+		const std::size_t allowed = assignment ? value_opener(last) : no_unit;
+		if (first == last || (consumed && first <= *consumed) || !joinable(k, first, last, allowed)) {
 			continue;
 		}
 		edits.push_back({
@@ -3438,6 +4229,123 @@ auto gse::format::compute_body_braces(const std::span<const std::string> lines, 
 	return edits;
 }
 
+auto gse::format::compute_class_heads(const std::span<const std::string> lines, const options& opts) -> std::vector<block_edit> {
+	std::vector<std::string_view> views;
+	views.reserve(lines.size());
+	for (const std::string& l : lines) {
+		views.emplace_back(l);
+	}
+	const syntax::lex_result lex = syntax::tokenize(views);
+	const std::span<const syntax::token> tokens = lex.tokens;
+	const std::vector<code_unit> units = flatten_units(tokens);
+	const int width = std::max(1, opts.indent_width);
+
+	const auto matching = [&](const std::size_t open) -> std::optional<std::size_t> {
+		const char opener = units[open].c;
+		const char closer = opener == '[' ? ']' : ')';
+		int depth = 0;
+		for (std::size_t j = open; j < units.size(); ++j) {
+			if (units[j].c == opener) {
+				++depth;
+			}
+			else if (units[j].c == closer && --depth == 0) {
+				return j;
+			}
+			else if (units[j].c == ';') {
+				return std::nullopt;
+			}
+		}
+		return std::nullopt;
+	};
+
+	std::vector<block_edit> edits;
+	std::vector<line_break> breaks;
+	for (std::size_t k = 0; k < units.size(); ++k) {
+		const std::string_view key = word_of(tokens, units[k]);
+		if (key != "struct" && key != "class" && key != "union") {
+			continue;
+		}
+		if (k > 0 && units[k - 1].end.line == units[k].start.line && word_of(tokens, units[k - 1]) != "export") {
+			continue;
+		}
+
+		std::size_t j = k + 1;
+		std::optional<std::size_t> spec_end;
+		while (j + 1 < units.size()) {
+			std::optional<std::size_t> close;
+			if (units[j].c == '[' && units[j + 1].c == '[') {
+				close = matching(j);
+			}
+			else if (word_of(tokens, units[j]) == "alignas" && units[j + 1].c == '(') {
+				close = matching(j + 1);
+			}
+			else {
+				break;
+			}
+			if (!close) {
+				spec_end.reset();
+				break;
+			}
+			spec_end = *close;
+			j = *close + 1;
+		}
+		if (!spec_end || j >= units.size() || word_of(tokens, units[j]).empty()) {
+			continue;
+		}
+		const std::size_t name = j;
+
+		std::optional<std::size_t> open;
+		bool clean = true;
+		for (std::size_t m = k; m < units.size() && clean; ++m) {
+			const code_unit& unit = units[m];
+			if (unit.c == '\0') {
+				const syntax::token_type type = tokens[unit.token].type;
+				clean = !is_comment(type) && type != syntax::token_type::preprocessor;
+				continue;
+			}
+			if (m > name && unit.c == '{') {
+				open = m;
+				break;
+			}
+			clean = !(m > name && (unit.c == ';' || unit.c == '=' || unit.c == '(' || unit.c == '}'));
+		}
+		if (!clean || !open) {
+			continue;
+		}
+
+		const code_unit& spec = units[*spec_end];
+		const std::uint32_t head_line = units[k].start.line;
+		const std::uint32_t name_line = units[name].start.line;
+		if (spec.end.line != head_line || lex.line_start_modes[head_line] != syntax::lex_mode::normal || lex.line_start_modes[name_line] != syntax::lex_mode::normal) {
+			continue;
+		}
+
+		if (name_line == head_line + 1 && units[name].start.column == leading_whitespace(lines[name_line]).size()) {
+			const std::string joined = joined_text(lines, { .line = head_line }, { .line = name_line, .column = static_cast<std::uint32_t>(lines[name_line].size()) });
+			if (visual_width(joined, width) <= opts.column_limit) {
+				edits.push_back({
+					.first_line = head_line,
+					.last_line = name_line,
+					.replacement = { joined },
+				});
+			}
+		}
+		else if (name_line == head_line && visual_width(lines[head_line], width) > opts.column_limit) {
+			breaks.push_back({
+				.line = head_line,
+				.from = spec.end.column,
+				.to = units[name].start.column,
+				.split = true,
+			});
+		}
+		k = *open;
+	}
+
+	std::ranges::move(render_breaks(lines, breaks), std::back_inserter(edits));
+	std::ranges::sort(edits, std::ranges::greater{}, &block_edit::first_line);
+	return edits;
+}
+
 auto gse::format::compute_blank_lines(const std::span<const std::string> lines, const options&) -> std::vector<block_edit> {
 	std::vector<std::string_view> views;
 	views.reserve(lines.size());
@@ -3509,10 +4417,606 @@ auto gse::format::compute_blank_lines(const std::span<const std::string> lines, 
 	return edits;
 }
 
+auto gse::format::compute_file_hygiene(const std::span<const std::string> lines, const options&) -> std::vector<block_edit> {
+	std::vector<std::string_view> views;
+	views.reserve(lines.size());
+	for (const std::string& l : lines) {
+		views.emplace_back(l);
+	}
+	const syntax::lex_result lex = syntax::tokenize(views);
+
+	const auto stripped = [&](const std::size_t line) {
+		const std::string& s = lines[line];
+		if (line + 1 < lines.size() && lex.line_start_modes[line + 1] != syntax::lex_mode::normal) {
+			return s;
+		}
+		const std::size_t end = s.find_last_not_of(" \t");
+		return end == std::string::npos ? std::string() : s.substr(0, end + 1);
+	};
+
+	std::vector<block_edit> edits;
+	const auto content = std::ranges::find_if(lines | std::views::reverse, [](const std::string& l) {
+		return !trimmed(l).empty();
+	});
+	if (content == (lines | std::views::reverse).end()) {
+		return edits;
+	}
+	const auto last = static_cast<std::size_t>(std::ranges::distance(content, (lines | std::views::reverse).end()) - 1);
+	std::size_t body_end = lines.size();
+	const bool tail_normal = std::ranges::all_of(std::views::iota(last + 1, lines.size()), [&](const std::size_t i) {
+		return lex.line_start_modes[i] == syntax::lex_mode::normal;
+	});
+	if (tail_normal) {
+		const bool canonical = lines.size() == last + 2 && lines.back().empty() && stripped(last) == lines[last];
+		if (!canonical) {
+			edits.push_back({
+				.first_line = static_cast<std::uint32_t>(last),
+				.last_line = static_cast<std::uint32_t>(lines.size() - 1),
+				.replacement = { stripped(last), std::string() },
+			});
+		}
+		body_end = last;
+	}
+	for (std::size_t line = body_end; line-- > 0;) {
+		if (std::string s = stripped(line); s != lines[line]) {
+			edits.push_back({
+				.first_line = static_cast<std::uint32_t>(line),
+				.last_line = static_cast<std::uint32_t>(line),
+				.replacement = { std::move(s) },
+			});
+		}
+	}
+	return edits;
+}
+
+auto gse::format::compute_multi_declarators(const std::span<const std::string> lines, const options&) -> std::vector<block_edit> {
+	std::vector<std::string_view> views;
+	views.reserve(lines.size());
+	for (const std::string& l : lines) {
+		views.emplace_back(l);
+	}
+	const syntax::lex_result lex = syntax::tokenize(views);
+	const std::span<const syntax::token> tokens = lex.tokens;
+
+	static constexpr std::array<std::string_view, 30> rejected{
+		"return", "co_return", "co_yield", "co_await", "throw", "delete", "new", "case", "default", "goto",
+		"using", "typedef", "template", "friend", "enum", "concept", "if", "for", "while", "switch",
+		"do", "else", "operator", "static_assert", "namespace", "class", "struct", "union", "decltype", "requires",
+	};
+	static constexpr std::array<std::string_view, 3> access{ "public", "private", "protected" };
+
+	const auto at_statement_start = [&](const std::size_t first) {
+		std::size_t p = first;
+		while (p > 0 && is_comment(tokens[p - 1].type)) {
+			--p;
+		}
+		if (p == 0) {
+			return true;
+		}
+		const std::string_view prev = tokens[p - 1].text;
+		if (prev == ";" || prev == "{" || prev == "}") {
+			return true;
+		}
+		return prev == ":" && p >= 2 && std::ranges::contains(access, tokens[p - 2].text);
+	};
+
+	struct segment {
+		std::size_t first = 0;
+		std::size_t last = 0;
+	};
+
+	const auto split_statement = [&](const std::size_t first, const std::size_t end) -> std::optional<std::vector<segment>> {
+		std::vector<segment> segments;
+		std::size_t angles = 0;
+		int depth = 0;
+		std::size_t begin = first;
+		for (std::size_t i = first; i < end; ++i) {
+			const syntax::token& t = tokens[i];
+			if (t.type != syntax::token_type::punctuation) {
+				continue;
+			}
+			if (opens_template(tokens, i)) {
+				++angles;
+				continue;
+			}
+			const std::size_t closers = std::min(t.text.find_first_not_of('>'), t.text.size());
+			if (closers == t.text.size() && angles > 0) {
+				if (angles < closers) {
+					return std::nullopt;
+				}
+				angles -= closers;
+				continue;
+			}
+			if (t.text == "(" || t.text == "[" || t.text == "{") {
+				++depth;
+				continue;
+			}
+			if (t.text == ")" || t.text == "]" || t.text == "}") {
+				if (--depth < 0) {
+					return std::nullopt;
+				}
+				continue;
+			}
+			if (t.text.find(';') != std::string_view::npos && t.text != ";") {
+				return std::nullopt;
+			}
+			if (depth > 0 || angles > 0 || (t.text != "," && t.text != ";")) {
+				continue;
+			}
+			if (i == begin) {
+				return std::nullopt;
+			}
+			segments.push_back({ .first = begin, .last = i - 1 });
+			begin = i + 1;
+		}
+		if (depth != 0 || angles != 0 || begin != end || segments.size() < 2) {
+			return std::nullopt;
+		}
+		return segments;
+	};
+
+	const auto plain_declarator = [&](const std::size_t name, const std::size_t last) {
+		if (tokens[name].type != syntax::token_type::identifier) {
+			return false;
+		}
+		if (name == last) {
+			return true;
+		}
+		const std::string_view next = tokens[name + 1].text;
+		return next == "=" || (next == "{" && tokens[last].text == "}");
+	};
+
+	const auto plain_type = [&](const std::size_t first, const std::size_t name) {
+		std::size_t angles = 0;
+		for (std::size_t i = first; i < name; ++i) {
+			const syntax::token& t = tokens[i];
+			if (t.type == syntax::token_type::identifier) {
+				if (angles == 0 && std::ranges::contains(rejected, t.text)) {
+					return false;
+				}
+				continue;
+			}
+			if (opens_template(tokens, i)) {
+				++angles;
+				continue;
+			}
+			const std::size_t closers = std::min(t.text.find_first_not_of('>'), t.text.size());
+			if (closers == t.text.size() && closers <= angles) {
+				angles -= closers;
+				continue;
+			}
+			if (angles == 0 && t.text != "::") {
+				return false;
+			}
+		}
+		return angles == 0;
+	};
+
+	std::vector<block_edit> edits;
+	for (std::size_t end = 0; end < tokens.size();) {
+		const std::size_t first = end;
+		const std::uint32_t line = tokens[first].line;
+		while (end < tokens.size() && tokens[end].line == line) {
+			++end;
+		}
+		const std::span<const syntax::token> on_line = tokens.subspan(first, end - first);
+		const bool candidate = lex.line_start_modes[line] == syntax::lex_mode::normal && on_line.back().text == ";" && on_line.front().type == syntax::token_type::identifier && std::ranges::none_of(on_line, [](const syntax::token& t) { return is_comment(t.type) || t.type == syntax::token_type::preprocessor; });
+		if (!candidate || !at_statement_start(first)) {
+			continue;
+		}
+		const std::optional<std::vector<segment>> segments = split_statement(first, end);
+		if (!segments) {
+			continue;
+		}
+		const segment& head = segments->front();
+		std::optional<std::size_t> name;
+		for (std::size_t i = head.first; i <= head.last && tokens[i].text != "=" && tokens[i].text != "{"; ++i) {
+			if (tokens[i].type == syntax::token_type::identifier) {
+				name = i;
+			}
+		}
+		if (!name || *name == head.first || !plain_declarator(*name, head.last) || !plain_type(head.first, *name)) {
+			continue;
+		}
+		if (!std::ranges::all_of(*segments | std::views::drop(1), [&](const segment& s) { return plain_declarator(s.first, s.last); })) {
+			continue;
+		}
+		const std::string_view text = lines[line];
+		const std::string_view indent = leading_whitespace(text);
+		const std::string_view prefix = text.substr(tokens[first].start, tokens[*name].start - tokens[first].start);
+		std::vector<std::string> replacement;
+		for (const auto [index, s] : std::views::enumerate(*segments)) {
+			const std::size_t from = index == 0 ? *name : s.first;
+			replacement.push_back(std::format("{}{}{};", indent, prefix, text.substr(tokens[from].start, tokens[s.last].end - tokens[from].start)));
+		}
+		edits.push_back({
+			.first_line = line,
+			.last_line = line,
+			.replacement = std::move(replacement),
+		});
+	}
+	std::ranges::reverse(edits);
+	return edits;
+}
+
+auto gse::format::compute_declarators(const std::span<const std::string> lines, const options&) -> std::vector<block_edit> {
+	std::vector<std::string_view> views;
+	views.reserve(lines.size());
+	for (const std::string& l : lines) {
+		views.emplace_back(l);
+	}
+	const syntax::lex_result lex = syntax::tokenize(views);
+	const std::span<const syntax::token> tokens = lex.tokens;
+
+	std::vector<std::optional<std::size_t>> template_name(tokens.size());
+	std::vector<std::size_t> open_angles;
+	for (std::size_t i = 0; i < tokens.size(); ++i) {
+		const syntax::token& t = tokens[i];
+		if (t.type != syntax::token_type::punctuation) {
+			continue;
+		}
+		if (opens_template(tokens, i)) {
+			open_angles.push_back(i);
+			continue;
+		}
+		const std::size_t closers = std::min(t.text.find_first_not_of('>'), t.text.size());
+		if (closers > 0 && open_angles.size() >= closers) {
+			const std::size_t outer = open_angles[open_angles.size() - closers];
+			open_angles.resize(open_angles.size() - closers);
+			if (closers == t.text.size()) {
+				template_name[i] = outer - 1;
+			}
+		}
+		else if (closers > 0 || t.text.find_first_of(";{}") != std::string_view::npos) {
+			open_angles.clear();
+		}
+	}
+
+	static constexpr std::array<std::string_view, 5> symbols{ "&", "&&", "*", "**", "*&" };
+	static constexpr std::array<std::string_view, 15> builtins{
+		"auto", "void", "bool", "char", "wchar_t", "char8_t", "char16_t", "char32_t", "short",
+		"int", "long", "float", "double", "signed", "unsigned",
+	};
+	static constexpr std::array<std::string_view, 7> specifiers{
+		"const", "volatile", "typename", "constexpr", "static", "mutable", "thread_local",
+	};
+
+	const auto is_word = [&](const std::size_t i) {
+		return tokens[i].type == syntax::token_type::identifier;
+	};
+
+	enum class left_kind {
+		none,
+		type,
+		template_type,
+		return_type,
+	};
+
+	const auto classify_left = [&](const std::size_t k) {
+		if (!template_name[k] && !is_word(k)) {
+			return left_kind::none;
+		}
+		if (!template_name[k]) {
+			const std::string_view word = tokens[k].text;
+			if (word == "const" || word == "volatile") {
+				const bool qualifies_function = k > 0 && tokens[k - 1].type == syntax::token_type::punctuation && tokens[k - 1].text.ends_with(')');
+				return qualifies_function ? left_kind::none : left_kind::type;
+			}
+			if (std::ranges::contains(builtins, word)) {
+				return left_kind::type;
+			}
+		}
+		std::size_t head = template_name[k].value_or(k);
+		while (head >= 2 && tokens[head - 1].text == "::" && is_word(head - 2)) {
+			head -= 2;
+		}
+		if (head == 0) {
+			return left_kind::none;
+		}
+		if (is_word(head - 1) && std::ranges::contains(specifiers, tokens[head - 1].text)) {
+			return template_name[k] ? left_kind::template_type : left_kind::type;
+		}
+		if (tokens[head - 1].text == "->") {
+			return left_kind::return_type;
+		}
+		return left_kind::none;
+	};
+
+	const auto right_gap = [&](const left_kind left, const syntax::token& next) -> std::optional<std::string_view> {
+		if (next.text == "{" || next.text == "=") {
+			return " ";
+		}
+		if (next.text == ";") {
+			return "";
+		}
+		if (left == left_kind::return_type) {
+			return std::nullopt;
+		}
+		if (next.type == syntax::token_type::identifier) {
+			return " ";
+		}
+		if (next.type != syntax::token_type::punctuation) {
+			return std::nullopt;
+		}
+		if (next.text.starts_with("...")) {
+			return "";
+		}
+		switch (next.text.front()) {
+			case ')':
+			case ',':
+			case '>':
+				return "";
+			case '[':
+				return " ";
+			default:
+				return std::nullopt;
+		}
+	};
+
+	struct gap {
+		std::uint32_t begin = 0;
+		std::uint32_t end = 0;
+		std::string_view text;
+	};
+
+	std::vector<std::vector<gap>> gaps(lines.size());
+	for (std::size_t i = 1; i + 1 < tokens.size(); ++i) {
+		const syntax::token& symbol = tokens[i];
+		if (symbol.type != syntax::token_type::punctuation) {
+			continue;
+		}
+		const std::size_t split = std::min(symbol.text.find_first_not_of("&*"), symbol.text.size());
+		const std::string_view head = symbol.text.substr(0, split);
+		const std::string_view rest = symbol.text.substr(split);
+		if (!std::ranges::contains(symbols, head)) {
+			continue;
+		}
+		const syntax::token& prev = tokens[i - 1];
+		const syntax::token& next = tokens[i + 1];
+		if (prev.line != symbol.line || lex.line_start_modes[symbol.line] != syntax::lex_mode::normal) {
+			continue;
+		}
+		const left_kind left = classify_left(i - 1);
+		if (left == left_kind::none || (left == left_kind::template_type && head == "&&")) {
+			continue;
+		}
+		if (!rest.empty()) {
+			const bool closes = rest.starts_with(';') || (left != left_kind::return_type && (rest.starts_with(')') || rest.starts_with(',') || rest.starts_with('>') || rest.starts_with("...")));
+			if (closes) {
+				gaps[symbol.line].push_back({ .begin = prev.end, .end = symbol.start, .text = "" });
+			}
+			continue;
+		}
+		if (next.line != symbol.line) {
+			continue;
+		}
+		const std::optional<std::string_view> after = right_gap(left, next);
+		if (!after) {
+			continue;
+		}
+		gaps[symbol.line].push_back({ .begin = prev.end, .end = symbol.start, .text = "" });
+		gaps[symbol.line].push_back({ .begin = symbol.end, .end = next.start, .text = *after });
+	}
+
+	std::vector<block_edit> edits;
+	for (std::size_t line = lines.size(); line-- > 0;) {
+		if (gaps[line].empty()) {
+			continue;
+		}
+		std::string text = lines[line];
+		for (const gap& g : gaps[line] | std::views::reverse) {
+			text.replace(g.begin, g.end - g.begin, g.text);
+		}
+		if (text != lines[line]) {
+			edits.push_back({
+				.first_line = static_cast<std::uint32_t>(line),
+				.last_line = static_cast<std::uint32_t>(line),
+				.replacement = { std::move(text) },
+			});
+		}
+	}
+	return edits;
+}
+
+auto gse::format::compute_spacing(const std::span<const std::string> lines, const options&) -> std::vector<block_edit> {
+	std::vector<std::string_view> views;
+	views.reserve(lines.size());
+	for (const std::string& l : lines) {
+		views.emplace_back(l);
+	}
+	const syntax::lex_result lex = syntax::tokenize(views);
+	const std::span<const syntax::token> tokens = lex.tokens;
+	const std::vector<code_unit> units = flatten_units(tokens);
+	std::vector<std::size_t> first_unit(tokens.size(), 0);
+	for (std::size_t k = units.size(); k-- > 0;) {
+		first_unit[units[k].token] = k;
+	}
+
+	std::vector<bool> skip_line(lines.size(), false);
+	for (std::size_t l = 0; l < lines.size(); ++l) {
+		skip_line[l] = lex.line_start_modes[l] != syntax::lex_mode::normal;
+	}
+	for (const syntax::token& t : tokens) {
+		if (t.type == syntax::token_type::preprocessor) {
+			skip_line[t.line] = true;
+		}
+	}
+
+	static constexpr std::array<std::string_view, 5> control_words{ "if", "for", "while", "switch", "catch" };
+	static constexpr std::array<std::string_view, 5> casts{ "static_cast", "dynamic_cast", "const_cast", "reinterpret_cast", "bit_cast" };
+	static constexpr std::array<std::string_view, 12> assignments{ "=", "+=", "-=", "*=", "/=", "%=", "|=", "^=", "&=", "<<=", ">>=", "<<" };
+	static constexpr std::array<std::string_view, 11> arithmetic{ "+", "-", "/", "%", "|", "^", "==", "!=", "<=", ">=", "<=>" };
+	static constexpr std::array<std::string_view, 12> prefix_words{
+		"operator", "return", "case", "co_return", "co_yield", "co_await", "throw", "else", "do", "and", "or", "not",
+	};
+
+	struct gap {
+		std::uint32_t begin = 0;
+		std::uint32_t end = 0;
+		std::string_view text;
+	};
+
+	std::vector<std::vector<gap>> gaps(lines.size());
+	const auto set_gap = [&](const std::size_t left, const std::size_t right, const std::string_view text) {
+		const syntax::token& a = tokens[left];
+		const syntax::token& b = tokens[right];
+		if (a.line != b.line || skip_line[a.line] || is_comment(a.type) || is_comment(b.type)) {
+			return;
+		}
+		const std::string_view current = std::string_view(lines[a.line]).substr(a.end, b.start - a.end);
+		if (current == text) {
+			return;
+		}
+		const bool editable = text.empty() ? current.find_first_not_of(' ') == std::string_view::npos : current.empty();
+		if (editable) {
+			gaps[a.line].push_back({ .begin = a.end, .end = b.start, .text = text });
+		}
+	};
+
+	const auto punct = [&](const std::size_t k) {
+		return tokens[k].type == syntax::token_type::punctuation;
+	};
+
+	const auto gap_text = [&](const std::size_t left, const std::size_t right) {
+		return std::string_view(lines[tokens[left].line]).substr(tokens[left].end, tokens[right].start - tokens[left].end);
+	};
+
+	const auto close_cast = [&](const std::size_t open) -> std::optional<std::size_t> {
+		int depth = 0;
+		for (std::size_t j = open; j < tokens.size() && tokens[j].line == tokens[open].line; ++j) {
+			if (!punct(j)) {
+				continue;
+			}
+			const std::string_view text = tokens[j].text;
+			for (std::size_t c = 0; c < text.size(); ++c) {
+				if (text[c] == ';' || text[c] == '{' || text[c] == '}') {
+					return std::nullopt;
+				}
+				if (text[c] == '<') {
+					++depth;
+				}
+				else if (text[c] == '>' && !(c > 0 && text[c - 1] == '-') && --depth == 0) {
+					return c + 1 == text.size() ? std::optional(j) : std::nullopt;
+				}
+			}
+		}
+		return std::nullopt;
+	};
+
+	for (std::size_t i = 0; i < tokens.size(); ++i) {
+		const syntax::token& t = tokens[i];
+		const bool has_prev = i > 0;
+		const bool has_next = i + 1 < tokens.size();
+		if (t.type == syntax::token_type::identifier) {
+			if (!has_next || !punct(i + 1)) {
+				continue;
+			}
+			const std::string_view word = t.text;
+			const std::string_view next = tokens[i + 1].text;
+			const bool after_if = has_prev && tokens[i - 1].type == syntax::token_type::identifier && tokens[i - 1].text == "if";
+			if (next.starts_with('(') && (std::ranges::contains(control_words, word) || (word == "constexpr" && after_if))) {
+				set_gap(i, i + 1, " ");
+			}
+			if (word == "template" && next.starts_with('<')) {
+				set_gap(i, i + 1, " ");
+			}
+			if (std::ranges::contains(casts, word) && next == "<") {
+				if (const std::optional<std::size_t> close = close_cast(i + 1); close && *close + 1 < tokens.size() && punct(*close + 1) && tokens[*close + 1].text.starts_with('(')) {
+					set_gap(*close, *close + 1, "");
+				}
+			}
+			continue;
+		}
+		if (t.type != syntax::token_type::punctuation || !has_prev || !has_next) {
+			continue;
+		}
+		const std::string_view text = t.text;
+		const syntax::token& prev = tokens[i - 1];
+		const syntax::token& next = tokens[i + 1];
+		const bool next_closes = next.type == syntax::token_type::punctuation && std::string_view(")]}>").contains(next.text.front());
+		if (text.ends_with(',') && text.find_first_not_of(")]}>") == text.size() - 1 && !next_closes) {
+			set_gap(i, i + 1, " ");
+		}
+		if (text.starts_with(',')) {
+			set_gap(i - 1, i, "");
+		}
+		if (text.ends_with('{') && !(next.type == syntax::token_type::punctuation && next.text.starts_with('}'))) {
+			set_gap(i, i + 1, " ");
+		}
+		if (text.starts_with('}') && !(prev.type == syntax::token_type::punctuation && prev.text.ends_with('{'))) {
+			set_gap(i - 1, i, " ");
+		}
+		if (text == "!" || text == "~") {
+			set_gap(i, i + 1, "");
+			continue;
+		}
+		const bool operand_next = next.type == syntax::token_type::identifier || next.type == syntax::token_type::number || (next.type == syntax::token_type::punctuation && next.text.starts_with('('));
+		const bool after_opener = prev.type == syntax::token_type::punctuation && (prev.text.ends_with('(') || prev.text.ends_with('[') || prev.text.ends_with(','));
+		if ((text == "-" || text == "+" || text == "*" || text == "&") && after_opener && operand_next) {
+			set_gap(i, i + 1, "");
+			continue;
+		}
+		if (prev.type == syntax::token_type::identifier && std::ranges::contains(prefix_words, prev.text)) {
+			continue;
+		}
+		const std::size_t unit = first_unit[i];
+		bool binary = false;
+		if (std::ranges::contains(assignments, text)) {
+			binary = !prev.text.ends_with('[');
+		}
+		else if (std::ranges::contains(arithmetic, text)) {
+			binary = binary_arithmetic(lines, tokens, units, unit);
+		}
+		else if (text == "*" || text == "&" || text == "&&" || text == "||") {
+			const bool declarator_spacing = gap_text(i - 1, i).empty() && !gap_text(i, i + 1).empty();
+			if (text == "||") {
+				binary = binary_logical(tokens, units, unit);
+			}
+			else if (text == "&&") {
+				binary = !declarator_spacing && prev.text.ends_with(')') && binary_logical(tokens, units, unit);
+			}
+			else {
+				const bool numeric = prev.type == syntax::token_type::number || next.type == syntax::token_type::number;
+				binary = !declarator_spacing && numeric && binary_arithmetic(lines, tokens, units, unit);
+			}
+		}
+		if (binary) {
+			set_gap(i - 1, i, " ");
+			set_gap(i, i + 1, " ");
+		}
+	}
+
+	std::vector<block_edit> edits;
+	for (std::size_t line = lines.size(); line-- > 0;) {
+		std::vector<gap>& row = gaps[line];
+		if (row.empty()) {
+			continue;
+		}
+		std::ranges::sort(row, {}, &gap::begin);
+		const auto [first, last] = std::ranges::unique(row, {}, &gap::begin);
+		row.erase(first, last);
+		std::string text = lines[line];
+		for (const gap& g : row | std::views::reverse) {
+			text.replace(g.begin, g.end - g.begin, g.text);
+		}
+		edits.push_back({
+			.first_line = static_cast<std::uint32_t>(line),
+			.last_line = static_cast<std::uint32_t>(line),
+			.replacement = { std::move(text) },
+		});
+	}
+	return edits;
+}
+
 auto gse::format::format_lines(std::vector<std::string>& lines, const options& opts) -> format_result {
 	format_result result;
 	if (std::optional<block_edit> imports = compute_imports(lines); imports && apply_block(lines, *imports)) {
 		result.blocks.push_back(std::move(*imports));
+	}
+	for (block_edit& block : compute_spacing(lines, opts)) {
+		if (apply_block(lines, block)) {
+			result.blocks.push_back(std::move(block));
+		}
 	}
 	for (block_edit& block : compute_annotations(lines, opts)) {
 		if (apply_block(lines, block)) {
@@ -3529,7 +5033,22 @@ auto gse::format::format_lines(std::vector<std::string>& lines, const options& o
 			result.blocks.push_back(std::move(block));
 		}
 	}
+	for (block_edit& block : compute_multi_declarators(lines, opts)) {
+		if (apply_block(lines, block)) {
+			result.blocks.push_back(std::move(block));
+		}
+	}
+	for (block_edit& block : compute_declarators(lines, opts)) {
+		if (apply_block(lines, block)) {
+			result.blocks.push_back(std::move(block));
+		}
+	}
 	for (block_edit& block : compute_signatures(lines, opts)) {
+		if (apply_block(lines, block)) {
+			result.blocks.push_back(std::move(block));
+		}
+	}
+	for (block_edit& block : compute_member_initializers(lines, opts)) {
 		if (apply_block(lines, block)) {
 			result.blocks.push_back(std::move(block));
 		}
@@ -3553,6 +5072,11 @@ auto gse::format::format_lines(std::vector<std::string>& lines, const options& o
 			result.blocks.push_back(std::move(block));
 		}
 	}
+	for (block_edit& block : compute_angle_lists(lines, opts)) {
+		if (apply_block(lines, block)) {
+			result.blocks.push_back(std::move(block));
+		}
+	}
 	for (block_edit& block : compute_case_bodies(lines, opts)) {
 		if (apply_block(lines, block)) {
 			result.blocks.push_back(std::move(block));
@@ -3565,6 +5089,11 @@ auto gse::format::format_lines(std::vector<std::string>& lines, const options& o
 				result.blocks.push_back(std::move(block));
 				changed = true;
 			}
+		}
+	}
+	for (block_edit& block : compute_class_heads(lines, opts)) {
+		if (apply_block(lines, block)) {
+			result.blocks.push_back(std::move(block));
 		}
 	}
 	bool rewrote = false;
@@ -3597,7 +5126,24 @@ auto gse::format::format_lines(std::vector<std::string>& lines, const options& o
 			}
 		}
 	}
+	if (rewrote) {
+		for (block_edit& block : compute_initializers(lines, opts)) {
+			if (apply_block(lines, block)) {
+				result.blocks.push_back(std::move(block));
+			}
+		}
+		for (block_edit& block : compute_angle_lists(lines, opts)) {
+			if (apply_block(lines, block)) {
+				result.blocks.push_back(std::move(block));
+			}
+		}
+	}
 	for (block_edit& block : compute_control_headers(lines, opts)) {
+		if (apply_block(lines, block)) {
+			result.blocks.push_back(std::move(block));
+		}
+	}
+	for (block_edit& block : compute_statement_breaks(lines, opts)) {
 		if (apply_block(lines, block)) {
 			result.blocks.push_back(std::move(block));
 		}
@@ -3608,6 +5154,11 @@ auto gse::format::format_lines(std::vector<std::string>& lines, const options& o
 		}
 	}
 	for (block_edit& block : compute_blank_lines(lines, opts)) {
+		if (apply_block(lines, block)) {
+			result.blocks.push_back(std::move(block));
+		}
+	}
+	for (block_edit& block : compute_file_hygiene(lines, opts)) {
 		if (apply_block(lines, block)) {
 			result.blocks.push_back(std::move(block));
 		}

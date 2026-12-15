@@ -1,10 +1,9 @@
 export module gse.gpu:command_contract;
 
-import std;
-
 import gse.gpu_backend;
 import gse.math;
 import gse.meta;
+import std;
 
 export namespace gse::gpu {
 	struct command_dispatch;
@@ -320,7 +319,11 @@ namespace gse::gpu {
 	consteval {
 		std::meta::define_aggregate(
 			^^command_dispatch,
-			meta::dispatch_specs(std::meta::dealias(^^command_buffer_handle), ^^pass_recorder, command_dispatch_excludes)
+			meta::dispatch_specs(
+				std::meta::dealias(^^command_buffer_handle),
+				^^pass_recorder,
+				command_dispatch_excludes
+			)
 		);
 	}
 }

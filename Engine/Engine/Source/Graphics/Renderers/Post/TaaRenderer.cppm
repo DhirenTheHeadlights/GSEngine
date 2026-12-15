@@ -1,18 +1,17 @@
 export module gse.graphics:taa_renderer;
 
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.math;
+import gse.meta;
 import std;
 
 import :camera_system;
 import :forward_renderer;
-
-import gse.gpu;
-import gse.core;
-import gse.containers;
-import gse.concurrency;
-import gse.ecs;
-import gse.meta;
-import gse.math;
-import gse.gpu_record;
 
 export namespace gse::renderer::taa {
 	struct [[= system_state<"Taa">{}, = settings::category<"Graphics">{}]] data {

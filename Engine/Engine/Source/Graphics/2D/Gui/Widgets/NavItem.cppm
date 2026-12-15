@@ -57,14 +57,15 @@ auto gse::gui::nav_item::draw(const draw_context& ctx, const params& p, id& hot,
 
 	const item_skin& skin = ctx.style.nav_item;
 
-	const interaction::press row = interaction::press_in_rect(ctx, hot, active, widget_id, {
-		.rect = row_rect,
-		.selected = p.selected,
-	});
+	const interaction::press row = interaction::press_in_rect(
+		ctx,
+		hot,
+		active,
+		widget_id,
+		{ .rect = row_rect, .selected = p.selected }
+	);
 
-	draw::fill_surface(ctx, row_rect, row.select(skin.surfaces), {
-		.anim = widget_id,
-	});
+	draw::fill_surface(ctx, row_rect, row.select(skin.surfaces), { .anim = widget_id });
 
 	if (p.selected) {
 		const float bar_h = widget_height * 0.55f;
@@ -79,11 +80,13 @@ auto gse::gui::nav_item::draw(const draw_context& ctx, const params& p, id& hot,
 		);
 	}
 
-	draw::label(ctx, row_rect.inset({ ctx.style.padding, 0.f }), p.text, skin.label, {
-		.color = row.select(skin.label_colors),
-		.font = p.font,
-		.clip_rect = row_rect,
-	});
+	draw::label(
+		ctx,
+		row_rect.inset({ ctx.style.padding, 0.f }),
+		p.text,
+		skin.label,
+		{ .color = row.select(skin.label_colors), .font = p.font, .clip_rect = row_rect }
+	);
 
 	ctx.layout_cursor.y() -= widget_height + ctx.style.item_spacing;
 

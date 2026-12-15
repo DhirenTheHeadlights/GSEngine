@@ -341,7 +341,7 @@ auto packer::stage_runtime(const image_plan& plan, transcript& out) -> std::expe
 		));
 	}
 	const std::filesystem::path bin_source = plan.game_executable.parent_path();
-	const std::array<tree_copy, 3> trees = {{
+	const std::array<tree_copy, 2> trees = {{
 		{
 			.label = "resources",
 			.from = plan.engine_root / "Engine" / "Resources",
@@ -351,11 +351,6 @@ auto packer::stage_runtime(const image_plan& plan, transcript& out) -> std::expe
 			.label = "baked",
 			.from = plan.build_dir / "Engine" / "Resources",
 			.to = plan.stage / "Engine" / "Baked",
-		},
-		{
-			.label = "d3d12",
-			.from = bin_source / "D3D12",
-			.to = plan.stage / "Bin" / "D3D12",
 		},
 	}};
 	for (const tree_copy& tree : trees) {
@@ -377,17 +372,11 @@ auto packer::stage_runtime(const image_plan& plan, transcript& out) -> std::expe
 	}
 	emit(out, std::format("baked:     dropped {} debug artifacts", debug_artifacts.size()));
 
-	std::size_t dlls = 0;
-	for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(bin_source, ec)) {
-		if (!entry.is_regular_file() || entry.path().extension() != ".dll") {
-			continue;
-		}
-		if (const auto copied = gse::fs::copy_file(entry.path(), plan.stage / "Bin" / entry.path().filename()); !copied) {
-			return copied;
-		}
-		++dlls;
+	const auto runtime = gse::fs::copy_runtime(bin_source, plan.stage / "Bin");
+	if (!runtime) {
+		return std::unexpected(runtime.error());
 	}
-	emit(out, std::format("bin:       {} dlls", dlls));
+	emit(out, std::format("runtime:   {} files", *runtime));
 
 	if (plan.kind == gse::sdk::pack_kind::sdk) {
 		return {};
@@ -470,7 +459,7 @@ auto packer::stage_sdk_payload(const image_plan& plan, transcript& out) -> std::
 	}
 	emit(out, std::format("libraries: {} archives", archives));
 
-	const std::array<tree_copy, 2> trees = {{
+	const std::array<tree_copy, 4> trees = {{
 		{
 			.label = "cmake",
 			.from = plan.engine_root / "Engine" / "cmake",
@@ -480,6 +469,16 @@ auto packer::stage_sdk_payload(const image_plan& plan, transcript& out) -> std::
 			.label = "source",
 			.from = plan.engine_root / "Engine" / "Engine",
 			.to = plan.stage / "Engine" / "Source",
+		},
+		{
+			.label = "code",
+			.from = plan.engine_root / "Engine" / "Code",
+			.to = plan.stage / "Engine" / "Code",
+		},
+		{
+			.label = "server",
+			.from = plan.engine_root / "Engine" / "Server",
+			.to = plan.stage / "Engine" / "Server",
 		},
 	}};
 	for (const tree_copy& tree : trees) {

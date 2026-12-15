@@ -1,22 +1,20 @@
 export module gse.graphics:input_layers;
 
-import std;
-
-import gse.math;
-import gse.os;
 import gse.assets;
-import gse.gpu;
-import gse.core;
-import gse.containers;
-import gse.time;
 import gse.concurrency;
+import gse.containers;
+import gse.core;
 import gse.diag;
 import gse.ecs;
+import gse.gpu;
+import gse.math;
+import gse.os;
+import gse.time;
+import std;
 
 import :render_layer;
 
-namespace gse::gui {
-}
+namespace gse::gui {}
 
 export namespace gse::gui {
 	enum class scroll_axis_kind : std::uint8_t {
@@ -157,9 +155,12 @@ auto gse::gui::input_layer::block_text_selection(const rectf& rect) -> void {
 }
 
 auto gse::gui::input_layer::text_selection_blocked_at(const vec2f position) const -> bool {
-	return std::ranges::any_of(m_selection_blocks, [position](const rectf& rect) {
-		return rect.contains(position);
-	});
+	return std::ranges::any_of(
+		m_selection_blocks,
+		[position](const rectf& rect) {
+			return rect.contains(position);
+		}
+	);
 }
 
 auto gse::gui::input_layer::press_origin() const -> vec2f {

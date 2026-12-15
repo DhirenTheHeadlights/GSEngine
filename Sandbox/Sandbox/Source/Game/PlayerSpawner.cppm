@@ -56,10 +56,7 @@ auto sandbox::player_spawner::run(gse::context& ctx, data& d, const gse::channel
 
 		if (const auto rig = spawn_character(*scene, owner, model, clips, origin); rig.character.exists()) {
 			scene->build(rig.character)
-				.with<character_controller::component>({
-					.proxy = rig.proxy,
-					.clips = clips,
-				})
+				.with<character_controller::component>({ .proxy = rig.proxy, .clips = clips })
 				.with<sidearm::component>({});
 			++d.spawned;
 		}

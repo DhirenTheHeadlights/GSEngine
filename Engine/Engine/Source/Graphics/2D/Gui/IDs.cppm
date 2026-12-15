@@ -1,14 +1,13 @@
 export module gse.graphics:ids;
 
-import std;
-
-import gse.core;
-import gse.meta;
-import gse.containers;
-import gse.time;
 import gse.concurrency;
+import gse.containers;
+import gse.core;
 import gse.diag;
 import gse.ecs;
+import gse.meta;
+import gse.time;
+import std;
 
 export namespace gse::gui::ids {
 	auto current_seed() -> std::uint64_t;

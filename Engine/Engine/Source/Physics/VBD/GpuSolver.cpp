@@ -31,7 +31,11 @@ namespace gse::vbd {
 			1,
 			[&target, bytes, total](const std::size_t c) {
 				const auto offset = c * host_write_chunk_bytes;
-				target.host_write(bytes + offset, std::min(host_write_chunk_bytes, total - offset), offset);
+				target.host_write(
+					bytes + offset,
+					std::min(host_write_chunk_bytes, total - offset),
+					offset
+				);
 			},
 			label
 		);
@@ -122,10 +126,26 @@ namespace gse::vbd {
 	>;
 
 	using caps_helpers = gpu::helpers<"VBDPhysics/vbd_caps", "VBDPhysics/vbd_shared">;
-	using muscle_helpers = gpu::specs<caps_helpers, gpu::helpers<"VBDPhysics/vbd_curves", "VBDPhysics/vbd_muscle", "VBDPhysics/vbd_wrap", "VBDPhysics/vbd_muscle_floor">>;
-	using lambda_helpers = gpu::specs<muscle_helpers, gpu::helpers<"Bodies/VBDPhysics/vbd_update_lambda">>;
-	using color_helpers = gpu::specs<lambda_helpers, gpu::helpers<"Bodies/VBDPhysics/vbd_solve_color">>;
-	using narrow_phase_helpers = gpu::specs<caps_helpers, gpu::helpers<"VBDPhysics/vbd_curves", "Bodies/VBDPhysics/collision_narrow_phase">>;
+	using muscle_helpers = gpu::specs<
+		caps_helpers,
+		gpu::helpers<"VBDPhysics/vbd_curves", "VBDPhysics/vbd_muscle", "VBDPhysics/vbd_wrap", "VBDPhysics/vbd_muscle_floor">
+	>;
+	using lambda_helpers = gpu::specs<
+		muscle_helpers,
+		gpu::helpers<"Bodies/VBDPhysics/vbd_update_lambda">
+	>;
+	using color_helpers = gpu::specs<
+		lambda_helpers,
+		gpu::helpers<"Bodies/VBDPhysics/vbd_solve_color">
+	>;
+	using narrow_phase_body_helpers = gpu::specs<
+		muscle_helpers,
+		gpu::helpers<"VBDPhysics/box_sat">
+	>;
+	using narrow_phase_helpers = gpu::specs<
+		caps_helpers,
+		gpu::helpers<"VBDPhysics/vbd_curves", "VBDPhysics/box_sat", "Bodies/VBDPhysics/collision_narrow_phase">
+	>;
 
 	template <fixed_string BodyPath, typename Helpers = muscle_helpers>
 	using vbd_compute = gpu::compute_entry<
@@ -147,7 +167,10 @@ namespace gse::vbd {
 	using solve_color_entry = vbd_compute<"VBDPhysics/vbd_solve_color", lambda_helpers>;
 	using solve_sweep_entry = vbd_compute<"VBDPhysics/vbd_solve_sweep", color_helpers>;
 	using solve_islands_entry = vbd_compute<"VBDPhysics/vbd_solve_islands", color_helpers>;
-	using build_island_levels_entry = vbd_compute<"VBDPhysics/vbd_build_island_levels", color_helpers>;
+	using build_island_levels_entry = vbd_compute<
+		"VBDPhysics/vbd_build_island_levels",
+		color_helpers
+	>;
 
 	using update_lambda_entry = vbd_compute<"VBDPhysics/vbd_update_lambda">;
 	using derive_velocities_entry = vbd_compute<"VBDPhysics/vbd_derive_velocities">;
@@ -165,8 +188,14 @@ namespace gse::vbd {
 	using collision_reset_entry = vbd_compute<"VBDPhysics/collision_reset">;
 	using collision_grid_build_entry = vbd_compute<"VBDPhysics/collision_grid_build">;
 	using collision_broad_phase_entry = vbd_compute<"VBDPhysics/collision_broad_phase">;
-	using collision_narrow_phase_entry = vbd_compute<"VBDPhysics/collision_narrow_phase">;
-	using collision_narrow_phase_poly_entry = vbd_compute<"VBDPhysics/collision_narrow_phase_poly", narrow_phase_helpers>;
+	using collision_narrow_phase_entry = vbd_compute<
+		"VBDPhysics/collision_narrow_phase",
+		narrow_phase_body_helpers
+	>;
+	using collision_narrow_phase_poly_entry = vbd_compute<
+		"VBDPhysics/collision_narrow_phase_poly",
+		narrow_phase_helpers
+	>;
 	using update_joint_lambda_entry = vbd_compute<"VBDPhysics/vbd_update_joint_lambda">;
 	using freeze_jacobians_entry = vbd_compute<"VBDPhysics/vbd_freeze_jacobians">;
 	using apply_jacobi_entry = vbd_compute<"VBDPhysics/vbd_apply_jacobi">;
@@ -183,21 +212,47 @@ namespace gse::vbd {
 	using collision_color_commit_entry = vbd_compute<"VBDPhysics/collision_color_commit">;
 
 	using collision_scan_adjacency_entry = adjacency_compute<"VBDPhysics/collision_scan_adjacency">;
-	using collision_build_coloring_entry = adjacency_compute<"VBDPhysics/collision_build_coloring", gpu::helpers<"VBDPhysics/vbd_shared">>;
+	using collision_build_coloring_entry = adjacency_compute<
+		"VBDPhysics/collision_build_coloring",
+		gpu::helpers<"VBDPhysics/vbd_shared">
+	>;
 	using hash_state_entry = adjacency_compute<"VBDPhysics/vbd_hash_state">;
 	using hash_warm_inputs_entry = adjacency_compute<"VBDPhysics/vbd_hash_warm_inputs">;
 	using hash_adjacency_entry = adjacency_compute<"VBDPhysics/vbd_hash_adjacency">;
 	using hash_colors_entry = adjacency_compute<"VBDPhysics/vbd_hash_colors">;
 	using hash_bodies_entry = adjacency_compute<"VBDPhysics/vbd_hash_bodies">;
-	using apply_restitution_serial_entry = adjacency_compute<"VBDPhysics/vbd_apply_restitution", narrow_phase_helpers>;
+	using apply_restitution_serial_entry = adjacency_compute<
+		"VBDPhysics/vbd_apply_restitution",
+		narrow_phase_helpers
+	>;
 
-	using prepare_indirect_entry = gpu::compute_entry<gpu::body_path<"VBDPhysics/vbd_prepare_indirect">, solver_pass, caps_helpers, gpu::threads<1>>;
+	using prepare_indirect_entry = gpu::compute_entry<
+		gpu::body_path<"VBDPhysics/vbd_prepare_indirect">,
+		solver_pass,
+		caps_helpers,
+		gpu::threads<1>
+	>;
 
-	using prepare_contact_indirect_entry = gpu::compute_entry<gpu::body_path<"VBDPhysics/vbd_prepare_contact_indirect">, solver_pass, caps_helpers, gpu::threads<1>>;
+	using prepare_contact_indirect_entry = gpu::compute_entry<
+		gpu::body_path<"VBDPhysics/vbd_prepare_contact_indirect">,
+		solver_pass,
+		caps_helpers,
+		gpu::threads<1>
+	>;
 
-	using convergence_check_entry = gpu::compute_entry<gpu::body_path<"VBDPhysics/vbd_convergence_check">, solver_pass, caps_helpers, gpu::threads<1>>;
+	using convergence_check_entry = gpu::compute_entry<
+		gpu::body_path<"VBDPhysics/vbd_convergence_check">,
+		solver_pass,
+		caps_helpers,
+		gpu::threads<1>
+	>;
 
-	using prepare_color_indirect_entry = gpu::compute_entry<gpu::body_path<"VBDPhysics/vbd_prepare_color_indirect">, solver_pass, caps_helpers, gpu::threads<16>>;
+	using prepare_color_indirect_entry = gpu::compute_entry<
+		gpu::body_path<"VBDPhysics/vbd_prepare_color_indirect">,
+		solver_pass,
+		caps_helpers,
+		gpu::threads<16>
+	>;
 
 	using vbd_bindings = gpu::binding_args<solver_bindings>;
 
@@ -274,13 +329,9 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 	constexpr gpu::buffer_usage storage_src{ gpu::buffer_flag::storage, gpu::buffer_flag::transfer_src };
 	constexpr gpu::buffer_usage storage_dst{ gpu::buffer_flag::storage, gpu::buffer_flag::transfer_dst };
 	constexpr auto storage_src_dst = storage_src | gpu::buffer_flag::transfer_dst;
-	const std::size_t color_buffer_size =
-		limits.max_colors * sizeof(std::uint32_t) * 2 + m_capacities.max_bodies * sizeof(std::uint32_t);
+	const std::size_t color_buffer_size = limits.max_colors * sizeof(std::uint32_t) * 2 + m_capacities.max_bodies * sizeof(std::uint32_t);
 	const std::size_t collision_pair_size = 2 * m_capacities.poly_pair_base * sizeof(std::uint32_t);
-	constexpr std::size_t collision_state_size =
-		(limits.collision_state_header_uints +
-		 limits.max_narrow_phase_debug_records * limits.narrow_phase_debug_record_uints) *
-		sizeof(std::uint32_t);
+	constexpr std::size_t collision_state_size = (limits.collision_state_header_uints + limits.max_narrow_phase_debug_records * limits.narrow_phase_debug_record_uints) * sizeof(std::uint32_t);
 	const std::size_t joint_buffer_size = m_capacities.max_joints * sizeof(joint_constraint);
 
 	m_body_buffer = ctx.device->create_buffer(
@@ -289,19 +340,23 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 			.stride = sizeof(body_state),
 			.usage = storage_src_dst,
 			.writable = true,
-			.device_local = true
+			.device_local = true,
 		},
 		"vbd.body"
 	);
 	m_body_alt_view = ctx.device->allocate_buffer_slot();
-	ctx.device->write_storage_buffer(m_body_alt_view.slot(), m_body_buffer, m_capacities.max_bodies * sizeof(body_state));
+	ctx.device->write_storage_buffer(
+		m_body_alt_view.slot(),
+		m_body_buffer,
+		m_capacities.max_bodies * sizeof(body_state)
+	);
 
 	m_joint_buffer = ctx.device->create_buffer(
 		{
 			.size = std::max<std::size_t>(joint_buffer_size, 16),
 			.stride = sizeof(joint_constraint),
 			.usage = storage_src_dst,
-			.writable = true
+			.writable = true,
 		},
 		"vbd.joint"
 	);
@@ -311,13 +366,16 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 			.size = std::max<std::size_t>(m_capacities.max_muscles * sizeof(muscle_constraint), 16),
 			.stride = sizeof(muscle_constraint),
 			.usage = storage_src_dst,
-			.writable = true
+			.writable = true,
 		},
 		"vbd.muscle"
 	);
 	m_muscle_path_buffer = ctx.device->create_buffer(
 		{
-			.size = std::max<std::size_t>(m_capacities.max_muscle_points * sizeof(muscle_path_point), 16),
+			.size = std::max<std::size_t>(
+				m_capacities.max_muscle_points * sizeof(muscle_path_point),
+				16
+			),
 			.stride = sizeof(muscle_path_point),
 			.usage = storage_src_dst,
 		},
@@ -328,13 +386,16 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 			.size = std::max<std::size_t>(m_capacities.max_muscles * sizeof(float), 16),
 			.stride = sizeof(float),
 			.usage = storage_src_dst,
-			.writable = true
+			.writable = true,
 		},
 		"vbd.muscle_excitation"
 	);
 	m_hull_buffer = ctx.device->create_buffer(
 		{
-			.size = std::max<std::size_t>((m_capacities.max_hull_uints + m_capacities.max_curve_uints) * sizeof(std::uint32_t), 16),
+			.size = std::max<std::size_t>(
+				(m_capacities.max_hull_uints + m_capacities.max_curve_uints) * sizeof(std::uint32_t),
+				16
+			),
 			.stride = sizeof(std::uint32_t),
 			.usage = storage_src_dst,
 		},
@@ -348,7 +409,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.stride = sizeof(contact_constraint),
 				.usage = storage_src_dst,
 				.writable = true,
-				.device_local = true
+				.device_local = true,
 			},
 			"vbd.contact"
 		);
@@ -358,7 +419,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.size = color_buffer_size,
 				.stride = sizeof(std::uint32_t),
 				.usage = storage_dst,
-				.writable = true
+				.writable = true,
 			},
 			"vbd.color"
 		);
@@ -367,7 +428,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.size = color_buffer_size,
 				.stride = sizeof(std::uint32_t),
 				.usage = storage_dst,
-				.writable = true
+				.writable = true,
 			},
 			"vbd.jointless_color"
 		);
@@ -378,7 +439,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.stride = sizeof(std::uint32_t),
 				.usage = storage_src_dst,
 				.writable = true,
-				.device_local = true
+				.device_local = true,
 			},
 			"vbd.contact_offsets"
 		);
@@ -388,7 +449,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.stride = sizeof(std::uint32_t),
 				.usage = storage_src_dst,
 				.writable = true,
-				.device_local = true
+				.device_local = true,
 			},
 			"vbd.contact_counts"
 		);
@@ -398,7 +459,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.stride = sizeof(std::uint32_t),
 				.usage = storage_src_dst,
 				.writable = true,
-				.device_local = true
+				.device_local = true,
 			},
 			"vbd.contact_adjacency"
 		);
@@ -407,7 +468,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.size = m_capacities.max_bodies * sizeof(std::uint32_t),
 				.stride = sizeof(std::uint32_t),
 				.usage = gpu::buffer_flag::storage,
-				.writable = true
+				.writable = true,
 			},
 			"vbd.joint_offsets"
 		);
@@ -416,7 +477,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.size = m_capacities.max_bodies * sizeof(std::uint32_t),
 				.stride = sizeof(std::uint32_t),
 				.usage = gpu::buffer_flag::storage,
-				.writable = true
+				.writable = true,
 			},
 			"vbd.joint_counts"
 		);
@@ -425,7 +486,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.size = m_capacities.max_joint_adjacency * sizeof(std::uint32_t),
 				.stride = sizeof(std::uint32_t),
 				.usage = gpu::buffer_flag::storage,
-				.writable = true
+				.writable = true,
 			},
 			"vbd.joint_adjacency"
 		);
@@ -435,7 +496,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.size = m_capacities.max_bodies * limits.solve_state_float4s_per_body * sizeof(float) * 4,
 				.stride = sizeof(vec4f),
 				.usage = storage_dst,
-				.writable = true
+				.writable = true,
 			},
 			"vbd.solve_state"
 		);
@@ -445,7 +506,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.size = collision_pair_size,
 				.stride = sizeof(std::uint32_t),
 				.usage = storage_dst,
-				.writable = true
+				.writable = true,
 			},
 			"vbd.collision_pair"
 		);
@@ -455,7 +516,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.size = collision_state_size,
 				.stride = sizeof(std::uint32_t),
 				.usage = storage_src_dst,
-				.writable = true
+				.writable = true,
 			},
 			"vbd.collision_state"
 		);
@@ -468,7 +529,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.stride = sizeof(contact_constraint),
 				.usage = storage_src_dst,
 				.writable = true,
-				.device_local = true
+				.device_local = true,
 			},
 			"vbd.warm_start"
 		);
@@ -479,7 +540,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.size = grid_buffer_size,
 				.stride = sizeof(std::uint32_t),
 				.usage = storage_dst,
-				.writable = true
+				.writable = true,
 			},
 			"vbd.grid"
 		);
@@ -492,7 +553,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.stride = sizeof(dispatch_args),
 				.usage = { gpu::buffer_flag::storage, gpu::buffer_flag::indirect, gpu::buffer_flag::transfer_dst },
 				.writable = true,
-				.device_local = true
+				.device_local = true,
 			},
 			"vbd.indirect_dispatch"
 		);
@@ -503,7 +564,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.stride = sizeof(dispatch_args),
 				.usage = { gpu::buffer_flag::storage, gpu::buffer_flag::indirect, gpu::buffer_flag::transfer_dst },
 				.writable = true,
-				.device_local = true
+				.device_local = true,
 			},
 			"vbd.jointless_indirect_dispatch"
 		);
@@ -513,7 +574,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.size = m_capacities.max_contacts * sizeof(frozen_jacobian),
 				.stride = sizeof(frozen_jacobian),
 				.usage = storage_dst,
-				.writable = true
+				.writable = true,
 			},
 			"vbd.frozen_jacobian"
 		);
@@ -523,7 +584,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.size = m_capacities.max_bodies * 3 * sizeof(vec4f),
 				.stride = sizeof(vec4f),
 				.usage = storage_dst,
-				.writable = true
+				.writable = true,
 			},
 			"vbd.solve_deltas"
 		);
@@ -533,7 +594,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.size = (m_capacities.max_contacts + 1) * sizeof(std::uint32_t),
 				.stride = sizeof(std::uint32_t),
 				.usage = storage_dst,
-				.writable = true
+				.writable = true,
 			},
 			"vbd.unowned_contacts"
 		);
@@ -543,7 +604,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.size = m_capacities.max_grounded_uints * sizeof(std::uint32_t),
 				.stride = sizeof(std::uint32_t),
 				.usage = storage_src_dst,
-				.writable = true
+				.writable = true,
 			},
 			"vbd.grounded"
 		);
@@ -555,7 +616,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.size = m_capacities.max_bodies * 2 * sizeof(std::uint32_t),
 				.stride = sizeof(std::uint32_t),
 				.usage = gpu::buffer_flag::storage,
-				.writable = true
+				.writable = true,
 			},
 			"vbd.coloring_scratch"
 		);
@@ -566,7 +627,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.stride = sizeof(body_state),
 				.usage = storage_src_dst,
 				.writable = true,
-				.device_local = true
+				.device_local = true,
 			},
 			"vbd.render_body"
 		);
@@ -577,7 +638,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.stride = sizeof(body_snapshot),
 				.usage = storage_src,
 				.writable = true,
-				.device_local = true
+				.device_local = true,
 			},
 			"vbd.body_snapshot"
 		);
@@ -588,7 +649,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.stride = sizeof(std::uint32_t),
 				.usage = storage_src,
 				.writable = true,
-				.device_local = true
+				.device_local = true,
 			},
 			"vbd.body_snapshot_index"
 		);
@@ -599,7 +660,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.stride = sizeof(std::uint32_t),
 				.usage = storage_src_dst,
 				.writable = true,
-				.device_local = true
+				.device_local = true,
 			},
 			"vbd.body_snapshot_count"
 		);
@@ -611,7 +672,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 			.stride = sizeof(std::uint32_t),
 			.usage = gpu::buffer_flag::storage,
 			.writable = true,
-			.device_local = true
+			.device_local = true,
 		},
 		"vbd.active_list"
 	);
@@ -622,7 +683,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 			.stride = sizeof(std::uint32_t),
 			.usage = storage_dst,
 			.writable = true,
-			.device_local = true
+			.device_local = true,
 		},
 		"vbd.active_data"
 	);
@@ -633,7 +694,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 			.stride = sizeof(dispatch_args),
 			.usage = { gpu::buffer_flag::storage, gpu::buffer_flag::indirect, gpu::buffer_flag::transfer_dst },
 			.writable = true,
-			.device_local = true
+			.device_local = true,
 		},
 		"vbd.active_args"
 	);
@@ -645,7 +706,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 			.stride = sizeof(std::uint32_t),
 			.usage = storage_dst,
 			.writable = true,
-			.device_local = true
+			.device_local = true,
 		},
 		"vbd.external_force"
 	);
@@ -657,7 +718,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 				.stride = sizeof(std::uint32_t),
 				.usage = storage_src_dst,
 				.writable = true,
-				.device_local = true
+				.device_local = true,
 			},
 			"vbd.external_force_accumulator"
 		);
@@ -671,7 +732,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 			.stride = sizeof(std::uint32_t),
 			.usage = storage_dst,
 			.writable = true,
-			.device_local = true
+			.device_local = true,
 		},
 		"vbd.body_snapshot_linger"
 	);
@@ -699,7 +760,7 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 			.size = m_capacities.max_bodies * sizeof(std::uint32_t),
 			.stride = sizeof(std::uint32_t),
 			.usage = gpu::buffer_flag::storage,
-			.writable = true
+			.writable = true,
 		},
 		"vbd.motor_map"
 	);
@@ -814,7 +875,10 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 
 	m_muscle_path_upload_channel = ctx.render_graph->create_upload_channel(
 		{
-			.size = std::max<std::size_t>(m_capacities.max_muscle_points * sizeof(muscle_path_point), 16),
+			.size = std::max<std::size_t>(
+				m_capacities.max_muscle_points * sizeof(muscle_path_point),
+				16
+			),
 			.stride = sizeof(muscle_path_point),
 			.usage = storage_src,
 		},
@@ -832,7 +896,10 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 
 	m_hull_upload_channel = ctx.render_graph->create_upload_channel(
 		{
-			.size = std::max<std::size_t>((m_capacities.max_hull_uints + m_capacities.max_curve_uints) * sizeof(std::uint32_t), 16),
+			.size = std::max<std::size_t>(
+				(m_capacities.max_hull_uints + m_capacities.max_curve_uints) * sizeof(std::uint32_t),
+				16
+			),
 			.stride = sizeof(std::uint32_t),
 			.usage = storage_src,
 		},
@@ -859,22 +926,72 @@ auto gse::vbd::gpu_solver::create_buffers(const shared_view<gpu::context::data> 
 
 	const auto gate = m_sync_readback ? gpu::readback_gate::queue_fence : gpu::readback_gate::frames_in_flight;
 	if (m_full_snapshot) {
-		m_snapshot_channel = ctx.render_graph->create_readback_channel(m_capacities.max_bodies * sizeof(body_state), "vbd.snapshot", gate, gpu::queue_type::compute);
+		m_snapshot_channel = ctx.render_graph->create_readback_channel(
+			m_capacities.max_bodies * sizeof(body_state),
+			"vbd.snapshot",
+			gate,
+			gpu::queue_type::compute
+		);
 	}
 	if (m_joint_snapshot) {
-		m_joint_snapshot_channel = ctx.render_graph->create_readback_channel(m_capacities.max_joints * sizeof(joint_constraint), "vbd.joint_snapshot", gate, gpu::queue_type::compute);
-		m_muscle_snapshot_channel = ctx.render_graph->create_readback_channel(std::max<std::size_t>(m_capacities.max_muscles * sizeof(muscle_constraint), 16), "vbd.muscle_snapshot", gate, gpu::queue_type::compute);
+		m_joint_snapshot_channel = ctx.render_graph->create_readback_channel(
+			m_capacities.max_joints * sizeof(joint_constraint),
+			"vbd.joint_snapshot",
+			gate,
+			gpu::queue_type::compute
+		);
+		m_muscle_snapshot_channel = ctx.render_graph->create_readback_channel(
+			std::max<std::size_t>(m_capacities.max_muscles * sizeof(muscle_constraint), 16),
+			"vbd.muscle_snapshot",
+			gate,
+			gpu::queue_type::compute
+		);
 	}
 	if (m_contact_snapshot) {
-		m_contact_snapshot_channel = ctx.render_graph->create_readback_channel(m_capacities.max_contacts * sizeof(contact_constraint), "vbd.contact_snapshot", gate, gpu::queue_type::compute);
+		m_contact_snapshot_channel = ctx.render_graph->create_readback_channel(
+			m_capacities.max_contacts * sizeof(contact_constraint),
+			"vbd.contact_snapshot",
+			gate,
+			gpu::queue_type::compute
+		);
 	}
-	m_body_snapshot_channel = ctx.render_graph->create_readback_channel(snapshot_entries_offset(m_capacities.max_bodies) + m_capacities.max_bodies * sizeof(body_snapshot), "vbd.body_snapshot", gate, gpu::queue_type::compute);
+	m_body_snapshot_channel = ctx.render_graph->create_readback_channel(
+		snapshot_entries_offset(m_capacities.max_bodies) + m_capacities.max_bodies * sizeof(body_snapshot),
+		"vbd.body_snapshot",
+		gate,
+		gpu::queue_type::compute
+	);
 	m_snapshot_mirror.assign(m_capacities.max_bodies, {});
-	m_grounded_channel = ctx.render_graph->create_readback_channel(m_capacities.max_grounded_uints * sizeof(std::uint32_t), "vbd.grounded_readback", gate, gpu::queue_type::compute);
-	m_collision_state_channel = ctx.render_graph->create_readback_channel(collision_state_size, "vbd.collision_state_readback", gate, gpu::queue_type::compute);
-	m_contact_dump_channel = ctx.render_graph->create_readback_channel(debug_contact_dump_count * sizeof(contact_constraint), "vbd.contact_dump", gate, gpu::queue_type::compute);
-	m_adjacency_meta_channel = ctx.render_graph->create_readback_channel(debug_adjacency_meta_count * 2 * sizeof(std::uint32_t), "vbd.adjacency_meta", gate, gpu::queue_type::compute);
-	m_contact_adjacency_channel = ctx.render_graph->create_readback_channel(debug_adjacency_dump_count * sizeof(std::uint32_t), "vbd.contact_adjacency_dump", gate, gpu::queue_type::compute);
+	m_grounded_channel = ctx.render_graph->create_readback_channel(
+		m_capacities.max_grounded_uints * sizeof(std::uint32_t),
+		"vbd.grounded_readback",
+		gate,
+		gpu::queue_type::compute
+	);
+	m_collision_state_channel = ctx.render_graph->create_readback_channel(
+		collision_state_size,
+		"vbd.collision_state_readback",
+		gate,
+		gpu::queue_type::compute
+	);
+	m_contact_dump_channel = ctx.render_graph->create_readback_channel(
+		debug_contact_dump_count * sizeof(contact_constraint),
+		"vbd.contact_dump",
+		gate,
+		gpu::queue_type::compute
+	);
+	m_adjacency_meta_channel = ctx.render_graph->create_readback_channel(
+		debug_adjacency_meta_count * 2 * sizeof(std::uint32_t),
+		"vbd.adjacency_meta",
+		gate,
+		gpu::queue_type::compute
+	);
+	m_contact_adjacency_channel = ctx.render_graph->create_readback_channel(
+		debug_adjacency_dump_count * sizeof(std::uint32_t),
+		"vbd.contact_adjacency_dump",
+		gate,
+		gpu::queue_type::compute
+	);
 
 	m_upload_motors.reserve(m_capacities.max_motors);
 	m_upload_joints.reserve(m_capacities.max_joints);
@@ -891,7 +1008,10 @@ auto gse::vbd::gpu_solver::upload(const solver_upload& payload) -> void {
 	const std::span<const joint_constraint> joints = payload.joints;
 	const std::span<const impulse_constraint> impulses = payload.impulses;
 
-	assert(m_buffers_created, "gpu_solver::upload writes the device upload channels, so ensure_capacity has to have built them first");
+	assert(
+		m_buffers_created,
+		"gpu_solver::upload writes the device upload channels, so ensure_capacity has to have built them first"
+	);
 
 	const auto outgrown = [&](const std::string_view what, const std::size_t count, const std::uint32_t capacity) {
 		assert(
@@ -914,7 +1034,12 @@ auto gse::vbd::gpu_solver::upload(const solver_upload& payload) -> void {
 	m_body_count = static_cast<std::uint32_t>(bodies.size());
 	m_steps = static_cast<std::uint32_t>(std::max(payload.steps, 1));
 	m_ticks = static_cast<std::uint32_t>(std::max(payload.ticks, 1));
-	m_motor_count = payload.motors_per_tick > 0 ? payload.motors_per_tick : static_cast<std::uint32_t>(motors.size());
+	if (payload.motors_per_tick > 0) {
+		m_motor_count = payload.motors_per_tick;
+	}
+	else {
+		m_motor_count = static_cast<std::uint32_t>(motors.size());
+	}
 	m_impulse_count = static_cast<std::uint32_t>(impulses.size());
 	m_impulse_counts.assign(m_ticks, 0u);
 	m_impulse_offsets.assign(m_ticks, 0u);
@@ -1033,18 +1158,37 @@ auto gse::vbd::gpu_solver::upload(const solver_upload& payload) -> void {
 		m_upload_body_input_indices.clear();
 		m_upload_body_input_indices.push_back(0u);
 		for (const auto& res : m_body_scan) {
-			m_upload_static_bodies.insert(m_upload_static_bodies.end(), res.statics.begin(), res.statics.end());
-			m_upload_body_input_indices.insert(m_upload_body_input_indices.end(), res.inputs.begin(), res.inputs.end());
+			m_upload_static_bodies.insert(
+				m_upload_static_bodies.end(),
+				res.statics.begin(),
+				res.statics.end()
+			);
+			m_upload_body_input_indices.insert(
+				m_upload_body_input_indices.end(),
+				res.inputs.begin(),
+				res.inputs.end()
+			);
 			max_extent = std::max(max_extent, res.max_extent);
 		}
 		m_upload_static_bodies[0] = static_cast<std::uint32_t>(m_upload_static_bodies.size() - 1);
-		m_upload_body_input_indices[0] = static_cast<std::uint32_t>(m_upload_body_input_indices.size() - 1);
+		m_upload_body_input_indices[0] = static_cast<std::uint32_t>(
+			m_upload_body_input_indices.size() - 1
+		);
 		m_grid_cell_size = max_extent * 4.0f;
 	}
 
 	if (!payload.seed_contacts.empty()) {
-		assert(m_apply_all_body_inputs, "{} seeded contacts arrived on an upload that does not reseed the bodies", payload.seed_contacts.size());
-		assert(payload.seed_contacts.size() <= max_seed_contacts, "{} seeded contacts exceed max_seed_contacts {}", payload.seed_contacts.size(), max_seed_contacts);
+		assert(
+			m_apply_all_body_inputs,
+			"{} seeded contacts arrived on an upload that does not reseed the bodies",
+			payload.seed_contacts.size()
+		);
+		assert(
+			payload.seed_contacts.size() <= max_seed_contacts,
+			"{} seeded contacts exceed max_seed_contacts {}",
+			payload.seed_contacts.size(),
+			max_seed_contacts
+		);
 		m_upload_seed_contacts.assign(payload.seed_contacts.begin(), payload.seed_contacts.end());
 		const auto contact_count = static_cast<std::uint32_t>(m_upload_seed_contacts.size());
 		m_upload_seed_adjacency.assign(2 * m_body_count + 2 * contact_count, 0u);
@@ -1052,7 +1196,13 @@ auto gse::vbd::gpu_solver::upload(const solver_upload& payload) -> void {
 		const auto offsets = std::span(m_upload_seed_adjacency).subspan(m_body_count, m_body_count);
 		const auto adjacency = std::span(m_upload_seed_adjacency).subspan(2 * m_body_count);
 		for (const auto& c : m_upload_seed_contacts) {
-			assert(c.body_a < m_body_count && c.body_b < m_body_count, "seeded contact bodies {} {} out of bounds (body count {})", c.body_a, c.body_b, m_body_count);
+			assert(
+				c.body_a < m_body_count && c.body_b < m_body_count,
+				"seeded contact bodies {} {} out of bounds (body count {})",
+				c.body_a,
+				c.body_b,
+				m_body_count
+			);
 			++counts[c.body_a];
 			++counts[c.body_b];
 		}
@@ -1071,14 +1221,22 @@ auto gse::vbd::gpu_solver::upload(const solver_upload& payload) -> void {
 	}
 
 	if (m_apply_all_body_inputs) {
-		parallel_host_write<body_state>(m_body_input_channel.write_target(), bodies.first(m_body_count), trace_id<"vbd_gpu::upload::body_write">());
+		parallel_host_write<body_state>(
+			m_body_input_channel.write_target(),
+			bodies.first(m_body_count),
+			trace_id<"vbd_gpu::upload::body_write">()
+		);
 	}
 	else {
 		trace::scope_guard _{ trace_id<"vbd_gpu::upload::body_write_sparse">() };
 		const auto& target = m_body_input_channel.write_target();
 		for (std::size_t k = 1; k < m_upload_body_input_indices.size(); ++k) {
 			const auto bi = m_upload_body_input_indices[k];
-			target.host_write(reinterpret_cast<const std::byte*>(&bodies[bi]), sizeof(body_state), bi * sizeof(body_state));
+			target.host_write(
+				reinterpret_cast<const std::byte*>(&bodies[bi]),
+				sizeof(body_state),
+				bi * sizeof(body_state)
+			);
 		}
 	}
 
@@ -1108,7 +1266,10 @@ auto gse::vbd::gpu_solver::upload(const solver_upload& payload) -> void {
 	constexpr auto unresolved = std::numeric_limits<std::uint32_t>::max();
 
 	if (!payload.muscle_excitations.empty()) {
-		m_upload_muscle_excitations.assign(payload.muscle_excitations.begin(), payload.muscle_excitations.end());
+		m_upload_muscle_excitations.assign(
+			payload.muscle_excitations.begin(),
+			payload.muscle_excitations.end()
+		);
 		m_upload_muscle_excitations_dirty = true;
 	}
 
@@ -1128,7 +1289,11 @@ auto gse::vbd::gpu_solver::upload(const solver_upload& payload) -> void {
 		m_upload_hull_data.assign(payload.hull_data.begin(), payload.hull_data.end());
 		if (!payload.curve_data.empty()) {
 			m_upload_hull_data.resize(limits.curve_words_base);
-			m_upload_hull_data.insert(m_upload_hull_data.end(), payload.curve_data.begin(), payload.curve_data.end());
+			m_upload_hull_data.insert(
+				m_upload_hull_data.end(),
+				payload.curve_data.begin(),
+				payload.curve_data.end()
+			);
 		}
 		m_upload_hulls_dirty = !m_upload_hull_data.empty();
 		m_uploaded_hull_generation = payload.hull_generation;
@@ -1149,7 +1314,10 @@ auto gse::vbd::gpu_solver::upload(const solver_upload& payload) -> void {
 				resident_joints
 			);
 			const bool complete = !m_joint_inputs_applied || m_applied_joint_inputs.size() != m_joint_count || m_restore_tick.has_value();
-			assert(!sparse || !complete, "sparse joint drive inputs arrived while the solver needs a complete set");
+			assert(
+				!sparse || !complete,
+				"sparse joint drive inputs arrived while the solver needs a complete set"
+			);
 			m_applied_joint_inputs.resize(m_joint_count);
 			constexpr std::size_t scan_chunk = 4096;
 			const auto input_count = payload.joint_inputs.size();
@@ -1179,9 +1347,15 @@ auto gse::vbd::gpu_solver::upload(const solver_upload& payload) -> void {
 			);
 			m_upload_joint_input_indices.assign(1, 0u);
 			for (const auto& changed : m_joint_input_scan) {
-				m_upload_joint_input_indices.insert(m_upload_joint_input_indices.end(), changed.begin(), changed.end());
+				m_upload_joint_input_indices.insert(
+					m_upload_joint_input_indices.end(),
+					changed.begin(),
+					changed.end()
+				);
 			}
-			m_upload_joint_input_indices[0] = static_cast<std::uint32_t>(m_upload_joint_input_indices.size() - 1);
+			m_upload_joint_input_indices[0] = static_cast<std::uint32_t>(
+				m_upload_joint_input_indices.size() - 1
+			);
 			m_upload_joint_inputs.resize(m_upload_joint_input_indices[0]);
 			std::ranges::transform(
 				std::span(m_upload_joint_input_indices).subspan(1),
@@ -1222,7 +1396,9 @@ auto gse::vbd::gpu_solver::upload(const solver_upload& payload) -> void {
 			m_jointed_body_mask[j.body_a] = 1;
 			m_jointed_body_mask[j.body_b] = 1;
 			m_topology_key_next.push_back((static_cast<std::uint64_t>(j.body_a) << 32) | j.body_b);
-			m_topology_key_next.push_back((locked(j.body_a) ? 1u : 0u) | (locked(j.body_b) ? 2u : 0u));
+			m_topology_key_next.push_back(
+				(locked(j.body_a) ? 1u : 0u) | (locked(j.body_b) ? 2u : 0u)
+			);
 			++m_joint_count;
 		}
 		assert(
@@ -1237,12 +1413,21 @@ auto gse::vbd::gpu_solver::upload(const solver_upload& payload) -> void {
 		m_upload_muscle_points.assign(payload.muscle_points.begin(), payload.muscle_points.end());
 		m_muscle_count = static_cast<std::uint32_t>(m_upload_muscles.size());
 		for (const auto& m : m_upload_muscles) {
-			m_topology_key_next.push_back((std::uint64_t{ 0xFFFFFFFFu } << 32) | (m.path_count + m.wrap_count));
+			m_topology_key_next.push_back(
+				(std::uint64_t{ 0xFFFFFFFFu } << 32) | (m.path_count + m.wrap_count)
+			);
 			for (std::uint32_t k = 0; k < m.path_count + m.wrap_count; ++k) {
 				const auto body = m_upload_muscle_points[m.path_first + k].body;
-				assert(body < m_body_count, "muscle path body {} out of bounds (body count {})", body, m_body_count);
+				assert(
+					body < m_body_count,
+					"muscle path body {} out of bounds (body count {})",
+					body,
+					m_body_count
+				);
 				m_jointed_body_mask[body] = 1;
-				m_topology_key_next.push_back((std::uint64_t{ locked(body) ? 1u : 0u } << 32) | body);
+				m_topology_key_next.push_back(
+					(std::uint64_t{ locked(body) ? 1u : 0u } << 32) | body
+				);
 			}
 		}
 		m_upload_muscles_dirty = m_muscle_count > 0;
@@ -1291,7 +1476,14 @@ auto gse::vbd::gpu_solver::upload(const solver_upload& payload) -> void {
 				32,
 				[&, this](const std::size_t ji) {
 					auto& g = m_upload_joints[ji];
-					warm_start_joint(g, bodies[g.body_a], bodies[g.body_b], h_squared, payload.solver_cfg, payload.curve_data);
+					warm_start_joint(
+						g,
+						bodies[g.body_a],
+						bodies[g.body_b],
+						h_squared,
+						payload.solver_cfg,
+						payload.curve_data
+					);
 					compute_joint_c0(g, bodies[g.body_a], bodies[g.body_b], payload.curve_data);
 				},
 				trace_id<"vbd_gpu::upload::joint_math">()
@@ -1313,7 +1505,10 @@ auto gse::vbd::gpu_solver::upload(const solver_upload& payload) -> void {
 
 		if ((m_joint_count > 0 || m_muscle_count > 0 || !payload.non_colliding_pairs.empty()) && topology_changed) {
 			trace::scope_guard _{ trace_id<"vbd_gpu::upload::topology">() };
-			m_upload_jointed_pairs.assign(1, static_cast<std::uint32_t>(payload.non_colliding_pairs.size()));
+			m_upload_jointed_pairs.assign(
+				1,
+				static_cast<std::uint32_t>(payload.non_colliding_pairs.size())
+			);
 			for (const auto& [body_lo, body_hi] : payload.non_colliding_pairs) {
 				m_upload_jointed_pairs.push_back(body_lo);
 				m_upload_jointed_pairs.push_back(body_hi);
@@ -1385,7 +1580,9 @@ auto gse::vbd::gpu_solver::upload(const solver_upload& payload) -> void {
 			std::uint32_t flat = 0;
 			for (std::uint32_t i = 0; i < m_island_count; ++i) {
 				m_upload_islands[1 + i] = flat;
-				m_upload_islands[1 + m_capacities.max_islands + i] = static_cast<std::uint32_t>(island_bodies[i].size());
+				m_upload_islands[1 + m_capacities.max_islands + i] = static_cast<std::uint32_t>(
+					island_bodies[i].size()
+				);
 				for (const auto b : island_bodies[i]) {
 					m_upload_islands[island_base + flat] = b;
 					++flat;
@@ -1394,7 +1591,10 @@ auto gse::vbd::gpu_solver::upload(const solver_upload& payload) -> void {
 			m_topology_island_count = m_island_count;
 			std::uint32_t largest_island = 0;
 			for (const auto& bodies : island_bodies) {
-				largest_island = std::max(largest_island, static_cast<std::uint32_t>(bodies.size()));
+				largest_island = std::max(
+					largest_island,
+					static_cast<std::uint32_t>(bodies.size())
+				);
 			}
 			m_topology_largest_island = largest_island;
 			log::println(
@@ -1427,13 +1627,17 @@ auto gse::vbd::gpu_solver::upload(const solver_upload& payload) -> void {
 	m_solver_cfg.max_grounded_uints = m_capacities.max_grounded_uints;
 	m_solver_cfg.grid_max_entries = m_capacities.grid_max_entries;
 
-	const bool pack_islands = m_solver_cfg.trace_island_convergence == 0
-		&& m_island_count >= m_island_pack_min_islands
-		&& m_topology_largest_island > 0
-		&& m_topology_largest_island <= limits.workgroup_size;
-	m_solver_cfg.islands_per_workgroup = pack_islands
-		? std::clamp(limits.island_slots / m_topology_largest_island, 1u, limits.island_pack_max)
-		: 1u;
+	const bool pack_islands = m_solver_cfg.trace_island_convergence == 0 && m_island_count >= m_island_pack_min_islands && m_topology_largest_island > 0 && m_topology_largest_island <= limits.workgroup_size;
+	if (pack_islands) {
+		m_solver_cfg.islands_per_workgroup = std::clamp(
+			limits.island_slots / m_topology_largest_island,
+			1u,
+			limits.island_pack_max
+		);
+	}
+	else {
+		m_solver_cfg.islands_per_workgroup = 1u;
+	}
 
 	m_jointless_body_count = 0;
 	const bool scan_entries = payload.body_scan.size() == m_body_count;
@@ -1484,11 +1688,19 @@ auto gse::vbd::gpu_solver::commit_upload() -> void {
 	}
 
 	if (m_upload_joints_dirty && !m_upload_joints.empty()) {
-		parallel_host_write<joint_constraint>(m_joint_upload_channel.write_target(), std::span<const joint_constraint>(m_upload_joints), trace_id<"vbd_gpu::upload::joint_write">());
+		parallel_host_write<joint_constraint>(
+			m_joint_upload_channel.write_target(),
+			std::span<const joint_constraint>(m_upload_joints),
+			trace_id<"vbd_gpu::upload::joint_write">()
+		);
 	}
 
 	if (m_upload_joint_inputs_dirty && !m_upload_joint_inputs.empty()) {
-		parallel_host_write<joint_drive_input>(m_joint_drive_input_channel.write_target(), std::span<const joint_drive_input>(m_upload_joint_inputs), trace_id<"vbd_gpu::upload::joint_input_write">());
+		parallel_host_write<joint_drive_input>(
+			m_joint_drive_input_channel.write_target(),
+			std::span<const joint_drive_input>(m_upload_joint_inputs),
+			trace_id<"vbd_gpu::upload::joint_input_write">()
+		);
 		m_joint_drive_input_index_channel.write_target().host_write(m_upload_joint_input_indices);
 	}
 
@@ -1523,9 +1735,12 @@ auto gse::vbd::gpu_solver::refresh_launch_hints() -> void {
 		return;
 	}
 	m_color_launch_hint = diag->max_used_color;
-	m_coloring_round_bound = diag->coloring_rounds_used + 1 >= m_coloring_round_bound
-		? limits.coloring_rounds
-		: std::min(diag->coloring_rounds_used + 5u, limits.coloring_rounds);
+	if (diag->coloring_rounds_used + 1 >= m_coloring_round_bound) {
+		m_coloring_round_bound = limits.coloring_rounds;
+	}
+	else {
+		m_coloring_round_bound = std::min(diag->coloring_rounds_used + 5u, limits.coloring_rounds);
+	}
 }
 
 auto gse::vbd::gpu_solver::set_preserve_warm_starts(const bool preserve) -> void {
@@ -1613,10 +1828,16 @@ auto gse::vbd::gpu_solver::sync_body_snapshots() -> void {
 	m_mirror_generation = view.generation;
 
 	const auto reported = *reinterpret_cast<const std::uint32_t*>(view.bytes.data());
-	const auto copied = static_cast<std::uint32_t>((view.bytes.size() - entries_offset) / sizeof(body_snapshot));
+	const auto copied = static_cast<std::uint32_t>(
+		(view.bytes.size() - entries_offset) / sizeof(body_snapshot)
+	);
 	const auto count = std::min(reported, copied);
-	const auto* indices = reinterpret_cast<const std::uint32_t*>(view.bytes.data() + snapshot_header_bytes);
-	const auto* snapshots = reinterpret_cast<const body_snapshot*>(view.bytes.data() + entries_offset);
+	const auto* indices = reinterpret_cast<const std::uint32_t*>(
+		view.bytes.data() + snapshot_header_bytes
+	);
+	const auto* snapshots = reinterpret_cast<const body_snapshot*>(
+		view.bytes.data() + entries_offset
+	);
 
 	m_changed_bodies.assign(indices, indices + count);
 	for (std::uint32_t k = 0; k < count; ++k) {
@@ -1627,7 +1848,10 @@ auto gse::vbd::gpu_solver::sync_body_snapshots() -> void {
 	if (reported > copied) {
 		m_snapshot_full_dispatches = snapshot_linger_generations + 1;
 	}
-	m_snapshot_bound = std::min(m_capacities.max_bodies, std::bit_ceil(reported + reported / 2 + 256));
+	m_snapshot_bound = std::min(
+		m_capacities.max_bodies,
+		std::bit_ceil(reported + reported / 2 + 256)
+	);
 }
 
 auto gse::vbd::gpu_solver::read_body_snapshots() const -> std::span<const body_snapshot> {
@@ -1668,7 +1892,10 @@ auto gse::vbd::gpu_solver::read_contact_states() const -> std::span<const contac
 		return {};
 	}
 	const auto view = m_contact_snapshot_channel.latest();
-	const auto active = std::min<std::size_t>(diagnostics().attempted_contacts, view.bytes.size() / sizeof(contact_constraint));
+	const auto active = std::min<std::size_t>(
+		diagnostics().attempted_contacts,
+		view.bytes.size() / sizeof(contact_constraint)
+	);
 	return std::span<const contact_constraint>(
 		reinterpret_cast<const contact_constraint*>(view.bytes.data()),
 		active
@@ -1722,7 +1949,9 @@ auto gse::vbd::gpu_solver::latest_diagnostics() const -> std::optional<solver_di
 		.broad_pairs = header[limits.state_pair_count_index],
 		.broad_walk_overruns = header[limits.state_broad_walk_overrun_index],
 		.joint_lambda_max = newtons(std::bit_cast<float>(header[limits.state_joint_lambda_index])),
-		.joint_penalty_max = newtons_per_meter(std::bit_cast<float>(header[limits.state_joint_penalty_index])),
+		.joint_penalty_max = newtons_per_meter(
+			std::bit_cast<float>(header[limits.state_joint_penalty_index])
+		),
 		.joint_c_max = meters(std::bit_cast<float>(header[limits.state_joint_c_index])),
 		.joint_c0_max = meters(std::bit_cast<float>(header[limits.state_joint_c0_index])),
 	};
@@ -1819,7 +2048,9 @@ auto gse::vbd::gpu_solver::readback_age_steps() const -> int {
 	if (served == 0 || m_dispatch_generation == 0 || m_dispatch_generation - served >= m_generation_ticks.size()) {
 		return 0;
 	}
-	return static_cast<int>(m_ticks_dispatched - m_generation_ticks[served % m_generation_ticks.size()]);
+	return static_cast<int>(
+		m_ticks_dispatched - m_generation_ticks[served % m_generation_ticks.size()]
+	);
 }
 
 auto gse::vbd::gpu_solver::readback_tick() const -> std::optional<std::uint64_t> {
@@ -1856,7 +2087,10 @@ auto gse::vbd::gpu_solver::wait_for_latest_dispatch() const -> void {
 }
 
 auto gse::vbd::gpu_solver::initialize_compute(context& ctx, const shared_view<gpu::context::data> gpu_s, const readback_options& readback) -> async::task<> {
-	assert(gpu_s.device != nullptr, "gpu_solver::initialize_compute requires gpu::context to be initialized first");
+	assert(
+		gpu_s.device != nullptr,
+		"gpu_solver::initialize_compute requires gpu::context to be initialized first"
+	);
 	m_sync_readback = readback.sync;
 	m_full_snapshot = readback.full_snapshot;
 	m_joint_snapshot = readback.joint_snapshot;
@@ -1867,7 +2101,9 @@ auto gse::vbd::gpu_solver::initialize_compute(context& ctx, const shared_view<gp
 	m_topology_island_count = 0;
 
 	for (std::uint32_t color = 0; color < limits.max_colors; ++color) {
-		m_solve_marks.color[color] = find_or_generate_id(std::format("vbd::solve::color[{}]", color));
+		m_solve_marks.color[color] = find_or_generate_id(
+			std::format("vbd::solve::color[{}]", color)
+		);
 	}
 	m_solve_marks.sweep = find_or_generate_id("vbd::solve::sweep");
 	m_solve_marks.island = find_or_generate_id("vbd::solve::island");
@@ -1889,7 +2125,9 @@ auto gse::vbd::gpu_solver::measure_scene(const solver_upload& payload) -> void {
 		.bodies = static_cast<std::uint32_t>(payload.bodies.size()),
 		.joints = static_cast<std::uint32_t>(payload.joints.size()),
 		.impulses = static_cast<std::uint32_t>(payload.impulses.size()),
-		.motors = static_cast<std::uint32_t>(std::max(payload.motors.size(), static_cast<std::size_t>(payload.motor_sources))),
+		.motors = static_cast<std::uint32_t>(
+			std::max(payload.motors.size(), static_cast<std::size_t>(payload.motor_sources))
+		),
 		.muscles = static_cast<std::uint32_t>(payload.muscles.size()),
 		.muscle_points = static_cast<std::uint32_t>(payload.muscle_points.size()),
 	});
@@ -1960,7 +2198,10 @@ auto gse::vbd::gpu_solver::build_sized_resources(const shared_view<gpu::context:
 auto gse::vbd::gpu_solver::regrow(const shared_view<gpu::context::data> gpu_s) -> void {
 	trace::scope_guard _{ trace_id<"vbd_gpu::regrow">() };
 
-	const auto previous = std::exchange(m_capacities, *std::exchange(m_grown_capacities, std::nullopt));
+	const auto previous = std::exchange(
+		m_capacities,
+		*std::exchange(m_grown_capacities, std::nullopt)
+	);
 	log::println(
 		log::category::physics,
 		"vbd gpu capacities outgrown: {} -> {} bodies, {} -> {} contacts, {} -> {} joints, {} -> {} motors, {} -> {} impulses; rebuilding the solver's buffers and carrying their state over, the rollback ring restarts empty",
@@ -2016,7 +2257,11 @@ auto gse::vbd::gpu_solver::regrow(const shared_view<gpu::context::data> gpu_s) -
 	const auto rec = device.recorder(cmd.handle());
 	const auto carry = [&rec](const gpu::buffer& from, const gpu::buffer& to) {
 		const auto kept = std::min(from.size(), to.size());
-		rec.copy_buffer(from.handle(), to.handle(), gpu::buffer_copy_region{ .src_offset = 0, .dst_offset = 0, .size = kept });
+		rec.copy_buffer(
+			from.handle(),
+			to.handle(),
+			gpu::buffer_copy_region{ .src_offset = 0, .dst_offset = 0, .size = kept }
+		);
 		if (to.size() > kept) {
 			rec.fill_buffer(to.handle(), kept, to.size() - kept, 0u);
 		}
@@ -2066,12 +2311,18 @@ auto gse::vbd::gpu_solver::build_compute(const shared_view<gpu::context::data> g
 	batch.add(m_compute.collision_reset_pipeline, collision_reset_entry::pod);
 	batch.add(m_compute.collision_broad_phase_pipeline, collision_broad_phase_entry::pod);
 	batch.add(m_compute.collision_narrow_phase_pipeline, collision_narrow_phase_entry::pod);
-	batch.add(m_compute.collision_narrow_phase_poly_pipeline, collision_narrow_phase_poly_entry::pod);
+	batch.add(
+		m_compute.collision_narrow_phase_poly_pipeline,
+		collision_narrow_phase_poly_entry::pod
+	);
 	batch.add(m_compute.collision_grid_build_pipeline, collision_grid_build_entry::pod);
 	batch.add(m_compute.collision_clear_adjacency_pipeline, collision_clear_adjacency_entry::pod);
 	batch.add(m_compute.collision_count_adjacency_pipeline, collision_count_adjacency_entry::pod);
 	batch.add(m_compute.collision_scan_adjacency_pipeline, collision_scan_adjacency_entry::pod);
-	batch.add(m_compute.collision_scatter_adjacency_pipeline, collision_scatter_adjacency_entry::pod);
+	batch.add(
+		m_compute.collision_scatter_adjacency_pipeline,
+		collision_scatter_adjacency_entry::pod
+	);
 	batch.add(m_compute.collision_sort_adjacency_pipeline, collision_sort_adjacency_entry::pod);
 	batch.add(m_compute.collision_color_round_pipeline, collision_color_round_entry::pod);
 	batch.add(m_compute.collision_color_commit_pipeline, collision_color_commit_entry::pod);
@@ -2272,9 +2523,7 @@ auto gse::vbd::gpu_solver::build_solve_plan(solve_plan& out) -> void {
 		return (a + b - 1) / b;
 	};
 
-	const std::uint32_t sweep_workgroups = m_solver_cfg.sweep_workgroups != 0
-		? std::min(m_solver_cfg.sweep_workgroups, 256u)
-		: std::min(limits.solve_sweep_workgroups, ceil_div(std::max(m_body_count, 1u), limits.workgroup_size));
+	const std::uint32_t sweep_workgroups = m_solver_cfg.sweep_workgroups != 0 ? std::min(m_solver_cfg.sweep_workgroups, 256u) : std::min(limits.solve_sweep_workgroups, ceil_div(std::max(m_body_count, 1u), limits.workgroup_size));
 	const std::uint32_t color_cap = m_solver_cfg.color_cap != 0 ? std::min(m_solver_cfg.color_cap, limits.max_colors) : 0u;
 
 	constexpr std::uint32_t num_colors = limits.max_colors;
@@ -2299,26 +2548,49 @@ auto gse::vbd::gpu_solver::build_solve_plan(solve_plan& out) -> void {
 	out.joint_count = m_joint_count;
 	out.impulse_count = m_impulse_count;
 	out.island_count = m_island_count;
-	out.island_workgroups = ceil_div(std::max(m_island_count, 1u), m_solver_cfg.islands_per_workgroup);
+	out.island_workgroups = ceil_div(
+		std::max(m_island_count, 1u),
+		m_solver_cfg.islands_per_workgroup
+	);
 	out.jointless_body_count = m_jointless_body_count;
 	out.body_workgroups = ceil_div(m_body_count, limits.workgroup_size);
-	out.body_input_workgroups = m_apply_all_body_inputs
-		? out.body_workgroups
-		: ceil_div(std::max<std::uint32_t>(m_upload_body_input_indices.empty() ? 0u : m_upload_body_input_indices[0], 1u), limits.workgroup_size);
+	if (m_apply_all_body_inputs) {
+		out.body_input_workgroups = out.body_workgroups;
+	}
+	else {
+		out.body_input_workgroups = ceil_div(
+			std::max<std::uint32_t>(
+				m_upload_body_input_indices.empty() ? 0u : m_upload_body_input_indices[0],
+				1u
+			),
+			limits.workgroup_size
+		);
+	}
 	out.reset_workgroups = ceil_div(
 		std::max({ m_body_count, m_capacities.max_contacts, m_capacities.grid_table_size }),
 		limits.workgroup_size
 	);
 	out.joint_workgroups = ceil_div(std::max(m_joint_count, 1u), limits.workgroup_size);
-	out.joint_drive_input_workgroups = ceil_div(std::max(static_cast<std::uint32_t>(m_upload_joint_inputs.size()), 1u), limits.workgroup_size);
-	out.adjacency_workgroups = ceil_div(std::max({ m_body_count, m_joint_count, m_muscle_count }), limits.workgroup_size);
+	out.joint_drive_input_workgroups = ceil_div(
+		std::max(static_cast<std::uint32_t>(m_upload_joint_inputs.size()), 1u),
+		limits.workgroup_size
+	);
+	out.adjacency_workgroups = ceil_div(
+		std::max({ m_body_count, m_joint_count, m_muscle_count }),
+		limits.workgroup_size
+	);
 	out.impulse_workgroups = ceil_div(m_impulse_count, limits.workgroup_size);
 	out.sweep_workgroups = sweep_workgroups;
 	out.color_cap = color_cap;
 	out.color_launch_bound = color_launch_bound;
 	out.coloring_round_bound = coloring_round_bound;
 	out.num_iterations = m_solver_cfg.iterations;
-	out.iterations_per_submit = m_solver_cfg.iterations_per_submit == 0 ? std::max(out.num_iterations, 1u) : m_solver_cfg.iterations_per_submit;
+	if (m_solver_cfg.iterations_per_submit == 0) {
+		out.iterations_per_submit = std::max(out.num_iterations, 1u);
+	}
+	else {
+		out.iterations_per_submit = m_solver_cfg.iterations_per_submit;
+	}
 	out.adaptive = m_solver_cfg.adaptive != 0;
 	out.substeps = total;
 	out.substeps_per_tick = std::max(total / std::max(m_ticks, 1u), 1u);
@@ -2335,10 +2607,30 @@ auto gse::vbd::gpu_solver::build_solve_plan(solve_plan& out) -> void {
 	out.upload_joints = m_upload_joints_dirty && !m_upload_joints.empty();
 	out.merge_joint_inputs = out.upload_joints && m_merge_joint_inputs;
 	out.apply_joint_drive_inputs = m_upload_joint_inputs_dirty && !m_upload_joint_inputs.empty();
-	out.muscle_upload_size = m_upload_muscles_dirty ? m_upload_muscles.size() * sizeof(muscle_constraint) : 0;
-	out.muscle_path_upload_size = m_upload_muscles_dirty ? m_upload_muscle_points.size() * sizeof(muscle_path_point) : 0;
-	out.muscle_excitation_upload_size = m_upload_muscle_excitations_dirty ? m_upload_muscle_excitations.size() * sizeof(float) : 0;
-	out.hull_upload_size = m_upload_hulls_dirty ? m_upload_hull_data.size() * sizeof(std::uint32_t) : 0;
+	if (m_upload_muscles_dirty) {
+		out.muscle_upload_size = m_upload_muscles.size() * sizeof(muscle_constraint);
+	}
+	else {
+		out.muscle_upload_size = 0;
+	}
+	if (m_upload_muscles_dirty) {
+		out.muscle_path_upload_size = m_upload_muscle_points.size() * sizeof(muscle_path_point);
+	}
+	else {
+		out.muscle_path_upload_size = 0;
+	}
+	if (m_upload_muscle_excitations_dirty) {
+		out.muscle_excitation_upload_size = m_upload_muscle_excitations.size() * sizeof(float);
+	}
+	else {
+		out.muscle_excitation_upload_size = 0;
+	}
+	if (m_upload_hulls_dirty) {
+		out.hull_upload_size = m_upload_hull_data.size() * sizeof(std::uint32_t);
+	}
+	else {
+		out.hull_upload_size = 0;
+	}
 	m_upload_hulls_dirty = false;
 	out.seed_device_local = !m_compute.device_local_seeded;
 	m_compute.device_local_seeded = true;
@@ -2350,12 +2642,22 @@ auto gse::vbd::gpu_solver::build_solve_plan(solve_plan& out) -> void {
 		m_snapshot_full_dispatches = snapshot_linger_generations + 1;
 	}
 	out.static_body_count = m_upload_static_bodies.empty() ? 0u : m_upload_static_bodies[0];
-	out.body_input_count = m_upload_body_input_indices.empty() ? 0u : m_upload_body_input_indices[0];
+	if (m_upload_body_input_indices.empty()) {
+		out.body_input_count = 0u;
+	}
+	else {
+		out.body_input_count = m_upload_body_input_indices[0];
+	}
 	out.external_force_slot = m_frame->current_frame();
 	out.external_force_stamp = static_cast<std::uint32_t>(m_frame->frame_count());
 	out.external_force_fresh = std::exchange(m_external_force_fresh, false);
 	out.snapshot_report_all = m_snapshot_full_dispatches == snapshot_linger_generations + 1;
-	out.snapshot_bound = m_snapshot_full_dispatches > 0 ? m_body_count : std::clamp(m_snapshot_bound, 1u, m_body_count);
+	if (m_snapshot_full_dispatches > 0) {
+		out.snapshot_bound = m_body_count;
+	}
+	else {
+		out.snapshot_bound = std::clamp(m_snapshot_bound, 1u, m_body_count);
+	}
 	if (m_snapshot_full_dispatches > 0) {
 		--m_snapshot_full_dispatches;
 	}
@@ -2367,21 +2669,49 @@ auto gse::vbd::gpu_solver::stage_seed_state(const solve_plan& p, const std::uint
 		.in_chain<vbd_solve_chain>(chain_index)
 		.pipeline(m_compute.hash_state_pipeline);
 
-	rec.fill_buffer(p.f->collision_state_buffer, 0, limits.collision_state_header_uints * sizeof(std::uint32_t));
+	rec.fill_buffer(
+		p.f->collision_state_buffer,
+		0,
+		limits.collision_state_header_uints * sizeof(std::uint32_t)
+	);
 
 	if (p.seed_device_local) {
 		rec.fill_buffer(m_body_buffer, 0, m_capacities.max_bodies * sizeof(body_state));
 		for (auto& frame : m_frames) {
-			rec.fill_buffer(frame.contact_buffer, 0, m_capacities.max_contacts * sizeof(contact_constraint));
-			rec.fill_buffer(frame.warm_start_buffer, 0, m_capacities.max_contacts * sizeof(contact_constraint));
-			rec.fill_buffer(frame.contact_counts_buffer, 0, m_capacities.max_bodies * sizeof(std::uint32_t));
-			rec.fill_buffer(frame.contact_offsets_buffer, 0, m_capacities.max_bodies * sizeof(std::uint32_t));
-			rec.fill_buffer(frame.contact_adjacency_buffer, 0, m_capacities.max_contacts * 2 * sizeof(std::uint32_t));
+			rec.fill_buffer(
+				frame.contact_buffer,
+				0,
+				m_capacities.max_contacts * sizeof(contact_constraint)
+			);
+			rec.fill_buffer(
+				frame.warm_start_buffer,
+				0,
+				m_capacities.max_contacts * sizeof(contact_constraint)
+			);
+			rec.fill_buffer(
+				frame.contact_counts_buffer,
+				0,
+				m_capacities.max_bodies * sizeof(std::uint32_t)
+			);
+			rec.fill_buffer(
+				frame.contact_offsets_buffer,
+				0,
+				m_capacities.max_bodies * sizeof(std::uint32_t)
+			);
+			rec.fill_buffer(
+				frame.contact_adjacency_buffer,
+				0,
+				m_capacities.max_contacts * 2 * sizeof(std::uint32_t)
+			);
 		}
 	}
 
 	if (p.diag_hashes) {
-		rec.dispatch<hash_state_entry>(p.push_constants(0u, 0u, spare_hash_substep, 2u, 0.f), p.bindings, vec3u{ 1u, 1u, 1u });
+		rec.dispatch<hash_state_entry>(
+			p.push_constants(0u, 0u, spare_hash_substep, 2u, 0.f),
+			p.bindings,
+			vec3u{ 1u, 1u, 1u }
+		);
 	}
 }
 
@@ -2394,8 +2724,18 @@ auto gse::vbd::gpu_solver::stage_seed_warm_starts(const solve_plan& p, const std
 	auto rec = co_await gpu::pass<vbd_seed_warm_starts_stage>(pass_out).on(gpu::queue_type::compute).in_chain<vbd_solve_chain>(chain_index);
 	rec.copy_buffer(m_seed_contact_channel.current(), other.warm_start_buffer, contact_bytes);
 	rec.copy_buffer(m_seed_adjacency_channel.current(), other.contact_counts_buffer, body_words);
-	rec.copy_buffer(m_seed_adjacency_channel.current(), other.contact_offsets_buffer, body_words, body_words);
-	rec.copy_buffer(m_seed_adjacency_channel.current(), other.contact_adjacency_buffer, adjacency_bytes, 2 * body_words);
+	rec.copy_buffer(
+		m_seed_adjacency_channel.current(),
+		other.contact_offsets_buffer,
+		body_words,
+		body_words
+	);
+	rec.copy_buffer(
+		m_seed_adjacency_channel.current(),
+		other.contact_adjacency_buffer,
+		adjacency_bytes,
+		2 * body_words
+	);
 }
 
 auto gse::vbd::gpu_solver::stage_hash_state(const solve_plan& p, const std::uint32_t substep, const std::uint32_t slot, const std::uint32_t chain_index, const pass_channel pass_out) -> async::task<> {
@@ -2404,7 +2744,11 @@ auto gse::vbd::gpu_solver::stage_hash_state(const solve_plan& p, const std::uint
 		.in_chain<vbd_solve_chain>(chain_index)
 		.pipeline(m_compute.hash_state_pipeline);
 
-	rec.dispatch<hash_state_entry>(p.push_constants(0u, 0u, substep, slot, 0.f), p.bindings, vec3u{ 1u, 1u, 1u });
+	rec.dispatch<hash_state_entry>(
+		p.push_constants(0u, 0u, substep, slot, 0.f),
+		p.bindings,
+		vec3u{ 1u, 1u, 1u }
+	);
 }
 
 auto gse::vbd::gpu_solver::stage_hash_state_alt_body(const solve_plan& p, const std::uint32_t substep, const std::uint32_t slot, const std::uint32_t chain_index, const pass_channel pass_out) -> async::task<> {
@@ -2416,7 +2760,11 @@ auto gse::vbd::gpu_solver::stage_hash_state_alt_body(const solve_plan& p, const 
 	auto alt_entry_bindings = p.bindings;
 	alt_entry_bindings.body_data = m_body_alt_view.slot();
 
-	rec.dispatch<hash_state_entry>(p.push_constants(0u, 0u, substep, slot, 0.f), alt_entry_bindings, vec3u{ 1u, 1u, 1u });
+	rec.dispatch<hash_state_entry>(
+		p.push_constants(0u, 0u, substep, slot, 0.f),
+		alt_entry_bindings,
+		vec3u{ 1u, 1u, 1u }
+	);
 }
 
 auto gse::vbd::gpu_solver::stage_hash_bodies(const solve_plan& p, const std::uint32_t substep, const std::uint32_t slot, const std::uint32_t chain_index, const pass_channel pass_out) -> async::task<> {
@@ -2425,7 +2773,11 @@ auto gse::vbd::gpu_solver::stage_hash_bodies(const solve_plan& p, const std::uin
 		.in_chain<vbd_solve_chain>(chain_index)
 		.pipeline(m_compute.hash_bodies_pipeline);
 
-	rec.dispatch<hash_bodies_entry>(p.push_constants(0u, 0u, substep, slot, 0.f), p.bindings, vec3u{ 1u, 1u, 1u });
+	rec.dispatch<hash_bodies_entry>(
+		p.push_constants(0u, 0u, substep, slot, 0.f),
+		p.bindings,
+		vec3u{ 1u, 1u, 1u }
+	);
 }
 
 auto gse::vbd::gpu_solver::stage_hash_bodies_other(const solve_plan& p, const std::uint32_t substep, const std::uint32_t slot, const std::uint32_t chain_index, const pass_channel pass_out) -> async::task<> {
@@ -2437,7 +2789,11 @@ auto gse::vbd::gpu_solver::stage_hash_bodies_other(const solve_plan& p, const st
 	auto other_body_bindings = p.bindings;
 	other_body_bindings.body_data = m_body_buffer.slot();
 
-	rec.dispatch<hash_bodies_entry>(p.push_constants(0u, 0u, substep, slot, 0.f), other_body_bindings, vec3u{ 1u, 1u, 1u });
+	rec.dispatch<hash_bodies_entry>(
+		p.push_constants(0u, 0u, substep, slot, 0.f),
+		other_body_bindings,
+		vec3u{ 1u, 1u, 1u }
+	);
 }
 
 auto gse::vbd::gpu_solver::stage_hash_adjacency(const solve_plan& p, const std::uint32_t substep, const std::uint32_t slot, const std::uint32_t chain_index, const pass_channel pass_out) -> async::task<> {
@@ -2446,7 +2802,11 @@ auto gse::vbd::gpu_solver::stage_hash_adjacency(const solve_plan& p, const std::
 		.in_chain<vbd_solve_chain>(chain_index)
 		.pipeline(m_compute.hash_adjacency_pipeline);
 
-	rec.dispatch<hash_adjacency_entry>(p.push_constants(0u, 0u, substep, slot, 0.f), p.bindings, vec3u{ 1u, 1u, 1u });
+	rec.dispatch<hash_adjacency_entry>(
+		p.push_constants(0u, 0u, substep, slot, 0.f),
+		p.bindings,
+		vec3u{ 1u, 1u, 1u }
+	);
 }
 
 auto gse::vbd::gpu_solver::stage_hash_colors(const solve_plan& p, const std::uint32_t substep, const std::uint32_t slot, const std::uint32_t chain_index, const pass_channel pass_out) -> async::task<> {
@@ -2455,7 +2815,11 @@ auto gse::vbd::gpu_solver::stage_hash_colors(const solve_plan& p, const std::uin
 		.in_chain<vbd_solve_chain>(chain_index)
 		.pipeline(m_compute.hash_colors_pipeline);
 
-	rec.dispatch<hash_colors_entry>(p.push_constants(0u, 0u, substep, slot, 0.f), p.bindings, vec3u{ 1u, 1u, 1u });
+	rec.dispatch<hash_colors_entry>(
+		p.push_constants(0u, 0u, substep, slot, 0.f),
+		p.bindings,
+		vec3u{ 1u, 1u, 1u }
+	);
 }
 
 auto gse::vbd::gpu_solver::stage_hash_warm_inputs(const solve_plan& p, const std::uint32_t sub, const std::uint32_t substep, const std::uint32_t slot, const std::uint32_t chain_index, const pass_channel pass_out) -> async::task<> {
@@ -2464,7 +2828,11 @@ auto gse::vbd::gpu_solver::stage_hash_warm_inputs(const solve_plan& p, const std
 		.in_chain<vbd_solve_chain>(chain_index)
 		.pipeline(m_compute.hash_warm_inputs_pipeline);
 
-	rec.dispatch<hash_warm_inputs_entry>(p.push_constants(0u, 0u, substep, slot, 0.f), sub == 0 ? p.first_substep_bindings : p.bindings, vec3u{ 1u, 1u, 1u });
+	rec.dispatch<hash_warm_inputs_entry>(
+		p.push_constants(0u, 0u, substep, slot, 0.f),
+		sub == 0 ? p.first_substep_bindings : p.bindings,
+		vec3u{ 1u, 1u, 1u }
+	);
 }
 
 auto gse::vbd::gpu_solver::stage_apply_body_inputs(const solve_plan& p, const std::uint32_t chain_index, const pass_channel pass_out) -> async::task<> {
@@ -2555,11 +2923,19 @@ auto gse::vbd::gpu_solver::stage_clear_state_buffers(const solve_plan& p, const 
 
 	if (p.muscle_upload_size > 0) {
 		rec.copy_buffer(m_muscle_upload_channel.current(), m_muscle_buffer, p.muscle_upload_size);
-		rec.copy_buffer(m_muscle_path_upload_channel.current(), m_muscle_path_buffer, p.muscle_path_upload_size);
+		rec.copy_buffer(
+			m_muscle_path_upload_channel.current(),
+			m_muscle_path_buffer,
+			p.muscle_path_upload_size
+		);
 	}
 
 	if (p.muscle_excitation_upload_size > 0) {
-		rec.copy_buffer(m_muscle_excitation_upload_channel.current(), m_muscle_excitation_buffer, p.muscle_excitation_upload_size);
+		rec.copy_buffer(
+			m_muscle_excitation_upload_channel.current(),
+			m_muscle_excitation_buffer,
+			p.muscle_excitation_upload_size
+		);
 	}
 
 	if (p.hull_upload_size > 0) {
@@ -2567,26 +2943,86 @@ auto gse::vbd::gpu_solver::stage_clear_state_buffers(const solve_plan& p, const 
 	}
 
 	if (!p.apply_all_body_inputs || p.preserve_warm_starts || p.seed_warm_starts) {
-		rec.copy_buffer(other.contact_counts_buffer, f.contact_counts_buffer, m_capacities.max_bodies * sizeof(std::uint32_t));
-		rec.copy_buffer(other.contact_offsets_buffer, f.contact_offsets_buffer, m_capacities.max_bodies * sizeof(std::uint32_t));
-		rec.copy_buffer(other.contact_adjacency_buffer, f.contact_adjacency_buffer, m_capacities.max_contacts * 2 * sizeof(std::uint32_t));
+		rec.copy_buffer(
+			other.contact_counts_buffer,
+			f.contact_counts_buffer,
+			m_capacities.max_bodies * sizeof(std::uint32_t)
+		);
+		rec.copy_buffer(
+			other.contact_offsets_buffer,
+			f.contact_offsets_buffer,
+			m_capacities.max_bodies * sizeof(std::uint32_t)
+		);
+		rec.copy_buffer(
+			other.contact_adjacency_buffer,
+			f.contact_adjacency_buffer,
+			m_capacities.max_contacts * 2 * sizeof(std::uint32_t)
+		);
 	}
 
 	if (p.apply_all_body_inputs) {
-		rec.fill_buffer(f.contact_buffer, 0, m_capacities.max_contacts * sizeof(contact_constraint));
+		rec.fill_buffer(
+			f.contact_buffer,
+			0,
+			m_capacities.max_contacts * sizeof(contact_constraint)
+		);
 		if (!p.seed_warm_starts) {
-			rec.fill_buffer(f.contact_offsets_buffer, 0, m_capacities.max_bodies * sizeof(std::uint32_t));
-			rec.fill_buffer(f.contact_counts_buffer, 0, m_capacities.max_bodies * sizeof(std::uint32_t));
-			rec.fill_buffer(f.contact_adjacency_buffer, 0, m_capacities.max_contacts * 2 * sizeof(std::uint32_t));
+			rec.fill_buffer(
+				f.contact_offsets_buffer,
+				0,
+				m_capacities.max_bodies * sizeof(std::uint32_t)
+			);
+			rec.fill_buffer(
+				f.contact_counts_buffer,
+				0,
+				m_capacities.max_bodies * sizeof(std::uint32_t)
+			);
+			rec.fill_buffer(
+				f.contact_adjacency_buffer,
+				0,
+				m_capacities.max_contacts * 2 * sizeof(std::uint32_t)
+			);
 		}
-		rec.fill_buffer(f.collision_pair_buffer, 0, 2 * m_capacities.poly_pair_base * sizeof(std::uint32_t));
-		rec.fill_buffer(f.collision_state_buffer, 0, (limits.collision_state_header_uints + limits.max_narrow_phase_debug_records * limits.narrow_phase_debug_record_uints) * sizeof(std::uint32_t));
-		rec.fill_buffer(f.grid_buffer, 0, (1 + m_capacities.grid_table_size + m_capacities.max_bodies * 8 * 2) * sizeof(std::uint32_t));
-		rec.fill_buffer(f.grounded_buffer, 0, m_capacities.max_grounded_uints * sizeof(std::uint32_t));
-		rec.fill_buffer(f.color_buffer, 0, limits.max_colors * sizeof(std::uint32_t) * 2 + m_capacities.max_bodies * sizeof(std::uint32_t));
-		rec.fill_buffer(f.jointless_color_buffer, 0, limits.max_colors * sizeof(std::uint32_t) * 2 + m_capacities.max_bodies * sizeof(std::uint32_t));
-		rec.fill_buffer(f.indirect_dispatch_buffer, 0, (4 + limits.max_colors) * 3 * sizeof(std::uint32_t));
-		rec.fill_buffer(f.jointless_indirect_dispatch_buffer, 0, (2 + limits.max_colors) * 3 * sizeof(std::uint32_t));
+		rec.fill_buffer(
+			f.collision_pair_buffer,
+			0,
+			2 * m_capacities.poly_pair_base * sizeof(std::uint32_t)
+		);
+		rec.fill_buffer(
+			f.collision_state_buffer,
+			0,
+			(limits.collision_state_header_uints + limits.max_narrow_phase_debug_records * limits.narrow_phase_debug_record_uints) * sizeof(std::uint32_t)
+		);
+		rec.fill_buffer(
+			f.grid_buffer,
+			0,
+			(1 + m_capacities.grid_table_size + m_capacities.max_bodies * 8 * 2) * sizeof(std::uint32_t)
+		);
+		rec.fill_buffer(
+			f.grounded_buffer,
+			0,
+			m_capacities.max_grounded_uints * sizeof(std::uint32_t)
+		);
+		rec.fill_buffer(
+			f.color_buffer,
+			0,
+			limits.max_colors * sizeof(std::uint32_t) * 2 + m_capacities.max_bodies * sizeof(std::uint32_t)
+		);
+		rec.fill_buffer(
+			f.jointless_color_buffer,
+			0,
+			limits.max_colors * sizeof(std::uint32_t) * 2 + m_capacities.max_bodies * sizeof(std::uint32_t)
+		);
+		rec.fill_buffer(
+			f.indirect_dispatch_buffer,
+			0,
+			(4 + limits.max_colors) * 3 * sizeof(std::uint32_t)
+		);
+		rec.fill_buffer(
+			f.jointless_indirect_dispatch_buffer,
+			0,
+			(2 + limits.max_colors) * 3 * sizeof(std::uint32_t)
+		);
 	}
 }
 
@@ -2650,10 +3086,22 @@ auto gse::vbd::gpu_solver::stage_narrow_phase(const solve_plan& p, const std::ui
 
 	const auto constants = p.push_constants(0u, 0u, sub, 0u, 0.f);
 	const auto& bindings = sub == 0 ? p.first_substep_bindings : p.bindings;
-	dispatch_from_args<collision_narrow_phase_entry>(rec, constants, bindings, p.f->indirect_dispatch_buffer, 0u);
+	dispatch_from_args<collision_narrow_phase_entry>(
+		rec,
+		constants,
+		bindings,
+		p.f->indirect_dispatch_buffer,
+		0u
+	);
 
 	rec.bind(m_compute.collision_narrow_phase_poly_pipeline);
-	dispatch_from_args<collision_narrow_phase_poly_entry>(rec, constants, bindings, p.f->indirect_dispatch_buffer, 3 + limits.max_colors);
+	dispatch_from_args<collision_narrow_phase_poly_entry>(
+		rec,
+		constants,
+		bindings,
+		p.f->indirect_dispatch_buffer,
+		3 + limits.max_colors
+	);
 }
 
 auto gse::vbd::gpu_solver::stage_prepare_contact_indirect(const solve_plan& p, const std::uint32_t sub, const std::uint32_t chain_index, const pass_channel pass_out) -> async::task<> {
@@ -2706,19 +3154,40 @@ auto gse::vbd::gpu_solver::stage_build_coloring(const solve_plan& p, const std::
 		.in_chain<vbd_solve_chain>(chain_index)
 		.pipeline(m_compute.collision_color_round_pipeline);
 
-	rec.push_bindings<collision_color_round_entry>(p.push_constants(0u, color_cap, sub, 0u, 0.f), bindings);
+	rec.push_bindings<collision_color_round_entry>(
+		p.push_constants(0u, color_cap, sub, 0u, 0.f),
+		bindings
+	);
 	rec.dispatch(body_workgroups, 1u, 1u);
 	rec.bind(m_compute.collision_color_commit_pipeline);
-	rec.push_bindings<collision_color_commit_entry>(p.push_constants(0u, color_cap, sub, 0u, 0.f), bindings);
+	rec.push_bindings<collision_color_commit_entry>(
+		p.push_constants(0u, color_cap, sub, 0u, 0.f),
+		bindings
+	);
 	rec.dispatch(body_workgroups, 1u, 1u);
 	for (std::uint32_t round = 1; round < p.coloring_round_bound; ++round) {
 		rec.bind(m_compute.collision_color_round_pipeline);
-		dispatch_from_args<collision_color_round_entry>(rec, p.push_constants(0u, color_cap, sub, 0u, 0.f), bindings, f.indirect_dispatch_buffer, 2 + limits.max_colors);
+		dispatch_from_args<collision_color_round_entry>(
+			rec,
+			p.push_constants(0u, color_cap, sub, 0u, 0.f),
+			bindings,
+			f.indirect_dispatch_buffer,
+			2 + limits.max_colors
+		);
 		rec.bind(m_compute.collision_color_commit_pipeline);
-		dispatch_from_args<collision_color_commit_entry>(rec, p.push_constants(0u, color_cap, sub, round, 0.f), bindings, f.indirect_dispatch_buffer, 2 + limits.max_colors);
+		dispatch_from_args<collision_color_commit_entry>(
+			rec,
+			p.push_constants(0u, color_cap, sub, round, 0.f),
+			bindings,
+			f.indirect_dispatch_buffer,
+			2 + limits.max_colors
+		);
 	}
 	rec.bind(m_compute.collision_build_coloring_pipeline);
-	rec.push_bindings<collision_build_coloring_entry>(p.push_constants(0u, color_cap, sub, 0u, 0.f), bindings);
+	rec.push_bindings<collision_build_coloring_entry>(
+		p.push_constants(0u, color_cap, sub, 0u, 0.f),
+		bindings
+	);
 	rec.dispatch(1u, 1u, 1u);
 }
 
@@ -2763,11 +3232,18 @@ auto gse::vbd::gpu_solver::stage_build_active(const solve_plan& p, const std::ui
 	};
 
 	if (sub == 0 && p.active_full) {
-		rec.fill_buffer(m_active_data_buffer, 0, active_data_words(m_capacities.max_bodies) * sizeof(std::uint32_t));
+		rec.fill_buffer(
+			m_active_data_buffer,
+			0,
+			active_data_words(m_capacities.max_bodies) * sizeof(std::uint32_t)
+		);
 		mark(active_seed_all, p.body_count);
 	}
 	else {
-		rec.push_bindings<mark_active_entry>(p.push_constants(active_seed_previous, 0u, sub, 0u, 0.f), p.bindings);
+		rec.push_bindings<mark_active_entry>(
+			p.push_constants(active_seed_previous, 0u, sub, 0u, 0.f),
+			p.bindings
+		);
 		rec.dispatch_indirect(m_active_args_buffer, 0);
 		mark(active_seed_statics, p.static_body_count);
 		mark(active_seed_motors, p.motor_count);
@@ -2779,10 +3255,17 @@ auto gse::vbd::gpu_solver::stage_build_active(const solve_plan& p, const std::ui
 
 	rec.bind(m_compute.compact_active_pipeline);
 	rec.push_bindings<compact_active_entry>(p.push_constants(0u, 0u, sub, 0u, 0.f), p.bindings);
-	rec.dispatch((((p.body_count + 31) / 32) + limits.workgroup_size - 1) / limits.workgroup_size, 1u, 1u);
+	rec.dispatch(
+		(((p.body_count + 31) / 32) + limits.workgroup_size - 1) / limits.workgroup_size,
+		1u,
+		1u
+	);
 
 	rec.bind(m_compute.prepare_active_indirect_pipeline);
-	rec.push_bindings<prepare_active_indirect_entry>(p.push_constants(0u, 0u, sub, 0u, 0.f), p.bindings);
+	rec.push_bindings<prepare_active_indirect_entry>(
+		p.push_constants(0u, 0u, sub, 0u, 0.f),
+		p.bindings
+	);
 	rec.dispatch(1u, 1u, 1u);
 }
 
@@ -2792,7 +3275,13 @@ auto gse::vbd::gpu_solver::stage_freeze_jacobians(const solve_plan& p, const std
 		.in_chain<vbd_solve_chain>(chain_index)
 		.pipeline(m_compute.freeze_jacobians_pipeline);
 
-	dispatch_from_args<freeze_jacobians_entry>(rec, p.push_constants(0u, 0u, sub, 0u, 0.f), p.bindings, p.f->indirect_dispatch_buffer, 1u);
+	dispatch_from_args<freeze_jacobians_entry>(
+		rec,
+		p.push_constants(0u, 0u, sub, 0u, 0.f),
+		p.bindings,
+		p.f->indirect_dispatch_buffer,
+		1u
+	);
 }
 
 auto gse::vbd::gpu_solver::stage_solve_iterations(const solve_plan& p, const std::uint32_t sub, const std::uint32_t it_begin, const std::uint32_t it_end, const std::uint32_t chain_index, const pass_channel pass_out) -> async::task<> {
@@ -2812,7 +3301,10 @@ auto gse::vbd::gpu_solver::stage_solve_iterations(const solve_plan& p, const std
 	if (p.joint_count > 0 && !p.use_jacobi && it_begin == 0) {
 		rec.mark(m_solve_marks.island_levels);
 		rec.bind(m_compute.build_island_levels_pipeline);
-		rec.push_bindings<build_island_levels_entry>(p.push_constants(0xFFFFFFFFu, 0u, sub, 0u, p.solve_alpha), bindings);
+		rec.push_bindings<build_island_levels_entry>(
+			p.push_constants(0xFFFFFFFFu, 0u, sub, 0u, p.solve_alpha),
+			bindings
+		);
 		rec.dispatch(p.island_workgroups, 1u, 1u);
 	}
 
@@ -2827,7 +3319,10 @@ auto gse::vbd::gpu_solver::stage_solve_iterations(const solve_plan& p, const std
 
 			rec.mark(m_solve_marks.apply_jacobi);
 			rec.bind(m_compute.apply_jacobi_pipeline);
-			rec.push_bindings<apply_jacobi_entry>(p.push_constants(0u, 0u, sub, it, p.solve_alpha), bindings);
+			rec.push_bindings<apply_jacobi_entry>(
+				p.push_constants(0u, 0u, sub, it, p.solve_alpha),
+				bindings
+			);
 			rec.dispatch(p.body_workgroups, 1, 1);
 		}
 		else if (p.joint_count > 0) {
@@ -2868,7 +3363,13 @@ auto gse::vbd::gpu_solver::stage_solve_iterations(const solve_plan& p, const std
 			for (std::uint32_t color = 0; color < p.color_launch_bound; ++color) {
 				color_pc.color_offset = color;
 				rec.mark(m_solve_marks.color[color]);
-				dispatch_from_args<solve_color_entry>(rec, color_pc, bindings, f.indirect_dispatch_buffer, 2 + color);
+				dispatch_from_args<solve_color_entry>(
+					rec,
+					color_pc,
+					bindings,
+					f.indirect_dispatch_buffer,
+					2 + color
+				);
 			}
 		}
 
@@ -2879,14 +3380,23 @@ auto gse::vbd::gpu_solver::stage_solve_iterations(const solve_plan& p, const std
 		lambda_pc.lambda_bits = fold_lambda ? 1u : 0u;
 		rec.mark(m_solve_marks.update_lambda);
 		rec.bind(m_compute.update_lambda_pipeline);
-		dispatch_from_args<update_lambda_entry>(rec, lambda_pc, bindings, f.indirect_dispatch_buffer, 1u);
+		dispatch_from_args<update_lambda_entry>(
+			rec,
+			lambda_pc,
+			bindings,
+			f.indirect_dispatch_buffer,
+			1u
+		);
 		if (fold_lambda) {
 			continue;
 		}
 		if (p.joint_count > 0) {
 			rec.mark(m_solve_marks.joint_lambda);
 			rec.bind(m_compute.update_joint_lambda_pipeline);
-			rec.push_bindings<update_joint_lambda_entry>(p.push_constants(0u, 0u, sub, it, p.solve_alpha), bindings);
+			rec.push_bindings<update_joint_lambda_entry>(
+				p.push_constants(0u, 0u, sub, it, p.solve_alpha),
+				bindings
+			);
 			rec.dispatch(p.joint_workgroups, 1, 1);
 		}
 
@@ -2896,7 +3406,10 @@ auto gse::vbd::gpu_solver::stage_solve_iterations(const solve_plan& p, const std
 
 		rec.mark(m_solve_marks.convergence);
 		rec.bind(m_compute.convergence_check_pipeline);
-		rec.push_bindings<convergence_check_entry>(p.push_constants(0u, 1u, sub, it, p.solve_alpha), bindings);
+		rec.push_bindings<convergence_check_entry>(
+			p.push_constants(0u, 1u, sub, it, p.solve_alpha),
+			bindings
+		);
 		rec.dispatch(1, 1, 1);
 	}
 }
@@ -2907,7 +3420,10 @@ auto gse::vbd::gpu_solver::stage_derive_velocities(const solve_plan& p, const st
 		.in_chain<vbd_solve_chain>(chain_index)
 		.pipeline(m_compute.derive_velocities_pipeline);
 
-	rec.push_bindings<derive_velocities_entry>(p.push_constants(0u, 0u, sub, p.num_iterations, p.solve_alpha), p.bindings);
+	rec.push_bindings<derive_velocities_entry>(
+		p.push_constants(0u, 0u, sub, p.num_iterations, p.solve_alpha),
+		p.bindings
+	);
 	rec.dispatch_indirect(m_active_args_buffer, 0);
 }
 
@@ -2918,7 +3434,10 @@ auto gse::vbd::gpu_solver::stage_apply_restitution(const solve_plan& p, const st
 		.pipeline(m_compute.apply_restitution_pipeline);
 
 	const std::uint32_t island_groups = (std::max(p.island_count, 1u) + limits.adjacency_workgroup_size - 1) / limits.adjacency_workgroup_size;
-	rec.push_bindings<apply_restitution_serial_entry>(p.push_constants(0u, 0u, sub, p.num_iterations, 0.f), p.bindings);
+	rec.push_bindings<apply_restitution_serial_entry>(
+		p.push_constants(0u, 0u, sub, p.num_iterations, 0.f),
+		p.bindings
+	);
 	rec.dispatch(island_groups, 1, 1);
 }
 
@@ -2956,7 +3475,10 @@ auto gse::vbd::gpu_solver::stage_post_stabilize(const solve_plan& p, const std::
 		rec.dispatch(p.body_workgroups, 1, 1);
 
 		rec.bind(m_compute.apply_jacobi_pipeline);
-		rec.push_bindings<apply_jacobi_entry>(p.push_constants(0u, 0u, sub, p.num_iterations, 0.f), bindings);
+		rec.push_bindings<apply_jacobi_entry>(
+			p.push_constants(0u, 0u, sub, p.num_iterations, 0.f),
+			bindings
+		);
 		rec.dispatch(p.body_workgroups, 1, 1);
 	}
 	else if (p.joint_count > 0) {
@@ -2971,7 +3493,13 @@ auto gse::vbd::gpu_solver::stage_post_stabilize(const solve_plan& p, const std::
 			else {
 				for (std::uint32_t color = 0; color < p.color_launch_bound; ++color) {
 					color_pc.color_offset = color;
-					dispatch_from_args<solve_color_entry>(rec, color_pc, jointless_bindings, f.jointless_indirect_dispatch_buffer, 2 + color);
+					dispatch_from_args<solve_color_entry>(
+						rec,
+						color_pc,
+						jointless_bindings,
+						f.jointless_indirect_dispatch_buffer,
+						2 + color
+					);
 				}
 			}
 			color_pc.color_count = 0u;
@@ -2989,7 +3517,13 @@ auto gse::vbd::gpu_solver::stage_post_stabilize(const solve_plan& p, const std::
 	else {
 		for (std::uint32_t color = 0; color < p.color_launch_bound; ++color) {
 			color_pc.color_offset = color;
-			dispatch_from_args<solve_color_entry>(rec, color_pc, bindings, f.indirect_dispatch_buffer, 2 + color);
+			dispatch_from_args<solve_color_entry>(
+				rec,
+				color_pc,
+				bindings,
+				f.indirect_dispatch_buffer,
+				2 + color
+			);
 		}
 	}
 }
@@ -3012,7 +3546,13 @@ auto gse::vbd::gpu_solver::stage_update_sticking(const solve_plan& p, const std:
 		.in_chain<vbd_solve_chain>(chain_index)
 		.pipeline(m_compute.update_sticking_pipeline);
 
-	dispatch_from_args<update_sticking_entry>(rec, p.push_constants(0u, 0u, sub, p.num_iterations, 0.f), p.bindings, f.indirect_dispatch_buffer, 1u);
+	dispatch_from_args<update_sticking_entry>(
+		rec,
+		p.push_constants(0u, 0u, sub, p.num_iterations, 0.f),
+		p.bindings,
+		f.indirect_dispatch_buffer,
+		1u
+	);
 }
 
 auto gse::vbd::gpu_solver::stage_gather_snapshot(const solve_plan& p, const std::uint32_t chain_index, const pass_channel pass_out) -> async::task<> {
@@ -3055,36 +3595,98 @@ auto gse::vbd::gpu_solver::stage_publish(const solve_plan& p, const std::uint32_
 	constexpr std::size_t collision_state_full_size = (limits.collision_state_header_uints + limits.max_narrow_phase_debug_records * limits.narrow_phase_debug_record_uints) * sizeof(std::uint32_t);
 	constexpr std::size_t adjacency_meta_copy_size = debug_adjacency_meta_count * sizeof(std::uint32_t);
 	const auto entries_offset = snapshot_entries_offset(m_capacities.max_bodies);
-	const auto& snapshot_target = m_body_snapshot_channel.publish_target(m_dispatch_generation, entries_offset + p.snapshot_bound * sizeof(body_snapshot));
+	const auto& snapshot_target = m_body_snapshot_channel.publish_target(
+		m_dispatch_generation,
+		entries_offset + p.snapshot_bound * sizeof(body_snapshot)
+	);
 	rec.copy_buffer(f.snapshot_count_buffer, snapshot_target, snapshot_header_bytes);
-	rec.copy_buffer(f.snapshot_index_buffer, snapshot_target, p.snapshot_bound * sizeof(std::uint32_t), 0, snapshot_header_bytes);
-	rec.copy_buffer(f.snapshot_buffer, snapshot_target, p.snapshot_bound * sizeof(body_snapshot), 0, entries_offset);
+	rec.copy_buffer(
+		f.snapshot_index_buffer,
+		snapshot_target,
+		p.snapshot_bound * sizeof(std::uint32_t),
+		0,
+		snapshot_header_bytes
+	);
+	rec.copy_buffer(
+		f.snapshot_buffer,
+		snapshot_target,
+		p.snapshot_bound * sizeof(body_snapshot),
+		0,
+		entries_offset
+	);
 	if (m_full_snapshot) {
 		const std::size_t body_copy_size = p.body_count * sizeof(body_state);
-		rec.copy_buffer(m_body_buffer, m_snapshot_channel.publish_target(m_dispatch_generation, body_copy_size), body_copy_size);
+		rec.copy_buffer(
+			m_body_buffer,
+			m_snapshot_channel.publish_target(m_dispatch_generation, body_copy_size),
+			body_copy_size
+		);
 	}
 	if (m_joint_snapshot && m_joint_count > 0) {
 		const std::size_t joint_copy_size = m_joint_count * sizeof(joint_constraint);
-		rec.copy_buffer(m_joint_buffer, m_joint_snapshot_channel.publish_target(m_dispatch_generation, joint_copy_size), joint_copy_size);
+		rec.copy_buffer(
+			m_joint_buffer,
+			m_joint_snapshot_channel.publish_target(m_dispatch_generation, joint_copy_size),
+			joint_copy_size
+		);
 	}
 	if (m_joint_snapshot && m_muscle_count > 0) {
 		const std::size_t muscle_copy_size = m_muscle_count * sizeof(muscle_constraint);
-		rec.copy_buffer(m_muscle_buffer, m_muscle_snapshot_channel.publish_target(m_dispatch_generation, muscle_copy_size), muscle_copy_size);
+		rec.copy_buffer(
+			m_muscle_buffer,
+			m_muscle_snapshot_channel.publish_target(m_dispatch_generation, muscle_copy_size),
+			muscle_copy_size
+		);
 	}
 	if (m_contact_snapshot) {
 		const std::size_t contact_copy_size = m_capacities.max_contacts * sizeof(contact_constraint);
-		rec.copy_buffer(f.warm_start_buffer, m_contact_snapshot_channel.publish_target(m_dispatch_generation, contact_copy_size), contact_copy_size);
+		rec.copy_buffer(
+			f.warm_start_buffer,
+			m_contact_snapshot_channel.publish_target(m_dispatch_generation, contact_copy_size),
+			contact_copy_size
+		);
 	}
-	rec.copy_buffer(f.grounded_buffer, m_grounded_channel.publish_target(m_dispatch_generation, grounded_copy_size), grounded_copy_size);
+	rec.copy_buffer(
+		f.grounded_buffer,
+		m_grounded_channel.publish_target(m_dispatch_generation, grounded_copy_size),
+		grounded_copy_size
+	);
 	const bool debug_dumps = m_debug_dumps || m_solver_cfg.trace_body != 0xFFFFFFFFu;
 	const std::size_t collision_state_copy_size = debug_dumps ? collision_state_full_size : limits.collision_state_header_uints * sizeof(std::uint32_t);
-	rec.copy_buffer(f.collision_state_buffer, m_collision_state_channel.publish_target(m_dispatch_generation, collision_state_copy_size), collision_state_copy_size);
+	rec.copy_buffer(
+		f.collision_state_buffer,
+		m_collision_state_channel.publish_target(m_dispatch_generation, collision_state_copy_size),
+		collision_state_copy_size
+	);
 	if (debug_dumps) {
-		rec.copy_buffer(f.contact_buffer, m_contact_dump_channel.publish_target(m_dispatch_generation, debug_contact_dump_count * sizeof(contact_constraint)), debug_contact_dump_count * sizeof(contact_constraint));
-		const auto& adjacency_meta_target = m_adjacency_meta_channel.publish_target(m_dispatch_generation, adjacency_meta_copy_size * 2);
+		rec.copy_buffer(
+			f.contact_buffer,
+			m_contact_dump_channel.publish_target(
+				m_dispatch_generation,
+				debug_contact_dump_count * sizeof(contact_constraint)
+			),
+			debug_contact_dump_count * sizeof(contact_constraint)
+		);
+		const auto& adjacency_meta_target = m_adjacency_meta_channel.publish_target(
+			m_dispatch_generation,
+			adjacency_meta_copy_size * 2
+		);
 		rec.copy_buffer(f.contact_counts_buffer, adjacency_meta_target, adjacency_meta_copy_size);
-		rec.copy_buffer(f.contact_offsets_buffer, adjacency_meta_target, adjacency_meta_copy_size, 0, adjacency_meta_copy_size);
-		rec.copy_buffer(f.contact_adjacency_buffer, m_contact_adjacency_channel.publish_target(m_dispatch_generation, debug_adjacency_dump_count * sizeof(std::uint32_t)), debug_adjacency_dump_count * sizeof(std::uint32_t));
+		rec.copy_buffer(
+			f.contact_offsets_buffer,
+			adjacency_meta_target,
+			adjacency_meta_copy_size,
+			0,
+			adjacency_meta_copy_size
+		);
+		rec.copy_buffer(
+			f.contact_adjacency_buffer,
+			m_contact_adjacency_channel.publish_target(
+				m_dispatch_generation,
+				debug_adjacency_dump_count * sizeof(std::uint32_t)
+			),
+			debug_adjacency_dump_count * sizeof(std::uint32_t)
+		);
 	}
 
 	m_recorded_ring = m_frame->current_frame();
@@ -3111,12 +3713,16 @@ auto gse::vbd::gpu_solver::dispatch_compute(context& ctx, const channel_write<gp
 
 	if (p.diag_hashes) {
 		stages.push_back(stage_hash_state(p, spare_hash_substep, 10u, chain_seq++, pass_out));
-		stages.push_back(stage_hash_state_alt_body(p, spare_hash_substep, 13u, chain_seq++, pass_out));
+		stages.push_back(
+			stage_hash_state_alt_body(p, spare_hash_substep, 13u, chain_seq++, pass_out)
+		);
 		stages.push_back(stage_hash_bodies(p, spare_hash_substep, 14u, chain_seq++, pass_out));
 	}
 
 	if (m_restore_tick) {
-		stages.push_back(stage_ring_restore(*p.f, *p.other, *m_restore_tick, chain_seq++, pass_out));
+		stages.push_back(
+			stage_ring_restore(*p.f, *p.other, *m_restore_tick, chain_seq++, pass_out)
+		);
 		m_restore_tick.reset();
 	}
 
@@ -3162,7 +3768,9 @@ auto gse::vbd::gpu_solver::dispatch_compute(context& ctx, const channel_write<gp
 
 		if (p.diag_hashes) {
 			stages.push_back(stage_hash_state(p, sub, 9u, chain_seq++, pass_out));
-			stages.push_back(stage_hash_warm_inputs(p, sub, spare_hash_substep, 3u + sub, chain_seq++, pass_out));
+			stages.push_back(
+				stage_hash_warm_inputs(p, sub, spare_hash_substep, 3u + sub, chain_seq++, pass_out)
+			);
 		}
 
 		stages.push_back(stage_prepare_indirect(p, sub, chain_seq++, pass_out));
@@ -3176,8 +3784,12 @@ auto gse::vbd::gpu_solver::dispatch_compute(context& ctx, const channel_write<gp
 		stages.push_back(stage_build_adjacency(p, sub, chain_seq++, pass_out));
 
 		if (p.diag_hashes && sub == 0) {
-			stages.push_back(stage_hash_adjacency(p, spare_hash_substep, 5u, chain_seq++, pass_out));
-			stages.push_back(stage_hash_adjacency(p, spare_hash_substep, 6u, chain_seq++, pass_out));
+			stages.push_back(
+				stage_hash_adjacency(p, spare_hash_substep, 5u, chain_seq++, pass_out)
+			);
+			stages.push_back(
+				stage_hash_adjacency(p, spare_hash_substep, 6u, chain_seq++, pass_out)
+			);
 		}
 
 		if (p.jointless_body_count > 0 || p.use_jacobi || p.diag_hashes) {
@@ -3213,7 +3825,16 @@ auto gse::vbd::gpu_solver::dispatch_compute(context& ctx, const channel_write<gp
 		}
 
 		for (std::uint32_t it = 0; it < p.num_iterations; it += p.iterations_per_submit) {
-			stages.push_back(stage_solve_iterations(p, sub, it, std::min(it + p.iterations_per_submit, p.num_iterations), chain_seq++, pass_out));
+			stages.push_back(
+				stage_solve_iterations(
+					p,
+					sub,
+					it,
+					std::min(it + p.iterations_per_submit, p.num_iterations),
+					chain_seq++,
+					pass_out
+				)
+			);
 		}
 
 		if (p.diag_hashes) {
@@ -3250,7 +3871,14 @@ auto gse::vbd::gpu_solver::dispatch_compute(context& ctx, const channel_write<gp
 		stages.push_back(stage_update_sticking(p, sub, chain_seq++, pass_out));
 
 		if (m_ring_history > 0 && (sub + 1) % substeps_per_tick == 0) {
-			stages.push_back(stage_ring_copy(*p.f, m_first_tick + (sub + 1) / substeps_per_tick, chain_seq++, pass_out));
+			stages.push_back(
+				stage_ring_copy(
+					*p.f,
+					m_first_tick + (sub + 1) / substeps_per_tick,
+					chain_seq++,
+					pass_out
+				)
+			);
 		}
 	}
 

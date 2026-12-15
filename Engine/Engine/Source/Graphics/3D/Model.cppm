@@ -1,22 +1,21 @@
 export module gse.graphics:model;
 
+import gse.assert;
+import gse.assets;
+import gse.concurrency;
+import gse.config;
+import gse.containers;
+import gse.core;
+import gse.diag;
+import gse.ecs;
+import gse.gpu;
+import gse.log;
+import gse.math;
+import gse.os;
+import gse.time;
 import std;
 
 import :mesh;
-
-import gse.config;
-import gse.core;
-import gse.containers;
-import gse.time;
-import gse.concurrency;
-import gse.diag;
-import gse.ecs;
-import gse.os;
-import gse.assets;
-import gse.gpu;
-import gse.math;
-import gse.assert;
-import gse.log;
 
 export namespace gse {
 	class model;
@@ -57,8 +56,7 @@ export namespace gse {
 		};
 
 		explicit model(const std::filesystem::path& path)
-			: identifiable(config::asset_tag(path)), m_baked_model_path(path) {
-		}
+			: identifiable(config::asset_tag(path)), m_baked_model_path(path) {}
 
 		explicit model(
 			std::string_view name,
@@ -130,7 +128,12 @@ auto gse::model::load(asset::load_ctx& ctx) -> async::task<asset_result> {
 	for (const auto& mesh : m_meshes) {
 		sum += mesh.center_of_mass();
 	}
-	m_center_of_mass = m_meshes.empty() ? vec3<length>{} : sum / static_cast<float>(m_meshes.size());
+	if (m_meshes.empty()) {
+		m_center_of_mass = vec3<length>{};
+	}
+	else {
+		m_center_of_mass = sum / static_cast<float>(m_meshes.size());
+	}
 	co_return asset_result{};
 }
 

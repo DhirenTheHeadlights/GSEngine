@@ -80,7 +80,7 @@ namespace gse::renderer::light_culling {
 					.usage = gpu::buffer_flag::storage,
 					.writable = true
 			}
-			).handle();
+			);
 
 			d.tile_light_table_buffers[i] = gpu_s.device->create_buffer(
 				{
@@ -89,7 +89,7 @@ namespace gse::renderer::light_culling {
 					.usage = gpu::buffer_flag::storage,
 					.writable = true
 			}
-			).handle();
+			);
 		}
 
 		update_depth_descriptor(gpu_s, d);
@@ -205,8 +205,8 @@ auto gse::renderer::light_culling::frame(context& ctx, shared_view<gpu::context:
 			.lights = d.light_buffers[frame_index],
 			.depth_texture = d.depth_view,
 			.culling_params = d.culling_params_buffers[frame_index],
-			.light_index_list = gpu_s.device->buffer_slot(d.light_index_list_buffers[frame_index]),
-			.tile_light_table = gpu_s.device->buffer_slot(d.tile_light_table_buffers[frame_index]),
+			.light_index_list = gpu_s.device->buffer_slot(d.light_index_list_buffers[frame_index].handle()),
+			.tile_light_table = gpu_s.device->buffer_slot(d.tile_light_table_buffers[frame_index].handle()),
 			.depth_sampler = d.depth_sampler,
 		},
 		vec3u{ tiles.x(), tiles.y(), 1u }

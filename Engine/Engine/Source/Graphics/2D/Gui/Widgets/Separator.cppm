@@ -25,7 +25,9 @@ auto gse::gui::separator::draw(const draw_context& ctx, id&, id&, id&) -> void {
 		return;
 	}
 
-	const rectf content_rect = ctx.current_menu->rect.inset({ ctx.style.padding, ctx.style.padding });
+	const rectf content_rect = ctx.current_menu->rect.inset(
+		{ ctx.style.padding, ctx.style.padding }
+	);
 	const float half_spacing = ctx.style.padding * 0.5f;
 
 	ctx.layout_cursor.y() -= half_spacing;

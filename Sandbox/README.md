@@ -45,7 +45,7 @@ Sandbox.exe --engine-bench-scenario parity_stack_cpu
 Sandbox.exe --engine-bench-scenario tumbler_showcase
 ```
 
-Scenario names come from the annotations in `Source/Scenarios/Scenarios.cppm`. A scenario declared with `.backend_variants = true` registers under two names — `_cpu` and `_gpu` — from one body, so `parity_stack` yields `parity_stack_cpu` and `parity_stack_gpu`. See `docs/scenario_authoring.md` to add one.
+Scenario names come from the annotations in `Source/Scenarios/Scenarios.cppm`. A scenario declared with `.backend_variants = true` registers under two names — `_cpu` and `_gpu` — from one body, so `parity_stack` yields `parity_stack_cpu` and `parity_stack_gpu`. See `docs/SCENARIO_AUTHORING.md` to add one.
 
 A scenario owns the flags its annotation sets and will refuse a run that also passes them on the command line; `--engine-setting Section.key=value` is always available.
 

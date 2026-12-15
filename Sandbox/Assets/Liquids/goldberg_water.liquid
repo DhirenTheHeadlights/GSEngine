@@ -1,0 +1,27 @@
+# Water for the goldberg film: water's mechanics, with its optics scaled up so
+# the 0.1 to 0.3 m of water in the goldberg tanks reads teal-blue on camera
+# instead of colourless.
+#
+# It is not a real substance. The mechanics are water's (see engine:Liquids/water),
+# so it flows exactly as water does; only the optics differ. The absorption keeps
+# pure water's red > green > blue order; the scattering gives the body a glow.
+
+[Mechanics]
+rest_density = 998.2 kg/m^3
+viscosity = 1.002 mPa-s
+surface_tension = 72.75 mN/m
+freezing_point = 273.15 K
+latent_heat = 333.55 kJ/kg
+
+[Optics]
+absorption_red = 2.4 1/m
+absorption_green = 0.55 1/m
+absorption_blue = 0.25 1/m
+scattering_red = 0.3 1/m
+scattering_green = 0.4 1/m
+scattering_blue = 0.55 1/m
+refractive_index = 1.333
+foam = 1.0
+
+[Sources]
+# Synthetic: optics chosen for the goldberg film; mechanics are water's.

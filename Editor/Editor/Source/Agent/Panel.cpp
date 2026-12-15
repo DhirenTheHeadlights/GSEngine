@@ -129,7 +129,7 @@ auto gse::ide::agent::draw_session_info(gui::builder& ui, data& d, const rectf& 
 
 	const std::string link = link_label(d, *s);
 	std::vector<std::pair<std::string, std::string>> rows = {
-		{ "status", !link.empty() ? link : !s->info.failure.empty() ? s->info.failure : s->link ? "running" : "ready" },
+		{ "status", !link.empty() ? link : s->info.failure ? *s->info.failure : s->link ? "running" : "ready" },
 		{ "activity", plan_chrome(d, *s).status },
 		{ "my edits", exe_label(*s) },
 		{ "broke", blame_label(*s) },
@@ -219,7 +219,7 @@ auto gse::ide::agent::draw_session_info(gui::builder& ui, data& d, const rectf& 
 		.role = gui::button_role::ghost,
 	})) {
 		d.info_open = false;
-		d.token_prompt_open = true;
+		open_token_prompt(d);
 	}
 
 	ctx.register_hit_region(render_layer::popup, panel);
@@ -253,6 +253,12 @@ auto gse::ide::agent::draw_history(gui::builder& ui, data& d, const rectf& body)
 		return;
 	}
 
+	if (std::optional<std::vector<std::string>> summaries = d.history_summaries.take()) {
+		for (auto&& [chat, summary] : std::views::zip(d.history, *summaries)) {
+			chat.summary = std::move(summary);
+		}
+	}
+
 	const std::optional<std::size_t> chosen = draw_pick_list(ui, {
 		.body = body,
 		.anchor = d.history_anchor,
@@ -261,12 +267,7 @@ auto gse::ide::agent::draw_history(gui::builder& ui, data& d, const rectf& body)
 		.empty_text = "no past chats for this project",
 		.key = "##agent_history_list",
 		.label = [&](const std::size_t index) -> std::string_view {
-			past_chat& chat = d.history[index];
-			if (!chat.summarized) {
-				chat.summarized = true;
-				chat.summary = chat_summary(chat.path);
-			}
-			return history_label(d, chat);
+			return history_label(d, d.history[index]);
 		},
 	});
 
@@ -834,6 +835,9 @@ auto gse::ide::agent::draw_session_tabs(gui::builder& ui, data& d, const rectf& 
 		d.history_open = !d.history_open;
 		if (d.history_open) {
 			d.history = past_chats(d, config::primary().project_root);
+			d.history_summaries.start([paths = d.history | std::views::transform(&past_chat::path) | std::ranges::to<std::vector>()] {
+				return paths | std::views::transform(chat_summary) | std::ranges::to<std::vector>();
+			}, trace_id<"agent::history_summaries">(), task::lane::io);
 		}
 	}
 	d.history_anchor = history;
@@ -933,7 +937,7 @@ auto gse::ide::agent::draw_transcript(gui::builder& ui, session& s, transcript_v
 	const float pad = sty.padding;
 
 	if (!std::ranges::any_of(s.rows, [&](const transcript_row& row) { return shows(v.filter, row); })) {
-		draw_transcript_hint(ctx, s.history.active()
+		draw_transcript_hint(ctx, std::holds_alternative<loading_history>(s.history)
 			? std::string("Loading history...")
 			: v.filter == row_filter::changes
 			? std::string("No file edits yet.")
@@ -980,16 +984,25 @@ auto gse::ide::agent::draw_transcript(gui::builder& ui, session& s, transcript_v
 	const group_marker* toggle = ctx.hovers(area) && !tail_press.hovered ? marker_at(v, hovered) : nullptr;
 	const bool scanning = ctx.hovers(area) && !tail_press.hovered && !link && !toggle;
 	const target_marker* target = scanning ? target_at(v, hovered, at.column) : nullptr;
-	const std::optional<link_hit> path = target
-		? resolve_link(target->target, s.cwd)
-		: scanning ? path_link_at(hovered_text, at.column, s.cwd) : std::nullopt;
+	const std::optional<link_token> span = scanning && !target ? link_token_at(hovered_text, at.column) : std::nullopt;
+	const std::string_view token = target
+		? std::string_view(target->target)
+		: span ? hovered_text.substr(span->start_col, span->end_col - span->start_col) : std::string_view();
+	if (!token.empty() && (!v.hover_link || v.hover_link->token != token || v.hover_link->base != s.cwd)) {
+		v.hover_link = hover_link_memo{
+			.token = std::string(token),
+			.base = s.cwd,
+			.hit = resolve_link(token, s.cwd),
+		};
+	}
+	const std::optional<link_hit> path = token.empty() ? std::nullopt : v.hover_link->hit;
 
 	std::vector<gui::text_underline> underlines;
 	if (path) {
 		underlines.push_back({
 			.line = hovered,
-			.start_col = target ? target->start_col : path->start_col,
-			.end_col = target ? target->end_col : path->end_col,
+			.start_col = target ? target->start_col : span->start_col,
+			.end_col = target ? target->end_col : span->end_col,
 			.color = sty.color_file,
 		});
 		jump_out.push<set_cursor_shape_request>({
@@ -2279,7 +2292,7 @@ auto gse::ide::agent::submit_draft(session& s, const bool to_transcript) -> void
 	if (!s.link && !launch_session(s)) {
 		append_row(s, {
 			.kind = row_kind::failure,
-			.text = s.info.failure,
+			.text = *s.info.failure,
 		});
 		return;
 	}
@@ -2296,10 +2309,9 @@ auto gse::ide::agent::submit_draft(session& s, const bool to_transcript) -> void
 	s.lifecycle_cycle.reset();
 	s.lifecycle_page = current_page(s).page;
 	s.plan_selected.reset();
-	s.arrived = 0;
-	if (to_transcript) {
-		s.mode = transcript_mode::transcript;
-		s.sent_transcript = true;
+	if (s.visit) {
+		s.visit->unseen_since.reset();
+		s.visit->send_switched = s.visit->send_switched || (to_transcript && s.chosen_view == transcript_mode::summary);
 	}
 }
 
@@ -2528,7 +2540,7 @@ auto gse::ide::agent::draw_status(gui::builder& ui, session& s, const chrome_pla
 }
 
 auto gse::ide::agent::shown_view(session& s) -> transcript_view& {
-	return s.mode == transcript_mode::everything ? s.everything : s.full;
+	return s.chosen_view == transcript_mode::everything ? s.everything : s.full;
 }
 
 auto gse::ide::agent::draw_since_banner(const gui::draw_context& ctx, const std::string_view digest, const rectf& area, const rectf& button) -> void {
@@ -2553,7 +2565,7 @@ auto gse::ide::agent::draw_since_banner(const gui::draw_context& ctx, const std:
 
 auto gse::ide::agent::fork_extent(const gui::draw_context& ctx, const session& s, const lifecycle& life, const plan_paging& paging, const float room) -> float {
 	const float row = ctx.style.font_size * 1.4f + ctx.style.padding;
-	if (s.fork.process) {
+	if (std::holds_alternative<fork_asked>(s.fork)) {
 		return row + room * fork_answer_share;
 	}
 	if (!life.cycle.shown || !paging.shown.run || paging.shown.kind == page_kind::goal) {
@@ -2583,34 +2595,35 @@ auto gse::ide::agent::draw_fork(gui::builder& ui, session& s, const chrome_plan&
 		.texture = ctx.blank_texture,
 	});
 
-	if (s.fork.process) {
-		const bool pending = s.fork.process->verdict == inquiry_verdict::pending;
+	if (fork_asked* asked = std::get_if<fork_asked>(&s.fork)) {
+		const bool pending = asked->process.verdict == inquiry_verdict::pending;
 		ctx.queue_text({
 			.font = ctx.fonts.text,
-			.text = ctx.intern(std::format("{} {} \xC2\xB7 read-only fork", pending ? "asking about" : "answer about", s.fork.about)),
+			.text = ctx.intern(std::format("{} {} \xC2\xB7 read-only fork", pending ? "asking about" : "answer about", asked->about)),
 			.position = { area.left() + pad, close.center().y() + text_view->vertical_center_offset(sty.font_size) },
 			.scale = sty.font_size,
 			.color = sty.color_text_secondary,
 			.clip_rect = area,
 		});
 		const std::string_view said = pending ? std::string_view("The fork is reading the chat...")
-			: s.fork.process->answer.empty() ? std::string_view("The fork ended without an answer.")
-			: std::string_view(s.fork.process->answer);
-		sync_plan_summary(ctx, s.fork.answer, said, area.width());
+			: asked->process.answer.empty() ? std::string_view("The fork ended without an answer.")
+			: std::string_view(asked->process.answer);
+		sync_plan_summary(ctx, asked->answer, said, area.width());
 		const rectf answer = rectf::from_position_size({ area.left() + pad, close.bottom() - pad * 0.5f }, { std::max(0.f, area.width() - pad * 2.f), std::max(0.f, close.bottom() - pad * 0.5f - area.bottom()) });
-		draw_plan_summary(ctx, s.fork.answer, answer, 1.f, gui::ids::make(std::format("##agent_fork_answer_{}", s.id)), ui.hot_widget_id, ui.active_widget_id, ui.focus_widget_id);
+		draw_plan_summary(ctx, asked->answer, answer, 1.f, gui::ids::make(std::format("##agent_fork_answer_{}", s.id)), ui.hot_widget_id, ui.active_widget_id, ui.focus_widget_id);
 		if (ui.draw<gui::button>({
 			.text = fork_close_label,
 			.rect = close,
 			.key = std::format("##agent_fork_close_{}", s.id),
 		})) {
-			end_inquiry(*s.fork.process);
-			s.fork = {};
+			end_inquiry(asked->process);
+			s.fork = std::monostate{};
 		}
 		return;
 	}
 
-	if (!s.fork.open) {
+	fork_composing* composing = std::get_if<fork_composing>(&s.fork);
+	if (!composing) {
 		const std::string_view label = plan.fork_allowed ? fork_open_label : fork_busy_label;
 		if (ui.draw<gui::button>({
 			.text = label,
@@ -2618,7 +2631,7 @@ auto gse::ide::agent::draw_fork(gui::builder& ui, session& s, const chrome_plan&
 			.key = std::format("##agent_fork_open_{}", s.id),
 			.enabled = plan.fork_allowed,
 		})) {
-			s.fork.open = true;
+			s.fork = fork_composing{};
 		}
 		return;
 	}
@@ -2626,8 +2639,8 @@ auto gse::ide::agent::draw_fork(gui::builder& ui, session& s, const chrome_plan&
 	const rectf ask = rectf::from_position_size({ close.left() - pad * 0.5f - width_of(fork_ask_label), row_top }, { width_of(fork_ask_label), button_h });
 	const rectf input = rectf::from_position_size({ area.left() + pad, row_top }, { std::max(0.f, ask.left() - pad - area.left() - pad), button_h });
 	ui.draw<gui::text_input>({
-		.buffer = s.fork.question,
-		.state = s.fork.input,
+		.buffer = composing->question,
+		.state = composing->input,
 		.rect = input,
 		.widget_id = gui::ids::make(std::format("##agent_fork_input_{}", s.id)),
 		.font = ctx.fonts.text,
@@ -2636,21 +2649,30 @@ auto gse::ide::agent::draw_fork(gui::builder& ui, session& s, const chrome_plan&
 		.text = fork_ask_label,
 		.rect = ask,
 		.key = std::format("##agent_fork_ask_{}", s.id),
-		.enabled = plan.fork_allowed && !s.fork.question.empty(),
+		.enabled = plan.fork_allowed && !composing->question.empty(),
 		.role = gui::button_role::accent,
 	})) {
-		s.fork.about = fork_about(paging.shown, life.cycle);
-		s.fork.process = launch_inquiry(s, fork_prompt(s, paging.shown, life.cycle, s.fork.question));
-		s.fork.open = false;
-		s.fork.answer = {};
+		fork_asked asked{
+			.about = fork_about(paging.shown, life.cycle),
+			.process = launch_inquiry(s, fork_prompt(s, paging.shown, life.cycle, composing->question)),
+		};
+		s.fork = std::move(asked);
+		return;
 	}
 	if (ui.draw<gui::button>({
 		.text = fork_close_label,
 		.rect = close,
 		.key = std::format("##agent_fork_close_{}", s.id),
 	})) {
-		s.fork = {};
+		s.fork = std::monostate{};
 	}
+}
+
+auto gse::ide::agent::approve_in_plan(const session& s, const chrome_plan& plan, const lifecycle& life) -> bool {
+	if (plan.action != chrome_action::approve || !plan.plan_shown || !s.gate || life.cycle.position != life.cycle.cycles) {
+		return false;
+	}
+	return paging_of(life.pages, s.lifecycle_page).shown.phase == s.gate->from;
 }
 
 auto gse::ide::agent::draw_lifecycle(gui::builder& ui, data& d, session& s, const chrome_plan& plan, const rectf& whole, const rectf& body, const channel_write<gui::menu_content, jump_to_request, set_cursor_shape_request> jump_out) -> void {
@@ -2662,9 +2684,11 @@ auto gse::ide::agent::draw_lifecycle(gui::builder& ui, data& d, session& s, cons
 	const rectf full = rectf::from_position_size(whole.top_left(), { whole.width() - column, whole.height() });
 	draw_followup(ui, s, plan, followup, whole, column, body, jump_out);
 
-	const since_digest since = since_of(s, s.arrived, s.entered);
-	if (s.arriving) {
-		s.arriving = false;
+	assert(s.visit.has_value(), "agent: chat '{}' drew its summary without being the visited tab", s.name);
+	chat_visit& visit = *s.visit;
+	const since_digest since = since_for(s);
+	if (visit.placing) {
+		visit.placing = false;
 		const summary_anchor opening = opening_page(s, since);
 		s.lifecycle_cycle = goal_chat(s) || opening.position > 0 ? std::optional(opening.position) : std::nullopt;
 		s.lifecycle_page = opening.page;
@@ -2673,7 +2697,7 @@ auto gse::ide::agent::draw_lifecycle(gui::builder& ui, data& d, session& s, cons
 	const plan_paging paging = paging_of(life.pages, s.lifecycle_page);
 	s.lifecycle_page = paging.page - 1;
 
-	const std::string digest = life.cycle.shown && s.arrived > 0 ? digest_line(since) : std::string{};
+	const std::string digest = life.cycle.shown && visit.unseen_since ? digest_line(since) : std::string{};
 	const float button_h = sty.font_size * 1.4f;
 	const float banner = ctx.presence(generate_temp_id(hash_of(s.id, "agent_since")), !digest.empty()) * (button_h + pad);
 	const rectf banner_area = rectf::from_position_size(full.top_left(), { full.width(), banner });
@@ -2692,7 +2716,7 @@ auto gse::ide::agent::draw_lifecycle(gui::builder& ui, data& d, session& s, cons
 		})) {
 			s.lifecycle_cycle.reset();
 			s.lifecycle_page = std::numeric_limits<std::uint32_t>::max();
-			s.arrived = 0;
+			visit.unseen_since.reset();
 		}
 	}
 
@@ -2711,7 +2735,7 @@ auto gse::ide::agent::draw_lifecycle(gui::builder& ui, data& d, session& s, cons
 	else if (paging.shown.kind != page_kind::goal && !life.summary.empty()) {
 		sync_plan_summary(ctx, s.plan_summary, life.summary, area.width());
 	}
-	const bool actionable = plan.plan_shown && paging.shown.phase == task_phase::scope && life.cycle.position == life.cycle.cycles;
+	const bool actionable = approve_in_plan(s, plan, life);
 	split_memory& columns = split_of(d, plan_split_kind(paging.shown.kind));
 	plan_block laid = layout_plan(ctx, life.steps, life.progress, s.plan_summary.buffer.lines.size(), paging, actionable ? std::string_view(plan.action_label) : std::string_view{}, columns.ratio, area.width(), area.height());
 	if (paging.shown.kind == page_kind::review_loop) {
@@ -2740,7 +2764,7 @@ auto gse::ide::agent::draw_lifecycle(gui::builder& ui, data& d, session& s, cons
 	if (live) {
 		laid.head = live_head(life.live->phase);
 	}
-	if (fresh_page(paging.shown, s.arrived)) {
+	if (fresh_page(paging.shown, visit.unseen_since)) {
 		laid.head += " \xC2\xB7 new";
 	}
 	if (life.cycle.shown) {
@@ -2764,7 +2788,7 @@ auto gse::ide::agent::draw_lifecycle(gui::builder& ui, data& d, session& s, cons
 			s.lifecycle_page = 0;
 			s.plan_selected.reset();
 			if (to >= life.cycle.cycles) {
-				s.arrived = 0;
+				visit.unseen_since.reset();
 			}
 		};
 		if (ui.draw<gui::button>({
@@ -2790,7 +2814,7 @@ auto gse::ide::agent::draw_lifecycle(gui::builder& ui, data& d, session& s, cons
 }
 
 auto gse::ide::agent::draw_body_view(gui::builder& ui, data& d, session& s, const chrome_plan& plan, const rectf& area, const rectf& body, channel_write<gui::menu_content, jump_to_request, set_cursor_shape_request> jump_out) -> void {
-	if (s.mode == transcript_mode::summary && plan.summary_ready) {
+	if (view_of(s, plan.summary_ready) == transcript_mode::summary) {
 		draw_lifecycle(ui, d, s, plan, area, body, jump_out);
 		return;
 	}
@@ -2803,7 +2827,8 @@ auto gse::ide::agent::draw_view_toggles(gui::builder& ui, session& s, const chro
 	const auto text_view = ui.ctx.fonts.text.resolve();
 
 	constexpr std::string_view diffs_label = "Diffs";
-	const mode_style shown = annotation_from_enum<mode_style>(s.mode, {});
+	const transcript_mode viewed = view_of(s, plan.summary_ready);
+	const mode_style shown = annotation_from_enum<mode_style>(viewed, {});
 
 	float widest_mode = 0.f;
 	for (const transcript_mode mode : enum_values<transcript_mode>()) {
@@ -2823,12 +2848,13 @@ auto gse::ide::agent::draw_view_toggles(gui::builder& ui, session& s, const chro
 		.text = std::string_view(shown.label),
 		.rect = mode,
 		.key = std::format("##agent_view_mode_{}", s.id),
-		.role = s.mode == transcript_mode::summary ?gui::button_role::accent : gui::button_role::ghost,
+		.role = viewed == transcript_mode::summary ?gui::button_role::accent : gui::button_role::ghost,
 	})) {
+		assert(s.visit.has_value(), "agent: chat '{}' changed its view without being the visited tab", s.name);
 		const auto modes = enum_values<transcript_mode>();
-		const auto at = std::ranges::find(modes, s.mode);
-		s.mode = std::next(at) == std::ranges::end(modes) ? *std::ranges::begin(modes) : *std::next(at);
-		s.sent_transcript = false;
+		const auto at = std::ranges::find(modes, viewed);
+		s.chosen_view = std::next(at) == std::ranges::end(modes) ? *std::ranges::begin(modes) : *std::next(at);
+		s.visit->send_switched = false;
 	}
 
 	if (ui.draw<gui::button>({
@@ -2849,7 +2875,7 @@ auto gse::ide::agent::cancel_sync(session& s) -> void {
 		.kind = row_kind::note,
 		.text = "cancelled from the panel",
 	});
-	s.sync_report = "the sync was cancelled from the panel before it finished";
+	s.sync_announcement = "the sync was cancelled from the panel before it finished";
 }
 
 auto gse::ide::agent::sync_history_label(const session& s) -> std::string {
@@ -3064,64 +3090,57 @@ auto gse::ide::agent::draw_sync_chat(gui::builder& ui, data& d, const rectf& bod
 
 auto gse::ide::agent::note_visits(data& d) -> void {
 	const std::int64_t now = unix_now();
+	const session* visited = d.overview_active ? nullptr : active_session(d);
 	for (session& s : d.sessions) {
-		if (d.overview_active || s.id != d.active) {
-			s.visiting = false;
+		if (&s != visited) {
+			s.visit.reset();
 			continue;
 		}
-		if (!s.visiting) {
-			s.visiting = true;
-			s.arriving = true;
-			s.arrived = s.seen;
-			s.entered = now;
-			s.mode = entry_mode(plan_chrome(d, s), s.mode, s.sent_transcript, true);
-			s.sent_transcript = false;
+		if (!s.visit) {
+			s.visit = chat_visit{
+				.entered = now,
+				.unseen_since = last_seen(s),
+			};
+			s.chosen_view = entry_mode(plan_chrome(d, s), s.chosen_view);
 		}
-		else if (s.sent_transcript) {
-			if (const transcript_mode mode = entry_mode(plan_chrome(d, s), s.mode, true, false); mode != s.mode) {
-				s.mode = mode;
-				s.sent_transcript = false;
-				s.arriving = true;
-			}
+		else if (s.visit->send_switched && entry_mode(plan_chrome(d, s), transcript_mode::transcript) == transcript_mode::summary) {
+			s.visit->send_switched = false;
+			s.visit->placing = true;
 		}
 		s.seen = now;
 	}
 }
 
 auto gse::ide::agent::draw_token_prompt(gui::builder& ui, data& d, const rectf& body) -> void {
-	if (d.token_prompt_open) {
-		d.token_input.password = true;
-		const gui::prompt_result result = ui.draw<gui::prompt_dialog>({
-			.body = body,
-			.title = "Claude agent token",
-			.message = d.token_error.empty() ? "Paste from claude setup-token. Saved for your Windows user." : d.token_error,
-			.value = d.token_draft,
-			.state = d.token_input,
-			.submit_label = "Save token",
-			.key = "##agent_token_prompt",
-		});
-		if (result == gui::prompt_result::submitted) {
-			const auto first = d.token_draft.find_first_not_of(" \t\r\n");
-			const auto last = d.token_draft.find_last_not_of(" \t\r\n");
-			const std::string token = first == std::string::npos ? "" : d.token_draft.substr(first, last - first + 1);
-			if (token.empty() || std::ranges::any_of(token, [](const unsigned char c) { return c <= 32 || c >= 127; })) {
-				d.token_error = "Enter a token without spaces or line breaks.";
-			} else if (!save_agent_token(token)) {
-				d.token_error = "Could not save the token. Try again.";
-			} else {
-				d.token_prompt_open = false;
-				d.usage = {};
-			}
-		} else if (result == gui::prompt_result::cancelled) {
-			d.token_requests_cancelled = true;
-			d.token_prompt_open = false;
-		}
-		if (!d.token_prompt_open) {
-			d.token_draft.clear();
-			d.token_error.clear();
-			d.token_input = {};
-		}
+	token_entry* entry = std::get_if<token_entry>(&d.token_prompt);
+	if (!entry) {
 		return;
+	}
+	entry->input.password = true;
+	const gui::prompt_result result = ui.draw<gui::prompt_dialog>({
+		.body = body,
+		.title = "Claude agent token",
+		.message = entry->error.empty() ? "Paste from claude setup-token. Saved for your Windows user." : entry->error,
+		.value = entry->draft,
+		.state = entry->input,
+		.submit_label = "Save token",
+		.key = "##agent_token_prompt",
+	});
+	if (result == gui::prompt_result::submitted) {
+		const auto first = entry->draft.find_first_not_of(" \t\r\n");
+		const auto last = entry->draft.find_last_not_of(" \t\r\n");
+		const std::string token = first == std::string::npos ? "" : entry->draft.substr(first, last - first + 1);
+		if (token.empty() || std::ranges::any_of(token, [](const unsigned char c) { return c <= 32 || c >= 127; })) {
+			entry->error = "Enter a token without spaces or line breaks.";
+		} else if (!save_agent_token(token)) {
+			entry->error = "Could not save the token. Try again.";
+		} else {
+			d.token_prompt = std::monostate{};
+			d.authenticated = true;
+			d.usage = {};
+		}
+	} else if (result == gui::prompt_result::cancelled) {
+		d.token_prompt = token_cancelled{};
 	}
 }
 
@@ -3134,16 +3153,16 @@ auto gse::ide::agent::draw_panel(gui::builder& ui, data& d, const channel_write<
 	const gui::style& sty = ctx.style;
 	const rectf host = ctx.clip_stack.back();
 	if (take_token_prompt_request()) {
-		d.token_prompt_open = true;
+		open_token_prompt(d);
 	}
-	const bool missing_token = !agent_credentials().token;
+	const bool missing_token = !d.authenticated;
 	const float banner_h = missing_token ? sty.font_size * 2.f : 0.f;
 	if (missing_token && ui.draw<gui::button>({
 		.text = "Set up Claude to start agents...",
 		.rect = rectf::from_position_size({ host.left(), host.top() }, { host.width(), banner_h }),
 		.key = "##agent_token_setup",
 	})) {
-		d.token_prompt_open = true;
+		open_token_prompt(d);
 	}
 	const rectf body = rectf::from_position_size({ host.left(), host.top() - banner_h }, { host.width(), std::max(0.f, host.height() - banner_h) });
 	d.motion = ctx.motion_counts();
@@ -3174,7 +3193,7 @@ auto gse::ide::agent::draw_panel(gui::builder& ui, data& d, const channel_write<
 		? layout_question(ctx, *shown->question, body.width(), body.height() * question_body_share)
 		: question_block{};
 	const float question_h = plan ? question_extent(ctx, *shown, *plan, question) : 0.f;
-	const bool plan_drawn = plan && plan->plan_shown && plan->summary_ready && shown->mode == transcript_mode::summary;
+	const bool plan_drawn = plan && view_of(*shown, plan->summary_ready) == transcript_mode::summary && approve_in_plan(*shown, *plan, lifecycle_of(*shown));
 
 	const float context_h = std::max(2.f, std::round(3.f * sty.scale_factor));
 

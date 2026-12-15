@@ -1,7 +1,6 @@
-import std;
-
 import gse;
 import packer;
+import std;
 
 auto main(int argc, char** argv) -> int {
 	const auto args = gse::parse_args<packer::arguments>(argc, argv).config;
@@ -39,6 +38,9 @@ auto main(int argc, char** argv) -> int {
 		packer::emit(out, "packaging failed: " + setup.error());
 		return finish(1);
 	}
-	packer::emit(out, "image ready: " + plan->stage.generic_display_string() + ", setup " + setup->generic_display_string());
+	packer::emit(
+		out,
+		"image ready: " + plan->stage.generic_display_string() + ", setup " + setup->generic_display_string()
+	);
 	return finish(0);
 }

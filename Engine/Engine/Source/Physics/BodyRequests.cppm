@@ -1,10 +1,9 @@
 export module gse.physics:body_requests;
 
-import std;
-
 import gse.core;
 import gse.ecs;
 import gse.math;
+import std;
 
 import :collision_component;
 import :motion_component;
@@ -22,7 +21,7 @@ export namespace gse::physics {
 	) -> std::meta::info;
 
 	template <std::meta::info Member>
-		requires (is_settable_member(Member))
+	requires (is_settable_member(Member))
 	struct set_request {
 		id target;
 		typename [:std::meta::type_of(Member):] value;
@@ -53,7 +52,9 @@ consteval auto gse::physics::is_settable_member(const std::meta::info member) ->
 consteval auto gse::physics::set_request_channel(const std::meta::info channel_template) -> std::meta::info {
 	std::vector<std::meta::info> requests;
 	for (const auto member : settable_members()) {
-		requests.push_back(std::meta::substitute(^^set_request, { std::meta::reflect_constant(member) }));
+		requests.push_back(
+			std::meta::substitute(^^set_request, { std::meta::reflect_constant(member) })
+		);
 	}
 	requests.push_back(^^reset_request);
 	return std::meta::substitute(channel_template, requests);

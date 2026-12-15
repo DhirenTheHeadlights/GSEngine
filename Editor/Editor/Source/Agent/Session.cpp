@@ -19,6 +19,22 @@ import :stream;
 
 namespace {
 	std::atomic_bool token_prompt_requested = false;
+
+	auto repoint_goal_record(gse::ide::agent::session& s) -> void {
+		if (!s.goal || s.goal->record.empty()) {
+			return;
+		}
+		std::error_code ec;
+		if (std::filesystem::exists(s.goal->record, ec)) {
+			return;
+		}
+		std::filesystem::path relocated = gse::ide::config::worktree_for(s.cwd).project_root / "docs" / s.goal->record.filename();
+		if (!std::filesystem::exists(relocated, ec)) {
+			return;
+		}
+		gse::log::println(gse::log::level::info, gse::log::category::task, "agent: chat '{}' goal record '{}' is missing - using '{}'", s.name, s.goal->record.generic_display_string(), relocated.generic_display_string());
+		s.goal->record = std::move(relocated);
+	}
 }
 
 auto gse::ide::agent::request_token_prompt() -> void {
@@ -27,6 +43,12 @@ auto gse::ide::agent::request_token_prompt() -> void {
 
 auto gse::ide::agent::take_token_prompt_request() -> bool {
 	return token_prompt_requested.exchange(false);
+}
+
+auto gse::ide::agent::open_token_prompt(data& d) -> void {
+	if (!std::holds_alternative<token_entry>(d.token_prompt)) {
+		d.token_prompt = token_entry{};
+	}
 }
 
 auto gse::ide::agent::save_agent_token(const std::string_view token) -> bool {
@@ -62,7 +84,7 @@ auto gse::ide::agent::sessions_path() -> std::filesystem::path {
 auto gse::ide::agent::save_sessions(const data& d) -> void {
 	std::ostringstream out(std::ios::binary);
 	binary_writer writer(out, sessions_magic, sessions_version);
-	writer & d.sessions & d.active & d.chat_names & d.overview_active & d.closed;
+	writer & d.sessions & d.active & d.chat_names & d.overview_active & d.closed & d.next_id;
 	layout_store::replace(sessions_path(), std::move(out).str());
 }
 
@@ -96,6 +118,7 @@ auto gse::ide::agent::load_sessions(data& d) -> void {
 	std::unordered_map<std::string, std::string> names;
 	bool overview = true;
 	std::vector<session> closed;
+	std::uint32_t issued = 0;
 	reader & restored & active;
 	if (version >= chat_names_sessions_version) {
 		reader & names;
@@ -105,6 +128,9 @@ auto gse::ide::agent::load_sessions(data& d) -> void {
 	}
 	if (version >= closed_sessions_version) {
 		reader & closed;
+	}
+	if (version >= next_id_sessions_version) {
+		reader & issued;
 	}
 	if (!reader.valid()) {
 		log::println(log::level::error, log::category::task, "agent: could not read '{}' - previous sessions were dropped", path.generic_display_string());
@@ -120,6 +146,7 @@ auto gse::ide::agent::load_sessions(data& d) -> void {
 	d.chat_names = std::move(names);
 	d.overview_active = overview;
 	d.closed = std::move(closed);
+	d.next_id = std::max(d.next_id, issued);
 	for (session& s : d.sessions) {
 		std::erase_if(s.unbuilt, [](const auto& entry) {
 			return entry.second == 0;
@@ -130,7 +157,12 @@ auto gse::ide::agent::load_sessions(data& d) -> void {
 		if (s.sync) {
 			s.kind = chat_kind::sync;
 		}
+		repoint_goal_record(s);
 		attach_runtime(s);
+		d.next_id = std::max(d.next_id, s.id);
+	}
+	for (session& s : d.closed) {
+		repoint_goal_record(s);
 		d.next_id = std::max(d.next_id, s.id);
 	}
 }
@@ -277,18 +309,23 @@ auto gse::ide::agent::hand_off_session(session& s) -> bool {
 	};
 	s.link.reset();
 
-	const std::vector<void*> handles = released
-		| std::views::filter([](void* handle) { return win32::valid_handle(handle); })
-		| std::ranges::to<std::vector>();
+	std::array<void*, 4> carried{};
+	std::ranges::transform(
+		released,
+		carried.begin(),
+		[](void* handle) {
+			return win32::valid_handle(handle) ? app::carry_handle(handle) : handle;
+		}
+	);
 
-	app::add_relaunch_handoff(handles, std::format(
+	app::add_relaunch_handoff(std::format(
 		L"{}{},{},{},{},{}",
 		handoff_option,
 		s.id,
-		reinterpret_cast<std::uintptr_t>(released[0]),
-		reinterpret_cast<std::uintptr_t>(released[1]),
-		reinterpret_cast<std::uintptr_t>(released[2]),
-		reinterpret_cast<std::uintptr_t>(released[3])
+		reinterpret_cast<std::uintptr_t>(carried[0]),
+		reinterpret_cast<std::uintptr_t>(carried[1]),
+		reinterpret_cast<std::uintptr_t>(carried[2]),
+		reinterpret_cast<std::uintptr_t>(carried[3])
 	));
 	return true;
 }
@@ -303,7 +340,7 @@ auto gse::ide::agent::create_session(data& d, const std::filesystem::path& cwd, 
 		.name = std::format("Agent {}", session_id),
 		.cwd = cwd.empty() ? config::primary().project_root : cwd,
 		.kind = origin,
-		.hydrated = true,
+		.history = loaded_history{},
 		.runs = { {
 			.phase = entered,
 			.started = unix_now(),
@@ -323,8 +360,8 @@ auto gse::ide::agent::create_sync_session(data& d, sync_request request) -> sess
 		.name = std::format("Sync {}", request.root.filename().generic_display_string()),
 		.cwd = request.root,
 		.kind = chat_kind::sync,
-		.hydrated = true,
-		.mode = transcript_mode::transcript,
+		.history = loaded_history{},
+		.chosen_view = transcript_mode::transcript,
 		.sync = std::move(request),
 		.runs = { {
 			.phase = style_of(chat_kind::sync).starts,
@@ -394,7 +431,7 @@ auto gse::ide::agent::session_command(const session& s, const std::filesystem::p
 
 	if (!s.sync && current_phase(s) == task_phase::apply) {
 		const std::filesystem::path gate = config::worktree_for(s.cwd).engine_root / "Tools" / "gse-mcp" / "step-gate.mjs";
-		const std::string hook = std::format(step_gate_hook_format, gate.generic_display_string(), build_inbox::step_gate_path(s.id).generic_display_string());
+		const std::string hook = std::format(step_gate_hook_format, gate.generic_display_string(), step_gate_path(s).generic_display_string());
 		command.append(hook.begin(), hook.end());
 	}
 
@@ -429,7 +466,7 @@ auto gse::ide::agent::launch_session(session& s) -> bool {
 	};
 	s.launched_model_id = s.model_id;
 	s.launched_effort = s.requested_effort;
-	s.info.failure.clear();
+	s.info.failure.reset();
 
 	if (!s.info.agent_id.empty()) {
 		append_row(s, {
@@ -484,7 +521,7 @@ auto gse::ide::agent::pump_inquiry(inquiry_fork& fork) -> void {
 	std::vector<std::string> lines;
 	const bool open = spawn::read_lines(fork.output, fork.pending, lines);
 	for (const std::string& line : lines) {
-		const std::optional<analysis::json::value> event = analysis::json::parse(line);
+		const std::expected<json::value, json::parse_error> event = json::parse(line);
 		if (!event || string_at(*event, "type") != "result") {
 			continue;
 		}
@@ -529,6 +566,7 @@ auto gse::ide::agent::append_row(session& s, transcript_row row) -> void {
 	}
 
 	if (row.kind == row_kind::tool && !row.file.empty() && !(row.added.empty() && row.removed.empty())) {
+		capture_base(s, row.file);
 		note_written_file(s, row.file, row.added);
 		record_step_edit(s, row);
 	}
@@ -547,7 +585,7 @@ auto gse::ide::agent::pump_session(session& s) -> void {
 		if (line.empty()) {
 			continue;
 		}
-		const std::optional<analysis::json::value> event = analysis::json::parse(line);
+		const std::expected<json::value, json::parse_error> event = json::parse(line);
 		if (!event) {
 			append_row(s, {
 				.kind = row_kind::note,
@@ -558,7 +596,11 @@ auto gse::ide::agent::pump_session(session& s) -> void {
 		const std::string_view kind = string_at(*event, "type");
 		if (live_turn* live = live_of(s)) {
 			live->limited_until = std::max(live->limited_until, limit_reset_at(*event));
-			if (kind == "user" || (kind == "assistant" && live->action.empty())) {
+			if (kind == "user") {
+				live->active_tool = tool_kind::other;
+				live->action = thinking_phrase(s);
+			}
+			else if (kind == "assistant" && live->action.empty()) {
 				live->action = thinking_phrase(s);
 			}
 		}
@@ -568,9 +610,11 @@ auto gse::ide::agent::pump_session(session& s) -> void {
 		if (live_turn* live = live_of(s)) {
 			for (const transcript_row& row : rows) {
 				if (row.kind == row_kind::tool) {
+					live->active_tool = tool_kind_of(row.text);
 					live->action = action_phrase(row);
 				}
 				else if (row.kind == row_kind::text) {
+					live->active_tool = tool_kind::other;
 					live->action = "writing back";
 				}
 			}
@@ -622,7 +666,7 @@ auto gse::ide::agent::held_of(const session& s) -> const held_turn* {
 	return std::get_if<held_turn>(&s.turn);
 }
 
-auto gse::ide::agent::finish_turn(session& s, const analysis::json::value& result) -> void {
+auto gse::ide::agent::finish_turn(session& s, const json::value& result) -> void {
 	s.recent_turn.emplace();
 
 	live_turn* live = live_of(s);
@@ -727,8 +771,8 @@ auto gse::ide::agent::restart_session(session& s) -> void {
 }
 
 auto gse::ide::agent::close_session(session& s) -> void {
-	if (s.fork.process) {
-		end_inquiry(*s.fork.process);
+	if (fork_asked* asked = std::get_if<fork_asked>(&s.fork)) {
+		end_inquiry(asked->process);
 	}
 	s.link.reset();
 }
@@ -776,6 +820,10 @@ auto gse::ide::agent::erase_session(data& d, const std::uint32_t session_id) -> 
 	if (!found->info.agent_id.empty() && !found->sync) {
 		d.closed.push_back(persisted(*found));
 	}
+	else {
+		std::error_code ec;
+		std::filesystem::remove_all(session_scratch(*found), ec);
+	}
 	d.sessions.erase(found);
 
 	if (d.sync_open == session_id) {
@@ -815,7 +863,7 @@ auto gse::ide::agent::send_to_session(session& s, const std::string_view prompt,
 	}
 	if (!s.link) {
 		s.info.failure = "Message not sent: Claude is not connected. Your draft has been kept.";
-		append_row(s, { .kind = row_kind::failure, .text = s.info.failure });
+		append_row(s, { .kind = row_kind::failure, .text = *s.info.failure });
 		return false;
 	}
 
@@ -825,11 +873,11 @@ auto gse::ide::agent::send_to_session(session& s, const std::string_view prompt,
 		|| written != message.size()) {
 		stop_session(s);
 		s.info.failure = "Message not sent: the Claude connection failed. Your draft has been kept; try sending again.";
-		append_row(s, { .kind = row_kind::failure, .text = s.info.failure });
+		append_row(s, { .kind = row_kind::failure, .text = *s.info.failure });
 		return false;
 	}
 
-	s.info.failure.clear();
+	s.info.failure.reset();
 	const held_turn* held = held_of(s);
 	const live_turn* live = live_of(s);
 	s.turn = live_turn{
@@ -964,7 +1012,7 @@ auto gse::ide::agent::apply_usage(data& d, const http::result& result) -> void {
 		return;
 	}
 
-	const std::optional<analysis::json::value> root = analysis::json::parse(result->body);
+	const std::expected<json::value, json::parse_error> root = json::parse(result->body);
 	if (!root || !root->is_object()) {
 		d.usage.error = "usage response was not json";
 		return;
@@ -980,23 +1028,23 @@ auto gse::ide::agent::apply_usage(data& d, const http::result& result) -> void {
 	d.usage.windows.clear();
 	d.usage.error.clear();
 	for (const auto& [key, label] : windows) {
-		const analysis::json::value* window = root->find(key);
+		const json::value* window = root->find(key);
 		if (!window || !window->is_object()) {
 			continue;
 		}
-		const analysis::json::value* used = window->find("utilization");
-		const analysis::json::value* resets = window->find("resets_at");
-		if (!used || used->type != analysis::json::value::kind::number) {
+		const json::value* used = window->find("utilization");
+		const json::value* resets = window->find("resets_at");
+		if (!used || !used->is_number()) {
 			continue;
 		}
 		d.usage.windows.push_back({
 			.label = std::string(label),
-			.utilization = used->number,
+			.utilization = used->number(),
 			.resets_at = !resets
 				? 0
-				: resets->type == analysis::json::value::kind::number
-				? resets->as_int()
-				: parse_timestamp(resets->as_string()),
+				: resets->is_number()
+				? resets->integer()
+				: parse_timestamp(resets->text()),
 		});
 	}
 
@@ -1022,44 +1070,44 @@ auto gse::ide::agent::load_model_options() -> std::vector<model_option> {
 	}
 
 	const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-	const std::optional<analysis::json::value> root = analysis::json::parse(text);
+	const std::expected<json::value, json::parse_error> root = json::parse(text);
 	if (!root) {
 		log::println(log::level::warning, log::category::task, "agent: '{}' is not valid json - the model list is empty", file);
 		return out;
 	}
 
-	const analysis::json::value* cached = root->find("additionalModelOptionsCache");
+	const json::value* cached = root->find("additionalModelOptionsCache");
 	if (!cached || !cached->is_array()) {
 		log::println(log::level::info, log::category::task, "agent: '{}' has no cached model list yet - open the model picker in a terminal claude once to populate it", file);
 		return out;
 	}
 
-	for (const analysis::json::value& entry : cached->children) {
-		const analysis::json::value* id = entry.find("value");
-		if (!id || id->as_string().empty()) {
+	for (const json::value& entry : cached->elements()) {
+		const json::value* id = entry.find("value");
+		if (!id || id->text().empty()) {
 			continue;
 		}
-		const analysis::json::value* disabled = entry.find("disabled");
-		if (disabled && disabled->type == analysis::json::value::kind::boolean && disabled->boolean) {
+		const json::value* disabled = entry.find("disabled");
+		if (disabled && disabled->is_boolean() && disabled->boolean()) {
 			continue;
 		}
 		if (std::ranges::any_of(out, [id](const model_option& known) {
-			return known.value == id->as_string();
+			return known.value == id->text();
 		})) {
 			continue;
 		}
 
-		const analysis::json::value* described = entry.find("description");
-		const analysis::json::value* labelled = entry.find("label");
-		std::string_view label = described ? described->as_string() : std::string_view{};
+		const json::value* described = entry.find("description");
+		const json::value* labelled = entry.find("label");
+		std::string_view label = described ? described->text() : std::string_view{};
 		label = label.substr(0, label.find(" \xC2\xB7 "));
 		if (label.empty() && labelled) {
-			label = labelled->as_string();
+			label = labelled->text();
 		}
 
 		out.push_back({
-			.value = std::string(id->as_string()),
-			.label = label.empty() ? std::string(id->as_string()) : std::string(label),
+			.value = std::string(id->text()),
+			.label = label.empty() ? std::string(id->text()) : std::string(label),
 		});
 	}
 

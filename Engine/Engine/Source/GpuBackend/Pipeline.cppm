@@ -1,12 +1,11 @@
 export module gse.gpu_backend:pipeline;
 
+import gse.math;
 import std;
 
 import :core;
 import :enums;
 import :image;
-
-import gse.math;
 
 export namespace gse::gpu {
 	struct pipeline_state_cache {
@@ -102,7 +101,10 @@ export namespace gse::gpu {
 	};
 
 	struct color_clear {
-		float r = 0.0f, g = 0.0f, b = 0.0f, a = 1.0f;
+		float r = 0.0f;
+		float g = 0.0f;
+		float b = 0.0f;
+		float a = 1.0f;
 	};
 
 	struct depth_clear {

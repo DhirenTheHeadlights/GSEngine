@@ -1,7 +1,7 @@
 module gse.graphics:widget_context;
 
-import std;
 import gse.os;
+import std;
 
 import :types;
 
@@ -16,4 +16,5 @@ namespace gse::gui {
 	};
 }
 
-gse::gui::widget_context::widget_context(draw_context_init init, const input::state& input) : draw_context(std::move(init), input) {}
+gse::gui::widget_context::widget_context(draw_context_init init, const input::state& input)
+	: draw_context(std::move(init), input) {}

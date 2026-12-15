@@ -1,0 +1,51 @@
+# The Aqua-Planet Experiment's planet of ape_control.planet with Earth's tilt, for
+# a fixed-sea diagnostic only. The sea under it is held at the analytic CONTROL
+# profile by the ape_control benchmark, which no bake takes, so a run on this
+# planet differs from APE CONTROL only by its seasons. The axis and the place on
+# the orbit at the epoch are aquaplanet.planet's, so the seasons fall on the same
+# dates as the aquaplanet bake's; the orbit stays a circle, so no season is
+# brighter than another.
+
+[Epoch]
+utc = 2026-01-01T00:00:00Z
+
+[Star]
+mass = 1.98840987e30 kg
+luminosity = 3.83878103e26 W
+
+[Orbit]
+semi_major_axis = 1 au
+eccentricity = 0
+inclination = 0 deg
+ascending_node = 0 deg
+periapsis_argument = 103.0217330835 deg
+mean_anomaly_at_epoch = 357.2804647446 deg
+
+[Spin]
+tilt = 23.4392785093 deg
+pole_longitude = 89.6361299052 deg
+rotation_period = 86164.0989036903 s
+meridian_at_epoch = 100.6615602653 deg
+
+[Planet]
+mass = 5.97217e24 kg
+radius = 6371.0088 km
+
+[Atmosphere]
+specific_gas_constant = 287.05287 J/(kg-K)
+specific_heat = 1004.685 J/(kg-K)
+greenhouse = 1
+mass = 5.1480e18 kg
+
+[Ocean]
+surface_layer_depth = 50 m
+
+[Sources]
+experiment = ape_control.planet's, sources there, with the tilt below in place of its perpetual equinox
+star_luminosity = ape_control.planet's, the experiment's 1365 W/m^2 at 1 au
+star_mass = aquaplanet.planet's, which sets only the length of the year
+orbit = a circle of radius 1 au in the J2000 ecliptic, as in ape_control.planet; the periapsis argument and the mean anomaly at the epoch are aquaplanet.planet's, so that the planet's longitude on its orbit at the epoch, and with it the date of each solstice and equinox, is within the two days the aquaplanet's eccentricity moves them
+spin = aquaplanet.planet's tilt, pole longitude, rotation period and meridian at the epoch, sources there
+planet_and_atmosphere = aquaplanet.planet's, sources there
+surface_layer_depth = aquaplanet.planet's; the benchmark replaces it with its own held depth
+left_out = as ape_control.planet

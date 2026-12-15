@@ -16,21 +16,15 @@ export namespace gse::loading {
 		]],
 		presenting [[
 			= entered_from({ initializing }),
-			= boot_stage_info{
-				.label = "Starting",
-			}
+			= boot_stage_info{ .label = "Starting" }
 		]],
 		app_setup [[
 			= entered_from({ presenting }),
-			= boot_stage_info{
-				.label = "Loading application",
-			}
+			= boot_stage_info{ .label = "Loading application" }
 		]],
 		settling [[
 			= entered_from({ initializing, app_setup }),
-			= boot_stage_info{
-				.label = "Starting systems",
-			}
+			= boot_stage_info{ .label = "Starting systems" }
 		]],
 		ready [[
 			= entered_from({ settling })

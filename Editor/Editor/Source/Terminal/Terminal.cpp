@@ -265,12 +265,11 @@ auto gse::ide::terminal::close_kind(data& d, const build_runner::stream_kind kin
 		return;
 	}
 	while (true) {
-		const auto found = std::ranges::find(d.instances, kind, &instance::kind);
+		const auto found = std::ranges::find_if(d.instances, [kind](const instance& inst) {
+			return inst.kind == kind && !(inst.runner && inst.runner->running.load(std::memory_order_acquire));
+		});
 		if (found == d.instances.end()) {
 			return;
-		}
-		if (found->runner && found->runner->running.load(std::memory_order_acquire)) {
-			spawn::terminate_process(*found->runner);
 		}
 		erase_instance(d, found->instance_id);
 	}
@@ -890,7 +889,7 @@ auto gse::ide::terminal::draw_build_row(gui::builder& ui, data& d, const rectf& 
 		.glyph = gui::symbol::play(),
 		.enabled = ready,
 	})) {
-		channels.push<build_runner::build_request>(build_runner::request_for_profile(*active, true));
+		channels.push<build_runner::build_request>(build_runner::request_for_profile(*active, build_runner::build_and_run{}));
 	}
 
 	const std::string_view build_label = building ? "Building..." : "Build";
@@ -906,7 +905,7 @@ auto gse::ide::terminal::draw_build_row(gui::builder& ui, data& d, const rectf& 
 		.glyph = gui::symbol::hammer(),
 		.enabled = ready,
 	})) {
-		channels.push<build_runner::build_request>(build_runner::request_for_profile(*active, false));
+		channels.push<build_runner::build_request>(build_runner::request_for_profile(*active, build_runner::build_only{}));
 	}
 
 	d.profile_options.clear();

@@ -22,7 +22,7 @@ export namespace gse::aftermath {
 		not_started,
 		collecting,
 		finished,
-		failed
+		failed,
 	};
 
 	constexpr bool compiled_in =
@@ -122,8 +122,14 @@ auto gse::aftermath::shader_trampoline(const void* data, std::uint32_t size, voi
 }
 
 auto gse::aftermath::description_trampoline(PFN_GFSDK_Aftermath_AddGpuCrashDumpDescription add_description, void*) -> void {
-	add_description(GFSDK_Aftermath_GpuCrashDumpDescriptionKey_ApplicationName, registry.app_name.c_str());
-	add_description(GFSDK_Aftermath_GpuCrashDumpDescriptionKey_ApplicationVersion, registry.app_version.c_str());
+	add_description(
+		GFSDK_Aftermath_GpuCrashDumpDescriptionKey_ApplicationName,
+		registry.app_name.c_str()
+	);
+	add_description(
+		GFSDK_Aftermath_GpuCrashDumpDescriptionKey_ApplicationVersion,
+		registry.app_version.c_str()
+	);
 }
 #endif
 

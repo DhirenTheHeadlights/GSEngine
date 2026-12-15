@@ -77,8 +77,7 @@ export namespace gse::narrow_phase_collision {
 		const bounding_box& bb,
 		const vec3<position>& seg_start,
 		const vec3<position>& seg_end
-	) -> std::
-		pair<vec3<position>, obb_query_result>;
+	) -> std::pair<vec3<position>, obb_query_result>;
 
 	auto segment_obb_first_hit(
 		const bounding_box& bb,
@@ -93,7 +92,7 @@ namespace gse::narrow_phase_collision {
 
 	enum class sat_axis_source {
 		face,
-		cross
+		cross,
 	};
 
 	struct minkowski_point {
@@ -317,8 +316,7 @@ namespace gse::narrow_phase_collision {
 		const vec3<position>& q1,
 		const vec3<position>& p2,
 		const vec3<position>& q2
-	) -> std::
-		pair<float, float>;
+	) -> std::pair<float, float>;
 
 	auto classify_box_face(
 		const bounding_box& bb,
@@ -506,7 +504,10 @@ auto gse::narrow_phase_collision::vertex_side_set(const std::uint8_t ordinal) ->
 }
 
 auto gse::narrow_phase_collision::feature_type_from_sides(const active_sides& sides) -> feature_type {
-	return sides.count == 0 ? feature_type::face : (sides.count == 1 ? feature_type::edge : feature_type::vertex);
+	if (sides.count == 0) {
+		return feature_type::face;
+	}
+	return (sides.count == 1 ? feature_type::edge : feature_type::vertex);
 }
 
 auto gse::narrow_phase_collision::find_best_face_info(const bounding_box& bb, const vec3f& dir) -> face_info {
@@ -555,7 +556,7 @@ auto gse::narrow_phase_collision::clip_polygon(const std::inplace_vector<clip_ve
 				clip_vertex intersection{
 					.point = prev.point + (curr.point - prev.point) * t,
 					.reference_sides = shared_sides(prev.reference_sides, curr.reference_sides),
-					.incident_sides = shared_sides(prev.incident_sides, curr.incident_sides)
+					.incident_sides = shared_sides(prev.incident_sides, curr.incident_sides),
 				};
 				if (tag_reference_side) {
 					add_side(intersection.reference_sides, reference_side);
@@ -601,7 +602,7 @@ auto gse::narrow_phase_collision::build_clipped_face_contacts(const bounding_box
 	for (std::uint8_t i = 0; i < incident_info.vertices.size(); ++i) {
 		polygon.push_back({
 			.point = incident_info.vertices[i],
-			.incident_sides = vertex_side_set(i)
+			.incident_sides = vertex_side_set(i),
 		});
 	}
 
@@ -638,10 +639,7 @@ auto gse::narrow_phase_collision::build_clipped_face_contacts(const bounding_box
 
 		polygon = clip_polygon(
 			polygon,
-			plane{
-				.normal = plane_normal,
-				.point = v1
-			},
+			plane{ .normal = plane_normal, .point = v1 },
 			true,
 			true,
 			reference_edge_side_id(i)
@@ -653,14 +651,11 @@ auto gse::narrow_phase_collision::build_clipped_face_contacts(const bounding_box
 			.vertices = empty_clip_vertices,
 			.reference_is_a = reference_is_a,
 			.reference_face = reference_info.face_index,
-			.incident_face = incident_info.face_index
+			.incident_face = incident_info.face_index,
 		};
 	}
 
-	const plane reference_plane{
-		.normal = reference_normal,
-		.point = reference_info.vertices[0]
-	};
+	const plane reference_plane{ .normal = reference_normal, .point = reference_info.vertices[0] };
 
 	polygon = clip_polygon(polygon, reference_plane, false, false, feature_side_none);
 
@@ -668,15 +663,23 @@ auto gse::narrow_phase_collision::build_clipped_face_contacts(const bounding_box
 	if (constexpr float slanted_face_alignment_threshold = 0.985f; !polygon.empty() && face_alignment < slanted_face_alignment_threshold) {
 		length max_incident_span = meters(0.f);
 		for (std::size_t i = 0; i < incident_info.vertices.size(); ++i) {
-			const length edge_length =
-				magnitude(incident_info.vertices[(i + 1) % incident_info.vertices.size()] - incident_info.vertices[i]);
+			const length edge_length = magnitude(
+				incident_info.vertices[(i + 1) % incident_info.vertices.size()] - incident_info.vertices[i]
+			);
 			max_incident_span = std::max(max_incident_span, edge_length);
 		}
 
-		const length contact_band = std::clamp(max_incident_span * 0.1f, meters(0.01f), meters(0.1f));
+		const length contact_band = std::clamp(
+			max_incident_span * 0.1f,
+			meters(0.01f),
+			meters(0.1f)
+		);
 		length closest_plane_distance = meters(std::numeric_limits<float>::lowest());
 		for (const auto& vertex : polygon) {
-			const auto vertex_distance = dot(reference_normal, vertex.point - reference_plane.point);
+			const auto vertex_distance = dot(
+				reference_normal,
+				vertex.point - reference_plane.point
+			);
 			closest_plane_distance = std::max<length>(closest_plane_distance, vertex_distance);
 		}
 
@@ -702,7 +705,7 @@ auto gse::narrow_phase_collision::build_clipped_face_contacts(const bounding_box
 		.vertices = std::move(polygon),
 		.reference_is_a = reference_is_a,
 		.reference_face = reference_info.face_index,
-		.incident_face = incident_info.face_index
+		.incident_face = incident_info.face_index,
 	};
 }
 
@@ -716,7 +719,7 @@ auto gse::narrow_phase_collision::build_feature_from_clip_vertex(const clipped_f
 			.side_a0 = vertex.reference_sides.values[0],
 			.side_a1 = vertex.reference_sides.values[1],
 			.side_b0 = vertex.incident_sides.values[0],
-			.side_b1 = vertex.incident_sides.values[1]
+			.side_b1 = vertex.incident_sides.values[1],
 		};
 	}
 
@@ -728,7 +731,7 @@ auto gse::narrow_phase_collision::build_feature_from_clip_vertex(const clipped_f
 		.side_a0 = vertex.incident_sides.values[0],
 		.side_a1 = vertex.incident_sides.values[1],
 		.side_b0 = vertex.reference_sides.values[0],
-		.side_b1 = vertex.reference_sides.values[1]
+		.side_b1 = vertex.reference_sides.values[1],
 	};
 }
 
@@ -741,8 +744,10 @@ auto gse::narrow_phase_collision::should_replace_sat_choice(const sat_axis_choic
 		return false;
 	}
 
-	const length replace_threshold = best.overlap * sat_axis_relative_tolerance -
-		sat_axis_absolute_tolerance * std::max(extent_scale, meters(1e-3f));
+	const length replace_threshold = best.overlap * sat_axis_relative_tolerance - sat_axis_absolute_tolerance * std::max(
+		extent_scale,
+		meters(1e-3f)
+	);
 
 	return overlap < replace_threshold;
 }
@@ -754,7 +759,7 @@ auto gse::narrow_phase_collision::update_sat_choice(sat_axis_choice& best, const
 			.overlap = overlap,
 			.extent_scale = extent_scale,
 			.source = source,
-			.valid = true
+			.valid = true,
 		};
 	}
 }
@@ -764,8 +769,10 @@ auto gse::narrow_phase_collision::prefer_face_sat_axis(sat_axis_choice best, con
 		return best;
 	}
 
-	const length cross_replace_threshold = best_face.overlap * sat_axis_relative_tolerance -
-		sat_axis_absolute_tolerance * std::max(best_face.extent_scale, meters(1e-3f));
+	const length cross_replace_threshold = best_face.overlap * sat_axis_relative_tolerance - sat_axis_absolute_tolerance * std::max(
+		best_face.extent_scale,
+		meters(1e-3f)
+	);
 
 	if (best.overlap >= cross_replace_threshold) {
 		return best_face;
@@ -895,7 +902,7 @@ auto gse::narrow_phase_collision::sat_speculative(const bounding_box& bb1, const
 	return sat_result{
 		.normal = best_axis.axis,
 		.separation = best_axis.overlap,
-		.is_speculative = !all_positive
+		.is_speculative = !all_positive,
 	};
 }
 
@@ -951,11 +958,13 @@ auto gse::narrow_phase_collision::generate_manifold(const bounding_box& bb1, con
 			const std::uint8_t u_axis = (axis_idx + 1) % 3;
 			const std::uint8_t v_axis = (axis_idx + 2) % 3;
 			const length tangent_scale = std::max(half_extents[u_axis], half_extents[v_axis]);
-			const length boundary_threshold = std::clamp(tangent_scale * 0.002f, meters(0.0005f), meters(0.01f));
+			const length boundary_threshold = std::clamp(
+				tangent_scale * 0.002f,
+				meters(0.0005f),
+				meters(0.01f)
+			);
 
-			detail result{
-				.face = face_index
-			};
+			detail result{ .face = face_index };
 
 			auto boundary_distance = [&](const std::uint8_t axis) -> length {
 				const length half_extent = half_extents[axis];
@@ -979,9 +988,12 @@ auto gse::narrow_phase_collision::generate_manifold(const bounding_box& bb1, con
 				}
 			}
 
-			result.type = result.side0 == feature_side_none
-				? feature_type::face
-				: (result.side1 == feature_side_none ? feature_type::edge : feature_type::vertex);
+			if (result.side0 == feature_side_none) {
+				result.type = feature_type::face;
+			}
+			else {
+				result.type = (result.side1 == feature_side_none ? feature_type::edge : feature_type::vertex);
+			}
 			if (result.side1 != feature_side_none && result.side1 < result.side0) {
 				std::swap(result.side0, result.side1);
 			}
@@ -998,7 +1010,7 @@ auto gse::narrow_phase_collision::generate_manifold(const bounding_box& bb1, con
 			.side_a0 = detail_a.side0,
 			.side_a1 = detail_a.side1,
 			.side_b0 = detail_b.side0,
-			.side_b1 = detail_b.side1
+			.side_b1 = detail_b.side1,
 		};
 	};
 
@@ -1012,7 +1024,7 @@ auto gse::narrow_phase_collision::generate_manifold(const bounding_box& bb1, con
 				manifold_candidate{
 					.position_on_a = position_on_a,
 					.position_on_b = position_on_b,
-					.feature = build_feature_from_clip_vertex(*clipped, vertex)
+					.feature = build_feature_from_clip_vertex(*clipped, vertex),
 				}
 			);
 		}
@@ -1040,7 +1052,10 @@ auto gse::narrow_phase_collision::generate_manifold(const bounding_box& bb1, con
 				return lhs_v < rhs_v;
 			}
 
-			return dot(candidate_midpoint(lhs) - sort_origin, normal) < dot(candidate_midpoint(rhs) - sort_origin, normal);
+			return dot(candidate_midpoint(lhs) - sort_origin, normal) < dot(
+				candidate_midpoint(rhs) - sort_origin,
+				normal
+			);
 		}
 	);
 
@@ -1064,7 +1079,7 @@ auto gse::narrow_phase_collision::generate_manifold(const bounding_box& bb1, con
 				.position_on_b = position_on_b,
 				.normal = normal,
 				.separation = meters(0.f),
-				.feature = feature
+				.feature = feature,
 			}
 		);
 	}
@@ -1079,7 +1094,7 @@ auto gse::narrow_phase_collision::generate_manifold(const bounding_box& bb1, con
 				.position_on_b = mk.support_b,
 				.normal = normal,
 				.separation = meters(0.f),
-				.feature = derive_fallback_feature(cp)
+				.feature = derive_fallback_feature(cp),
 			}
 		);
 	}
@@ -1121,7 +1136,8 @@ auto gse::narrow_phase_collision::segment_segment_closest_params(const vec3<posi
 		return { 0.f, 0.f };
 	}
 
-	float s, t;
+	float s;
+	float t;
 	if (a <= eps) {
 		s = 0.f;
 		t = std::clamp<float>(f / e, 0.f, 1.f);
@@ -1135,7 +1151,12 @@ auto gse::narrow_phase_collision::segment_segment_closest_params(const vec3<posi
 		else {
 			const auto b_val = dot(d1, d2);
 			const auto denom = a * e - b_val * b_val;
-			s = (denom > eps * eps) ? std::clamp<float>((b_val * f - c * e) / denom, 0.f, 1.f) : 0.f;
+			if (denom > eps * eps) {
+				s = std::clamp<float>((b_val * f - c * e) / denom, 0.f, 1.f);
+			}
+			else {
+				s = 0.f;
+			}
 			t = (b_val * s + f) / e;
 			if (t < 0.f) {
 				t = 0.f;
@@ -1269,10 +1290,7 @@ auto gse::narrow_phase_collision::segment_obb_first_hit(const bounding_box& bb, 
 	if (t_enter > seg_length || hit_axis < 0) {
 		return std::nullopt;
 	}
-	return segment_obb_hit{
-		.distance = t_enter,
-		.normal = o.axes[hit_axis] * hit_sign,
-	};
+	return segment_obb_hit{ .distance = t_enter, .normal = o.axes[hit_axis] * hit_sign };
 }
 
 auto gse::narrow_phase_collision::classify_box_face(const bounding_box& bb, const vec3f& direction) -> std::uint8_t {
@@ -1313,7 +1331,7 @@ auto gse::narrow_phase_collision::sphere_sphere_speculative(const vec3<position>
 	return sat_result{
 		.normal = normal,
 		.separation = separation,
-		.is_speculative = separation < length{}
+		.is_speculative = separation < length{},
 	};
 }
 
@@ -1328,7 +1346,7 @@ auto gse::narrow_phase_collision::box_sphere_speculative(const bounding_box& bb,
 	return sat_result{
 		.normal = normal,
 		.separation = separation,
-		.is_speculative = separation < length{}
+		.is_speculative = separation < length{},
 	};
 }
 
@@ -1353,7 +1371,7 @@ auto gse::narrow_phase_collision::capsule_capsule_speculative(const bounding_box
 	return sat_result{
 		.normal = normal,
 		.separation = separation,
-		.is_speculative = separation < length{}
+		.is_speculative = separation < length{},
 	};
 }
 
@@ -1370,7 +1388,7 @@ auto gse::narrow_phase_collision::box_capsule_speculative(const bounding_box& bb
 	return sat_result{
 		.normal = obb_result.normal,
 		.separation = separation,
-		.is_speculative = separation < length{}
+		.is_speculative = separation < length{},
 	};
 }
 
@@ -1391,7 +1409,7 @@ auto gse::narrow_phase_collision::sphere_capsule_speculative(const vec3<position
 	return sat_result{
 		.normal = normal,
 		.separation = separation,
-		.is_speculative = separation < length{}
+		.is_speculative = separation < length{},
 	};
 }
 
@@ -1407,13 +1425,12 @@ auto gse::narrow_phase_collision::sphere_sphere_manifold(const vec3<position>& c
 			.position_on_b = cb - normal * rb,
 			.normal = normal,
 			.separation = meters(0.f),
-			.feature =
-				feature_id{
-					.type_a = feature_type::face,
-					.type_b = feature_type::face,
-					.index_a = sphere_surface_index,
-					.index_b = sphere_surface_index,
-				}
+			.feature = feature_id{
+				.type_a = feature_type::face,
+				.type_b = feature_type::face,
+				.index_a = sphere_surface_index,
+				.index_b = sphere_surface_index,
+			},
 		}
 	);
 
@@ -1446,14 +1463,13 @@ auto gse::narrow_phase_collision::box_sphere_manifold(const bounding_box& bb, co
 					.position_on_b = sphere_point,
 					.normal = normal,
 					.separation = meters(0.f),
-					.feature =
-						feature_id{
-							.type_a = feature_type::face,
-							.type_b = feature_type::face,
-							.index_a = box_face,
-							.index_b = sphere_surface_index,
-							.side_b0 = static_cast<std::uint8_t>(i),
-						}
+					.feature = feature_id{
+						.type_a = feature_type::face,
+						.type_b = feature_type::face,
+						.index_a = box_face,
+						.index_b = sphere_surface_index,
+						.side_b0 = static_cast<std::uint8_t>(i),
+					},
 				}
 			);
 		}
@@ -1465,13 +1481,12 @@ auto gse::narrow_phase_collision::box_sphere_manifold(const bounding_box& bb, co
 				.position_on_b = center - normal * radius,
 				.normal = normal,
 				.separation = meters(0.f),
-				.feature =
-					feature_id{
-						.type_a = feature_type::face,
-						.type_b = feature_type::face,
-						.index_a = box_face,
-						.index_b = sphere_surface_index,
-					}
+				.feature = feature_id{
+					.type_a = feature_type::face,
+					.type_b = feature_type::face,
+					.index_a = box_face,
+					.index_b = sphere_surface_index,
+				},
 			}
 		);
 	}
@@ -1501,13 +1516,12 @@ auto gse::narrow_phase_collision::capsule_capsule_manifold(const bounding_box& b
 			.position_on_b = closest_b - normal * rb,
 			.normal = normal,
 			.separation = meters(0.f),
-			.feature =
-				feature_id{
-					.type_a = type_a,
-					.type_b = type_b,
-					.index_a = index_a,
-					.index_b = index_b,
-				}
+			.feature = feature_id{
+				.type_a = type_a,
+				.type_b = type_b,
+				.index_a = index_a,
+				.index_b = index_b,
+			},
 		}
 	);
 
@@ -1537,13 +1551,12 @@ auto gse::narrow_phase_collision::box_capsule_manifold(const bounding_box& bb, c
 			.position_on_b = seg_pt - normal * cap_r,
 			.normal = normal,
 			.separation = meters(0.f),
-			.feature =
-				feature_id{
-					.type_a = feature_type::face,
-					.type_b = cap_type,
-					.index_a = classify_box_face(bb, normal),
-					.index_b = cap_index,
-				}
+			.feature = feature_id{
+				.type_a = feature_type::face,
+				.type_b = cap_type,
+				.index_a = classify_box_face(bb, normal),
+				.index_b = cap_index,
+			},
 		}
 	);
 
@@ -1573,13 +1586,12 @@ auto gse::narrow_phase_collision::sphere_capsule_manifold(const vec3<position>& 
 			.position_on_b = closest_on_seg - normal * cap_r,
 			.normal = normal,
 			.separation = meters(0.f),
-			.feature =
-				feature_id{
-					.type_a = feature_type::face,
-					.type_b = cap_type,
-					.index_a = sphere_surface_index,
-					.index_b = cap_index,
-				}
+			.feature = feature_id{
+				.type_a = feature_type::face,
+				.type_b = cap_type,
+				.index_a = sphere_surface_index,
+				.index_b = cap_index,
+			},
 		}
 	);
 
@@ -1590,7 +1602,7 @@ auto gse::narrow_phase_collision::pose_of(const shape_data& s) -> physics::hull_
 	return {
 		.center = s.tc->position,
 		.orientation = s.tc->orientation,
-		.body_index = s.body_index
+		.body_index = s.body_index,
 	};
 }
 
@@ -1601,7 +1613,7 @@ auto gse::narrow_phase_collision::hull_sat_to_result(const physics::hull_sat& sa
 	return sat_result{
 		.normal = sat.normal,
 		.separation = sat.separation,
-		.is_speculative = sat.is_speculative
+		.is_speculative = sat.is_speculative,
 	};
 }
 
@@ -1611,7 +1623,13 @@ auto gse::narrow_phase_collision::box_hull_speculative(const shape_data& box, co
 	}
 	const auto box_poly = physics::make_box_polytope(box_shape.size * 0.5f);
 	return hull_sat_to_result(
-		physics::polytope_sat(box_poly.view(), pose_of(box), physics::hull_polytope(*hull.hull), pose_of(hull), margin)
+		physics::polytope_sat(
+			box_poly.view(),
+			pose_of(box),
+			physics::hull_polytope(*hull.hull),
+			pose_of(hull),
+			margin
+		)
 	);
 }
 
@@ -1619,7 +1637,11 @@ auto gse::narrow_phase_collision::sphere_hull_speculative(const vec3<position>& 
 	if (hull.hull == nullptr || !hull.hull->valid()) {
 		return std::nullopt;
 	}
-	const auto query = physics::query_polytope(physics::hull_polytope(*hull.hull), pose_of(hull), center);
+	const auto query = physics::query_polytope(
+		physics::hull_polytope(*hull.hull),
+		pose_of(hull),
+		center
+	);
 	const separation separation = radius - query.signed_distance;
 	if (separation < -margin) {
 		return std::nullopt;
@@ -1627,7 +1649,7 @@ auto gse::narrow_phase_collision::sphere_hull_speculative(const vec3<position>& 
 	return sat_result{
 		.normal = -query.normal,
 		.separation = separation,
-		.is_speculative = separation < length{}
+		.is_speculative = separation < length{},
 	};
 }
 
@@ -1651,7 +1673,7 @@ auto gse::narrow_phase_collision::capsule_hull_speculative(const bounding_box& c
 	return sat_result{
 		.normal = -query.normal,
 		.separation = separation,
-		.is_speculative = separation < length{}
+		.is_speculative = separation < length{},
 	};
 }
 
@@ -1693,7 +1715,11 @@ auto gse::narrow_phase_collision::sphere_hull_manifold(const vec3<position>& cen
 	manifold.tangent_u = tu;
 	manifold.tangent_v = tv;
 
-	const auto query = physics::query_polytope(physics::hull_polytope(*hull.hull), pose_of(hull), center);
+	const auto query = physics::query_polytope(
+		physics::hull_polytope(*hull.hull),
+		pose_of(hull),
+		center
+	);
 
 	manifold.add_point(
 		contact_point{
@@ -1701,13 +1727,12 @@ auto gse::narrow_phase_collision::sphere_hull_manifold(const vec3<position>& cen
 			.position_on_b = query.closest,
 			.normal = normal,
 			.separation = meters(0.f),
-			.feature =
-				feature_id{
-					.type_a = feature_type::face,
-					.type_b = feature_type::face,
-					.index_a = sphere_surface_index,
-					.index_b = query.face_index,
-				}
+			.feature = feature_id{
+				.type_a = feature_type::face,
+				.type_b = feature_type::face,
+				.index_a = sphere_surface_index,
+				.index_b = query.face_index,
+			},
 		}
 	);
 	return manifold;
@@ -1734,7 +1759,11 @@ auto gse::narrow_phase_collision::capsule_hull_manifold(const bounding_box& cap_
 
 	float t_param = 0.5f;
 	if (const auto seg_diff = seg_end - seg_start; magnitude(seg_diff) > meters(1e-6f)) {
-		t_param = std::clamp<float>(dot(best_point - seg_start, seg_diff) / dot(seg_diff, seg_diff), 0.f, 1.f);
+		t_param = std::clamp<float>(
+			dot(best_point - seg_start, seg_diff) / dot(seg_diff, seg_diff),
+			0.f,
+			1.f
+		);
 	}
 
 	auto [cap_type, cap_index] = classify_capsule_feature(t_param);
@@ -1745,13 +1774,12 @@ auto gse::narrow_phase_collision::capsule_hull_manifold(const bounding_box& cap_
 			.position_on_b = query.closest,
 			.normal = normal,
 			.separation = meters(0.f),
-			.feature =
-				feature_id{
-					.type_a = cap_type,
-					.type_b = feature_type::face,
-					.index_a = cap_index,
-					.index_b = query.face_index,
-				}
+			.feature = feature_id{
+				.type_a = cap_type,
+				.type_b = feature_type::face,
+				.index_a = cap_index,
+				.index_b = query.face_index,
+			},
 		}
 	);
 	return manifold;
@@ -1778,68 +1806,124 @@ auto gse::narrow_phase_collision::speculative_test(const shape_data& a, const sh
 	std::optional<sat_result> result;
 
 	match(*lo.shape)
-		.if_is([&](const physics::box_shape& lo_box) {
-			const bounding_box lo_bb(*lo.tc, lo_box);
-			match(*hi.shape)
-				.if_is([&](const physics::box_shape& hi_box) {
-					const bounding_box hi_bb(*hi.tc, hi_box);
-					result = sat_speculative(lo_bb, hi_bb, margin);
-				})
-				.else_if_is([&](const physics::sphere_shape& hi_sph) {
-					result = box_sphere_speculative(lo_bb, hi.tc->position, hi_sph.radius, margin);
-				})
-				.else_if_is([&](const physics::capsule_shape& hi_cap) {
-					const bounding_box hi_bb(*hi.tc);
-					result = box_capsule_speculative(lo_bb, hi_bb, hi_cap.half_height, hi_cap.radius, margin);
-				})
-				.else_if_is([&](const physics::hull_shape&) {
-					result = box_hull_speculative(lo, lo_box, hi, margin);
-				});
-		})
-		.else_if_is([&](const physics::sphere_shape& lo_sph) {
-			match(*hi.shape)
-				.if_is([&](const physics::sphere_shape& hi_sph) {
-					result = sphere_sphere_speculative(lo.tc->position, lo_sph.radius, hi.tc->position, hi_sph.radius, margin);
-				})
-				.else_if_is([&](const physics::capsule_shape& hi_cap) {
-					const bounding_box hi_bb(*hi.tc);
-					result = sphere_capsule_speculative(
-						lo.tc->position,
-						lo_sph.radius,
-						hi_bb,
-						hi_cap.half_height,
-						hi_cap.radius,
-						margin
+		.if_is(
+			[&](const physics::box_shape& lo_box) {
+				const bounding_box lo_bb(*lo.tc, lo_box);
+				match(*hi.shape)
+					.if_is(
+						[&](const physics::box_shape& hi_box) {
+							const bounding_box hi_bb(*hi.tc, hi_box);
+							result = sat_speculative(lo_bb, hi_bb, margin);
+						}
+					)
+					.else_if_is(
+						[&](const physics::sphere_shape& hi_sph) {
+							result = box_sphere_speculative(
+								lo_bb,
+								hi.tc->position,
+								hi_sph.radius,
+								margin
+							);
+						}
+					)
+					.else_if_is(
+						[&](const physics::capsule_shape& hi_cap) {
+							const bounding_box hi_bb(*hi.tc);
+							result = box_capsule_speculative(
+								lo_bb,
+								hi_bb,
+								hi_cap.half_height,
+								hi_cap.radius,
+								margin
+							);
+						}
+					)
+					.else_if_is(
+						[&](const physics::hull_shape&) {
+							result = box_hull_speculative(lo, lo_box, hi, margin);
+						}
 					);
-				})
-				.else_if_is([&](const physics::hull_shape&) {
-					result = sphere_hull_speculative(lo.tc->position, lo_sph.radius, hi, margin);
-				});
-		})
-		.else_if_is([&](const physics::capsule_shape& lo_cap) {
-			const bounding_box lo_bb(*lo.tc);
-			match(*hi.shape)
-				.if_is([&](const physics::capsule_shape& hi_cap) {
-					const bounding_box hi_bb(*hi.tc);
-					result = capsule_capsule_speculative(
-						lo_bb,
-						lo_cap.half_height,
-						lo_cap.radius,
-						hi_bb,
-						hi_cap.half_height,
-						hi_cap.radius,
-						margin
+			}
+		)
+		.else_if_is(
+			[&](const physics::sphere_shape& lo_sph) {
+				match(*hi.shape)
+					.if_is(
+						[&](const physics::sphere_shape& hi_sph) {
+							result = sphere_sphere_speculative(
+								lo.tc->position,
+								lo_sph.radius,
+								hi.tc->position,
+								hi_sph.radius,
+								margin
+							);
+						}
+					)
+					.else_if_is(
+						[&](const physics::capsule_shape& hi_cap) {
+							const bounding_box hi_bb(*hi.tc);
+							result = sphere_capsule_speculative(
+								lo.tc->position,
+								lo_sph.radius,
+								hi_bb,
+								hi_cap.half_height,
+								hi_cap.radius,
+								margin
+							);
+						}
+					)
+					.else_if_is(
+						[&](const physics::hull_shape&) {
+							result = sphere_hull_speculative(
+								lo.tc->position,
+								lo_sph.radius,
+								hi,
+								margin
+							);
+						}
 					);
-				})
-				.else_if_is([&](const physics::hull_shape&) {
-					result = capsule_hull_speculative(lo_bb, lo_cap.half_height, lo_cap.radius, hi, margin);
-				});
-		})
-		.else_if_is([&](const physics::hull_shape&) {
-			match(*hi.shape).if_is([&](const physics::hull_shape&) {
-				result = hull_hull_speculative(lo, hi, margin);
-			});
-		});
+			}
+		)
+		.else_if_is(
+			[&](const physics::capsule_shape& lo_cap) {
+				const bounding_box lo_bb(*lo.tc);
+				match(*hi.shape)
+					.if_is(
+						[&](const physics::capsule_shape& hi_cap) {
+							const bounding_box hi_bb(*hi.tc);
+							result = capsule_capsule_speculative(
+								lo_bb,
+								lo_cap.half_height,
+								lo_cap.radius,
+								hi_bb,
+								hi_cap.half_height,
+								hi_cap.radius,
+								margin
+							);
+						}
+					)
+					.else_if_is(
+						[&](const physics::hull_shape&) {
+							result = capsule_hull_speculative(
+								lo_bb,
+								lo_cap.half_height,
+								lo_cap.radius,
+								hi,
+								margin
+							);
+						}
+					);
+			}
+		)
+		.else_if_is(
+			[&](const physics::hull_shape&) {
+				match(*hi.shape).if_is(
+					[&](const physics::hull_shape&) {
+						result = hull_hull_speculative(lo, hi, margin);
+					}
+				);
+			}
+		);
 
 	if (swap && result) {
 		result->normal = -result->normal;
@@ -1858,75 +1942,130 @@ auto gse::narrow_phase_collision::generate_shape_manifold(const shape_data& a, c
 	contact_manifold manifold;
 
 	match(*lo.shape)
-		.if_is([&](const physics::box_shape& lo_box) {
-			const bounding_box lo_bb(*lo.tc, lo_box);
-			match(*hi.shape)
-				.if_is([&](const physics::box_shape& hi_box) {
-					const bounding_box hi_bb(*hi.tc, hi_box);
-					manifold = generate_manifold(lo_bb, hi_bb, n, separation, prefer_reference_lo);
-				})
-				.else_if_is([&](const physics::sphere_shape& hi_sph) {
-					manifold = box_sphere_manifold(lo_bb, hi.tc->position, hi_sph.radius, n, separation);
-				})
-				.else_if_is([&](const physics::capsule_shape& hi_cap) {
-					const bounding_box hi_bb(*hi.tc);
-					manifold = box_capsule_manifold(lo_bb, hi_bb, hi_cap.half_height, hi_cap.radius, n, separation);
-				})
-				.else_if_is([&](const physics::hull_shape&) {
-					manifold = box_hull_manifold(lo, lo_box, hi, n);
-				});
-		})
-		.else_if_is([&](const physics::sphere_shape& lo_sph) {
-			match(*hi.shape)
-				.if_is([&](const physics::sphere_shape& hi_sph) {
-					manifold = sphere_sphere_manifold(lo.tc->position,
-						lo_sph.radius,
-						hi.tc->position,
-						hi_sph.radius,
-						n,
-						separation);
-				})
-				.else_if_is([&](const physics::capsule_shape& hi_cap) {
-					const bounding_box hi_bb(*hi.tc);
-					manifold = sphere_capsule_manifold(
-						lo.tc->position,
-						lo_sph.radius,
-						hi_bb,
-						hi_cap.half_height,
-						hi_cap.radius,
-						n,
-						separation
+		.if_is(
+			[&](const physics::box_shape& lo_box) {
+				const bounding_box lo_bb(*lo.tc, lo_box);
+				match(*hi.shape)
+					.if_is(
+						[&](const physics::box_shape& hi_box) {
+							const bounding_box hi_bb(*hi.tc, hi_box);
+							manifold = generate_manifold(
+								lo_bb,
+								hi_bb,
+								n,
+								separation,
+								prefer_reference_lo
+							);
+						}
+					)
+					.else_if_is(
+						[&](const physics::sphere_shape& hi_sph) {
+							manifold = box_sphere_manifold(
+								lo_bb,
+								hi.tc->position,
+								hi_sph.radius,
+								n,
+								separation
+							);
+						}
+					)
+					.else_if_is(
+						[&](const physics::capsule_shape& hi_cap) {
+							const bounding_box hi_bb(*hi.tc);
+							manifold = box_capsule_manifold(
+								lo_bb,
+								hi_bb,
+								hi_cap.half_height,
+								hi_cap.radius,
+								n,
+								separation
+							);
+						}
+					)
+					.else_if_is(
+						[&](const physics::hull_shape&) {
+							manifold = box_hull_manifold(lo, lo_box, hi, n);
+						}
 					);
-				})
-				.else_if_is([&](const physics::hull_shape&) {
-					manifold = sphere_hull_manifold(lo.tc->position, lo_sph.radius, hi, n);
-				});
-		})
-		.else_if_is([&](const physics::capsule_shape& lo_cap) {
-			const bounding_box lo_bb(*lo.tc);
-			match(*hi.shape)
-				.if_is([&](const physics::capsule_shape& hi_cap) {
-					const bounding_box hi_bb(*hi.tc);
-					manifold = capsule_capsule_manifold(
-						lo_bb,
-						lo_cap.half_height,
-						lo_cap.radius,
-						hi_bb,
-						hi_cap.half_height,
-						hi_cap.radius,
-						n,
-						separation
+			}
+		)
+		.else_if_is(
+			[&](const physics::sphere_shape& lo_sph) {
+				match(*hi.shape)
+					.if_is(
+						[&](const physics::sphere_shape& hi_sph) {
+							manifold = sphere_sphere_manifold(
+								lo.tc->position,
+								lo_sph.radius,
+								hi.tc->position,
+								hi_sph.radius,
+								n,
+								separation
+							);
+						}
+					)
+					.else_if_is(
+						[&](const physics::capsule_shape& hi_cap) {
+							const bounding_box hi_bb(*hi.tc);
+							manifold = sphere_capsule_manifold(
+								lo.tc->position,
+								lo_sph.radius,
+								hi_bb,
+								hi_cap.half_height,
+								hi_cap.radius,
+								n,
+								separation
+							);
+						}
+					)
+					.else_if_is(
+						[&](const physics::hull_shape&) {
+							manifold = sphere_hull_manifold(lo.tc->position, lo_sph.radius, hi, n);
+						}
 					);
-				})
-				.else_if_is([&](const physics::hull_shape&) {
-					manifold = capsule_hull_manifold(lo_bb, lo_cap.half_height, lo_cap.radius, hi, n);
-				});
-		})
-		.else_if_is([&](const physics::hull_shape&) {
-			match(*hi.shape).if_is([&](const physics::hull_shape&) {
-				manifold = hull_hull_manifold(lo, hi, n);
-			});
-		});
+			}
+		)
+		.else_if_is(
+			[&](const physics::capsule_shape& lo_cap) {
+				const bounding_box lo_bb(*lo.tc);
+				match(*hi.shape)
+					.if_is(
+						[&](const physics::capsule_shape& hi_cap) {
+							const bounding_box hi_bb(*hi.tc);
+							manifold = capsule_capsule_manifold(
+								lo_bb,
+								lo_cap.half_height,
+								lo_cap.radius,
+								hi_bb,
+								hi_cap.half_height,
+								hi_cap.radius,
+								n,
+								separation
+							);
+						}
+					)
+					.else_if_is(
+						[&](const physics::hull_shape&) {
+							manifold = capsule_hull_manifold(
+								lo_bb,
+								lo_cap.half_height,
+								lo_cap.radius,
+								hi,
+								n
+							);
+						}
+					);
+			}
+		)
+		.else_if_is(
+			[&](const physics::hull_shape&) {
+				match(*hi.shape).if_is(
+					[&](const physics::hull_shape&) {
+						manifold = hull_hull_manifold(lo, hi, n);
+					}
+				);
+			}
+		);
 
 	if (swap) {
 		for (std::uint32_t i = 0; i < manifold.point_count; ++i) {

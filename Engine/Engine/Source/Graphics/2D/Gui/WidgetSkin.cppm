@@ -1,8 +1,7 @@
 export module gse.graphics:widget_skin;
 
-import std;
-
 import gse.math;
+import std;
 
 import :text_buffer;
 
@@ -35,8 +34,7 @@ export namespace gse::gui {
 		lower,
 	};
 
-	struct [[= style_group]]
-	surface {
+	struct [[= style_group]] surface {
 		vec4f fill{};
 		vec4f stroke{};
 
@@ -47,8 +45,7 @@ export namespace gse::gui {
 		vec4f radii{};
 	};
 
-	struct [[= style_group]]
-	label_spec {
+	struct [[= style_group]] label_spec {
 		text_face face = text_face::text;
 		text_case transform = text_case::as_written;
 		layout::halign h = layout::halign::center;
@@ -56,8 +53,7 @@ export namespace gse::gui {
 	};
 
 	template <typename T>
-	struct [[= style_group]]
-	state_set {
+	struct [[= style_group]] state_set {
 		T idle{};
 		T hot{};
 		T active{};

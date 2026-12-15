@@ -314,7 +314,7 @@ auto gse::gui::handle_idle_state(const font_set& fonts, viewport_state& vp, cons
 	return states::idle{};
 }
 
-auto gse::gui::handle_dragging_state(viewport_state& vp, const states::dragging& current, const shared_view<window::data> window_s, const vec2f mouse_position, const bool mouse_held) -> state {
+auto gse::gui::handle_dragging_state(viewport_state& vp, const states::dragging& current, const vec2f mouse_position, const bool mouse_held) -> state {
 	menu* m = vp.menus.try_get(current.menu_id);
 	if (!m) {
 		set_style(cursor::style::arrow);
@@ -431,7 +431,7 @@ auto gse::gui::handle_dragging_state(viewport_state& vp, const states::dragging&
 	return current;
 }
 
-auto gse::gui::handle_resizing_state(viewport_state& vp, const states::resizing& current, const vec2f mouse_position, const bool mouse_held, const style& style, const shared_view<window::data> window_s) -> state {
+auto gse::gui::handle_resizing_state(viewport_state& vp, const states::resizing& current, const vec2f mouse_position, const bool mouse_held, const style& style) -> state {
 	if (!mouse_held) {
 		vp.active_dock_space.reset();
 		set_style(cursor::style::arrow);

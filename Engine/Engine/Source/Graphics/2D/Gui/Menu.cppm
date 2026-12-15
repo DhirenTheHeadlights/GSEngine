@@ -1,15 +1,14 @@
 export module gse.graphics:gui_menu;
 
-import std;
-
 import gse.core;
 import gse.ecs;
 import gse.math;
+import std;
 
-import :gui;
-import :types;
 import :builder;
+import :gui;
 import :render_layer;
+import :types;
 
 namespace gse::gui {
 	[[nodiscard]] auto hosts_menu(

@@ -17,6 +17,7 @@ namespace gse::dx12 {
 		directx::com_ptr<directx::ID3D12Fence> fence;
 		std::uint64_t value = 0;
 		bool is_timeline = false;
+		gpu::queue_type signaled_on = gpu::queue_type::graphics;
 	};
 
 	enum class queue_op_kind : std::uint8_t {
@@ -102,17 +103,6 @@ namespace gse::dx12 {
 		directx::com_ptr<directx::ID3D12QueryHeap> heap;
 		directx::com_ptr<directx::ID3D12Resource> readback;
 		std::uint32_t capacity = 0;
-	};
-
-	struct bindless_layout {
-		gpu::device_size image_range_offset = 0;
-		gpu::device_size image_stride = 0;
-		gpu::device_size texture_image_offset = 0;
-		gpu::device_size buffer_range_offset = 0;
-		gpu::device_size buffer_stride = 0;
-		gpu::device_size texture_sampler_offset = 0;
-		gpu::device_size sampler_range_offset = 0;
-		gpu::device_size sampler_stride = 0;
 	};
 
 	[[nodiscard]] auto build_graphics_pipeline_desc(
@@ -409,6 +399,15 @@ export namespace gse::dx12 {
 			gpu::handle<gpu::query_pool> pool
 		) -> void;
 
+		auto retire(
+			gpu::handle<gpu::buffer> buffer
+		) -> void;
+
+		auto retire(
+			gpu::handle<gpu::image> image,
+			gpu::handle<gpu::image_view> view
+		) -> void;
+
 		[[nodiscard]] auto semaphore_counter_value(
 			gpu::handle<gpu::semaphore> semaphore
 		) const -> std::uint64_t;
@@ -529,6 +528,13 @@ export namespace gse::dx12 {
 			const gpu::image& img
 		) -> void;
 
+		auto write_plane_storage_image(
+			gpu::bindless_slot slot,
+			directx::ID3D12Resource* resource,
+			directx::DXGI_FORMAT format,
+			std::uint32_t plane
+		) -> void;
+
 		[[nodiscard]] auto register_sampler(
 			const gpu::sampler_desc& desc
 		) -> gpu::bindless_handle;
@@ -552,6 +558,10 @@ export namespace gse::dx12 {
 
 		[[nodiscard]] auto fill_source_buffer() const -> directx::ID3D12Resource*;
 
+		auto register_list(
+			directx::ID3D12GraphicsCommandList* list
+		) -> void;
+
 		auto reset_acquired_list(
 			directx::ID3D12GraphicsCommandList* list
 		) -> void;
@@ -569,6 +579,8 @@ export namespace gse::dx12 {
 		[[nodiscard]] auto command_queue(
 			gpu::queue_type queue_type
 		) const -> directx::ID3D12CommandQueue*;
+
+		[[nodiscard]] auto video_encode_queue() const -> directx::ID3D12CommandQueue*;
 
 		[[nodiscard]] auto validation_enabled() const -> bool;
 
@@ -604,9 +616,32 @@ export namespace gse::dx12 {
 		) const -> bool;
 
 	private:
+		[[nodiscard]] auto next_rtv_view_handle() const -> directx::D3D12_CPU_DESCRIPTOR_HANDLE;
+
+		[[nodiscard]] auto next_dsv_view_handle() const -> directx::D3D12_CPU_DESCRIPTOR_HANDLE;
+
+		auto forget_views_of(
+			directx::ID3D12Resource* resource
+		) const -> void;
+
+		auto destroy_buffer(
+			directx::ID3D12Resource* resource
+		) -> void;
+
+		auto destroy_image(
+			directx::ID3D12Resource* resource
+		) -> void;
+
+		[[nodiscard]] auto retire_frame() const -> std::uint64_t;
+
+		[[nodiscard]] auto new_sync_point(
+			sync_point&& initial
+		) -> sync_point*;
+
 		device(
 			std::optional<shared_view<window::data>> win,
 			bool enable_validation,
+			bool video_encode_requested,
 			directx::com_ptr<directx::IDXGIFactory4>&& factory,
 			directx::com_ptr<directx::ID3D12Device>&& d3d_device
 		);
@@ -674,14 +709,21 @@ export namespace gse::dx12 {
 		directx::com_ptr<directx::ID3D12Device> m_device;
 		directx::com_ptr<directx::ID3D12CommandQueue> m_graphics_queue;
 		directx::com_ptr<directx::ID3D12CommandQueue> m_compute_queue;
+		directx::com_ptr<directx::ID3D12CommandQueue> m_video_encode_queue;
 		directx::com_ptr<directx::ID3D12Fence> m_idle_fence;
 		directx::com_ptr<directx::ID3D12DescriptorHeap> m_rtv_view_heap;
 		directx::com_ptr<directx::ID3D12DescriptorHeap> m_dsv_view_heap;
 		std::array<std::vector<frame_target>, gpu::queue_type_count> m_frames;
 		std::deque<sync_point> m_sync_points;
+		std::vector<sync_point*> m_free_sync_points;
 		mutable std::mutex m_mutex;
-		mutable std::vector<directx::com_ptr<directx::ID3D12Resource>> m_owned_buffers;
-		mutable std::vector<directx::com_ptr<directx::ID3D12Resource>> m_owned_images;
+		mutable std::unordered_map<directx::ID3D12Resource*, directx::com_ptr<directx::ID3D12Resource>> m_owned_buffers;
+		mutable std::unordered_map<directx::ID3D12Resource*, directx::com_ptr<directx::ID3D12Resource>> m_owned_images;
+		std::uint64_t m_resource_frame = 0;
+		std::vector<gpu::retired_resource> m_retired_buffers;
+		std::vector<gpu::retired_resource> m_retired_images;
+		std::vector<gpu::retired_resource> m_retired_sync_points;
+		std::vector<gpu::retired_resource> m_retired_query_pools;
 		mutable directx::com_ptr<directx::ID3D12Resource> m_fill_source;
 		std::vector<directx::com_ptr<directx::ID3D12PipelineState>> m_owned_psos;
 		std::deque<gfx_template> m_gfx_templates;
@@ -689,6 +731,8 @@ export namespace gse::dx12 {
 		mutable std::map<std::size_t, view_record> m_views;
 		std::unordered_set<directx::ID3D12Resource*> m_present_images;
 		std::unordered_map<directx::ID3D12PipelineState*, compute_pso_layout> m_compute_layouts;
+		std::unordered_map<directx::ID3D12GraphicsCommandList*, graphics_pass_state> m_list_states;
+		mutable std::shared_mutex m_list_states_mutex;
 		std::unordered_set<directx::ID3D12GraphicsCommandList*> m_unclosed_lists;
 		mutable std::mutex m_unclosed_mutex;
 
@@ -721,7 +765,6 @@ export namespace gse::dx12 {
 		gpu::bindless_slot_pool m_sampler_pool;
 		directx::com_ptr<directx::ID3D12DescriptorHeap> m_resource_heap;
 		directx::com_ptr<directx::ID3D12DescriptorHeap> m_sampler_heap;
-		bindless_layout m_bindless_layout;
 		gpu::bindless_heap_binding m_resource_binding;
 		gpu::bindless_heap_binding m_sampler_binding;
 		std::uint32_t m_cbv_srv_uav_size = 0;
@@ -744,7 +787,11 @@ export namespace gse::dx12 {
 		std::uint32_t m_dsv_size = 0;
 		mutable std::uint32_t m_rtv_view_next = 0;
 		mutable std::uint32_t m_dsv_view_next = 0;
+		mutable std::vector<std::uint32_t> m_rtv_view_free;
+		mutable std::vector<std::uint32_t> m_dsv_view_free;
 	};
+}
 
+namespace gse::dx12 {
 	inline device* active_device = nullptr;
 }

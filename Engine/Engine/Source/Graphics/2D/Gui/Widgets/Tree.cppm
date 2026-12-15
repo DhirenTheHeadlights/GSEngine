@@ -1,26 +1,25 @@
 export module gse.graphics:tree_widget;
 
-import std;
-
-import gse.core;
-import gse.containers;
-import gse.time;
+import gse.assets;
 import gse.concurrency;
+import gse.containers;
+import gse.core;
 import gse.diag;
 import gse.ecs;
+import gse.gpu;
 import gse.math;
 import gse.os;
-import gse.assets;
-import gse.gpu;
+import gse.time;
+import std;
 
-import :types;
+import :builder;
 import :font;
 import :ids;
-import :styles;
-import :builder;
 import :interaction;
+import :styles;
 import :surface_paint;
 import :symbols;
+import :types;
 import :widget_skin;
 
 export namespace gse::gui {
@@ -185,7 +184,9 @@ auto gse::gui::draw::tree_node(builder& ui, const T& t, const tree_ops<T>& ops, 
 	const auto fnt_view = fnt.resolve();
 	const float row_height = fnt_view->line_height(ctx.style.font_size) + ctx.style.padding * 0.5f;
 	const float gap = row_height * opt.row_gap;
-	const rectf context_rect = ctx.current_menu->rect.inset({ ctx.style.padding, ctx.style.padding });
+	const rectf context_rect = ctx.current_menu->rect.inset(
+		{ ctx.style.padding, ctx.style.padding }
+	);
 	const float indent = std::max(0.f, opt.indent_per_level) * std::max(0, level);
 	const float row_x = std::min(context_rect.left() + indent, context_rect.right());
 	const float row_width = std::max(0.f, context_rect.right() - row_x);
@@ -225,9 +226,7 @@ auto gse::gui::draw::tree_node(builder& ui, const T& t, const tree_ops<T>& ops, 
 	}
 
 	const bool owns_active = active_widget_id == row_widget_id;
-	const bool released_by_me = (row_visible || owns_active)
-		&& interaction::activate_on_click(active_widget_id, row_widget_id, hovered, hovered && ctx.mouse_pressed_for(visible), released)
-		&& ctx.within_click_slop();
+	const bool released_by_me = (row_visible || owns_active) && interaction::activate_on_click(active_widget_id, row_widget_id, hovered, hovered && ctx.mouse_pressed_for(visible), released) && ctx.within_click_slop();
 
 	if (active_widget_id == row_widget_id) {
 		self_is_active = true;
@@ -252,10 +251,12 @@ auto gse::gui::draw::tree_node(builder& ui, const T& t, const tree_ops<T>& ops, 
 		);
 
 		if (!leaf) {
-			symbol::draw(ctx, is_open ? symbol::chevron_down() : symbol::chevron_right(), arrow_rect, {
-				.color = ctx.style.color_text,
-				.extent = ctx.style.icon_extent,
-			});
+			symbol::draw(
+				ctx,
+				is_open ? symbol::chevron_down() : symbol::chevron_right(),
+				arrow_rect,
+				{ .color = ctx.style.color_text, .extent = ctx.style.icon_extent }
+			);
 		}
 
 		const float icon_w = ops.icon ? ctx.style.font_size : 0.f;
@@ -264,18 +265,22 @@ auto gse::gui::draw::tree_node(builder& ui, const T& t, const tree_ops<T>& ops, 
 				{ row_rect.left() + arrow_w, row_rect.top() },
 				{ icon_w, row_height }
 			);
-			symbol::draw(ctx, ops.icon(t), icon_rect, {
-				.color = leaf ? ctx.style.color_file : ctx.style.color_folder,
-				.extent = ctx.style.icon_extent,
-			});
+			symbol::draw(
+				ctx,
+				ops.icon(t),
+				icon_rect,
+				{
+					.color = leaf ? ctx.style.color_file : ctx.style.color_folder,
+					.extent = ctx.style.icon_extent,
+				}
+			);
 		}
 
 		const std::string_view lbl = ops.label ? ops.label(t) : std::string_view{};
 
-		const float label_available_width =
-			std::max(
-				0.0f,
-				row_rect.width() - arrow_w - icon_w - ctx.style.padding * 0.5f - opt.extra_right_padding
+		const float label_available_width = std::max(
+			0.0f,
+			row_rect.width() - arrow_w - icon_w - ctx.style.padding * 0.5f - opt.extra_right_padding
 			);
 
 		const rectf label_rect = rectf::from_position_size(
@@ -283,11 +288,17 @@ auto gse::gui::draw::tree_node(builder& ui, const T& t, const tree_ops<T>& ops, 
 			{ label_available_width, row_height }
 		);
 
-		draw::label(ctx, label_rect, lbl, skin.label, {
-			.color = ops.label_color ? ops.label_color(t) : row.select(skin.label_colors),
-			.font = fnt,
-			.clip_rect = label_rect,
-		});
+		draw::label(
+			ctx,
+			label_rect,
+			lbl,
+			skin.label,
+			{
+				.color = ops.label_color ? ops.label_color(t) : row.select(skin.label_colors),
+				.font = fnt,
+				.clip_rect = label_rect,
+			}
+		);
 
 		if (ops.custom_draw) {
 			ops.custom_draw(t, ui, row_rect, hovered, selected, level);

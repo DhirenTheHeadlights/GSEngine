@@ -2,6 +2,7 @@ export module sandbox:telemetry;
 
 import std;
 import gse;
+import gse.gpu;
 
 import :crosshair_system;
 
@@ -19,13 +20,13 @@ export namespace sandbox::telemetry {
 		data& d,
 		gse::channel_write<gse::gui::menu_content> ui_out,
 		gse::shared_view<gse::gui::data> gui_d,
-		gse::shared_view<gse::window::data> window_d,
+		gse::shared_view<gse::gpu::context::data> gpu_d,
 		gse::shared_view<crosshair::data> crosshair_d,
 		std::optional<gse::shared_view<gse::renderer::capture::data>> capture_d
 	) -> gse::async::task<>;
 }
 
-auto sandbox::telemetry::run(gse::context& ctx, data& d, const gse::channel_write<gse::gui::menu_content> ui_out, const gse::shared_view<gse::gui::data> gui_d, const gse::shared_view<gse::window::data> window_d, const gse::shared_view<crosshair::data> crosshair_d, const std::optional<gse::shared_view<gse::renderer::capture::data>> capture_d) -> gse::async::task<> {
+auto sandbox::telemetry::run(gse::context& ctx, data& d, const gse::channel_write<gse::gui::menu_content> ui_out, const gse::shared_view<gse::gui::data> gui_d, const gse::shared_view<gse::gpu::context::data> gpu_d, const gse::shared_view<crosshair::data> crosshair_d, const std::optional<gse::shared_view<gse::renderer::capture::data>> capture_d) -> gse::async::task<> {
 	if (!gui_d.show_dev_overlays) {
 		return {};
 	}
@@ -33,9 +34,9 @@ auto sandbox::telemetry::run(gse::context& ctx, data& d, const gse::channel_writ
 	ui_out.push<gse::gui::menu_content>({
 		.menu = "Telemetry",
 		.translucent = true,
-		.build = [](gse::gui::builder& ui, data& panel_d, const gse::shared_view<gse::window::data> window_s, const gse::shared_view<crosshair::data> crosshair_s, const std::optional<gse::shared_view<gse::renderer::capture::data>> capture_s) {
+		.build = [](gse::gui::builder& ui, data& panel_d, const gse::shared_view<gse::gpu::context::data> gpu_s, const gse::shared_view<crosshair::data> crosshair_s, const std::optional<gse::shared_view<gse::renderer::capture::data>> capture_s) {
 			const bool recording = capture_s && (*capture_s).recording && (*capture_s).recording->active.load();
-			const auto viewport = gse::vec2f(gse::window::viewport(window_s.primary.handle));
+			const auto viewport = gse::vec2f(gpu_s.render_graph->extent());
 
 			ui.draw<gse::gui::section>({
 				.title = "Frame",

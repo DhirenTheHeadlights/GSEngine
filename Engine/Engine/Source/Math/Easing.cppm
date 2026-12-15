@@ -1,8 +1,7 @@
 export module gse.math:easing;
 
-import std;
-
 import gse.meta;
+import std;
 
 import :libm;
 
@@ -40,27 +39,13 @@ export namespace gse {
 	};
 
 	enum class ease_kind : std::uint8_t {
-		linear [[= ease_curve{
-			.shape = &ease_linear,
-		}]],
-		smoothstep [[= ease_curve{
-			.shape = &ease_smoothstep,
-		}]],
-		cubic_in [[= ease_curve{
-			.shape = &ease_cubic_in,
-		}]],
-		cubic_out [[= ease_curve{
-			.shape = &ease_cubic_out,
-		}]],
-		cubic_in_out [[= ease_curve{
-			.shape = &ease_cubic_in_out,
-		}]],
-		back_out [[= ease_curve{
-			.shape = &ease_back_out,
-		}]],
-		spring [[= ease_curve{
-			.shape = &ease_spring,
-		}]],
+		linear [[= ease_curve{ .shape = &ease_linear }]],
+		smoothstep [[= ease_curve{ .shape = &ease_smoothstep }]],
+		cubic_in [[= ease_curve{ .shape = &ease_cubic_in }]],
+		cubic_out [[= ease_curve{ .shape = &ease_cubic_out }]],
+		cubic_in_out [[= ease_curve{ .shape = &ease_cubic_in_out }]],
+		back_out [[= ease_curve{ .shape = &ease_back_out }]],
+		spring [[= ease_curve{ .shape = &ease_spring }]],
 	};
 
 	auto ease(

@@ -79,11 +79,17 @@ auto gse::gui::draw::text_in_rect(const draw_context& ctx, const rectf& rect, co
 		.size_mult = styling.size.value_or(ctx.style.font_size) / ctx.style.font_size,
 	};
 
-	label(ctx, rect, content, spec, {
-		.color = styling.color.value_or(ctx.style.color_text),
-		.font = styling.font,
-		.clip_rect = rect,
-	});
+	label(
+		ctx,
+		rect,
+		content,
+		spec,
+		{
+			.color = styling.color.value_or(ctx.style.color_text),
+			.font = styling.font,
+			.clip_rect = rect,
+		}
+	);
 }
 
 auto gse::gui::draw::text(const draw_context& ctx, const std::string_view name, const std::string_view text, const resource::handle<font> font) -> void {
@@ -95,7 +101,9 @@ auto gse::gui::draw::text(const draw_context& ctx, const std::string_view name, 
 	const auto fnt_view = fnt.resolve();
 
 	const float widget_height = fnt_view->line_height(ctx.style.font_size) + ctx.style.padding * 0.5f;
-	const rectf content_rect = ctx.current_menu->rect.inset({ ctx.style.padding, ctx.style.padding });
+	const rectf content_rect = ctx.current_menu->rect.inset(
+		{ ctx.style.padding, ctx.style.padding }
+	);
 
 	const rectf row_rect = rectf::from_position_size(
 		{ content_rect.left(), ctx.layout_cursor.y() },
@@ -114,9 +122,7 @@ auto gse::gui::draw::text(const draw_context& ctx, const std::string_view name, 
 		{ row_rect.width() - label_width, widget_height }
 	);
 
-	const text_style styling{
-		.font = fnt,
-	};
+	const text_style styling{ .font = fnt };
 
 	text_in_rect(ctx, label_rect, name, styling);
 	text_in_rect(ctx, value_rect, text, styling);

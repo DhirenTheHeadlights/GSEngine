@@ -65,7 +65,8 @@ namespace gse::network {
 	) -> std::optional<std::vector<discovery_result>>;
 }
 
-gse::network::wan_directory_provider::wan_directory_provider(std::vector<discovery_result> seed) : m_seed(seed), m_published(std::move(seed)) {}
+gse::network::wan_directory_provider::wan_directory_provider(std::vector<discovery_result> seed)
+	: m_seed(seed), m_published(std::move(seed)) {}
 
 gse::network::wan_directory_provider::~wan_directory_provider() {
 	while (m_query.active() && !m_query.take()) {
@@ -81,9 +82,13 @@ auto gse::network::wan_directory_provider::refresh(time timeout) -> void {
 		return;
 	}
 
-	m_query.start([servers = m_seed, timeout]() mutable {
-		return query_servers(std::move(servers), timeout);
-	}, trace_id<"network::discovery">(), task::lane::io);
+	m_query.start(
+		[servers = m_seed, timeout]() mutable {
+			return query_servers(std::move(servers), timeout);
+		},
+		trace_id<"network::discovery">(),
+		task::lane::io
+	);
 }
 
 auto gse::network::wan_directory_provider::results() -> std::span<const discovery_result> {
@@ -103,10 +108,7 @@ auto gse::network::query_servers(std::vector<discovery_result> servers, const ti
 	}
 
 	udp_socket socket;
-	if (!socket.bind(address{
-		.ip = "0.0.0.0",
-		.port = 0
-		})) {
+	if (!socket.bind(address{ .ip = "0.0.0.0", .port = 0 })) {
 		return std::nullopt;
 	}
 
@@ -120,7 +122,7 @@ auto gse::network::query_servers(std::vector<discovery_result> servers, const ti
 
 	const packet request_pkt{
 		.data = reinterpret_cast<std::uint8_t*>(request_buffer.data()),
-		.size = request_stream.bytes_written()
+		.size = request_stream.bytes_written(),
 	};
 
 	for (auto& server : servers) {

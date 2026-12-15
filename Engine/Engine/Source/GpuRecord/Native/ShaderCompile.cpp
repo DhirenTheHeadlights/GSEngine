@@ -189,7 +189,7 @@ auto gse::gpu::digest_shader_files(const shader_file_set set) -> std::uint64_t {
 	for (const auto& [relative, file] : files) {
 		std::ifstream in(file, std::ios::binary);
 		const std::string bytes((std::istreambuf_iterator(in)), std::istreambuf_iterator<char>());
-		h = hash_combine(h, hash_of(relative.generic_string(), bytes));
+		h = hash_combine(h, hash_of(relative.generic_display_string(), bytes));
 	}
 	log::println(log::category::assets, "shader source digest: {} files in {:.1f:ms} ({})", files.size(), digest_clock.elapsed(), set);
 	return h;

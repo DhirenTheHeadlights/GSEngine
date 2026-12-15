@@ -1,8 +1,7 @@
 export module sandbox:grass_field;
 
-import std;
-
 import gse;
+import std;
 
 export namespace sandbox {
 	struct grass_field {
@@ -77,9 +76,5 @@ auto sandbox::grass::tile_count(const grass_field& field) -> std::uint32_t {
 }
 
 auto sandbox::grass::rest_shape_changed(const grass_field& a, const grass_field& b) -> bool {
-	return a.blades_per_side != b.blades_per_side
-		|| a.spacing != b.spacing
-		|| a.blade_height != b.blade_height
-		|| a.root_width != b.root_width
-		|| a.tip_width != b.tip_width;
+	return a.blades_per_side != b.blades_per_side || a.spacing != b.spacing || a.blade_height != b.blade_height || a.root_width != b.root_width || a.tip_width != b.tip_width;
 }

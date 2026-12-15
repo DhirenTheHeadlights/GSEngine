@@ -410,9 +410,6 @@ auto gse::gpu::transient_pool::plan(const std::uint32_t frame_idx, const std::sp
 				.resource = std::move(img),
 				.aspects = image_aspect_for(req.desc.format),
 				.format = req.desc.format,
-				.color = si.color,
-				.first_pass = intervals[si.entry_index].first_pass,
-				.last_pass = intervals[si.entry_index].last_pass,
 			}
 		);
 	}
@@ -428,9 +425,6 @@ auto gse::gpu::transient_pool::plan(const std::uint32_t frame_idx, const std::sp
 			req.handle.key,
 			transient_buffer_allocation{
 				.resource = std::move(buf),
-				.color = sb.color,
-				.first_pass = intervals[sb.entry_index].first_pass,
-				.last_pass = intervals[sb.entry_index].last_pass,
 			}
 		);
 	}

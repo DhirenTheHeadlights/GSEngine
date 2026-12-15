@@ -1,8 +1,7 @@
 export module gse.concurrency:channel_promise;
 
-import std;
-
 import gse.log;
+import std;
 
 import :async_task;
 import :task;
@@ -82,8 +81,8 @@ export namespace gse {
 }
 
 template <typename T>
-gse::channel_future<T>::channel_future(std::shared_ptr<promise_state<T>> state) : m_state(std::move(state)) {
-}
+gse::channel_future<T>::channel_future(std::shared_ptr<promise_state<T>> state)
+	: m_state(std::move(state)) {}
 
 template <typename T>
 auto gse::channel_future<T>::awaiter::await_ready() const noexcept -> bool {
@@ -129,8 +128,8 @@ auto gse::channel_future<T>::operator co_await() noexcept -> awaiter {
 }
 
 template <typename T>
-gse::channel_promise<T>::channel_promise(std::shared_ptr<promise_state<T>> state) : m_state(std::move(state)) {
-}
+gse::channel_promise<T>::channel_promise(std::shared_ptr<promise_state<T>> state)
+	: m_state(std::move(state)) {}
 
 template <typename T>
 auto gse::channel_promise<T>::fulfill(T value) const -> void {

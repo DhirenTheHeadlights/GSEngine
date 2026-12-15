@@ -1,8 +1,8 @@
 export module gse.ide.build:configs;
 
-import std;
 import gse;
 import gse.ide.config;
+import std;
 
 export namespace gse::ide::build_runner {
 	struct build_config {
@@ -82,14 +82,26 @@ auto gse::ide::build_runner::read_build_configs() -> std::vector<build_config> {
 	const std::filesystem::path path = presets_path();
 	std::ifstream in(path, std::ios::binary);
 	if (!in) {
-		log::println(log::level::warning, log::category::task, "build: '{}' is missing, so only the running configuration is offered", path.generic_display_string());
+		log::println(
+			log::level::warning,
+			log::category::task,
+			"build: '{}' is missing, so only the running configuration is offered",
+			path.generic_display_string()
+		);
 		return {};
 	}
 
 	const std::string text{ std::istreambuf_iterator(in), std::istreambuf_iterator<char>() };
 	const std::expected<json::value, json::parse_error> root = json::parse(text);
 	if (!root) {
-		log::println(log::level::warning, log::category::task, "build: '{}' is not readable json at offset {}: {}", path.generic_display_string(), root.error().offset, json::message(root.error().code));
+		log::println(
+			log::level::warning,
+			log::category::task,
+			"build: '{}' is not readable json at offset {}: {}",
+			path.generic_display_string(),
+			root.error().offset,
+			json::message(root.error().code)
+		);
 		return {};
 	}
 
@@ -120,7 +132,9 @@ auto gse::ide::build_runner::read_build_configs() -> std::vector<build_config> {
 		out.push_back({
 			.name = std::string(name->text()),
 			.label = label != nullptr && label->is_string() ? std::string(label->text()) : std::string(name->text()),
-			.directory = std::string(slash == std::string_view::npos ? binary_dir : binary_dir.substr(slash + 1)),
+			.directory = std::string(
+				slash == std::string_view::npos ? binary_dir : binary_dir.substr(slash + 1)
+			),
 			.source_relative = binary_dir.starts_with(source_macro) ? std::string(binary_dir.substr(source_macro.size())) : std::string{},
 			.web = preset_value(*presets, name->text(), "toolchainFile", 0).contains("wasm32"),
 		});

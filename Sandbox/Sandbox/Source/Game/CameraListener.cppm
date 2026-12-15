@@ -1,17 +1,16 @@
 export module sandbox:camera_listener;
 
-import std;
 import gse;
+import std;
 
 export namespace sandbox::camera_listener {
 	struct component {};
 
-	struct [[= gse::system_state<"CameraListener">{}]]
-	data {};
+	struct [[= gse::system_state<"CameraListener">{}]] data {};
 
 	using pose_out = gse::channel_write<
 		gse::physics::set_request<^^gse::physics::transform_component::position>,
-		gse::physics::set_request<^^gse::physics::transform_component::orientation>
+	gse::physics::set_request<^^gse::physics::transform_component::orientation>
 	>;
 
 	[[= gse::system_run<>{}]]

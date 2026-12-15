@@ -1,8 +1,7 @@
 export module gse.audio:reverb_network;
 
-import std;
-
 import gse.math;
+import std;
 
 export namespace gse::audio {
 	constexpr std::uint32_t reverb_reflection_count = 6;

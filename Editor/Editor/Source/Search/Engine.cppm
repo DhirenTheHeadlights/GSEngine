@@ -99,9 +99,7 @@ namespace gse::ide::search {
 }
 
 auto gse::ide::search::domain_priority(const domain source) -> int {
-	return annotation_from_enum<domain_info>(source, {
-		.priority = 3,
-	}).priority;
+	return annotation_from_enum<domain_info>(source, { .priority = 3 }).priority;
 }
 
 auto gse::ide::search::key_of(const result& value) -> result_key {
@@ -207,11 +205,10 @@ auto gse::ide::search::scan_blob(const std::string_view blob, const std::span<co
 		if (col >= trim) {
 			const std::uint32_t disp_col = col - static_cast<std::uint32_t>(trim);
 			if (disp_col < r.display.size()) {
-				const auto len = static_cast<std::uint32_t>(std::min<std::size_t>(q_lower.size(), r.display.size() - disp_col));
-				r.highlight.push_back({
-					.start = disp_col,
-					.length = len,
-				});
+				const auto len = static_cast<std::uint32_t>(
+					std::min<std::size_t>(q_lower.size(), r.display.size() - disp_col)
+				);
+				r.highlight.push_back({ .start = disp_col, .length = len });
 			}
 		}
 		sink.push_back(std::move(r));
@@ -228,20 +225,24 @@ auto gse::ide::search::scan_content(const search_snapshot& snapshot, const std::
 	const std::span<const std::shared_ptr<const content_entry>> entries = *snapshot.files->content;
 	std::mutex result_mutex;
 
-	task::coarse_parallel(entries.size(), 4, [&](std::size_t i) {
-		if (!stop.stop_requested()) {
-			const content_entry& entry = *entries[i];
-			std::vector<result> local;
-			local.reserve(max_hits_per_file);
-			scan_blob(entry.blob, entry.line_starts, q_lower, entry.path, local, stop);
-			std::lock_guard _(result_mutex);
-			for (result& match : local) {
-				if (out.accepts(key_of(match))) {
-					out.add_accepted(std::move(match));
+	task::coarse_parallel(
+		entries.size(),
+		4,
+		[&](std::size_t i) {
+			if (!stop.stop_requested()) {
+				const content_entry& entry = *entries[i];
+				std::vector<result> local;
+				local.reserve(max_hits_per_file);
+				scan_blob(entry.blob, entry.line_starts, q_lower, entry.path, local, stop);
+				std::lock_guard _(result_mutex);
+				for (result& match : local) {
+					if (out.accepts(key_of(match))) {
+						out.add_accepted(std::move(match));
+					}
 				}
 			}
 		}
-	});
+	);
 }
 
 auto gse::ide::search::engine::rank(const search_snapshot& snapshot, const std::string_view query, const options& opts, const std::stop_token& stop) -> std::vector<result> {
@@ -249,9 +250,7 @@ auto gse::ide::search::engine::rank(const search_snapshot& snapshot, const std::
 		return {};
 	}
 	const std::string q_lower = to_lower(query);
-	bounded_results matches{
-		.limit = opts.max_results,
-	};
+	bounded_results matches{ .limit = opts.max_results };
 	matches.values.reserve(opts.max_results);
 
 	if (opts.include_symbols) {
@@ -297,11 +296,7 @@ auto gse::ide::search::engine::rank(const search_snapshot& snapshot, const std::
 				continue;
 			}
 			const float score = score_file_base + score_file_fuzzy * sc.score;
-			const result_key key{
-				.source = domain::file,
-				.score = score,
-				.path = &f.path,
-			};
+			const result_key key{ .source = domain::file, .score = score, .path = &f.path };
 			if (!matches.accepts(key)) {
 				continue;
 			}

@@ -1,22 +1,23 @@
 export module gse.graphics:physics_transform_renderer;
 
+import gse.assets;
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.diag;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.os;
+import gse.physics;
+import gse.time;
 import std;
 
 import :geometry_collector;
-import gse.os;
-import gse.assets;
-import gse.gpu;
-import gse.core;
-import gse.containers;
-import gse.time;
-import gse.concurrency;
-import gse.diag;
-import gse.ecs;
-import gse.physics;
-import gse.gpu_record;
 
 export namespace gse::renderer::physics_transform {
-	struct [[= system_state<"PhysicsTransform">{}, = gpu::requires_capability<^^gpu::backend_capabilities::shader_int64>{}]] data {
+	struct [[= system_state<"PhysicsTransform">{}, = gpu::requires_capability<^^gpu::backend_capabilities::shader_int64>{}]]
+	data {
 		gpu::shader_program pipeline;
 		bool initialized = false;
 

@@ -13,7 +13,9 @@ export namespace gse::layout_store {
 		std::vector<std::string> names;
 		std::vector<std::string> prefixes;
 
-		auto operator==(const owner&) const -> bool = default;
+		auto operator==(
+			const owner&
+		) const -> bool = default;
 	};
 
 	auto submit(
@@ -162,10 +164,7 @@ auto gse::layout_store::store::submit(const std::filesystem::path& path, owner s
 		existing->block = std::move(block);
 	}
 	else {
-		blocks.push_back({
-			.sections = std::move(sections),
-			.block = std::move(block),
-		});
+		blocks.push_back({ .sections = std::move(sections), .block = std::move(block) });
 	}
 	schedule(state);
 }
@@ -322,7 +321,9 @@ auto gse::layout_store::parse_sections(const std::string_view text) -> std::vect
 			continue;
 		}
 
-		current->values[std::string(trimmed(line.substr(0, separator)))] = std::string(trimmed(line.substr(separator + 1)));
+		current->values[std::string(trimmed(line.substr(0, separator)))] = std::string(
+			trimmed(line.substr(separator + 1))
+		);
 	}
 
 	return sections;
@@ -407,15 +408,21 @@ auto gse::layout_store::write_disk(const std::filesystem::path& path, const std:
 
 	std::filesystem::path temp = path;
 	temp += std::format(".{}.tmp", temp_suffix());
-	const auto _ = make_scope_exit([&temp] {
-		std::error_code remove_ec;
-		std::filesystem::remove(temp, remove_ec);
-	});
+	const auto _ = make_scope_exit(
+		[&temp] {
+			std::error_code remove_ec;
+			std::filesystem::remove(temp, remove_ec);
+		}
+	);
 
 	{
 		std::ofstream file(temp, std::ios::binary | std::ios::trunc);
 		if (!file) {
-			log::println(log::level::error, "layout_store: failed to open {} for write", temp.generic_display_string());
+			log::println(
+				log::level::error,
+				"layout_store: failed to open {} for write",
+				temp.generic_display_string()
+			);
 			return;
 		}
 		file << content;
@@ -430,5 +437,11 @@ auto gse::layout_store::write_disk(const std::filesystem::path& path, const std:
 		std::this_thread::sleep_for(std::chrono::milliseconds(20));
 	}
 
-	log::println(log::level::error, "layout_store: failed to replace {} after {} attempts: {}", path.generic_display_string(), rename_attempts, ec.message());
+	log::println(
+		log::level::error,
+		"layout_store: failed to replace {} after {} attempts: {}",
+		path.generic_display_string(),
+		rename_attempts,
+		ec.message()
+	);
 }

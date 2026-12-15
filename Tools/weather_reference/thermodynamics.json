@@ -1,0 +1,115 @@
+{
+ "about": "Where the weather module's thermodynamics come from: the published table its saturation curves are tested against, and the source of each formula in Engine/Engine/Source/Weather/Thermodynamics.cpp. The code carries no comments, so this file is the record. weather_probe.py data checks that it is complete and that the table and the liquid-water formula agree within criterion 2's 0.5 %.",
+ "tables": {
+  "saturation_over_water": {
+   "source": "Smithsonian Meteorological Tables, sixth revised edition, prepared by R. J. List (Smithsonian Miscellaneous Collections vol. 114, 1949; fourth reprint 1968), Table 94, Saturation vapor pressure over water, metric units, pages 351 and 352. Goff-Gratch (1946) values; below 0 C the liquid formula is extrapolated, as the table's text on page 350 says.",
+   "url": "https://archive.org/details/smithsonianmisce1141949smit",
+   "retrieved_utc": "2026-11-20T04:15:00Z",
+   "read": "from the scanned page images; the OCR text is garbled in the 10 C row, which was read from the image",
+   "unit": "mb",
+   "values": [
+    { "celsius": -40, "pressure": 0.1891 },
+    { "celsius": -30, "pressure": 0.5088 },
+    { "celsius": -20, "pressure": 1.2540 },
+    { "celsius": -10, "pressure": 2.8627 },
+    { "celsius": 0, "pressure": 6.1078 },
+    { "celsius": 10, "pressure": 12.272 },
+    { "celsius": 20, "pressure": 23.373 },
+    { "celsius": 30, "pressure": 42.430 },
+    { "celsius": 40, "pressure": 73.777 }
+   ]
+  },
+  "saturation_over_ice": {
+   "source": "Smithsonian Meteorological Tables, sixth revised edition (as above), Table 96, Saturation vapor pressure over ice, metric units, page 361. Goff-Gratch (1946) values.",
+   "url": "https://archive.org/details/smithsonianmisce1141949smit",
+   "retrieved_utc": "2026-11-20T04:15:00Z",
+   "read": "from the scanned page images; the OCR text is garbled in the -20 C and -10 C rows, which were read from the image",
+   "unit": "mb",
+   "values": [
+    { "celsius": -40, "pressure": 0.1283 },
+    { "celsius": -30, "pressure": 0.3798 },
+    { "celsius": -20, "pressure": 1.032 },
+    { "celsius": -10, "pressure": 2.597 },
+    { "celsius": 0, "pressure": 6.107 }
+   ]
+  }
+ },
+ "formulas": [
+  {
+   "function": "saturation_pressure_over_water, its slope, and dew_point",
+   "form": "e = 6.112 hPa * exp(17.67 t / (t + 243.5 C)), t in Celsius; the slope is its derivative and the dew point its inverse",
+   "source": "D. Bolton, The computation of equivalent potential temperature, Monthly Weather Review 108, 1046-1053, 1980, equation 10",
+   "status": "read from a reproduction",
+   "read_from": "the paper itself could not be opened (HTTP 403); the form and constants were read from H. Voemel's vapour-pressure formulations page, https://cires1.colorado.edu/~voemel/vp.html, and from NCAR's NCL source, which cites page 1047 equation 10 and codes 6.1121 where Voemel prints 6.112",
+   "retrieved_utc": "2026-11-20T04:15:00Z"
+  },
+  {
+   "function": "saturation_pressure_over_ice and its slope",
+   "form": "p = exp(9.550426 - 5723.265 / T + 3.53068 ln T - 0.00728332 T) Pa, T in kelvins above 110 K; the slope is its derivative",
+   "source": "D. M. Murphy and T. Koop, Review of the vapour pressures of ice and supercooled water for atmospheric applications, Quarterly Journal of the Royal Meteorological Society 131, 1539-1565, 2005, equation 7",
+   "status": "read from the source",
+   "read_from": "https://zenodo.org/records/1236243/files/article.pdf",
+   "retrieved_utc": "2026-11-20T04:15:00Z"
+  },
+  {
+   "function": "the test of lifted_condensation_level",
+   "form": "T_L = 1 / (1 / (T - 55) - ln(U / 100) / 2840) + 55, T in kelvins and U the relative humidity in percent",
+   "source": "D. Bolton (1980), as above, equation 22",
+   "status": "read from a reproduction",
+   "read_from": "NCAR's NCL function tlcl_rh_bolton, labelled Bolton (1980) equation 22, https://raw.githubusercontent.com/NCAR/ncl/develop/ni/src/examples/gsun/contributed.ncl; the model itself does not use this fit, it lifts a parcel until it saturates",
+   "retrieved_utc": "2026-11-20T04:15:00Z"
+  },
+  {
+   "function": "lifted_condensation_level",
+   "form": "the temperature at which a parcel keeping its potential temperature and its vapour share becomes saturated, solved by Newton's method; the height follows from the dry adiabat",
+   "source": "first principles, with the saturation curve above",
+   "status": "derived"
+  },
+  {
+   "function": "specific_humidity, vapour_pressure, mixing_ratio, relative_humidity, potential_temperature, dry_adiabatic_lapse_rate",
+   "form": "the definitions, with the ratio of the gas constants of the planet's air and of water vapour in place of 0.622",
+   "source": "definitions; any textbook, for example J. M. Wallace and P. V. Hobbs, Atmospheric Science, second edition, 2006, chapter 3",
+   "status": "derived"
+  },
+  {
+   "function": "moist_adiabatic_lapse_rate",
+   "form": "g (1 + L w / (R T)) / (c_p + L^2 w eps / (R T^2)), w the saturation mixing ratio",
+   "source": "American Meteorological Society, Glossary of Meteorology, moist-adiabatic lapse rate",
+   "status": "from memory",
+   "read_from": "not re-read for this task; the unit test checks it against a value worked by hand from this form"
+  },
+  {
+   "function": "equivalent_potential_temperature",
+   "form": "theta * exp(L w / (c_p T_L)), T_L the temperature at the condensation level",
+   "source": "the approximate form given in D. Bolton (1980), as above, section 4, in place of his fitted equation 43, whose constants are Earth air's",
+   "status": "from memory",
+   "read_from": "not re-read for this task"
+  },
+  {
+   "function": "wet_bulb_temperature",
+   "form": "the temperature at which air cooled at constant pressure by evaporating water into it becomes saturated: c_p (T - T_w) = L (q_s(T_w) - q), solved by Newton's method",
+   "source": "definition of the isobaric wet-bulb temperature",
+   "status": "derived"
+  }
+ ],
+ "constants": [
+  {
+   "function": "water_vapour_gas_constant",
+   "value": "461.52 J/(kg K)",
+   "source": "the molar gas constant 8.314462618 J/(mol K) (CODATA 2018) over the molar mass of water 18.01528 g/mol",
+   "status": "derived"
+  },
+  {
+   "function": "latent_heat_of_vaporisation",
+   "value": "2.501e6 J/kg, held constant at its value at 0 C",
+   "source": "the value at 0 C tabulated in standard texts, for example Wallace and Hobbs (2006), as above",
+   "status": "from memory"
+  },
+  {
+   "function": "liquid_water_density",
+   "value": "1000 kg/m^3",
+   "source": "the convention that 1 kg of water on 1 m^2 is 1 mm of depth",
+   "status": "chosen"
+  }
+ ]
+}

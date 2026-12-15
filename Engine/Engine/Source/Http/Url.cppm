@@ -119,7 +119,9 @@ auto gse::http::percent_encode(const std::string_view text) -> std::string {
 			out.push_back(c);
 		}
 		else {
-			out.append(std::format("%{:02X}", static_cast<unsigned>(static_cast<unsigned char>(c))));
+			out.append(
+				std::format("%{:02X}", static_cast<unsigned>(static_cast<unsigned char>(c)))
+			);
 		}
 	}
 	return out;

@@ -1,9 +1,8 @@
 export module gse.webgpu:platform;
 
-import std;
-
 import gse.os;
 import gse.webgpu_api;
+import std;
 
 export namespace gse::webgpu {
 	auto install_platform_logging(

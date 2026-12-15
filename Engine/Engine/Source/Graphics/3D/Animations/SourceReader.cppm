@@ -1,10 +1,9 @@
 export module gse.graphics:source_reader;
 
-import std;
-
 import gse.core;
 import gse.math;
 import gse.physics;
+import std;
 
 export namespace gse::animation {
 	enum class source_error : std::uint8_t {
@@ -61,7 +60,10 @@ auto gse::animation::source_reader::open(const std::filesystem::path& path, cons
 	source_reader reader;
 	reader.m_data.resize(static_cast<std::size_t>(size));
 	file.seekg(0);
-	file.read(reinterpret_cast<char*>(reader.m_data.data()), static_cast<std::streamsize>(reader.m_data.size()));
+	file.read(
+		reinterpret_cast<char*>(reader.m_data.data()),
+		static_cast<std::streamsize>(reader.m_data.size())
+	);
 
 	if (reader.m_data.size() < magic.size()) {
 		return std::unexpected(source_error::magic_mismatch);
@@ -175,19 +177,12 @@ auto gse::animation::source_reader::shape() -> physics::collision_shape {
 	const auto z = meters(f32());
 
 	if (kind == 1) {
-		return physics::sphere_shape{
-			.radius = x,
-		};
+		return physics::sphere_shape{ .radius = x };
 	}
 	if (kind == 2) {
-		return physics::capsule_shape{
-			.radius = x,
-			.half_height = y,
-		};
+		return physics::capsule_shape{ .radius = x, .half_height = y };
 	}
-	return physics::box_shape{
-		.size = gse::vec3<length>(x, y, z) * 2.f,
-	};
+	return physics::box_shape{ .size = gse::vec3<length>(x, y, z) * 2.f };
 }
 
 auto gse::animation::source_reader::overran() const -> bool {

@@ -95,7 +95,7 @@ namespace gse::ide {
 	auto resolve_targets(
 		std::vector<list_item>& items,
 		const search::index_state& index,
-		const std::filesystem::path& from
+		std::optional<search::file_id> from
 	) -> void;
 
 	auto ensure_relations(
@@ -336,7 +336,7 @@ auto gse::ide::collect_relations(const graph_data& gd, const std::uint64_t id) -
 	return out;
 }
 
-auto gse::ide::resolve_targets(std::vector<list_item>& items, const search::index_state& index, const std::filesystem::path& from) -> void {
+auto gse::ide::resolve_targets(std::vector<list_item>& items, const search::index_state& index, const std::optional<search::file_id> from) -> void {
 	for (list_item& item : items) {
 		if (item.linkable || item.qualified.empty()) {
 			continue;
@@ -367,7 +367,9 @@ auto gse::ide::ensure_relations(graph_data& gd, const std::uint64_t id, const se
 		gd.detail = collect_relations(gd, id);
 		gd.detail_wrap_width = 0.f;
 		const introspection::graph_node* node = find_node(gd, id);
-		const std::filesystem::path from = node ? std::filesystem::path(node->file) : std::filesystem::path{};
+		const std::optional<search::file_id> from = node && !node->file.empty()
+			? std::optional{ analysis::canonical_path_id(std::filesystem::path(node->file)).second }
+			: std::nullopt;
 		resolve_targets(gd.detail.reads, *index, from);
 		resolve_targets(gd.detail.writes, *index, from);
 		resolve_targets(gd.detail.publishes, *index, from);

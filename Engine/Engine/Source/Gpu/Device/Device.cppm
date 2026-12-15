@@ -603,6 +603,19 @@ export namespace gse::gpu {
 			const resource_ref& ref
 		) -> void;
 
+		auto release_slot_resource(
+			bindless_slot slot
+		) -> void;
+
+		auto retire_owned_buffer(
+			gpu::handle<buffer> buffer
+		) -> void;
+
+		auto retire_owned_image(
+			gpu::handle<image> image,
+			gpu::handle<image_view> view
+		) -> void;
+
 		std::unique_ptr<void, void (*)(void*)> m_backend;
 		const gpu_dispatch* m_vt = nullptr;
 		const command_dispatch* m_command_dispatch = nullptr;
@@ -613,6 +626,8 @@ export namespace gse::gpu {
 		perf_metrics_config m_perf_metrics;
 
 		std::vector<resource_ref> m_slot_resources;
+		mutable std::shared_mutex m_slot_resources_mutex;
+		resource_owner_ref m_owner;
 
 		static constexpr std::size_t pass_marker_ring_size = 128;
 

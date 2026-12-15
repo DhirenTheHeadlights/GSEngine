@@ -1,8 +1,7 @@
 export module gse.http:client;
 
-import std;
-
 import gse.core;
+import std;
 
 import :request;
 

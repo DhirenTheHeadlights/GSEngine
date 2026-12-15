@@ -1,9 +1,8 @@
 export module gse.ide.agent:blame;
 
-import std;
 import gse;
-
 import gse.ide.build;
+import std;
 
 import :model;
 
@@ -16,6 +15,7 @@ namespace gse::ide::agent {
 	auto note_source_change(
 		session& s,
 		const std::filesystem::path& file,
+		id file_key,
 		std::int64_t mtime
 	) -> id;
 
@@ -90,8 +90,9 @@ namespace gse::ide::agent {
 		const build_runner::source_changed& change
 	) -> void;
 
-	auto refresh_build_times(
-		data& d
+	auto merge_build_times(
+		data& d,
+		const std::unordered_map<id, std::int64_t>& scanned
 	) -> void;
 
 	auto built_through(
@@ -104,6 +105,16 @@ namespace gse::ide::agent {
 		const session& s
 	) -> bool;
 
+	auto edits_settled(
+		const data& d,
+		const session& s
+	) -> bool;
+
+	auto note_build_attempts(
+		data& d,
+		const build_runner::build_finished& finished
+	) -> void;
+
 	auto refresh_stale(
 		data& d
 	) -> void;
@@ -112,13 +123,36 @@ namespace gse::ide::agent {
 		const session& s
 	) -> std::string;
 
+	struct blame_pass {
+		std::unordered_map<std::filesystem::path, id> ids;
+		std::unordered_map<std::filesystem::path, std::vector<std::string>> lines;
+		std::unordered_map<std::filesystem::path, std::string> declared;
+	};
+
+	auto id_of(
+		blame_pass& pass,
+		const std::filesystem::path& file
+	) -> id;
+
+	auto lines_of(
+		blame_pass& pass,
+		const std::filesystem::path& file
+	) -> const std::vector<std::string>&;
+
+	auto declared_of(
+		blame_pass& pass,
+		const std::filesystem::path& file
+	) -> const std::string&;
+
 	auto touch_owner(
 		data& d,
+		blame_pass& pass,
 		std::span<const std::filesystem::path> files
 	) -> session*;
 
 	auto hunk_owner(
 		data& d,
+		blame_pass& pass,
 		const std::filesystem::path& file,
 		std::uint32_t line
 	) -> session*;
@@ -143,17 +177,26 @@ namespace gse::ide::agent {
 
 	auto dependency_owner(
 		data& d,
+		blame_pass& pass,
 		const std::filesystem::path& file
 	) -> blame_match;
 
 	auto blame_owner(
 		data& d,
+		blame_pass& pass,
 		const build_runner::build_error& error
 	) -> blame_match;
+
+	auto blame_owners(
+		data& d,
+		blame_pass& pass,
+		const build_runner::build_finished& finished
+	) -> std::vector<blame_match>;
 
 	auto attribute_build_errors(
 		data& d,
 		const build_runner::build_finished& finished,
+		std::span<const blame_match> owners,
 		channel_write<blame_offer> offers
 	) -> void;
 
@@ -189,6 +232,11 @@ namespace gse::ide::agent {
 		const queued_build& queued
 	) -> std::string;
 
+	auto sync_blockers(
+		const data& d,
+		const sync_request& request
+	) -> std::vector<std::string>;
+
 	auto active_elsewhere(
 		const data& d,
 		const queued_build& queued
@@ -202,11 +250,14 @@ namespace gse::ide::agent {
 		data& d
 	) -> void;
 
+	auto quiet_lease_cap() -> time;
+
 	auto hold_for(
 		const data& d,
 		const queued_build& queued,
 		bool building,
-		bool game_attached
+		bool game_attached,
+		std::uint32_t running_games
 	) -> build_hold_state;
 
 	auto blocker_name(
@@ -233,8 +284,14 @@ namespace gse::ide::agent {
 		const queued_build& queued
 	) -> std::string;
 
+	auto scan_inbox(
+		const std::vector<std::filesystem::path>& watched,
+		id project
+	) -> inbox_scan;
+
 	auto accept_requests(
-		data& d
+		data& d,
+		std::vector<build_inbox::request>& requests
 	) -> void;
 
 	auto report_hold(
@@ -267,7 +324,8 @@ namespace gse::ide::agent {
 	) -> void;
 
 	auto accept_hibernations(
-		data& d
+		data& d,
+		std::vector<build_inbox::hibernate_request>& hibernations
 	) -> bool;
 
 	auto claimed_session(
@@ -292,6 +350,16 @@ namespace gse::ide::agent {
 		const build_runner::build_finished& finished
 	) -> void;
 
+	auto build_queued_for(
+		const data& d,
+		const session& s
+	) -> bool;
+
+	auto prune_built_lead(
+		const data& d,
+		session& s
+	) -> std::string;
+
 	auto wake_covered(
 		data& d
 	) -> void;
@@ -308,16 +376,50 @@ namespace gse::ide::agent {
 		data& d
 	) -> void;
 
+	auto release_lease(
+		data& d,
+		std::string_view why
+	) -> void;
+
+	auto service_lease(
+		data& d,
+		channel_write<build_runner::kill_games_request> kills,
+		std::uint32_t running_games
+	) -> void;
+
 	auto poll_build_inbox(
 		data& d,
-		channel_write<build_runner::build_request> builds,
+		channel_write<build_runner::build_request, build_runner::kill_games_request, build_inbox::format_batch_request> builds,
 		bool building,
-		bool game_attached
+		bool game_attached,
+		std::uint32_t running_games
 	) -> bool;
+
+	auto format_targets(
+		data& d
+	) -> std::vector<std::filesystem::path>;
+
+	auto send_active_build(
+		data& d,
+		channel_write<build_runner::build_request> builds
+	) -> void;
+
+	auto finish_formatting(
+		data& d,
+		const build_inbox::format_batch_done& done,
+		channel_write<build_runner::build_request> builds
+	) -> void;
+
+	auto formatted_note(
+		const data& d,
+		const queued_build& waiter
+	) -> std::vector<std::string>;
 
 	auto publish_inbox_result(
 		data& d,
-		const build_runner::build_finished& finished
+		blame_pass& pass,
+		const build_runner::build_finished& finished,
+		std::span<const blame_match> owners
 	) -> void;
 
 	auto dispatch_blame(

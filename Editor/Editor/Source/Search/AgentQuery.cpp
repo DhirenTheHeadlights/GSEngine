@@ -109,6 +109,7 @@ auto gse::ide::search::named_sites(const index_state& index, const std::string_v
 		}
 		query_site site{
 			.path = index.symbols.path_for(match.symbol->file),
+			.file = match.symbol->file,
 			.qualified = match.symbol->qualified,
 			.kind = match.symbol->kind,
 			.line = match.symbol->line,
@@ -142,6 +143,7 @@ auto gse::ide::search::reference_sites(const index_state& index, const std::stri
 			}
 			found.push_back({
 				.path = index.symbols.path_for(file),
+				.file = file,
 				.qualified = target->qualified,
 				.type = ref.type,
 				.kind = target->kind,
@@ -170,9 +172,10 @@ auto gse::ide::search::reference_sites(const index_state& index, const std::stri
 	return out;
 }
 
-auto gse::ide::search::resolve_sites(const index_state& index, const build_inbox::symbol_query& query, const std::size_t limit) -> std::expected<query_sites, lookup_error> {
+auto gse::ide::search::resolve_sites(const index_state& index, const resolved_query& resolved, const std::size_t limit) -> std::expected<query_sites, lookup_error> {
+	const build_inbox::symbol_query& query = resolved.query;
 	if (query.name.empty()) {
-		return outline_sites(index, query_file(query), limit);
+		return outline_sites(index, resolved.file, limit);
 	}
 	if (query.refs) {
 		return reference_sites(index, query.name, limit);
@@ -180,16 +183,14 @@ auto gse::ide::search::resolve_sites(const index_state& index, const build_inbox
 	return named_sites(index, query.name, limit);
 }
 
-auto gse::ide::search::outline_sites(const index_state& index, const std::filesystem::path& file, const std::size_t limit) -> std::expected<query_sites, lookup_error> {
-	const file_id identity = canonical_path_id(file).second;
-
+auto gse::ide::search::outline_sites(const index_state& index, const file_key& file, const std::size_t limit) -> std::expected<query_sites, lookup_error> {
 	std::shared_lock _(index.mutex);
 	if (!index.symbols_ready.load(std::memory_order_acquire)) {
-		return unexpected_lookup(lookup_failure::index_building, file.generic_display_string());
+		return unexpected_lookup(lookup_failure::index_building, file.path.generic_display_string());
 	}
-	const auto found = index.symbols.symbols_by_file.find(identity);
+	const auto found = index.symbols.symbols_by_file.find(file.id);
 	if (found == index.symbols.symbols_by_file.end()) {
-		return unexpected_lookup(lookup_failure::file_not_indexed, file.generic_display_string());
+		return unexpected_lookup(lookup_failure::file_not_indexed, file.path.generic_display_string());
 	}
 
 	query_sites out;
@@ -203,7 +204,8 @@ auto gse::ide::search::outline_sites(const index_state& index, const std::filesy
 			continue;
 		}
 		out.shown.push_back({
-			.path = file,
+			.path = file.path,
+			.file = file.id,
 			.qualified = symbol.qualified,
 			.kind = symbol.kind,
 			.line = symbol.line,
@@ -214,10 +216,9 @@ auto gse::ide::search::outline_sites(const index_state& index, const std::filesy
 	return out;
 }
 
-auto gse::ide::search::indexed_source(const index_state& index, const std::filesystem::path& path) -> std::shared_ptr<const content_entry> {
-	const file_id identity = canonical_path_id(path).second;
+auto gse::ide::search::indexed_source(const index_state& index, const file_id file) -> std::shared_ptr<const content_entry> {
 	std::shared_lock _(index.mutex);
-	if (const std::shared_ptr<content_entry>* entry = index.content.entries.try_get(identity)) {
+	if (const std::shared_ptr<content_entry>* entry = index.content.entries.try_get(file)) {
 		return *entry;
 	}
 	return {};
@@ -256,7 +257,8 @@ auto gse::ide::search::definition_extent(const content_entry& source, const std:
 	return { .last = last, .complete = last == end_of_file };
 }
 
-auto gse::ide::search::answer_query(const index_state& index, const build_inbox::symbol_query& query) -> std::vector<std::string> {
+auto gse::ide::search::answer_query(const index_state& index, const resolved_query& resolved) -> std::vector<std::string> {
+	const build_inbox::symbol_query& query = resolved.query;
 	constexpr std::uint32_t most_sites = 200;
 	constexpr std::uint32_t most_lines = 2000;
 
@@ -264,7 +266,7 @@ auto gse::ide::search::answer_query(const index_state& index, const build_inbox:
 	const std::uint32_t line_budget = query.lines > 0 ? std::min(query.lines, most_lines) : 120;
 	const bool outline = query.name.empty();
 
-	const std::expected<query_sites, lookup_error> found = resolve_sites(index, query, site_limit);
+	const std::expected<query_sites, lookup_error> found = resolve_sites(index, resolved, site_limit);
 	if (!found) {
 		return {
 			std::format("error {}", describe(found.error())),
@@ -288,7 +290,7 @@ auto gse::ide::search::answer_query(const index_state& index, const build_inbox:
 		if (remaining == 0) {
 			continue;
 		}
-		const std::shared_ptr<const content_entry> source = indexed_source(index, site.path);
+		const std::shared_ptr<const content_entry> source = indexed_source(index, site.file);
 		if (!source || source->line_starts.empty() || site.line >= source->line_starts.size()) {
 			continue;
 		}
@@ -304,16 +306,31 @@ auto gse::ide::search::answer_query(const index_state& index, const build_inbox:
 	return out;
 }
 
-auto gse::ide::search::poll_agent_queries(const index_state& index) -> void {
-	for (const build_inbox::symbol_query& query : build_inbox::peek_symbol_queries()) {
-		if (!config::owns_request(query.cwd, query.project)) {
-			continue;
+auto gse::ide::search::scan_agent_queries() -> std::vector<resolved_query> {
+	std::vector<build_inbox::symbol_query> owned = build_inbox::peek_symbol_queries();
+	std::erase_if(owned, [](const build_inbox::symbol_query& query) {
+		return !config::owns_request(query.cwd, query.project);
+	});
+	std::vector<resolved_query> out;
+	out.reserve(owned.size());
+	for (build_inbox::symbol_query& query : owned) {
+		file_key file;
+		if (!query.file.empty()) {
+			query.file = query_file(query);
+			file = { .path = query.file, .id = canonical_path_id(query.file).second };
 		}
-		build_inbox::consume_symbol_query(query.id);
+		out.push_back({ .query = std::move(query), .file = std::move(file) });
+	}
+	return out;
+}
+
+auto gse::ide::search::answer_agent_queries(const index_state& index, const std::span<const resolved_query> queries) -> void {
+	for (const resolved_query& resolved : queries) {
+		build_inbox::consume_symbol_query(resolved.query.id);
 		build_inbox::publish({
-			.id = query.id,
+			.id = resolved.query.id,
 			.outcome = build_inbox::status::ok,
-			.lines = answer_query(index, query),
+			.lines = answer_query(index, resolved),
 		});
 	}
 }

@@ -48,7 +48,7 @@ export namespace gse::gpu {
 	class buffer final : public non_copyable {
 	public:
 		buffer() {}
-		~buffer() = default;
+		~buffer();
 
 		buffer(
 			handle<buffer> buffer,
@@ -102,13 +102,22 @@ export namespace gse::gpu {
 
 		[[nodiscard]] auto valid() const -> bool;
 
+		[[nodiscard]] auto release() -> gpu::handle<buffer>;
+
+		auto adopt(
+			resource_owner_ref owner
+		) -> void;
+
 	private:
+		auto retire() -> void;
+
 		gpu::handle<buffer> m_buffer;
 		device_size m_size = 0;
 		gpu::device_address m_address = 0;
 		std::byte* m_mapped = nullptr;
 		bindless_slot m_slot;
 		mutable std::atomic<bool> m_host_dirty{ false };
+		resource_owner_ref m_owner;
 	};
 }
 
@@ -120,8 +129,12 @@ gse::gpu::buffer::buffer(const gpu::handle<buffer> buffer, const device_size siz
 	: m_buffer(buffer), m_size(size), m_address(address), m_mapped(mapped), m_slot(slot) {
 }
 
+gse::gpu::buffer::~buffer() {
+	retire();
+}
+
 gse::gpu::buffer::buffer(buffer&& other) noexcept
-	: m_buffer(other.m_buffer), m_size(other.m_size), m_address(other.m_address), m_mapped(other.m_mapped), m_slot(other.m_slot), m_host_dirty(other.m_host_dirty.load(std::memory_order_relaxed)) {
+	: m_buffer(other.m_buffer), m_size(other.m_size), m_address(other.m_address), m_mapped(other.m_mapped), m_slot(other.m_slot), m_host_dirty(other.m_host_dirty.load(std::memory_order_relaxed)), m_owner(std::move(other.m_owner)) {
 	other.m_buffer = {};
 	other.m_size = 0;
 	other.m_address = 0;
@@ -131,12 +144,14 @@ gse::gpu::buffer::buffer(buffer&& other) noexcept
 
 auto gse::gpu::buffer::operator=(buffer&& other) noexcept -> buffer& {
 	if (this != &other) {
+		retire();
 		m_buffer = other.m_buffer;
 		m_size = other.m_size;
 		m_address = other.m_address;
 		m_mapped = other.m_mapped;
 		m_slot = other.m_slot;
 		m_host_dirty.store(other.m_host_dirty.load(std::memory_order_relaxed), std::memory_order_relaxed);
+		m_owner = std::move(other.m_owner);
 		other.m_buffer = {};
 		other.m_size = 0;
 		other.m_address = 0;
@@ -144,6 +159,26 @@ auto gse::gpu::buffer::operator=(buffer&& other) noexcept -> buffer& {
 		other.m_slot = {};
 	}
 	return *this;
+}
+
+auto gse::gpu::buffer::release() -> gpu::handle<buffer> {
+	m_owner.reset();
+	return std::exchange(m_buffer, {});
+}
+
+auto gse::gpu::buffer::adopt(resource_owner_ref owner) -> void {
+	assert(!m_owner, "buffer already has an owner");
+	if (m_buffer) {
+		m_owner = std::move(owner);
+	}
+}
+
+auto gse::gpu::buffer::retire() -> void {
+	if (m_owner && m_buffer) {
+		m_owner->buffer(m_buffer.value);
+	}
+	m_owner.reset();
+	m_buffer = {};
 }
 
 inline auto gse::gpu::buffer::handle() const -> gpu::handle<buffer> {

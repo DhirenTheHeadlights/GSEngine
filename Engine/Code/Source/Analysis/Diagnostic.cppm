@@ -1,16 +1,15 @@
 export module gse.analysis:diagnostic;
 
-import std;
-
 import gse.json;
 import gse.meta;
+import std;
 
 export namespace gse::analysis {
 	enum class severity {
 		error,
 		warning,
 		note,
-		hint
+		hint,
 	};
 
 	struct diagnostic {
@@ -172,7 +171,12 @@ auto gse::analysis::parse_sarif(const std::string_view sarif) -> std::vector<dia
 
 			d.line = static_cast<std::uint32_t>(start_line > 0 ? start_line - 1 : 0);
 			d.start_col = static_cast<std::uint32_t>(start_col > 0 ? start_col - 1 : 0);
-			d.end_col = end_col > start_col ? static_cast<std::uint32_t>(end_col - 1) : d.start_col + 1;
+			if (end_col > start_col) {
+				d.end_col = static_cast<std::uint32_t>(end_col - 1);
+			}
+			else {
+				d.end_col = d.start_col + 1;
+			}
 
 			out.push_back(std::move(d));
 		}
@@ -182,9 +186,12 @@ auto gse::analysis::parse_sarif(const std::string_view sarif) -> std::vector<dia
 }
 
 auto gse::analysis::has_error(const std::span<const diagnostic> diagnostics) -> bool {
-	return std::ranges::any_of(diagnostics, [](const diagnostic& d) {
-		return d.level == severity::error;
-	});
+	return std::ranges::any_of(
+		diagnostics,
+		[](const diagnostic& d) {
+			return d.level == severity::error;
+		}
+	);
 }
 
 auto gse::analysis::summarize(const std::span<const diagnostic> diagnostics, const std::size_t limit) -> std::string {
@@ -198,9 +205,7 @@ auto gse::analysis::summarize(const std::span<const diagnostic> diagnostics, con
 		if (written != 0) {
 			out += '\n';
 		}
-		out += d.file.empty()
-			? d.message
-			: std::format("{}:{}:{}: {}", d.file.filename().generic_display_string(), d.line + 1, d.start_col + 1, d.message);
+		out += d.file.empty() ? d.message : std::format("{}:{}:{}: {}", d.file.filename().generic_display_string(), d.line + 1, d.start_col + 1, d.message);
 		++written;
 	}
 	return out;
@@ -223,7 +228,10 @@ auto gse::analysis::for_each_byte_range(const diagnostic& d, const std::span<con
 	if (d.line >= lines.size()) {
 		return;
 	}
-	const std::uint32_t last_line = std::min<std::uint32_t>(std::max(d.end_line, d.line), static_cast<std::uint32_t>(lines.size()) - 1);
+	const std::uint32_t last_line = std::min<std::uint32_t>(
+		std::max(d.end_line, d.line),
+		static_cast<std::uint32_t>(lines.size()) - 1
+	);
 	for (std::uint32_t line = d.line; line <= last_line; ++line) {
 		const std::string_view row = lines[line];
 		const std::uint32_t start = line == d.line ? display_to_byte(row, d.start_col) : 0;
@@ -234,10 +242,6 @@ auto gse::analysis::for_each_byte_range(const diagnostic& d, const std::span<con
 		if (end <= start) {
 			continue;
 		}
-		emit(byte_range{
-			.line = line,
-			.start = start,
-			.end = end,
-		});
+		emit(byte_range{ .line = line, .start = start, .end = end });
 	}
 }

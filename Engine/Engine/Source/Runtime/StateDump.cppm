@@ -1,10 +1,9 @@
 export module gse.runtime:state_dump;
 
-import std;
-
+import gse.containers;
 import gse.core;
 import gse.math;
-import gse.containers;
+import std;
 
 export namespace gse {
 	constexpr std::uint32_t state_dump_magic = 0x44534753;

@@ -3,6 +3,8 @@ export module gse.ide.build:inbox;
 import std;
 import gse;
 
+import :profiles;
+
 export namespace gse::ide::build_inbox {
 	enum class status : std::uint8_t {
 		ok,
@@ -21,12 +23,7 @@ export namespace gse::ide::build_inbox {
 		std::string config;
 		std::filesystem::path cwd;
 		std::filesystem::path project;
-		std::vector<std::string> settings;
-		std::string scenario;
-		time exit_after{};
-		bool run = false;
-		bool run_only = false;
-		bool standalone = false;
+		std::expected<build_runner::job, std::string> work;
 	};
 
 	struct result {
@@ -51,6 +48,8 @@ export namespace gse::ide::build_inbox {
 
 	auto directory() -> std::filesystem::path;
 
+	auto flush() -> void;
+
 	auto requests_dir() -> std::filesystem::path;
 
 	auto results_dir() -> std::filesystem::path;
@@ -69,12 +68,35 @@ export namespace gse::ide::build_inbox {
 
 	auto take_presence() -> std::vector<presence>;
 
-	auto step_gate_path(
-		std::uint32_t session
-	) -> std::filesystem::path;
+	struct lease_record {
+		std::string id;
+		std::string agent;
+		std::uint32_t editor = 0;
+	};
+
+	struct lease_answer {
+		std::atomic<bool> done = false;
+		bool held = false;
+	};
+
+	auto lease_path() -> std::filesystem::path;
+
+	auto claim_lease(
+		const lease_record& held
+	) -> std::shared_ptr<lease_answer>;
+
+	auto publish_lease(
+		const lease_record& held
+	) -> std::shared_ptr<lease_answer>;
+
+	auto clear_lease(
+		std::string_view id
+	) -> void;
+
+	auto take_foreign_lease() -> std::optional<lease_record>;
 
 	auto publish_step_gate(
-		std::uint32_t session,
+		const std::filesystem::path& final_path,
 		std::string_view refusal
 	) -> void;
 
@@ -156,6 +178,30 @@ export namespace gse::ide::build_inbox {
 		std::filesystem::path cwd;
 		std::filesystem::path project;
 		bool dry_run = false;
+	};
+
+	enum class format_outcome : std::uint8_t {
+		formatted,
+		unchanged,
+		would_change,
+		unsaved,
+		unreadable,
+		unwritable,
+	};
+
+	struct format_batch_request {
+		std::uint32_t id = 0;
+		std::vector<std::filesystem::path> files;
+	};
+
+	struct formatted_file {
+		std::filesystem::path path;
+		format_outcome outcome = format_outcome::unchanged;
+	};
+
+	struct format_batch_done {
+		std::uint32_t id = 0;
+		std::vector<formatted_file> files;
 	};
 
 	auto formats_dir() -> std::filesystem::path;

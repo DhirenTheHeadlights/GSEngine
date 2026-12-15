@@ -1,0 +1,26 @@
+# A synthetic test liquid for the two-way body probes: 900 kg/m^3 with water's
+# kinematic viscosity and surface tension, so a crate's draft depends on density
+# alone and the particle motion matches water's.
+#
+# It is not a real substance. The dynamic viscosity is water's kinematic
+# viscosity times 900 kg/m^3; the surface tension and optics are water's.
+
+[Mechanics]
+rest_density = 900 kg/m^3
+viscosity = 0.9034 mPa-s
+surface_tension = 72.75 mN/m
+freezing_point = 273.15 K
+latent_heat = 333.55 kJ/kg
+
+[Optics]
+absorption_red = 0.340 1/m
+absorption_green = 0.0565 1/m
+absorption_blue = 0.0092 1/m
+scattering_red = 0.0007 1/m
+scattering_green = 0.0019 1/m
+scattering_blue = 0.0049 1/m
+refractive_index = 1.333
+foam = 1.0
+
+[Sources]
+# Synthetic: density chosen for fluid goal criterion 5; the rest are water's (see engine:Liquids/water).

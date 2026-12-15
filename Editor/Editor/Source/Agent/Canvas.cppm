@@ -1,7 +1,7 @@
 export module gse.ide.agent:canvas;
 
-import std;
 import gse;
+import std;
 
 export namespace gse::ide::agent::drawables {
 	struct rect {

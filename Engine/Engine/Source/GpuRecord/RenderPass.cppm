@@ -1,13 +1,12 @@
 export module gse.gpu_record:render_pass;
 
-import std;
-
-import gse.core;
 import gse.concurrency;
+import gse.core;
 import gse.diag;
 import gse.ecs;
-
 import gse.gpu;
+import std;
+
 import :recording_context;
 
 export namespace gse::gpu {
@@ -237,7 +236,6 @@ namespace gse::gpu {
 			return std::define_static_string(walk(Hook));
 		}
 	}
-
 }
 
 template <std::meta::info... Hooks>

@@ -1,18 +1,17 @@
 export module gse.network:endpoint;
 
-import std;
-
+import gse.concurrency;
 import gse.core;
 import gse.log;
 import gse.math;
 import gse.time;
-import gse.concurrency;
+import std;
 
-import :socket;
-import :remote_peer;
-import :packet_header;
 import :bitstream;
 import :message;
+import :packet_header;
+import :remote_peer;
+import :socket;
 
 export namespace gse::network {
 	struct raw_packet {
@@ -131,7 +130,12 @@ auto gse::network::endpoint::set_simulation(const std::uint32_t latency_ms, cons
 	simulated_latency_ms = latency_ms;
 	simulated_loss_permille = loss_permille;
 	if (latency_ms > 0 || loss_permille > 0) {
-		log::println(log::category::network, "network simulation: {} ms one-way latency, {} permille loss on every received packet", latency_ms, loss_permille);
+		log::println(
+			log::category::network,
+			"network simulation: {} ms one-way latency, {} permille loss on every received packet",
+			latency_ms,
+			loss_permille
+		);
 	}
 }
 
@@ -189,29 +193,32 @@ auto gse::network::endpoint::local_address() const -> std::optional<address> {
 }
 
 auto gse::network::endpoint::start_thread() -> void {
-	m_thread = task::spawn(log::thread_role::network, [this](const std::stop_token& st) {
-		const auto max_sleep = time_t<std::uint32_t>::from<milliseconds>(4);
-		std::array<std::byte, max_packet_size> buffer;
+	m_thread = task::spawn(
+		log::thread_role::network,
+		[this](const std::stop_token& st) {
+			const auto max_sleep = time_t<std::uint32_t>::from<milliseconds>(4);
+			std::array<std::byte, max_packet_size> buffer;
 
-		while (!st.stop_requested()) {
-			(void)m_socket.wait_readable(max_sleep);
+			while (!st.stop_requested()) {
+				(void)m_socket.wait_readable(max_sleep);
 
-			while (const auto received = m_socket.receive_data(buffer)) {
-				raw_packet pkt;
-				pkt.peer = received->from;
-				pkt.size = received->bytes_read;
-				std::memcpy(pkt.buffer.data(), buffer.data(), received->bytes_read);
-				if (!m_incoming.push(pkt)) {
-					m_dropped.fetch_add(1, std::memory_order_relaxed);
-					break;
+				while (const auto received = m_socket.receive_data(buffer)) {
+					raw_packet pkt;
+					pkt.peer = received->from;
+					pkt.size = received->bytes_read;
+					std::memcpy(pkt.buffer.data(), buffer.data(), received->bytes_read);
+					if (!m_incoming.push(pkt)) {
+						m_dropped.fetch_add(1, std::memory_order_relaxed);
+						break;
+					}
 				}
+
+				flush_outgoing();
 			}
 
 			flush_outgoing();
 		}
-
-		flush_outgoing();
-	});
+	);
 }
 
 auto gse::network::endpoint::flush_outgoing() -> void {
@@ -219,7 +226,7 @@ auto gse::network::endpoint::flush_outgoing() -> void {
 	while (m_outgoing.pop(out)) {
 		const packet wire{
 			.data = reinterpret_cast<std::uint8_t*>(out.buffer.data()),
-			.size = out.size
+			.size = out.size,
 		};
 		(void)m_socket.send_data(wire, out.peer);
 	}
@@ -309,7 +316,7 @@ auto gse::network::endpoint::resend_reliable() -> void {
 			const packet_header header{
 				.sequence = ++peer.sequence(),
 				.ack = peer.remote_ack_sequence(),
-				.ack_bits = peer.remote_ack_bitfield()
+				.ack_bits = peer.remote_ack_bitfield(),
 			};
 
 			write_bitstream stream(pkt.buffer);
@@ -345,7 +352,7 @@ auto gse::network::endpoint::send_ack(const address& to, remote_peer& peer, cons
 	const packet_header header{
 		.sequence = ++peer.sequence(),
 		.ack = peer.remote_ack_sequence(),
-		.ack_bits = peer.remote_ack_bitfield()
+		.ack_bits = peer.remote_ack_bitfield(),
 	};
 	write_bitstream stream(pkt.buffer);
 	stream.write(header);
@@ -366,7 +373,7 @@ auto gse::network::endpoint::send(const T& msg, const address& to, const bool re
 		? packet_header{
 			.sequence = ++peer->sequence(),
 			.ack = peer->remote_ack_sequence(),
-			.ack_bits = peer->remote_ack_bitfield()
+			.ack_bits = peer->remote_ack_bitfield(),
 		}
 		: packet_header{};
 

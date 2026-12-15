@@ -1,12 +1,12 @@
 module gse.audio:reverb_network_impl;
 
-import std;
-
 import gse.math;
+import std;
 
 import :reverb_network;
 
-gse::audio::reverb_network::reverb_network() : m_lines(static_cast<std::size_t>(reverb_line_count) * line_frames), m_early(early_frames) {}
+gse::audio::reverb_network::reverb_network()
+	: m_lines(static_cast<std::size_t>(reverb_line_count) * line_frames), m_early(early_frames) {}
 
 auto gse::audio::next_prime(const std::uint32_t from) -> std::uint32_t {
 	const auto prime = [](const std::uint32_t candidate) {
@@ -31,14 +31,20 @@ auto gse::audio::reverb_network::tune(const reverb_setting& setting, const frequ
 	const time closest_spacing = milliseconds(5.f);
 	const time widest_spacing = milliseconds(60.f);
 
-	m_spacing_frames = static_cast<float>(std::clamp(setting.spacing, closest_spacing, widest_spacing) * rate);
+	m_spacing_frames = static_cast<float>(
+		std::clamp(setting.spacing, closest_spacing, widest_spacing) * rate
+	);
 	if (setting.decay > time{}) {
 		m_decay_frames = static_cast<float>(setting.decay * rate);
 	}
 	m_send = setting.send;
 	for (const auto [early, heard] : std::views::zip(m_target.early, setting.early)) {
 		early = {
-			.delay_frames = std::clamp(static_cast<float>(heard.delay * rate), nearest_tap_frames, farthest_tap_frames),
+			.delay_frames = std::clamp(
+				static_cast<float>(heard.delay * rate),
+				nearest_tap_frames,
+				farthest_tap_frames
+			),
 			.left = heard.left,
 			.right = heard.right,
 		};
@@ -72,18 +78,20 @@ auto gse::audio::reverb_network::feedback_for(const float decay_frames) const ->
 }
 
 auto gse::audio::reverb_network::send_for(const std::array<float, reverb_line_count>& feedback) const -> float {
-	const float retained = std::ranges::fold_left(feedback, 0.f, [](const float sum, const float kept) {
-		return sum + kept * kept;
-	}) / static_cast<float>(reverb_line_count);
+	const float retained = std::ranges::fold_left(
+		feedback,
+		0.f,
+		[](const float sum, const float kept) {
+			return sum + kept * kept;
+		}
+	) / static_cast<float>(reverb_line_count);
 	return m_send * std::sqrt(1.f - retained);
 }
 
 auto gse::audio::reverb_network::ramp_step(const levels& from, const levels& to, const std::uint32_t frames) -> levels {
 	const auto span = static_cast<float>(frames);
 
-	levels step{
-		.send = (to.send - from.send) / span,
-	};
+	levels step{ .send = (to.send - from.send) / span };
 	for (const auto [stride, begin, end] : std::views::zip(step.feedback, from.feedback, to.feedback)) {
 		stride = (end - begin) / span;
 	}
@@ -113,7 +121,10 @@ auto gse::audio::reverb_network::wake() -> void {
 	constexpr std::array<float, reverb_line_count> spread{ 1.f, 1.13f, 1.27f, 1.42f, 1.59f, 1.78f, 2.03f, 2.3f };
 
 	for (const auto [length, ratio] : std::views::zip(m_lengths, spread)) {
-		length = std::min(next_prime(static_cast<std::uint32_t>(std::lround(m_spacing_frames * ratio))), line_frames - 1);
+		length = std::min(
+			next_prime(static_cast<std::uint32_t>(std::lround(m_spacing_frames * ratio))),
+			line_frames - 1
+		);
 	}
 	m_cursors = {};
 	m_target.feedback = feedback_for(m_decay_frames);
@@ -145,9 +156,12 @@ auto gse::audio::reverb_network::process(const std::span<const float> feed, cons
 	const float line_gain = 1.f / std::sqrt(static_cast<float>(reverb_line_count));
 
 	if (!m_awake) {
-		const bool fed = std::ranges::any_of(feed, [](const float sample) {
-			return sample != 0.f;
-		});
+		const bool fed = std::ranges::any_of(
+			feed,
+			[](const float sample) {
+				return sample != 0.f;
+			}
+		);
 		if (m_send <= 0.f || !fed) {
 			return;
 		}
@@ -194,7 +208,12 @@ auto gse::audio::reverb_network::process(const std::span<const float> feed, cons
 		loudest = std::max({ loudest, std::abs(wet[0]), std::abs(wet[1]) });
 	}
 
-	m_quiet_frames = loudest < inaudible ? m_quiet_frames + static_cast<std::uint32_t>(feed.size()) : 0;
+	if (loudest < inaudible) {
+		m_quiet_frames = m_quiet_frames + static_cast<std::uint32_t>(feed.size());
+	}
+	else {
+		m_quiet_frames = 0;
+	}
 	if (m_quiet_frames > line_frames + early_frames) {
 		rest();
 	}

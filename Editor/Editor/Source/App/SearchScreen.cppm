@@ -37,7 +37,6 @@ export namespace gse::ide {
 		) const -> void override;
 
 	private:
-
 		auto draw_row(
 			gui::draw_context& ctx,
 			const rectf& row,
@@ -56,8 +55,7 @@ export namespace gse::ide {
 }
 
 gse::ide::search_screen::search_screen(channel_write<jump_to_request> channels, const search::index_state* index)
-	: m_channels(std::move(channels)), m_index(index) {
-}
+	: m_channels(std::move(channels)), m_index(index) {}
 
 auto gse::ide::search_screen::title() const -> std::string_view {
 	return "Search Everything";
@@ -91,9 +89,12 @@ auto gse::ide::search_screen::draw_backdrop(gui::draw_context& ctx, const vec2f 
 		.texture = ctx.blank_texture,
 		.layer = render_layer::overlay,
 	});
-	gui::draw::fill_surface(ctx, body_rect(ctx.style, viewport_size), ctx.style.modal.panel, {
-		.layer = render_layer::overlay,
-	});
+	gui::draw::fill_surface(
+		ctx,
+		body_rect(ctx.style, viewport_size),
+		ctx.style.modal.panel,
+		{ .layer = render_layer::overlay }
+	);
 }
 
 auto gse::ide::search_screen::draw_row(gui::draw_context& ctx, const rectf& row, const search::result& r, const std::string& location, const bool selected) const -> void {
@@ -116,11 +117,12 @@ auto gse::ide::search_screen::draw_row(gui::draw_context& ctx, const rectf& row,
 		{ row.left() + pad, row.center().y() + fs * 0.5f },
 		{ fs, fs }
 	);
-	gui::symbol::draw(ctx, gui::symbol::file(), icon_rect, {
-		.color = sty.color_icon,
-		.extent = sty.icon_extent,
-		.clip_rect = row,
-	});
+	gui::symbol::draw(
+		ctx,
+		gui::symbol::file(),
+		icon_rect,
+		{ .color = sty.color_icon, .extent = sty.icon_extent, .clip_rect = row }
+	);
 
 	const float text_x = icon_rect.right() + pad;
 	const float baseline = row.center().y() + text_view->vertical_center_offset(fs);
@@ -218,7 +220,9 @@ auto gse::ide::search_screen::build(gui::builder& ui, gui::nav&) -> void {
 		for (const search::result& r : m_driver.results) {
 			std::string location;
 			if (r.source != search::domain::file) {
-				location = r.path.filename().generic_display_string() + ":" + std::to_string(r.line + 1);
+				location = r.path.filename().generic_display_string() + ":" + std::to_string(
+					r.line + 1
+				);
 				if (r.source == search::domain::symbol && !r.detail.empty()) {
 					location = r.detail + "  " + location;
 				}
@@ -234,7 +238,10 @@ auto gse::ide::search_screen::build(gui::builder& ui, gui::nav&) -> void {
 	}
 	if (!m_driver.results.empty()) {
 		if (ctx.key_pressed(key::down)) {
-			m_driver.selected = std::min<int>(m_driver.selected + 1, static_cast<int>(m_driver.results.size()) - 1);
+			m_driver.selected = std::min<int>(
+				m_driver.selected + 1,
+				static_cast<int>(m_driver.results.size()) - 1
+			);
 		}
 		if (ctx.key_pressed(key::up)) {
 			m_driver.selected = std::max(m_driver.selected - 1, 0);
@@ -257,21 +264,30 @@ auto gse::ide::search_screen::build(gui::builder& ui, gui::nav&) -> void {
 	);
 	const float row_h = text_view->line_height(sty.font_size) + pad;
 
-	ui.row_list({
-		.id = "##search_palette_list",
-		.bounds = list_rect,
-		.row_height = row_h,
-		.row_count = m_driver.results.size(),
-	}, [&](gui::builder& b, const gui::row& r) {
-		auto& c = b.ctx;
-		if (r.hovered) {
-			m_driver.selected = static_cast<int>(r.index);
+	ui.row_list(
+		{
+			.id = "##search_palette_list",
+			.bounds = list_rect,
+			.row_height = row_h,
+			.row_count = m_driver.results.size(),
+		},
+		[&](gui::builder& b, const gui::row& r) {
+			auto& c = b.ctx;
+			if (r.hovered) {
+				m_driver.selected = static_cast<int>(r.index);
+			}
+			draw_row(
+				c,
+				r.rect,
+				m_driver.results[r.index],
+				m_locations[r.index],
+				m_driver.selected == static_cast<int>(r.index)
+			);
+			if (c.clicked_in_rect(r.visible)) {
+				m_channels.push<jump_to_request>(search::jump_target(m_driver.results[r.index]));
+				m_driver.accept();
+				m_dismiss = true;
+			}
 		}
-		draw_row(c, r.rect, m_driver.results[r.index], m_locations[r.index], m_driver.selected == static_cast<int>(r.index));
-		if (c.clicked_in_rect(r.visible)) {
-			m_channels.push<jump_to_request>(search::jump_target(m_driver.results[r.index]));
-			m_driver.accept();
-			m_dismiss = true;
-		}
-	});
+	);
 }

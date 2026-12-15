@@ -1,5 +1,11 @@
 module gse.graphics:gtao_renderer_impl;
 
+import gse.concurrency;
+import gse.core;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.math;
 import std;
 
 import :camera_latch_renderer;
@@ -8,13 +14,6 @@ import :forward_renderer;
 import :gtao_renderer;
 import :lighting_source;
 import :shared_shaders;
-
-import gse.concurrency;
-import gse.core;
-import gse.ecs;
-import gse.gpu;
-import gse.gpu_record;
-import gse.math;
 
 namespace gse::renderer::gtao {
 	struct occlusion_bindings {
@@ -30,15 +29,13 @@ namespace gse::renderer::gtao {
 		shaders::storage_image<vec4f> occlusion_out;
 	};
 
-	struct [[= shaders::shader_struct]]
-	occlusion_push_constants {
+	struct [[= shaders::shader_struct]] occlusion_push_constants {
 		vec2u extent;
 		std::int32_t ao_quality;
 		length radius;
 	};
 
-	struct [[= shaders::shader_struct]]
-	blur_push_constants {
+	struct [[= shaders::shader_struct]] blur_push_constants {
 		vec2u extent;
 	};
 
@@ -145,9 +142,7 @@ auto gse::renderer::gtao::frame(context& ctx, shared_view<gpu::context::data> gp
 		.pipeline(d.blur_pipeline)
 		.after<^^occlusion_pass>();
 	rec.dispatch<blur_entry>(
-		{
-			.extent = ext,
-		},
+		{ .extent = ext },
 		{
 			.camera_ubo = camera_slot,
 			.depth_in = d.depth_view,

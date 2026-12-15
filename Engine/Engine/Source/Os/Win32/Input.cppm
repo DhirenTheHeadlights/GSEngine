@@ -37,7 +37,7 @@ export namespace gse::input {
 	auto run(
 		context& ctx,
 		data& d,
-		channel_read<synthetic_input_request> synthetic_in,
+		channel_read<synthetic_input_request, attached_input_request> input_in,
 		std::optional<shared_view<window::data>> win
 	) -> async::task<>;
 
@@ -50,7 +50,7 @@ auto gse::input::current_state(const shared_view<data> d) -> const state& {
 	return d.states.read();
 }
 
-auto gse::input::run(context& ctx, data& d, const channel_read<synthetic_input_request> synthetic_in, const std::optional<shared_view<window::data>> win) -> async::task<> {
+auto gse::input::run(context& ctx, data& d, const channel_read<synthetic_input_request, attached_input_request> input_in, const std::optional<shared_view<window::data>> win) -> async::task<> {
 	const auto& tok = detail::token();
 	auto& persistent_state = d.states.write();
 
@@ -62,7 +62,11 @@ auto gse::input::run(context& ctx, data& d, const channel_read<synthetic_input_r
 		drained = win->primary.input_events.drain();
 	}
 
-	for (const auto& request : synthetic_in.of<synthetic_input_request>()) {
+	for (const auto& request : input_in.of<attached_input_request>()) {
+		drained.push_back(request.value);
+	}
+
+	for (const auto& request : input_in.of<synthetic_input_request>()) {
 		auto value = request.value;
 		if (auto* raw = std::get_if<mouse_raw_moved>(&value)) {
 			raw->latch_total = advance_mouse_latch(static_cast<std::int32_t>(raw->x_delta), static_cast<std::int32_t>(raw->y_delta));

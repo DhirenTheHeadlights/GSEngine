@@ -1,26 +1,25 @@
 module gse.graphics:skin_renderer_impl;
 
+import gse.assets;
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.diag;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.math;
+import gse.os;
+import gse.physics;
+import gse.time;
 import std;
 
-import :skin_renderer;
 import :animation_components;
 import :deformed_target;
 import :mesh;
 import :shared_shaders;
+import :skin_renderer;
 import :skinned_model;
-
-import gse.os;
-import gse.assets;
-import gse.gpu;
-import gse.gpu_record;
-import gse.core;
-import gse.containers;
-import gse.time;
-import gse.concurrency;
-import gse.diag;
-import gse.ecs;
-import gse.math;
-import gse.physics;
 
 namespace gse::renderer::skin {
 	struct [[= shaders::shader_struct]] palette_push_constants {
@@ -111,13 +110,9 @@ auto gse::renderer::skin::collect(context& ctx, data& d, const channel_read<phys
 		bool any_bounds = false;
 
 		for (std::size_t slot = 0; slot < bones.size(); ++slot) {
-			const auto* bone_tc = slot < skeleton.bone_count
-				? transforms.find(skeleton.bones[slot])
-				: nullptr;
+			const auto* bone_tc = slot < skeleton.bone_count ? transforms.find(skeleton.bones[slot]) : nullptr;
 
-			const auto render_tc = bone_tc != nullptr
-				? physics::render_transform(*bone_tc, motions.find(skeleton.bones[slot]), interpolation)
-				: physics::transform_component{};
+			const auto render_tc = bone_tc != nullptr ? physics::render_transform(*bone_tc, motions.find(skeleton.bones[slot]), interpolation) : physics::transform_component{};
 
 			d.bone_bindings.push_back({
 				.inverse_bind = bones[slot].inverse_bind,
@@ -224,13 +219,8 @@ auto gse::renderer::skin::frame(context& ctx, shared_view<gpu::context::data> gp
 		.pipeline(d.palette_pipeline);
 
 	palette_rec.dispatch<palette_entry>(
-		{
-			.bone_count = total_bones,
-		},
-		{
-			.bone_data = d.bone_buffers[frame_index],
-			.palette_out = d.palette_buffers[frame_index],
-		},
+		{ .bone_count = total_bones },
+		{ .bone_data = d.bone_buffers[frame_index], .palette_out = d.palette_buffers[frame_index] },
 		gpu::group_count<palette_entry>(total_bones)
 	);
 
@@ -243,7 +233,12 @@ auto gse::renderer::skin::frame(context& ctx, shared_view<gpu::context::data> gp
 		const auto& influences = instance.model->influence_buffers()[instance.mesh_index];
 
 		auto& target = d.targets[std::pair(instance.owner, instance.mesh_index)];
-		target.reserve(*gpu_s.device, instance.vertex_count * sizeof(vertex), sizeof(vertex), "skin.deformed");
+		target.reserve(
+			*gpu_s.device,
+			instance.vertex_count * sizeof(vertex),
+			sizeof(vertex),
+			"skin.deformed"
+		);
 
 		rec.dispatch<deform_entry>(
 			{

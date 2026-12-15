@@ -1,14 +1,12 @@
 export module gse.ide.problems;
 
-import std;
 import gse;
 import gse.analysis;
-
 import gse.analysis;
-
 import gse.ide.diagnostic;
-import gse.ide.workspace;
 import gse.ide.navigation;
+import gse.ide.workspace;
+import std;
 
 export namespace gse::ide {
 	struct problems_view_state {
@@ -112,12 +110,15 @@ auto gse::ide::collect_problems(const problems_view_state& state, const workspac
 		}
 	}
 
-	std::ranges::stable_sort(rows, [](const problem_row& a, const problem_row& b) {
-		if (a.entry->level != b.entry->level) {
-			return std::to_underlying(a.entry->level) < std::to_underlying(b.entry->level);
+	std::ranges::stable_sort(
+		rows,
+		[](const problem_row& a, const problem_row& b) {
+			if (a.entry->level != b.entry->level) {
+				return std::to_underlying(a.entry->level) < std::to_underlying(b.entry->level);
+			}
+			return a.entry->line < b.entry->line;
 		}
-		return a.entry->line < b.entry->line;
-	});
+	);
 	return rows;
 }
 
@@ -132,7 +133,10 @@ auto gse::ide::draw_filter_toggle(const gui::draw_context& ctx, const rectf& rec
 
 	ctx.queue_sprite({
 		.rect = rect,
-		.color = gui::interaction::press{ .hovered = hovered, .selected = enabled }.select(sty.list_item.surfaces).fill,
+		.color = gui::interaction::press{
+			.hovered = hovered,
+			.selected = enabled,
+		}.select(sty.list_item.surfaces).fill,
 		.texture = ctx.blank_texture,
 		.corner_radius = sty.corner_radius,
 	});
@@ -153,11 +157,7 @@ auto gse::ide::draw_problems_header(gui::builder& ui, const rectf& row, problems
 	const float pad = sty.padding;
 	const float toggle_h = std::max(0.f, row.height() - pad * 0.5f);
 
-	ctx.queue_sprite({
-		.rect = row,
-		.color = sty.panel_alt.fill,
-		.texture = ctx.blank_texture,
-	});
+	ctx.queue_sprite({ .rect = row, .color = sty.panel_alt.fill, .texture = ctx.blank_texture });
 
 	float x = row.left() + pad;
 	const std::array<std::string_view, 3> labels{ "Errors", "Warnings", "Hints" };
@@ -166,13 +166,17 @@ auto gse::ide::draw_problems_header(gui::builder& ui, const rectf& row, problems
 
 	for (std::size_t i = 0; i < labels.size(); ++i) {
 		const float w = text_view->width(labels[i], sty.font_size) + pad;
-		draw_filter_toggle(ctx, rectf::from_position_size({ x, row.top() - pad * 0.25f }, { w, toggle_h }), labels[i], accents[i], *flags[i]);
+		draw_filter_toggle(
+			ctx,
+			rectf::from_position_size({ x, row.top() - pad * 0.25f }, { w, toggle_h }),
+			labels[i],
+			accents[i],
+			*flags[i]
+		);
 		x += w + pad * 0.5f;
 	}
 
-	const std::string summary = shown == total
-		? std::format("{} problems", total)
-		: std::format("{} of {} problems", shown, total);
+	const std::string summary = shown == total ? std::format("{} problems", total) : std::format("{} of {} problems", shown, total);
 	ctx.queue_text({
 		.font = ctx.fonts.text,
 		.text = summary,
@@ -198,7 +202,10 @@ auto gse::ide::draw_problem_row(const gui::draw_context& ctx, const rectf& row, 
 	}
 
 	ctx.queue_sprite({
-		.rect = rectf::from_position_size({ row.left(), row.top() }, { sty.accent_bar_width, row.height() }),
+		.rect = rectf::from_position_size(
+			{ row.left(), row.top() },
+			{ sty.accent_bar_width, row.height() }
+		),
 		.color = accent,
 		.texture = ctx.blank_texture,
 	});
@@ -267,26 +274,29 @@ auto gse::ide::draw_problems_panel(gui::builder& ui, const rectf& rect, problems
 		return;
 	}
 
-	ui.row_list({
-		.id = "##problem_list",
-		.bounds = list_rect,
-		.row_height = row_h,
-		.row_count = rows.size(),
-	}, [&](gui::builder& b, const gui::row& r) {
-		auto& c = b.ctx;
-		const problem_row& item = rows[r.index];
+	ui.row_list(
+		{
+			.id = "##problem_list",
+			.bounds = list_rect,
+			.row_height = row_h,
+			.row_count = rows.size(),
+		},
+		[&](gui::builder& b, const gui::row& r) {
+			auto& c = b.ctx;
+			const problem_row& item = rows[r.index];
 
-		if (c.clicked_in_rect(r.visible)) {
-			const bool byte_columns = item.entry->rule.has_value();
-			channels.push<jump_to_request>({
-				.path = item.entry->file.empty() ? *item.path : item.entry->file,
-				.line = item.entry->line,
-				.column = item.entry->start_col,
-				.end_line = byte_columns ? item.entry->end_line : 0,
-				.end_column = byte_columns ? item.entry->end_col : 0,
-			});
+			if (c.clicked_in_rect(r.visible)) {
+				const bool byte_columns = item.entry->rule.has_value();
+				channels.push<jump_to_request>({
+					.path = item.entry->file.empty() ? *item.path : item.entry->file,
+					.line = item.entry->line,
+					.column = item.entry->start_col,
+					.end_line = byte_columns ? item.entry->end_line : 0,
+					.end_column = byte_columns ? item.entry->end_col : 0,
+				});
+			}
+
+			draw_problem_row(c, r.rect, item, r.hovered);
 		}
-
-		draw_problem_row(c, r.rect, item, r.hovered);
-	});
+	);
 }

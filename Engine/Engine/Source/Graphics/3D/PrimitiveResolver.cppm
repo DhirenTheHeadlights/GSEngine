@@ -11,7 +11,8 @@ import :primitives;
 import :render_component;
 
 export namespace gse::primitive_resolver {
-	struct [[= namespace_gates{}, = requires_setting<^^launch::data::render, true>{}, = gpu::requires_capability<^^gpu::backend_capabilities::shader_target>{}]] gates {};
+	struct [[= namespace_gates{}, = requires_setting<^^launch::data::render, true>{}, = gpu::requires_capability<^^gpu::backend_capabilities::shader_target>{}]]
+	gates {};
 
 	struct [[= system_state<"PrimitiveResolver">{}]] data {};
 

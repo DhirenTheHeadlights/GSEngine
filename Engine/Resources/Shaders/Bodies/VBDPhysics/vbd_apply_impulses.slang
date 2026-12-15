@@ -10,6 +10,9 @@ void vbd_apply_impulses(uint3 dispatch_id) {
     if (body.locked != 0) return;
 
     body.velocity += imp.delta_velocity;
+    if (body.update_orientation != 0) {
+        body.angular_velocity += imp.delta_angular_velocity;
+    }
     body.sleep_counter = 0;
     body_data[imp.body_index] = body;
 }

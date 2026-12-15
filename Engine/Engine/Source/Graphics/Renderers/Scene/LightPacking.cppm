@@ -1,5 +1,11 @@
 export module gse.graphics:light_packing;
 
+import gse.core;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.math;
+import gse.physics;
 import std;
 
 import :atmosphere_renderer;
@@ -7,13 +13,6 @@ import :directional_light;
 import :point_light;
 import :shared_shaders;
 import :spot_light;
-
-import gse.core;
-import gse.ecs;
-import gse.gpu;
-import gse.gpu_record;
-import gse.math;
-import gse.physics;
 
 export namespace gse::renderer::light_packing {
 	struct view_bindings {

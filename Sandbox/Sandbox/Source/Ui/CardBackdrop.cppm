@@ -1,7 +1,7 @@
 export module sandbox:card_backdrop;
 
-import std;
 import gse;
+import std;
 
 export namespace sandbox::ui {
 	[[nodiscard]] auto card_rect(

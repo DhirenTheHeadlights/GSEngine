@@ -3,11 +3,11 @@ module gse.gpu:pass_recorder_impl;
 import gse.gpu_backend;
 import gse.math;
 import std;
+
 import :command_dispatch;
 
 gse::gpu::pass_recorder::pass_recorder(const command_buffer_handle cmd, const command_dispatch* dispatch)
-	: m_cmd(cmd), m_vt(dispatch) {
-}
+	: m_cmd(cmd), m_vt(dispatch) {}
 
 auto gse::gpu::pass_recorder::valid() const -> bool {
 	return static_cast<bool>(m_cmd);
@@ -198,7 +198,14 @@ auto gse::gpu::pass_recorder::draw(const std::uint32_t vertex_count, const std::
 }
 
 auto gse::gpu::pass_recorder::draw_indexed(const std::uint32_t index_count, const std::uint32_t instance_count, const std::uint32_t first_index, const std::int32_t vertex_offset, const std::uint32_t first_instance) const -> void {
-	m_vt->draw_indexed(m_cmd, index_count, instance_count, first_index, vertex_offset, first_instance);
+	m_vt->draw_indexed(
+		m_cmd,
+		index_count,
+		instance_count,
+		first_index,
+		vertex_offset,
+		first_instance
+	);
 }
 
 auto gse::gpu::pass_recorder::draw_mesh_tasks(const std::uint32_t x, const std::uint32_t y, const std::uint32_t z) const -> void {

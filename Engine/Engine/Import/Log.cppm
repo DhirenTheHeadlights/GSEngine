@@ -12,7 +12,7 @@ export namespace gse::log {
 		info [[= ansi_sgr{ 0 }]],
 		warning [[= ansi_sgr{ 33 }]],
 		error [[= ansi_sgr{ 31 }]],
-		fatal [[= ansi_sgr{ 91 }]]
+		fatal [[= ansi_sgr{ 91 }]],
 	};
 
 	enum class category : std::uint8_t {
@@ -31,7 +31,7 @@ export namespace gse::log {
 		task,
 		save_system,
 		physics,
-		test
+		test,
 	};
 
 	enum class thread_role : std::uint8_t {
@@ -42,7 +42,7 @@ export namespace gse::log {
 		background,
 		watchdog,
 		network,
-		terminal
+		terminal,
 	};
 
 	auto set_level(
@@ -78,7 +78,7 @@ export namespace gse::log {
 	private:
 		enum class mode : std::uint8_t {
 			count,
-			interval
+			interval,
 		};
 
 		mode m_mode;
@@ -157,8 +157,12 @@ export namespace gse::log {
 
 		~scope();
 
-		scope(const scope&) = delete;
-		auto operator=(const scope&) -> scope& = delete;
+		scope(
+			const scope&
+		) = delete;
+		auto operator=(
+			const scope&
+		) -> scope& = delete;
 
 	private:
 		std::size_t m_restore;

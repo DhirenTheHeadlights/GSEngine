@@ -114,7 +114,11 @@ export namespace sandbox::crosshair {
 auto sandbox::crosshair::draw_settings(gse::gui::builder& b, gse::settings::panel_state& ps, const gse::settings::register_settings_type& entry, const gse::settings::change_request_writer channels) -> void {
 	namespace lo = gse::gui::layout;
 
-	const gse::rect_t<gse::vec2f> preview = lo::reserve_row(b.ctx, b.ctx.style.preview_height, b.ctx.style.padding);
+	const gse::rect_t<gse::vec2f> preview = lo::reserve_row(
+		b.ctx,
+		b.ctx.style.preview_height,
+		b.ctx.style.padding
+	);
 	draw_preview(b.ctx, preview, *static_cast<const data*>(entry.settings_ptr));
 	gse::settings::draw_fields_for_entry(b, ps, channels, entry);
 }
@@ -147,11 +151,7 @@ auto sandbox::crosshair::draw(const gse::gui::draw_context& ctx, const gse::rect
 				.texture = ctx.blank_texture,
 			});
 		}
-		ctx.queue_sprite({
-			.rect = r,
-			.color = color,
-			.texture = ctx.blank_texture,
-		});
+		ctx.queue_sprite({ .rect = r, .color = color, .texture = ctx.blank_texture });
 	};
 
 	if (arm > 0.f) {

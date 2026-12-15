@@ -7,7 +7,7 @@ import gse.gpu_backend;
 import gse.directx;
 
 export namespace gse::dx12 {
-	constexpr std::uint32_t bindless_root_constant_count = 64;
+	constexpr std::uint32_t bindless_root_constant_count = directx::bindless_root_constant_budget;
 
 	struct root_layout {
 		std::uint32_t push_bytes = 0;

@@ -724,7 +724,8 @@ export namespace gse::physics {
 				"Coulomb friction coefficient for every contact: tangential force is capped at "
 				"this multiple of the normal force."
 			>{},
-			= settings::range<0.f, 2.f>{}
+			= settings::range<0.f, 2.f>{},
+			= shared
 		]]
 		float friction_coefficient = 0.6f;
 
@@ -1347,6 +1348,15 @@ export namespace gse::physics {
 		time_t<float, seconds> dt
 	) -> void;
 
+	auto apply_kinematic_target(
+		id owner,
+		const kinematic_target_component& target,
+		transform_component* tc,
+		motion_component* mc,
+		std::flat_map<id, transform_component>& step_start,
+		time_t<float, seconds> dt
+	) -> void;
+
 	auto collect_collision_objects(
 		write<transform_component>& transform,
 		write<collision_component>& collision,
@@ -1395,7 +1405,8 @@ export namespace gse::physics {
 		const step_inputs& inputs,
 		data& d,
 		write<transform_component>& transform,
-		write<motion_component>& motion
+		write<motion_component>& motion,
+		std::span<const mass_properties> props
 	) -> void;
 
 	auto step_all_asleep(

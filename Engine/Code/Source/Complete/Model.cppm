@@ -1,17 +1,19 @@
 export module gse.complete:model;
 
-import std;
-
 import gse.core;
 import gse.meta;
 import gse.syntax;
+import std;
 
 export namespace gse::complete {
 	struct position {
 		std::uint32_t line = 0;
 		std::uint32_t column = 0;
 
-		friend auto operator<=>(const position&, const position&) = default;
+		friend auto operator<=>(
+			const position&,
+			const position&
+		) = default;
 	};
 
 	struct entity_info {
@@ -31,7 +33,7 @@ export namespace gse::complete {
 		name_space [[= entity_info{ .badge = "n", .color = 0xc586c0 }]],
 		symbol [[= entity_info{ .badge = "s", .color = 0xa0b4c8 }]],
 		keyword [[= entity_info{ .badge = "k", .color = 0x569cd6 }]],
-		word [[= entity_info{ .badge = "w", .color = 0x9ca5b8 }]]
+		word [[= entity_info{ .badge = "w", .color = 0x9ca5b8 }]],
 	};
 
 	auto info_of(
@@ -41,7 +43,7 @@ export namespace gse::complete {
 	enum class member_access : std::uint8_t {
 		everyone,
 		derived,
-		owner
+		owner,
 	};
 
 	struct type_ref {
@@ -79,7 +81,7 @@ export namespace gse::complete {
 		name_space,
 		record,
 		function,
-		block
+		block,
 	};
 
 	struct scope {
@@ -179,7 +181,10 @@ auto gse::complete::model::find_type(const std::string_view key) const -> const 
 
 auto gse::complete::model::namespace_members(const std::string_view name_space) const -> std::span<const std::uint32_t> {
 	const auto found = entries_by_namespace.find(name_space);
-	return found == entries_by_namespace.end() ? std::span<const std::uint32_t>{} : std::span<const std::uint32_t>(found->second);
+	if (found == entries_by_namespace.end()) {
+		return std::span<const std::uint32_t>{};
+	}
+	return std::span<const std::uint32_t>(found->second);
 }
 
 auto gse::complete::model::innermost_scope(const position at) const -> std::optional<std::uint32_t> {
@@ -224,16 +229,15 @@ auto gse::complete::parse_number(const std::string_view text) -> std::uint32_t {
 auto gse::complete::parse_position(const std::string_view line, const std::string_view column) -> position {
 	const std::uint32_t l = parse_number(line);
 	const std::uint32_t c = parse_number(column);
-	return {
-		.line = l > 0 ? l - 1 : 0,
-		.column = c > 0 ? c - 1 : 0,
-	};
+	return { .line = l > 0 ? l - 1 : 0, .column = c > 0 ? c - 1 : 0 };
 }
 
 auto gse::complete::parse_type(const std::string_view key, const std::string_view indirection, const std::string_view display) -> type_ref {
 	return {
 		.key = std::string(key),
-		.indirection = static_cast<std::uint8_t>(std::min<std::uint32_t>(parse_number(indirection), 255)),
+		.indirection = static_cast<std::uint8_t>(
+			std::min<std::uint32_t>(parse_number(indirection), 255)
+		),
 		.display = std::string(display),
 	};
 }
@@ -272,7 +276,10 @@ auto gse::complete::parse_model(const std::string_view text) -> model {
 	std::unordered_map<std::uint32_t, std::uint32_t> scope_slots;
 
 	auto type_slot = [&](const std::string_view key) -> type_entry& {
-		const auto [it, inserted] = type_slots.try_emplace(std::string(key), static_cast<std::uint32_t>(out.types.size()));
+		const auto [it, inserted] = type_slots.try_emplace(
+			std::string(key),
+			static_cast<std::uint32_t>(out.types.size())
+		);
 		if (inserted) {
 			out.types.push_back({ .key = std::string(key) });
 		}
@@ -445,10 +452,7 @@ auto gse::complete::parse_module_exports(const std::string_view source) -> model
 		}
 		out.namespace_entries.push_back({
 			.name_space = std::move(name_space),
-			.what = {
-				.name = std::string(last),
-				.kind = entity_kind::symbol,
-			},
+			.what = { .name = std::string(last), .kind = entity_kind::symbol },
 		});
 	}
 
@@ -464,17 +468,17 @@ auto gse::complete::parse_module_exports(const std::string_view source) -> model
 		while (from < qualified.size()) {
 			const std::size_t next = qualified.find("::", from);
 			std::string parent = from == 0 ? std::string() : qualified.substr(0, from - 2);
-			std::string child = qualified.substr(from, next == std::string::npos ? std::string::npos : next - from);
+			std::string child = qualified.substr(
+				from,
+				next == std::string::npos ? std::string::npos : next - from
+			);
 			from = next == std::string::npos ? qualified.size() : next + 2;
 			if (!seen.insert(parent + "::" + child).second) {
 				continue;
 			}
 			out.namespace_entries.push_back({
 				.name_space = std::move(parent),
-				.what = {
-					.name = std::move(child),
-					.kind = entity_kind::name_space,
-				},
+				.what = { .name = std::move(child), .kind = entity_kind::name_space },
 			});
 		}
 	}

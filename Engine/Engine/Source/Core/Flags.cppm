@@ -71,24 +71,21 @@ export namespace gse {
 
 		underlying_type m_bits = 0;
 	};
-
 }
 
 template <typename E>
 requires std::is_enum_v<E>
-constexpr gse::flags<E>::flags(E e) : m_bits(static_cast<underlying_type>(e)) {
-}
+constexpr gse::flags<E>::flags(E e) : m_bits(static_cast<underlying_type>(e)) {}
 
 template <typename E>
 requires std::is_enum_v<E>
 template <std::same_as<E>... Es>
-constexpr gse::flags<E>::flags(Es... es) : m_bits(static_cast<underlying_type>((underlying_type{} | ... | static_cast<underlying_type>(es)))) {
-}
+constexpr gse::flags<E>::flags(Es... es)
+	: m_bits(static_cast<underlying_type>((underlying_type{} | ... | static_cast<underlying_type>(es)))) {}
 
 template <typename E>
 requires std::is_enum_v<E>
-constexpr gse::flags<E>::flags(underlying_type bits) : m_bits(bits) {
-}
+constexpr gse::flags<E>::flags(underlying_type bits) : m_bits(bits) {}
 
 template <typename E>
 requires std::is_enum_v<E>

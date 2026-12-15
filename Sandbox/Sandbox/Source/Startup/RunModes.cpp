@@ -80,6 +80,27 @@ auto sandbox::startup::apply_scenario(config& cfg, const std::span<const std::st
 	const gse::bench_config defaults;
 	auto& bench = cfg.engine.bench;
 
+	if (bench.quiet && !selected->info.bench) {
+		gse::log::println(
+			gse::log::level::error,
+			gse::log::category::general,
+			"error: scenario '{}' is not declared bench, so it cannot hold the quiet-machine lease; run it without exclusive, or mark it .bench = true in its gse::scenario::info if it measures performance",
+			std::string_view(selected->info.name)
+		);
+		return false;
+	}
+
+	if (const std::string_view planet = selected->info.bake_climate; !planet.empty()) {
+		cfg.engine.bake_climate = planet;
+		cfg.engine.climate_years = static_cast<std::size_t>(selected->info.climate_years);
+		cfg.engine.climate_heating = selected->info.climate_heating;
+		return true;
+	}
+	if (selected->info.bake_assets) {
+		cfg.engine.bake_assets = true;
+		return true;
+	}
+
 	bench.enabled = true;
 	bench.scenario_body = selected->body;
 	if (bench.scene == defaults.scene) {
@@ -92,6 +113,7 @@ auto sandbox::startup::apply_scenario(config& cfg, const std::span<const std::st
 		bench.frames = selected->info.frames;
 	}
 	bench.pacing = selected->info.pacing;
+	bench.record_audio = selected->info.record_audio;
 
 	std::vector<std::string> owned;
 	const auto own = [&owned](const std::string_view flag) -> void {

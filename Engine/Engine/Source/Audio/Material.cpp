@@ -1,7 +1,5 @@
 module gse.audio:material_impl;
 
-import std;
-
 import gse.assets;
 import gse.concurrency;
 import gse.config;
@@ -11,6 +9,7 @@ import gse.fs;
 import gse.log;
 import gse.math;
 import gse.meta;
+import std;
 
 import :material;
 import :mixer;
@@ -36,7 +35,8 @@ namespace gse::audio {
 	) -> acoustic_box;
 }
 
-gse::acoustic_material::acoustic_material(const std::filesystem::path& filepath) : identifiable(config::asset_tag(filepath)), m_path(filepath) {}
+gse::acoustic_material::acoustic_material(const std::filesystem::path& filepath)
+	: identifiable(config::asset_tag(filepath)), m_path(filepath) {}
 
 auto gse::acoustic_material::load(asset::load_ctx&) -> async::task<asset_result> {
 	auto loaded = load_baked<baked>(m_path);
@@ -53,9 +53,12 @@ auto gse::acoustic_material::properties() const -> const baked& {
 
 auto gse::acoustic_material::box_of(const vec3<displacement>& size) const -> const acoustic_box* {
 	const displacement same = millimeters(0.1f);
-	const auto found = std::ranges::find_if(m_baked.boxes, [&](const acoustic_box& box) {
-		return abs(box.size.x() - size.x()) <= same && abs(box.size.y() - size.y()) <= same && abs(box.size.z() - size.z()) <= same;
-	});
+	const auto found = std::ranges::find_if(
+		m_baked.boxes,
+		[&](const acoustic_box& box) {
+			return abs(box.size.x() - size.x()) <= same && abs(box.size.y() - size.y()) <= same && abs(box.size.z() - size.z()) <= same;
+		}
+	);
 	return found != m_baked.boxes.end() ? &*found : nullptr;
 }
 
@@ -73,9 +76,7 @@ auto gse::audio::bake_box(const material_source& material, const vec3<displaceme
 	const vec3f proportions(half.x() / longest, half.y() / longest, half.z() / longest);
 	const velocity bar_speed(sqrt(material.young_modulus / material.mass_density));
 
-	acoustic_box box{
-		.size = size,
-	};
+	acoustic_box box{ .size = size };
 	for (const auto& [stiffness, axis_share, shape] : solve_box_modes(proportions, material.poisson_ratio, resonance_capacity)) {
 		const inverse_time turning = bar_speed / longest * static_cast<float>(std::sqrt(stiffness));
 		const frequency pitch = turning / turn;
@@ -95,7 +96,12 @@ auto gse::audio::bake_box(const material_source& material, const vec3<displaceme
 auto gse::bake(const std::filesystem::path& src, acoustic_material::baked& out) -> bool {
 	std::ifstream file(src, std::ios::binary);
 	if (!file.is_open()) {
-		log::println(log::level::warning, log::category::assets, "Failed to open acoustic material source: {}", src.generic_display_string());
+		log::println(
+			log::level::warning,
+			log::category::assets,
+			"Failed to open acoustic material source: {}",
+			src.generic_display_string()
+		);
 		return false;
 	}
 	const std::string text(std::istreambuf_iterator<char>(file), {});
@@ -113,9 +119,12 @@ auto gse::bake(const std::filesystem::path& src, acoustic_material::baked& out) 
 
 	const bool elastic = material.mass_density > density{} && material.young_modulus > elastic_modulus{} && material.poisson_ratio > 0.f && material.poisson_ratio < 0.5f;
 	const bool damped = material.mass_damping > inverse_time{} && material.stiffness_damping >= time{};
-	const bool sized = std::ranges::all_of(boxes, [](const audio::box_source& box) {
-		return box.size.x() > displacement{} && box.size.y() > displacement{} && box.size.z() > displacement{};
-	});
+	const bool sized = std::ranges::all_of(
+		boxes,
+		[](const audio::box_source& box) {
+			return box.size.x() > displacement{} && box.size.y() > displacement{} && box.size.z() > displacement{};
+		}
+	);
 	const bool absorbing = material.absorption > 0.f && material.absorption <= 1.f;
 	if (!elastic || !damped || !sized || !absorbing) {
 		log::println(

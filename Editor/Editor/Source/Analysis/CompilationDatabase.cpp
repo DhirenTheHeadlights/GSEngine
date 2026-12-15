@@ -4,7 +4,6 @@ import gse;
 import std;
 
 import :compilation_database;
-import :json;
 
 namespace gse::ide::analysis {
 	struct compilation_database_cache_entry {
@@ -141,14 +140,14 @@ auto gse::ide::analysis::quote_argument(const std::string_view argument) -> std:
 }
 
 auto gse::ide::analysis::command_tokens(const json::value& entry) -> std::vector<std::string> {
-	if (const json::value* command = entry.find("command"); command && !command->as_string().empty()) {
-		return tokenize_command(command->as_string());
+	if (const json::value* command = entry.find("command"); command && !command->text().empty()) {
+		return tokenize_command(command->text());
 	}
 	std::vector<std::string> tokens;
 	if (const json::value* arguments = entry.find("arguments"); arguments && arguments->is_array()) {
-		tokens.reserve(arguments->children.size());
-		for (const json::value& argument : arguments->children) {
-			tokens.push_back(quote_argument(argument.as_string()));
+		tokens.reserve(arguments->elements().size());
+		for (const json::value& argument : arguments->elements()) {
+			tokens.push_back(quote_argument(argument.text()));
 		}
 	}
 	return tokens;
@@ -365,25 +364,25 @@ auto gse::ide::analysis::validate_module_edge(const dyndep_edge& edge, const std
 }
 
 auto gse::ide::analysis::parse_compilation_database(const std::string_view text) -> std::shared_ptr<compilation_database> {
-	const std::optional<json::value> root = json::parse(text);
+	const std::expected<json::value, json::parse_error> root = json::parse(text);
 	if (!root || !root->is_array()) {
 		return {};
 	}
 
 	auto database = std::make_shared<compilation_database>();
 	database->content_hash = stable_id(text);
-	database->entries.reserve(root->children.size());
-	for (const json::value& value : root->children) {
+	database->entries.reserve(root->elements().size());
+	for (const json::value& value : root->elements()) {
 		const json::value* file_value = value.find("file");
-		if (!file_value || file_value->as_string().empty()) {
+		if (!file_value || file_value->text().empty()) {
 			continue;
 		}
 
 		std::filesystem::path directory;
 		if (const json::value* directory_value = value.find("directory")) {
-			directory = std::filesystem::path(std::string(directory_value->as_string()));
+			directory = std::filesystem::path(std::string(directory_value->text()));
 		}
-		std::filesystem::path file = std::filesystem::path(std::string(file_value->as_string()));
+		std::filesystem::path file = std::filesystem::path(std::string(file_value->text()));
 		if (file.is_relative()) {
 			file = directory / file;
 		}
@@ -394,7 +393,7 @@ auto gse::ide::analysis::parse_compilation_database(const std::string_view text)
 		}
 		std::filesystem::path output;
 		if (const json::value* output_value = value.find("output")) {
-			output = std::filesystem::path(std::string(output_value->as_string()));
+			output = std::filesystem::path(std::string(output_value->text()));
 			if (output.is_relative()) {
 				output = directory / output;
 			}

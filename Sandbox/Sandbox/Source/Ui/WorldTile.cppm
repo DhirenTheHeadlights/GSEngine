@@ -1,7 +1,7 @@
 export module sandbox:world_tile;
 
-import std;
 import gse;
+import std;
 
 export namespace sandbox::ui {
 	struct world_tile {
@@ -39,14 +39,15 @@ auto sandbox::ui::world_tile::draw(const gse::gui::draw_context& ctx, const para
 	const auto& sty = ctx.style;
 	const gui::item_skin skin = sty.nav_item;
 
-	const auto press = gui::interaction::press_in_rect(ctx, hot, active, gui::ids::make(p.key), {
-		.rect = p.rect,
-		.selected = p.selected,
-	});
+	const auto press = gui::interaction::press_in_rect(
+		ctx,
+		hot,
+		active,
+		gui::ids::make(p.key),
+		{ .rect = p.rect, .selected = p.selected }
+	);
 
-	gui::draw::fill_surface(ctx, p.rect, press.select(skin.surfaces), {
-		.anim = press.widget,
-	});
+	gui::draw::fill_surface(ctx, p.rect, press.select(skin.surfaces), { .anim = press.widget });
 
 	gui::draw::fill_surface(
 		ctx,
@@ -55,9 +56,7 @@ auto sandbox::ui::world_tile::draw(const gse::gui::draw_context& ctx, const para
 			{ p.rect.width(), sty.separator_thickness }
 		),
 		sty.separator_line,
-		{
-			.clip_rect = p.rect,
-		}
+		{ .clip_rect = p.rect }
 	);
 
 	gui::draw::fill_surface(
@@ -67,9 +66,7 @@ auto sandbox::ui::world_tile::draw(const gse::gui::draw_context& ctx, const para
 			{ sty.separator_thickness, p.rect.height() }
 		),
 		sty.separator_line,
-		{
-			.clip_rect = p.rect,
-		}
+		{ .clip_rect = p.rect }
 	);
 
 	if (p.selected) {
@@ -80,9 +77,7 @@ auto sandbox::ui::world_tile::draw(const gse::gui::draw_context& ctx, const para
 				{ gui::accent_bar_extent(sty), p.rect.height() }
 			),
 			skin.accent_bar,
-			{
-				.clip_rect = p.rect,
-			}
+			{ .clip_rect = p.rect }
 		);
 	}
 
@@ -94,9 +89,7 @@ auto sandbox::ui::world_tile::draw(const gse::gui::draw_context& ctx, const para
 				{ p.rect.width(), gui::accent_bar_extent(sty) }
 			),
 			skin.accent_bar,
-			{
-				.clip_rect = p.rect,
-			}
+			{ .clip_rect = p.rect }
 		);
 	}
 
@@ -112,20 +105,22 @@ auto sandbox::ui::world_tile::draw(const gse::gui::draw_context& ctx, const para
 
 	if (p.diagram) {
 		const float inset = std::min(art.width(), art.height()) * tile_diagram_inset;
-		gui::symbol::draw(ctx, p.diagram(), art.inset({ inset, inset }), {
-			.color = ink,
-			.thickness = sty.separator_thickness * diagram_stroke_weight,
-			.clip_rect = p.rect,
-		});
+		gui::symbol::draw(
+			ctx,
+			p.diagram(),
+			art.inset({ inset, inset }),
+			{
+				.color = ink,
+				.thickness = sty.separator_thickness * diagram_stroke_weight,
+				.clip_rect = p.rect,
+			}
+		);
 	}
 
 	gui::label_spec caption_spec = sty.screen.entry_path;
 	caption_spec.h = lo::halign::center;
 
-	gui::draw::label(ctx, caption, p.label, caption_spec, {
-		.color = ink,
-		.clip_rect = p.rect,
-	});
+	gui::draw::label(ctx, caption, p.label, caption_spec, { .color = ink, .clip_rect = p.rect });
 
 	return press.activated;
 }

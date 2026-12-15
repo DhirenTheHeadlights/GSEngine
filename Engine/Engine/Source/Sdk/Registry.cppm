@@ -1,17 +1,21 @@
 export module gse.sdk:registry;
 
-import std;
-
 import gse.config;
 import gse.core;
 import gse.fs;
+import std;
 
 import :pack;
 
 export namespace gse::sdk {
 	constexpr std::string_view image_marker = "Engine/cmake/GSEEngineSdk.cmake";
 
-	using image_table = std::unordered_map<std::string, std::string, transparent_hash, transparent_equal>;
+	using image_table = std::unordered_map<
+		std::string,
+		std::string,
+		transparent_hash,
+		transparent_equal
+	>;
 
 	auto registry_path() -> std::filesystem::path;
 
@@ -113,7 +117,9 @@ auto gse::sdk::extraction_dir(const pack_stamp& stamp) -> std::expected<std::fil
 		return std::unexpected("LOCALAPPDATA is not set");
 	}
 	const pack_kind_info traits = traits_of(stamp.kind);
-	const std::filesystem::path root = std::filesystem::path(local) / "GSE" / "cache" / "installer" / std::string_view(traits.install_subdir);
+	const std::filesystem::path root = std::filesystem::path(local) / "GSE" / "cache" / "installer" / std::string_view(
+		traits.install_subdir
+	);
 	return (traits.scoped_by_product ? root / stamp.product : root) / stamp.version / stamp.preset;
 }
 
@@ -129,7 +135,9 @@ auto gse::sdk::install_identity(const pack_stamp& stamp) -> std::string {
 
 auto gse::sdk::install_root(const pack_stamp& stamp) -> std::filesystem::path {
 	const pack_kind_info traits = traits_of(stamp.kind);
-	const std::filesystem::path root = config::user_state_dir() / std::string_view(traits.install_subdir);
+	const std::filesystem::path root = config::user_state_dir() / std::string_view(
+		traits.install_subdir
+	);
 	return (traits.scoped_by_product ? root / stamp.product : root) / stamp.version;
 }
 

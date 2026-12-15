@@ -1,0 +1,46 @@
+# The all-ocean planet of aquaplanet.planet with a stronger greenhouse: the
+# well-mixed gases absorb 1.2 of the aquaplanet's longwave. Every other value is
+# aquaplanet.planet's, copied, so a run on this planet differs from one on the
+# aquaplanet only by its greenhouse strength. It is the high member of criterion
+# 4's greenhouse series, whose settled surface must warm as the greenhouse grows.
+#
+# Every angle is given in the mean ecliptic and equinox of J2000, as in
+# aquaplanet.planet.
+
+[Epoch]
+utc = 2026-01-01T00:00:00Z
+
+[Star]
+mass = 1.98840987e30 kg
+luminosity = 3.828e26 W
+
+[Orbit]
+semi_major_axis = 1.0000040712 au
+eccentricity = 0.0166998108
+inclination = -0.0033814471 deg
+ascending_node = 0 deg
+periapsis_argument = 103.0217330835 deg
+mean_anomaly_at_epoch = 357.2804647446 deg
+
+[Spin]
+tilt = 23.4392785093 deg
+pole_longitude = 89.6361299052 deg
+rotation_period = 86164.0989036903 s
+meridian_at_epoch = 100.6615602653 deg
+
+[Planet]
+mass = 5.97217e24 kg
+radius = 6371.0088 km
+
+[Atmosphere]
+specific_gas_constant = 287.05287 J/(kg-K)
+specific_heat = 1004.685 J/(kg-K)
+greenhouse = 1.2
+mass = 5.1480e18 kg
+
+[Ocean]
+surface_layer_depth = 50 m
+
+[Sources]
+greenhouse = 1.2, against aquaplanet.planet's 1, by the experiment's definition, fixed by steering on 2026-12-02 before any result
+star_orbit_spin_planet_atmosphere_ocean = aquaplanet.planet's, sources there

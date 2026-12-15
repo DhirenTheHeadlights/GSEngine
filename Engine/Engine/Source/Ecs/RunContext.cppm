@@ -95,9 +95,16 @@ export namespace gse {
 	};
 }
 
-gse::context::context(const system_hook hook, state_registry& states, resource_registry& resources, channel_registry& channels, registry& reg) : m_hook(hook), m_states(states), m_resources(resources), m_channels(channels), m_reg(reg) {}
+gse::context::context(const system_hook hook, state_registry& states, resource_registry& resources, channel_registry& channels, registry& reg)
+	: m_hook(hook), m_states(states), m_resources(resources), m_channels(channels), m_reg(reg) {}
 
-gse::context::context(init_yield& yield, state_registry& states, resource_registry& resources, channel_registry& channels, registry& reg) : m_hook(system_hook::init), m_yield(&yield), m_states(states), m_resources(resources), m_channels(channels), m_reg(reg) {}
+gse::context::context(init_yield& yield, state_registry& states, resource_registry& resources, channel_registry& channels, registry& reg)
+	: m_hook(system_hook::init)
+	, m_yield(&yield)
+	, m_states(states)
+	, m_resources(resources)
+	, m_channels(channels)
+	, m_reg(reg) {}
 
 template <typename Access>
 auto gse::context::make_access() -> Access {
@@ -110,31 +117,40 @@ auto gse::context::held_lock_count() const -> int {
 
 template <typename T>
 auto gse::context::add_component(const id owner) -> void {
-	defer_structural_change([&reg = m_reg, owner] {
-		if (reg.exists(owner)) {
-			reg.add_component<T>(owner);
+	defer_structural_change(
+		[&reg = m_reg, owner] {
+			if (reg.exists(owner)) {
+				reg.add_component<T>(owner);
+			}
 		}
-	});
+	);
 }
 
 template <typename T>
 auto gse::context::add_component(const id owner, T value) -> void {
-	defer_structural_change([&reg = m_reg, owner, value = std::move(value)]() mutable {
-		if (reg.exists(owner)) {
-			reg.add_component<T>(owner, std::move(value));
+	defer_structural_change(
+		[&reg = m_reg, owner, value = std::move(value)]() mutable {
+			if (reg.exists(owner)) {
+				reg.add_component<T>(owner, std::move(value));
+			}
 		}
-	});
+	);
 }
 
 template <typename T>
 auto gse::context::remove_component(const id owner) -> void {
-	defer_structural_change([&reg = m_reg, owner] {
-		reg.remove_component<T>(owner);
-	});
+	defer_structural_change(
+		[&reg = m_reg, owner] {
+			reg.remove_component<T>(owner);
+		}
+	);
 }
 
 auto gse::context::defer_structural_change(std::move_only_function<void()> change) -> void {
-	assert(m_hook == system_hook::run, "structural changes can only be deferred from run(), and apply once every run() of the tick has finished; take gse::entities to change structure immediately");
+	assert(
+		m_hook == system_hook::run,
+		"structural changes can only be deferred from run(), and apply once every run() of the tick has finished; take gse::entities to change structure immediately"
+	);
 	m_structural_changes.push_back(std::move(change));
 }
 
@@ -159,8 +175,7 @@ auto gse::context::pending_reveals() const -> std::vector<std::string_view> {
 	return m_channels.pending_reveals();
 }
 
-gse::entities::entities(registry* reg) : m_reg(reg) {
-}
+gse::entities::entities(registry* reg) : m_reg(reg) {}
 
 auto gse::entities::ensure_exists(const id owner) const -> void {
 	m_reg->ensure_exists(owner);

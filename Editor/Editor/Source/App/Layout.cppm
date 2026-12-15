@@ -1,11 +1,10 @@
 export module gse.ide.app:layout;
 
-import std;
 import gse;
-
-import gse.ide.workspace;
 import gse.ide.config;
 import gse.ide.profile;
+import gse.ide.workspace;
+import std;
 
 import :dock;
 
@@ -77,14 +76,13 @@ auto gse::ide::editor_layout_owner() -> layout_store::owner {
 }
 
 auto gse::ide::workspace_layout_owner() -> layout_store::owner {
-	return {
-		.names = { "workspace" },
-		.prefixes = { "document " },
-	};
+	return { .names = { "workspace" }, .prefixes = { "document " } };
 }
 
 auto gse::ide::load_workspace_layout(workspace::data& ws) -> void {
-	const std::vector<layout_store::section> sections = layout_store::parse_sections(layout_store::read(editor_layout_path()));
+	const std::vector<layout_store::section> sections = layout_store::parse_sections(
+		layout_store::read(editor_layout_path())
+	);
 	std::string active;
 	std::filesystem::path active_path;
 	std::unordered_map<std::string, id> id_by_path;
@@ -181,7 +179,9 @@ auto gse::ide::save_workspace_layout(const workspace::data& ws) -> void {
 		}
 		else {
 			out.append("active = document\n");
-			out.append(std::format("active_path = {}\n", it->second.path.generic_native_encoded_string()));
+			out.append(
+				std::format("active_path = {}\n", it->second.path.generic_native_encoded_string())
+			);
 		}
 	}
 	else {

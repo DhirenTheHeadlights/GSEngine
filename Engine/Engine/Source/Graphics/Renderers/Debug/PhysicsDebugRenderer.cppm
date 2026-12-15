@@ -1,18 +1,17 @@
 export module gse.graphics:physics_debug_renderer;
 
-import std;
-
-import gse.physics;
-import gse.math;
-import gse.core;
-import gse.containers;
-import gse.concurrency;
-import gse.ecs;
-import gse.save;
-import gse.meta;
-import gse.gpu;
 import gse.assets;
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.ecs;
+import gse.gpu;
 import gse.gpu_record;
+import gse.math;
+import gse.meta;
+import gse.physics;
+import gse.save;
+import std;
 
 import :camera_latch_renderer;
 
@@ -30,7 +29,8 @@ export namespace gse::renderer::physics_debug {
 		vec3f color;
 	};
 
-	struct [[= system_state<"PhysicsDebug">{}, = gpu::requires_capability<^^gpu::backend_capabilities::shader_int64>{}, = settings::category<"Graphics">{}]] data {
+	struct [[= system_state<"PhysicsDebug">{}, = gpu::requires_capability<^^gpu::backend_capabilities::shader_int64>{}, = settings::category<"Graphics">{}]]
+	data {
 		[[
 			= settings::describe<"Draw collision shapes, contact points, and joint anchors over the scene.">{}
 		]]
@@ -38,7 +38,6 @@ export namespace gse::renderer::physics_debug {
 
 		gpu::shader_program pipeline_instanced;
 		gpu::shader_program pipeline_lines;
-
 
 		gpu::buffer unit_box_vb;
 		gpu::buffer unit_sphere_vb;

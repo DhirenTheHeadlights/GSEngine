@@ -1,18 +1,17 @@
 export module gse.gpu:swap_chain;
 
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.diag;
+import gse.gpu_backend;
+import gse.log;
+import gse.math;
+import gse.time;
 import std;
 
 import :device;
 import :image;
-
-import gse.gpu_backend;
-import gse.core;
-import gse.containers;
-import gse.time;
-import gse.concurrency;
-import gse.diag;
-import gse.math;
-import gse.log;
 
 export namespace gse::gpu {
 	[[nodiscard]] auto screen_uv_scale_for(
@@ -135,8 +134,7 @@ auto gse::gpu::swap_chain::create(const gpu::surface surface, const vec2i frameb
 }
 
 gse::gpu::swap_chain::swap_chain(swap_chain_info&& info, device& dev, const gpu::surface surface)
-	: m_info(std::move(info)), m_device(&dev), m_surface(surface) {
-}
+	: m_info(std::move(info)), m_device(&dev), m_surface(surface) {}
 
 auto gse::gpu::swap_chain::surface() const -> gpu::surface {
 	return m_surface;
@@ -241,7 +239,12 @@ auto gse::gpu::swap_chain::notify_recreated() -> void {
 auto gse::gpu::swap_chain::recreate(const vec2i framebuffer_size, const gpu::present_mode preferred_present_mode) -> expected<void> {
 	m_device->wait_swapchain_release_fences(m_info.handle);
 
-	auto info = m_device->create_swapchain(m_surface, framebuffer_size, preferred_present_mode, m_info.handle);
+	auto info = m_device->create_swapchain(
+		m_surface,
+		framebuffer_size,
+		preferred_present_mode,
+		m_info.handle
+	);
 	if (!info) {
 		return std::unexpected(info.error());
 	}

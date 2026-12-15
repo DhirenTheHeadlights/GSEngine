@@ -1,13 +1,12 @@
 export module gse.assets:asset_state;
 
-import std;
-
+import gse.concurrency;
 import gse.core;
 import gse.ecs;
 import gse.fs;
-import gse.concurrency;
 import gse.gpu;
 import gse.log;
+import std;
 
 import :resource_loader;
 
@@ -60,7 +59,10 @@ auto gse::asset::init(context& ctx, const std::optional<shared_view<gpu::context
 	d.gpu_available = gpu_s.has_value();
 	d.channels = gpu_out;
 	if (!d.gpu_available) {
-		log::println(log::category::assets, "no gpu context: textures, models and skinned models will load without device resources");
+		log::println(
+			log::category::assets,
+			"no gpu context: textures, models and skinned models will load without device resources"
+		);
 	}
 	return {};
 }

@@ -2,7 +2,10 @@ module gse.process;
 
 import std;
 
-extern "C" auto gse_host_open_url(const char* url, std::size_t length) -> void;
+extern "C" auto gse_host_open_url(
+	const char* url,
+	std::size_t length
+) -> void;
 
 auto gse::process::open_url(const std::string_view url) -> void {
 	gse_host_open_url(url.data(), url.size());

@@ -1,0 +1,293 @@
+{
+ "bands": "18 bands of 10 degrees of latitude, from the south pole to the north pole",
+ "seasons": "year, December to February and June to August, each a mean of its months weighted by their length with February as 28.25 days",
+ "area_weight": "the band's share of the globe's surface, half the difference of the sines of its edges",
+ "temperature": {
+  "quantity": "surface temperature: air temperature at 2 m over land and sea-surface temperature over the ocean",
+  "period": "1961-1990",
+  "dataset": "CRU absolute temperature climatology on a 5 degree grid; Jones, New, Parker, Martin and Rigor (1999), Reviews of Geophysics 37, 173-199; Climatic Research Unit (University of East Anglia) and Met Office, Open Government Licence v3",
+  "method": "mean around each 5 degree row of latitude, rows joined into 10 degree bands by their area",
+  "source": "https://crudata.uea.ac.uk/cru/data/temperature/absolute_v5.nc",
+  "retrieved_utc": "2026-11-20T03:12:40Z"
+ },
+ "precipitation": {
+  "quantity": "precipitation rate, rain and snow together as depth of water",
+  "period": "1991-2020",
+  "dataset": "GPCP Version 2.3 Combined Precipitation Dataset on a 2.5 degree grid, a merge of satellite estimates and rain gauges; Adler et al. (2003), Journal of Hydrometeorology 4, 1147-1167; the copy held by the NOAA Physical Sciences Laboratory",
+  "method": "each calendar month averaged over the 30 years, then the mean around each 2.5 degree row of latitude, rows joined into 10 degree bands by their area",
+  "source": "https://psl.noaa.gov/thredds/dodsC/Datasets/gpcp/precip.mon.mean.nc",
+  "retrieved_utc": "2026-11-20T03:13:05Z"
+ },
+ "rows": [
+  {
+   "south_deg": -90.0,
+   "north_deg": -80.0,
+   "area_weight": 0.007596,
+   "temperature_c": {
+    "year": -40.799,
+    "dec_feb": -24.771,
+    "jun_aug": -50.583
+   },
+   "precipitation_mm_per_day": {
+    "year": 0.365,
+    "dec_feb": 0.164,
+    "jun_aug": 0.534
+   }
+  },
+  {
+   "south_deg": -80.0,
+   "north_deg": -70.0,
+   "area_weight": 0.022558,
+   "temperature_c": {
+    "year": -28.885,
+    "dec_feb": -16.308,
+    "jun_aug": -37.031
+   },
+   "precipitation_mm_per_day": {
+    "year": 0.738,
+    "dec_feb": 0.665,
+    "jun_aug": 0.806
+   }
+  },
+  {
+   "south_deg": -70.0,
+   "north_deg": -60.0,
+   "area_weight": 0.036834,
+   "temperature_c": {
+    "year": -6.728,
+    "dec_feb": -0.966,
+    "jun_aug": -11.157
+   },
+   "precipitation_mm_per_day": {
+    "year": 1.898,
+    "dec_feb": 1.995,
+    "jun_aug": 1.619
+   }
+  },
+  {
+   "south_deg": -60.0,
+   "north_deg": -50.0,
+   "area_weight": 0.04999,
+   "temperature_c": {
+    "year": 2.712,
+    "dec_feb": 4.565,
+    "jun_aug": 1.007
+   },
+   "precipitation_mm_per_day": {
+    "year": 3.063,
+    "dec_feb": 2.736,
+    "jun_aug": 3.002
+   }
+  },
+  {
+   "south_deg": -50.0,
+   "north_deg": -40.0,
+   "area_weight": 0.061628,
+   "temperature_c": {
+    "year": 9.767,
+    "dec_feb": 11.455,
+    "jun_aug": 8.148
+   },
+   "precipitation_mm_per_day": {
+    "year": 2.909,
+    "dec_feb": 2.612,
+    "jun_aug": 3.177
+   }
+  },
+  {
+   "south_deg": -40.0,
+   "north_deg": -30.0,
+   "area_weight": 0.071394,
+   "temperature_c": {
+    "year": 16.426,
+    "dec_feb": 19.034,
+    "jun_aug": 13.95
+   },
+   "precipitation_mm_per_day": {
+    "year": 2.626,
+    "dec_feb": 2.358,
+    "jun_aug": 2.884
+   }
+  },
+  {
+   "south_deg": -30.0,
+   "north_deg": -20.0,
+   "area_weight": 0.07899,
+   "temperature_c": {
+    "year": 21.253,
+    "dec_feb": 23.932,
+    "jun_aug": 18.452
+   },
+   "precipitation_mm_per_day": {
+    "year": 2.01,
+    "dec_feb": 2.601,
+    "jun_aug": 1.498
+   }
+  },
+  {
+   "south_deg": -20.0,
+   "north_deg": -10.0,
+   "area_weight": 0.084186,
+   "temperature_c": {
+    "year": 24.336,
+    "dec_feb": 25.453,
+    "jun_aug": 22.76
+   },
+   "precipitation_mm_per_day": {
+    "year": 2.475,
+    "dec_feb": 4.26,
+    "jun_aug": 1.101
+   }
+  },
+  {
+   "south_deg": -10.0,
+   "north_deg": 0.0,
+   "area_weight": 0.086824,
+   "temperature_c": {
+    "year": 25.864,
+    "dec_feb": 26.078,
+    "jun_aug": 25.275
+   },
+   "precipitation_mm_per_day": {
+    "year": 3.902,
+    "dec_feb": 4.923,
+    "jun_aug": 2.7
+   }
+  },
+  {
+   "south_deg": 0.0,
+   "north_deg": 10.0,
+   "area_weight": 0.086824,
+   "temperature_c": {
+    "year": 26.247,
+    "dec_feb": 26.023,
+    "jun_aug": 26.06
+   },
+   "precipitation_mm_per_day": {
+    "year": 5.179,
+    "dec_feb": 4.215,
+    "jun_aug": 5.877
+   }
+  },
+  {
+   "south_deg": 10.0,
+   "north_deg": 20.0,
+   "area_weight": 0.084186,
+   "temperature_c": {
+    "year": 26.051,
+    "dec_feb": 24.188,
+    "jun_aug": 27.131
+   },
+   "precipitation_mm_per_day": {
+    "year": 2.736,
+    "dec_feb": 1.238,
+    "jun_aug": 4.438
+   }
+  },
+  {
+   "south_deg": 20.0,
+   "north_deg": 30.0,
+   "area_weight": 0.07899,
+   "temperature_c": {
+    "year": 22.698,
+    "dec_feb": 18.244,
+    "jun_aug": 26.496
+   },
+   "precipitation_mm_per_day": {
+    "year": 1.82,
+    "dec_feb": 1.211,
+    "jun_aug": 2.565
+   }
+  },
+  {
+   "south_deg": 30.0,
+   "north_deg": 40.0,
+   "area_weight": 0.071394,
+   "temperature_c": {
+    "year": 15.444,
+    "dec_feb": 8.638,
+    "jun_aug": 22.122
+   },
+   "precipitation_mm_per_day": {
+    "year": 2.497,
+    "dec_feb": 2.777,
+    "jun_aug": 2.299
+   }
+  },
+  {
+   "south_deg": 40.0,
+   "north_deg": 50.0,
+   "area_weight": 0.061628,
+   "temperature_c": {
+    "year": 8.247,
+    "dec_feb": -1.072,
+    "jun_aug": 17.085
+   },
+   "precipitation_mm_per_day": {
+    "year": 2.631,
+    "dec_feb": 2.943,
+    "jun_aug": 2.456
+   }
+  },
+  {
+   "south_deg": 50.0,
+   "north_deg": 60.0,
+   "area_weight": 0.04999,
+   "temperature_c": {
+    "year": 1.939,
+    "dec_feb": -9.379,
+    "jun_aug": 12.532
+   },
+   "precipitation_mm_per_day": {
+    "year": 2.422,
+    "dec_feb": 2.486,
+    "jun_aug": 2.602
+   }
+  },
+  {
+   "south_deg": 60.0,
+   "north_deg": 70.0,
+   "area_weight": 0.036834,
+   "temperature_c": {
+    "year": -6.445,
+    "dec_feb": -21.007,
+    "jun_aug": 8.584
+   },
+   "precipitation_mm_per_day": {
+    "year": 1.798,
+    "dec_feb": 1.752,
+    "jun_aug": 1.981
+   }
+  },
+  {
+   "south_deg": 70.0,
+   "north_deg": 80.0,
+   "area_weight": 0.022558,
+   "temperature_c": {
+    "year": -13.301,
+    "dec_feb": -25.837,
+    "jun_aug": 1.172
+   },
+   "precipitation_mm_per_day": {
+    "year": 0.924,
+    "dec_feb": 0.868,
+    "jun_aug": 1.054
+   }
+  },
+  {
+   "south_deg": 80.0,
+   "north_deg": 90.0,
+   "area_weight": 0.007596,
+   "temperature_c": {
+    "year": -16.749,
+    "dec_feb": -29.562,
+    "jun_aug": -0.903
+   },
+   "precipitation_mm_per_day": {
+    "year": 0.535,
+    "dec_feb": 0.406,
+    "jun_aug": 0.793
+   }
+  }
+ ]
+}

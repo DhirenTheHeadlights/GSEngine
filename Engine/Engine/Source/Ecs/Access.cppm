@@ -8,7 +8,7 @@ import :component_storage;
 export namespace gse {
 	enum class access_mode : std::uint8_t {
 		read,
-		write
+		write,
 	};
 
 	class registry;
@@ -17,7 +17,7 @@ export namespace gse {
 	enum class component_event : std::uint8_t {
 		added,
 		updated,
-		removed
+		removed,
 	};
 
 	template <typename T>
@@ -198,7 +198,8 @@ gse::component_lock::component_lock(const config cfg) : m_config(cfg) {
 	m_config.held_locks->fetch_add(1, std::memory_order_acq_rel);
 }
 
-gse::component_lock::component_lock(component_lock&& other) noexcept : m_config(std::exchange(other.m_config, config{})) {}
+gse::component_lock::component_lock(component_lock&& other) noexcept
+	: m_config(std::exchange(other.m_config, config{})) {}
 
 auto gse::component_lock::operator=(component_lock&& other) noexcept -> component_lock& {
 	if (this != &other) {
@@ -226,7 +227,8 @@ auto gse::component_lock::release() -> void {
 }
 
 template <typename T, gse::access_mode M>
-gse::access<T, M>::access(component_storage<T>& storage, std::atomic<int>& held_locks) : m_storage(&storage) {
+gse::access<T, M>::access(component_storage<T>& storage, std::atomic<int>& held_locks)
+	: m_storage(&storage) {
 	m_lock = component_lock({
 		.counters = &storage.counters(),
 		.held_locks = &held_locks,

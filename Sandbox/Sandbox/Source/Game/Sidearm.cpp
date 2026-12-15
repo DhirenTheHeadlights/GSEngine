@@ -1,7 +1,7 @@
 module sandbox:sidearm_impl;
 
-import std;
 import gse;
+import std;
 
 import :characters;
 import :sidearm;
@@ -28,13 +28,16 @@ auto sandbox::sidearm::run(gse::context& ctx, data& d, const gse::shared_view<gs
 		}
 
 		const auto aim = gse::normalize(
-			gse::quat(gse::vec3f(0.f, 1.f, 0.f), yaw) *
-			gse::quat(gse::vec3f(1.f, 0.f, 0.f), pitch)
+			gse::quat(gse::vec3f(0.f, 1.f, 0.f), yaw) * gse::quat(gse::vec3f(1.f, 0.f, 0.f), pitch)
 		);
 		const gse::vec3f forward = gse::rotate_vector(aim, gse::vec3f(0.f, 0.f, -1.f));
 		const gse::vec3f right = gse::rotate_vector(aim, gse::vec3f(1.f, 0.f, 0.f));
 
-		const gse::vec3<gse::displacement> rise(gse::meters(0.f), s.muzzle_height, gse::meters(0.f));
+		const gse::vec3<gse::displacement> rise(
+			gse::meters(0.f),
+			s.muzzle_height,
+			gse::meters(0.f)
+		);
 		const gse::vec3<gse::displacement> sideways(right * s.muzzle_side);
 		const gse::vec3<gse::displacement> reach(forward * (s.muzzle_forward + s.round_radius));
 		const auto muzzle_offset = rise + sideways + reach;
@@ -61,7 +64,13 @@ auto sandbox::sidearm::run(gse::context& ctx, data& d, const gse::shared_view<gs
 		if (!s || received.message.shot <= s->fired_seen || s->cooldown > gse::time{}) {
 			continue;
 		}
-		fire(pc->controlled_entity_id, *s, received.message.shot, received.message.yaw, received.message.pitch);
+		fire(
+			pc->controlled_entity_id,
+			*s,
+			received.message.shot,
+			received.message.yaw,
+			received.message.pitch
+		);
 	}
 
 	const auto& local_state = gse::actions::current_state(as);
@@ -80,11 +89,7 @@ auto sandbox::sidearm::run(gse::context& ctx, data& d, const gse::shared_view<gs
 		}
 		++d.shot;
 		fire_out.push<gse::network::send_request<fire_request>>({
-			.message = {
-				.shot = d.shot,
-				.yaw = orbit->yaw,
-				.pitch = orbit->pitch,
-			},
+			.message = { .shot = d.shot, .yaw = orbit->yaw, .pitch = orbit->pitch },
 			.reliable = true,
 		});
 		fire(owner, s, d.shot, orbit->yaw, orbit->pitch);
@@ -122,19 +127,13 @@ auto sandbox::sidearm::rounds::run(gse::context& ctx, data& d, const gse::shared
 
 	for (const auto& request : spawn_in.of<spawn_round>()) {
 		const auto round = scene->build(predicted_entity_name("Round", request.owner, request.shot))
-			.with<gse::physics::transform_component>({
-				.position = request.position,
-			})
+			.with<gse::physics::transform_component>({ .position = request.position })
 			.with<gse::physics::motion_component>({
 				.current_velocity = request.launch,
-				.body = gse::physics::dynamic_body{
-					.mass = request.mass,
-				},
+				.body = gse::physics::dynamic_body{ .mass = request.mass },
 			})
 			.with<gse::physics::collision_component>({
-				.shape = gse::physics::sphere_shape{
-					.radius = request.radius,
-				},
+				.shape = gse::physics::sphere_shape{ .radius = request.radius },
 			})
 			.with<gse::primitive_sphere_spec>({
 				.material = {
@@ -147,10 +146,7 @@ auto sandbox::sidearm::rounds::run(gse::context& ctx, data& d, const gse::shared
 			})
 			.identify();
 
-		d.rounds.push_back({
-			.entity = round,
-			.remaining = request.lifetime,
-		});
+		d.rounds.push_back({ .entity = round, .remaining = request.lifetime });
 	}
 
 	return {};

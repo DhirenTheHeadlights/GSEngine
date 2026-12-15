@@ -1,9 +1,8 @@
 export module gse.tests.contracts;
 
-import std;
-
 import gse.math;
 import gse.test;
+import std;
 
 export namespace gse::tests::contracts {
 	[[= test::violation{ .expect = "index < N" }]]

@@ -298,6 +298,7 @@ auto gse::physics::gpu_upload::run(data& d, const shared_view<physics::data> phy
 					vbd::impulse_constraint{
 						.body_index = it->second,
 						.delta_velocity = req.impulse / mass_of(*mc),
+						.delta_angular_velocity = bodies[it->second].inv_inertia * req.angular_impulse,
 					}
 				);
 				++impulse_counts[t];
@@ -382,6 +383,7 @@ auto gse::physics::gpu_upload::run(data& d, const shared_view<physics::data> phy
 				gpu_impulses.insert(gpu_impulses.begin() + static_cast<std::ptrdiff_t>(wake_at), {
 					.body_index = idx,
 					.delta_velocity = {},
+					.delta_angular_velocity = {},
 				});
 				++impulse_counts[replay];
 				++wake_at;

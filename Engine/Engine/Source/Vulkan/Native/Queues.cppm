@@ -261,17 +261,23 @@ auto gse::vulkan::find_queue_families(const physical_device& device, const gpu::
 	const bool log_families = !families_logged.exchange(true, std::memory_order_relaxed);
 	for (std::uint32_t i = 0; i < queue_families.size(); i++) {
 		if (log_families) {
-			log::println(log::category::vulkan,
+			log::println(
+				log::category::vulkan,
 				"Queue family {}: flags = {}",
 				i,
-				vk::to_string(queue_families[i].queueFlags));
+				vk::to_string(queue_families[i].queueFlags)
+			);
 		}
 		if (queue_families[i].queueFlags & vk::QueueFlagBits::eGraphics) {
 			indices.graphics_family = i;
 		}
 		if (const auto vk_surface = std::bit_cast<vk::SurfaceKHR>(surface)) {
 			auto [present_result, present_support] = vk_device.getSurfaceSupportKHR(i, vk_surface);
-			assert(present_result == vk::Result::eSuccess, "failed to query surface support: {}", vk::to_string(present_result));
+			assert(
+				present_result == vk::Result::eSuccess,
+				"failed to query surface support: {}",
+				vk::to_string(present_result)
+			);
 			if (present_support) {
 				indices.present_family = i;
 			}
@@ -290,8 +296,14 @@ auto gse::vulkan::find_queue_families(const physical_device& device, const gpu::
 }
 
 gse::vulkan::queue::queue(const gpu::handle<gpu::queue> graphics, const gpu::handle<gpu::queue> present, const gpu::handle<gpu::queue> compute, const std::uint32_t graphics_family, const std::uint32_t compute_family, const gpu::handle<gpu::queue> video_encode, const std::optional<std::uint32_t> video_encode_family)
-	: m_graphics(graphics), m_present(present), m_compute(compute), m_graphics_family_index(graphics_family), m_compute_family_index(compute_family), m_mutex(std::make_unique<std::recursive_mutex>()), m_video_encode(video_encode), m_video_encode_family_index(video_encode_family) {
-}
+	: m_graphics(graphics)
+	, m_present(present)
+	, m_compute(compute)
+	, m_graphics_family_index(graphics_family)
+	, m_compute_family_index(compute_family)
+	, m_mutex(std::make_unique<std::recursive_mutex>())
+	, m_video_encode(video_encode)
+	, m_video_encode_family_index(video_encode_family) {}
 
 auto gse::vulkan::queue::has_video_encode() const -> bool {
 	return m_video_encode_family_index.has_value();
@@ -326,7 +338,10 @@ auto gse::vulkan::queue::submit_graphics(const gpu::submit_info& info, const gpu
 	std::lock_guard _(*m_mutex);
 	submit_scratch scratch;
 	const auto vk_info = build_vk_submit_info(info, scratch);
-	const auto result = std::bit_cast<vk::Queue>(m_graphics).submit2(vk_info, std::bit_cast<vk::Fence>(signal_fence));
+	const auto result = std::bit_cast<vk::Queue>(m_graphics).submit2(
+		vk_info,
+		std::bit_cast<vk::Fence>(signal_fence)
+	);
 	return from_vk(result);
 }
 
@@ -334,7 +349,10 @@ auto gse::vulkan::queue::submit_compute(const gpu::submit_info& info, const gpu:
 	std::lock_guard _(*m_mutex);
 	submit_scratch scratch;
 	const auto vk_info = build_vk_submit_info(info, scratch);
-	const auto result = std::bit_cast<vk::Queue>(m_compute).submit2(vk_info, std::bit_cast<vk::Fence>(signal_fence));
+	const auto result = std::bit_cast<vk::Queue>(m_compute).submit2(
+		vk_info,
+		std::bit_cast<vk::Fence>(signal_fence)
+	);
 	return from_vk(result);
 }
 
@@ -342,8 +360,15 @@ auto gse::vulkan::queue::submit_video_encode(const gpu::submit_info& info, const
 	std::lock_guard _(*m_mutex);
 	submit_scratch scratch;
 	const auto vk_info = build_vk_submit_info(info, scratch);
-	const auto result = std::bit_cast<vk::Queue>(m_video_encode).submit2(vk_info, std::bit_cast<vk::Fence>(signal_fence));
-	assert(result == vk::Result::eSuccess, "failed to submit video encode commands: {}", vk::to_string(result));
+	const auto result = std::bit_cast<vk::Queue>(m_video_encode).submit2(
+		vk_info,
+		std::bit_cast<vk::Fence>(signal_fence)
+	);
+	assert(
+		result == vk::Result::eSuccess,
+		"failed to submit video encode commands: {}",
+		vk::to_string(result)
+	);
 }
 
 auto gse::vulkan::queue::present(const gpu::present_info& info) -> gpu::result {
@@ -359,7 +384,12 @@ auto gse::vulkan::queue::present(const gpu::present_info& info) -> gpu::result {
 		vk_result = std::bit_cast<vk::Queue>(m_present).presentKHR(retry_vk_info);
 	}
 	if (vk_result != vk::Result::eSuccess && vk_result != vk::Result::eSuboptimalKHR && vk_result != vk::Result::eErrorOutOfDateKHR) {
-		log::println(log::level::error, log::category::vulkan, "vkQueuePresentKHR returned {}", vk::to_string(vk_result));
+		log::println(
+			log::level::error,
+			log::category::vulkan,
+			"vkQueuePresentKHR returned {}",
+			vk::to_string(vk_result)
+		);
 	}
 	return from_vk(vk_result);
 }
@@ -389,7 +419,9 @@ auto gse::vulkan::queue::checkpoints(const gpu::queue_type queue) const -> std::
 	for (const auto& data : std::bit_cast<vk::Queue>(handle).getCheckpointData2NV()) {
 		out.push_back({
 			.stage = vk::to_string(data.stage),
-			.marker = static_cast<std::uint64_t>(std::bit_cast<std::uintptr_t>(data.pCheckpointMarker)),
+			.marker = static_cast<std::uint64_t>(
+				std::bit_cast<std::uintptr_t>(data.pCheckpointMarker)
+			),
 		});
 	}
 	return out;

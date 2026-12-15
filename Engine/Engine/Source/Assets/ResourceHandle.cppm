@@ -1,10 +1,9 @@
 export module gse.assets:resource_handle;
 
-import std;
-
-import gse.core;
 import gse.assert;
+import gse.core;
 import gse.diag;
+import std;
 
 import :asset_format;
 
@@ -28,7 +27,7 @@ export namespace gse::resource {
 		failed [[
 			= entered_from({ loading }),
 			= returns_to({ queued })
-		]]
+		]],
 	};
 
 	template <typename T>
@@ -111,15 +110,13 @@ export namespace gse::resource {
 }
 
 template <typename T>
-gse::resource::resource_slot<T>::resource_slot(std::unique_ptr<T>&& resource, const state initial_state, const std::filesystem::path& baked_path) : pending_resource(std::move(resource)), current_state(initial_state), path(baked_path) {
+gse::resource::resource_slot<T>::resource_slot(std::unique_ptr<T>&& resource, const state initial_state, const std::filesystem::path& baked_path)
+	: pending_resource(std::move(resource)), current_state(initial_state), path(baked_path) {
 	if (initial_state == state::loaded && pending_resource) {
 		auto immutable = std::shared_ptr<const T>(std::move(pending_resource));
 		current.store(
 			std::make_shared<const generation<T>>(
-				generation<T>{
-					.resource = std::move(immutable),
-					.version = next_version
-				}
+				generation<T>{ .resource = std::move(immutable), .version = next_version }
 			),
 			std::memory_order_release
 		);
@@ -131,17 +128,19 @@ template <typename T>
 gse::resource::handle<T>::handle(const gse::id resource_id) : identifiable_owned(resource_id) {}
 
 template <typename T>
-gse::resource::handle<T>::handle(const gse::id resource_id, std::shared_ptr<resource_slot<T>> slot) : identifiable_owned(resource_id), m_slot(std::move(slot)) {}
+gse::resource::handle<T>::handle(const gse::id resource_id, std::shared_ptr<resource_slot<T>> slot)
+	: identifiable_owned(resource_id), m_slot(std::move(slot)) {}
 
 template <typename T>
 auto gse::resource::handle<T>::acquire() const -> acquired_resource<T> {
 	assert(m_slot != nullptr, "acquire() on unresolved resource handle: id {}", owner_id());
 	const auto generation = m_slot->current.load(std::memory_order_acquire);
-	assert(generation && generation->resource, "acquire() on unavailable resource handle: id {}", owner_id());
-	return {
-		.resource = generation->resource,
-		.version = generation->version
-	};
+	assert(
+		generation && generation->resource,
+		"acquire() on unavailable resource handle: id {}",
+		owner_id()
+	);
+	return { .resource = generation->resource, .version = generation->version };
 }
 
 template <typename T>

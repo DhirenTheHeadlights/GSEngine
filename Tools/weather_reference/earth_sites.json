@@ -1,0 +1,678 @@
+{
+ "about": "The Earth reference sites of the weather goal. Each entry names where its normals and its cloud cover come from; weather_probe.py fetch-normals reads that and fills in the station, and fetch-sites fills in the geography. A site is added by writing its name, climate, normals and cloud entries and running those two commands for it.",
+ "climate": "the Koppen-Geiger class the goal record gives the site",
+ "test_columns_about": "Columns over the sea that the column physics is tested on. They are test columns, not reference stations: no normals are compared with them. Each position was chosen by the rule in its entry before any run and is not moved after one; the WeatherSea scene places them at exactly these coordinates.",
+ "test_columns": [
+  {
+   "name": "Equatorial Pacific",
+   "latitude_deg": 0.0,
+   "longitude_deg": 165.0,
+   "surface": "sea",
+   "chosen_by": "a mooring position of the TAO/TRITON array on the equator in the western Pacific warm pool, far from land, so that it stands for open tropical sea",
+   "source": "the TAO/TRITON array of moored buoys along the equator, NOAA Pacific Marine Environmental Laboratory, https://www.pmel.noaa.gov/tao/drupal/disdel/",
+   "retrieved_utc": "2026-11-21T20:50:00Z"
+  },
+  {
+   "name": "Sea of Okhotsk",
+   "latitude_deg": 53.0,
+   "longitude_deg": 150.0,
+   "surface": "sea",
+   "chosen_by": "the middle of the Sea of Okhotsk, a subpolar sea that ices over in winter and is open in summer, at a whole-degree position on a sea cell of the map, so that it stands for a sea with seasonal ice",
+   "source": "the sea's position read from the Natural Earth land outline that earth_surface_1deg.json reduces, https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_land.geojson",
+   "retrieved_utc": "2026-11-21T20:50:00Z"
+  }
+ ],
+ "sites": [
+  {
+   "name": "London",
+   "climate": "Cfb",
+   "normals": {
+    "kind": "wmo_normals",
+    "path": "Region-6-WMO-Normals-9120/UnitedKingdom/CSV/Heathrow_03772.csv"
+   },
+   "cloud": {
+    "station": 3772
+   },
+   "station": {
+    "name": "HEATHROW",
+    "wmo_number": "03772",
+    "latitude_deg": 51.479167,
+    "longitude_deg": -0.450556,
+    "elevation_m": 25.0,
+    "as_written": {
+     "latitude": "51|28|45|N",
+     "longitude": "000|27|02|W",
+     "station_height": "25"
+    },
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-6-WMO-Normals-9120/UnitedKingdom/CSV/Heathrow_03772.csv",
+    "retrieved_utc": "2026-11-20T03:11:13Z"
+   },
+   "geography": {
+    "latitude_deg": 51.479167,
+    "longitude_deg": -0.450556,
+    "coast": {
+     "distance_km": 57.9,
+     "direction_deg": 92.5,
+     "nearest_point": {
+      "latitude_deg": 51.4531,
+      "longitude_deg": 0.3845
+     },
+     "meets_ice_shelf": false,
+     "measured_from": "the nearest point of the Natural Earth 1:10m land outline, as a great-circle distance and the compass bearing from the site to that point; the outline leaves out lakes and the Antarctic ice shelves, so where meets_ice_shelf is true the point is the inland edge of an ice shelf and not open water",
+     "source": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_land.geojson",
+     "retrieved_utc": "2026-11-20T03:13:22Z"
+    },
+    "relief": {
+     "radius_km": 100.0,
+     "highest_m": 253.0,
+     "lowest_m": -64.0,
+     "range_m": 317.0,
+     "standard_deviation_m": 51.3,
+     "mean_m": 73.8,
+     "land_share": 0.9152,
+     "height_at_site_m": 26.0,
+     "measured_from": "ETOPO1 ice-surface heights at every arc-minute node within the radius, taking nodes outside the Natural Earth land outline as sea level; the height at the site is the nearest node's",
+     "source": "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/ice_surface/grid_registered/binary/etopo1_ice_g_i2.zip",
+     "retrieved_utc": "2026-11-20T02:47:09Z"
+    }
+   }
+  },
+  {
+   "name": "Singapore",
+   "climate": "Af",
+   "normals": {
+    "kind": "wmo_normals",
+    "path": "Region-5-WMO-Normals-9120/Singapore/CSV/ChangiAirport_48698.csv"
+   },
+   "cloud": {
+    "station": 48698
+   },
+   "station": {
+    "name": "SINGAPORE/CHANGI AIRPORT",
+    "wmo_number": "48698",
+    "latitude_deg": 1.368056,
+    "longitude_deg": 103.9825,
+    "elevation_m": 14.0,
+    "as_written": {
+     "latitude": "01|22|05|N",
+     "longitude": "103|58|57|E",
+     "station_height": "14"
+    },
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-5-WMO-Normals-9120/Singapore/CSV/ChangiAirport_48698.csv",
+    "retrieved_utc": "2026-11-20T03:16:05Z"
+   },
+   "geography": {
+    "latitude_deg": 1.368056,
+    "longitude_deg": 103.9825,
+    "coast": {
+     "distance_km": 1.6,
+     "direction_deg": 121.0,
+     "nearest_point": {
+      "latitude_deg": 1.3604,
+      "longitude_deg": 103.9952
+     },
+     "meets_ice_shelf": false,
+     "measured_from": "the nearest point of the Natural Earth 1:10m land outline, as a great-circle distance and the compass bearing from the site to that point; the outline leaves out lakes and the Antarctic ice shelves, so where meets_ice_shelf is true the point is the inland edge of an ice shelf and not open water",
+     "source": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_land.geojson",
+     "retrieved_utc": "2026-11-20T03:13:22Z"
+    },
+    "relief": {
+     "radius_km": 100.0,
+     "highest_m": 678.0,
+     "lowest_m": -13.0,
+     "range_m": 691.0,
+     "standard_deviation_m": 39.0,
+     "mean_m": 15.7,
+     "land_share": 0.3732,
+     "height_at_site_m": 12.0,
+     "measured_from": "ETOPO1 ice-surface heights at every arc-minute node within the radius, taking nodes outside the Natural Earth land outline as sea level; the height at the site is the nearest node's",
+     "source": "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/ice_surface/grid_registered/binary/etopo1_ice_g_i2.zip",
+     "retrieved_utc": "2026-11-20T02:47:09Z"
+    }
+   }
+  },
+  {
+   "name": "Mumbai",
+   "climate": "Am",
+   "normals": {
+    "kind": "wmo_normals",
+    "path": "Region-2-WMO-Normals-9120/India/CSV/MUMBAI_SANTACRUZ_43003.csv"
+   },
+   "cloud": {
+    "station": 43003
+   },
+   "station": {
+    "name": "MUMBAI (SANTACRUZ)",
+    "wmo_number": "43003",
+    "latitude_deg": 19.116667,
+    "longitude_deg": 72.85,
+    "elevation_m": 14.2,
+    "as_written": {
+     "latitude": "19|7|00|N",
+     "longitude": "72|51|00|E",
+     "station_height": "14.2"
+    },
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-2-WMO-Normals-9120/India/CSV/MUMBAI_SANTACRUZ_43003.csv",
+    "retrieved_utc": "2026-11-20T03:11:23Z"
+   },
+   "geography": {
+    "latitude_deg": 19.116667,
+    "longitude_deg": 72.85,
+    "coast": {
+     "distance_km": 2.9,
+     "direction_deg": 259.9,
+     "nearest_point": {
+      "latitude_deg": 19.112,
+      "longitude_deg": 72.8224
+     },
+     "meets_ice_shelf": false,
+     "measured_from": "the nearest point of the Natural Earth 1:10m land outline, as a great-circle distance and the compass bearing from the site to that point; the outline leaves out lakes and the Antarctic ice shelves, so where meets_ice_shelf is true the point is the inland edge of an ice shelf and not open water",
+     "source": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_land.geojson",
+     "retrieved_utc": "2026-11-20T03:13:22Z"
+    },
+    "relief": {
+     "radius_km": 100.0,
+     "highest_m": 1146.0,
+     "lowest_m": -85.0,
+     "range_m": 1231.0,
+     "standard_deviation_m": 223.3,
+     "mean_m": 114.7,
+     "land_share": 0.5151,
+     "height_at_site_m": 19.0,
+     "measured_from": "ETOPO1 ice-surface heights at every arc-minute node within the radius, taking nodes outside the Natural Earth land outline as sea level; the height at the site is the nearest node's",
+     "source": "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/ice_surface/grid_registered/binary/etopo1_ice_g_i2.zip",
+     "retrieved_utc": "2026-11-20T02:47:09Z"
+    }
+   }
+  },
+  {
+   "name": "Darwin",
+   "climate": "Aw",
+   "normals": {
+    "kind": "wmo_normals",
+    "path": "Region-5-WMO-Normals-9120/Australia/CSV/DarwinAirport_94120.csv"
+   },
+   "cloud": {
+    "station": 94120
+   },
+   "station": {
+    "name": "DARWIN AIRPORT",
+    "wmo_number": "94120",
+    "latitude_deg": -12.423889,
+    "longitude_deg": 130.8925,
+    "elevation_m": 30.0,
+    "as_written": {
+     "latitude": "12|25|26|S",
+     "longitude": "130|53|33|E",
+     "station_height": "30"
+    },
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-5-WMO-Normals-9120/Australia/CSV/DarwinAirport_94120.csv",
+    "retrieved_utc": "2026-11-20T03:16:14Z"
+   },
+   "geography": {
+    "latitude_deg": -12.423889,
+    "longitude_deg": 130.8925,
+    "coast": {
+     "distance_km": 3.2,
+     "direction_deg": 203.5,
+     "nearest_point": {
+      "latitude_deg": -12.4504,
+      "longitude_deg": 130.8807
+     },
+     "meets_ice_shelf": false,
+     "measured_from": "the nearest point of the Natural Earth 1:10m land outline, as a great-circle distance and the compass bearing from the site to that point; the outline leaves out lakes and the Antarctic ice shelves, so where meets_ice_shelf is true the point is the inland edge of an ice shelf and not open water",
+     "source": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_land.geojson",
+     "retrieved_utc": "2026-11-20T03:13:22Z"
+    },
+    "relief": {
+     "radius_km": 100.0,
+     "highest_m": 232.0,
+     "lowest_m": -2.0,
+     "range_m": 234.0,
+     "standard_deviation_m": 31.4,
+     "mean_m": 19.5,
+     "land_share": 0.5665,
+     "height_at_site_m": 29.0,
+     "measured_from": "ETOPO1 ice-surface heights at every arc-minute node within the radius, taking nodes outside the Natural Earth land outline as sea level; the height at the site is the nearest node's",
+     "source": "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/ice_surface/grid_registered/binary/etopo1_ice_g_i2.zip",
+     "retrieved_utc": "2026-11-20T02:47:09Z"
+    }
+   }
+  },
+  {
+   "name": "Cairo",
+   "climate": "BWh",
+   "normals": {
+    "kind": "wmo_normals",
+    "path": "Region-1-WMO-Normals-9120/Egypt/CSV/CairoAP_62366.csv"
+   },
+   "cloud": {
+    "station": 62366
+   },
+   "station": {
+    "name": "CAIRO (A.P.)",
+    "wmo_number": "62366",
+    "latitude_deg": 30.133333,
+    "longitude_deg": 31.4,
+    "elevation_m": 64.12,
+    "as_written": {
+     "latitude": "30 08",
+     "longitude": "31 24",
+     "station_height": "64.12"
+    },
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-1-WMO-Normals-9120/Egypt/CSV/CairoAP_62366.csv",
+    "retrieved_utc": "2026-11-20T03:11:28Z",
+    "note": "the file gives the coordinates without a hemisphere letter; they are taken as north and east, as written"
+   },
+   "geography": {
+    "latitude_deg": 30.133333,
+    "longitude_deg": 31.4,
+    "coast": {
+     "distance_km": 105.3,
+     "direction_deg": 117.8,
+     "nearest_point": {
+      "latitude_deg": 29.6882,
+      "longitude_deg": 32.3639
+     },
+     "meets_ice_shelf": false,
+     "measured_from": "the nearest point of the Natural Earth 1:10m land outline, as a great-circle distance and the compass bearing from the site to that point; the outline leaves out lakes and the Antarctic ice shelves, so where meets_ice_shelf is true the point is the inland edge of an ice shelf and not open water",
+     "source": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_land.geojson",
+     "retrieved_utc": "2026-11-20T03:13:22Z"
+    },
+    "relief": {
+     "radius_km": 100.0,
+     "highest_m": 953.0,
+     "lowest_m": -91.0,
+     "range_m": 1044.0,
+     "standard_deviation_m": 164.9,
+     "mean_m": 132.7,
+     "land_share": 1.0,
+     "height_at_site_m": 61.0,
+     "measured_from": "ETOPO1 ice-surface heights at every arc-minute node within the radius, taking nodes outside the Natural Earth land outline as sea level; the height at the site is the nearest node's",
+     "source": "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/ice_surface/grid_registered/binary/etopo1_ice_g_i2.zip",
+     "retrieved_utc": "2026-11-20T02:47:09Z"
+    }
+   }
+  },
+  {
+   "name": "Denver",
+   "climate": "BSk",
+   "normals": {
+    "kind": "wmo_normals",
+    "path": "Region-4-WMO-Normals-9120/UnitedStates/CSV/DENVER_INTL_AP_72565.csv"
+   },
+   "cloud": {
+    "station": 72469,
+    "note": "a different station: Denver International opened in 1995 and is not in the cloud climatology, so the values are from Denver Stapleton, the airport it replaced"
+   },
+   "station": {
+    "name": "CO DENVER INTL AP",
+    "wmo_number": "72565",
+    "latitude_deg": 39.832778,
+    "longitude_deg": -104.6575,
+    "elevation_m": 1650.0,
+    "as_written": {
+     "latitude": "39|49|58|N",
+     "longitude": "104|39|27|W",
+     "station_height": "1650"
+    },
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-4-WMO-Normals-9120/UnitedStates/CSV/DENVER_INTL_AP_72565.csv",
+    "retrieved_utc": "2026-11-20T03:11:32Z"
+   },
+   "geography": {
+    "latitude_deg": 39.832778,
+    "longitude_deg": -104.6575,
+    "coast": {
+     "distance_km": 1225.0,
+     "direction_deg": 221.0,
+     "nearest_point": {
+      "latitude_deg": 31.2022,
+      "longitude_deg": -113.0917
+     },
+     "meets_ice_shelf": false,
+     "measured_from": "the nearest point of the Natural Earth 1:10m land outline, as a great-circle distance and the compass bearing from the site to that point; the outline leaves out lakes and the Antarctic ice shelves, so where meets_ice_shelf is true the point is the inland edge of an ice shelf and not open water",
+     "source": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_land.geojson",
+     "retrieved_utc": "2026-11-20T03:13:22Z"
+    },
+    "relief": {
+     "radius_km": 100.0,
+     "highest_m": 4040.0,
+     "lowest_m": 1287.0,
+     "range_m": 2753.0,
+     "standard_deviation_m": 538.6,
+     "mean_m": 1883.8,
+     "land_share": 1.0,
+     "height_at_site_m": 1640.0,
+     "measured_from": "ETOPO1 ice-surface heights at every arc-minute node within the radius, taking nodes outside the Natural Earth land outline as sea level; the height at the site is the nearest node's",
+     "source": "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/ice_surface/grid_registered/binary/etopo1_ice_g_i2.zip",
+     "retrieved_utc": "2026-11-20T02:47:09Z"
+    }
+   }
+  },
+  {
+   "name": "Athens",
+   "climate": "Csa",
+   "normals": {
+    "kind": "ghcn_daily",
+    "station": "GR000016716"
+   },
+   "cloud": {
+    "station": 16716
+   },
+   "station": {
+    "name": "HELLINIKON, GR",
+    "wmo_number": "16716",
+    "latitude_deg": 37.9,
+    "longitude_deg": 23.75,
+    "elevation_m": 10.0,
+    "as_written": {
+     "latitude": "37.9",
+     "longitude": "23.75",
+     "station_height": "10.0"
+    },
+    "source": "https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/GR000016716.csv",
+    "retrieved_utc": "2026-11-20T03:11:38Z"
+   },
+   "geography": {
+    "latitude_deg": 37.9,
+    "longitude_deg": 23.75,
+    "coast": {
+     "distance_km": 2.0,
+     "direction_deg": 235.9,
+     "nearest_point": {
+      "latitude_deg": 37.8898,
+      "longitude_deg": 23.7309
+     },
+     "meets_ice_shelf": false,
+     "measured_from": "the nearest point of the Natural Earth 1:10m land outline, as a great-circle distance and the compass bearing from the site to that point; the outline leaves out lakes and the Antarctic ice shelves, so where meets_ice_shelf is true the point is the inland edge of an ice shelf and not open water",
+     "source": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_land.geojson",
+     "retrieved_utc": "2026-11-20T03:13:22Z"
+    },
+    "relief": {
+     "radius_km": 100.0,
+     "highest_m": 1519.0,
+     "lowest_m": -332.0,
+     "range_m": 1851.0,
+     "standard_deviation_m": 213.6,
+     "mean_m": 118.8,
+     "land_share": 0.4016,
+     "height_at_site_m": 70.0,
+     "measured_from": "ETOPO1 ice-surface heights at every arc-minute node within the radius, taking nodes outside the Natural Earth land outline as sea level; the height at the site is the nearest node's",
+     "source": "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/ice_surface/grid_registered/binary/etopo1_ice_g_i2.zip",
+     "retrieved_utc": "2026-11-20T02:47:09Z"
+    }
+   }
+  },
+  {
+   "name": "Oklahoma City",
+   "climate": "Cfa",
+   "normals": {
+    "kind": "wmo_normals",
+    "path": "Region-4-WMO-Normals-9120/UnitedStates/CSV/OKLAHOMA_CITY_WILL_ROGERS_AP_72353.csv"
+   },
+   "cloud": {
+    "station": 72353
+   },
+   "station": {
+    "name": "OK OKLAHOMA CITY WILL ROGERS AP",
+    "wmo_number": "72353",
+    "latitude_deg": 35.388889,
+    "longitude_deg": -97.600556,
+    "elevation_m": 392.0,
+    "as_written": {
+     "latitude": "35|23|20|N",
+     "longitude": "097|36|02|W",
+     "station_height": "392"
+    },
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-4-WMO-Normals-9120/UnitedStates/CSV/OKLAHOMA_CITY_WILL_ROGERS_AP_72353.csv",
+    "retrieved_utc": "2026-11-20T03:16:31Z"
+   },
+   "geography": {
+    "latitude_deg": 35.388889,
+    "longitude_deg": -97.600556,
+    "coast": {
+     "distance_km": 670.9,
+     "direction_deg": 158.5,
+     "nearest_point": {
+      "latitude_deg": 29.7497,
+      "longitude_deg": -95.0523
+     },
+     "meets_ice_shelf": false,
+     "measured_from": "the nearest point of the Natural Earth 1:10m land outline, as a great-circle distance and the compass bearing from the site to that point; the outline leaves out lakes and the Antarctic ice shelves, so where meets_ice_shelf is true the point is the inland edge of an ice shelf and not open water",
+     "source": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_land.geojson",
+     "retrieved_utc": "2026-11-20T03:13:22Z"
+    },
+    "relief": {
+     "radius_km": 100.0,
+     "highest_m": 553.0,
+     "lowest_m": 235.0,
+     "range_m": 318.0,
+     "standard_deviation_m": 59.1,
+     "mean_m": 355.5,
+     "land_share": 1.0,
+     "height_at_site_m": 389.0,
+     "measured_from": "ETOPO1 ice-surface heights at every arc-minute node within the radius, taking nodes outside the Natural Earth land outline as sea level; the height at the site is the nearest node's",
+     "source": "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/ice_surface/grid_registered/binary/etopo1_ice_g_i2.zip",
+     "retrieved_utc": "2026-11-20T02:47:09Z"
+    }
+   }
+  },
+  {
+   "name": "Miami",
+   "climate": "Am",
+   "normals": {
+    "kind": "wmo_normals",
+    "path": "Region-4-WMO-Normals-9120/UnitedStates/CSV/MIAMI_INTL_AP_72202.csv"
+   },
+   "cloud": {
+    "station": 72202
+   },
+   "station": {
+    "name": "FL MIAMI INTL AP",
+    "wmo_number": "72202",
+    "latitude_deg": 25.790556,
+    "longitude_deg": -80.316389,
+    "elevation_m": 9.0,
+    "as_written": {
+     "latitude": "25|47|26|N",
+     "longitude": "080|18|59|W",
+     "station_height": "9"
+    },
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-4-WMO-Normals-9120/UnitedStates/CSV/MIAMI_INTL_AP_72202.csv",
+    "retrieved_utc": "2026-11-20T03:16:35Z"
+   },
+   "geography": {
+    "latitude_deg": 25.790556,
+    "longitude_deg": -80.316389,
+    "coast": {
+     "distance_km": 10.1,
+     "direction_deg": 137.6,
+     "nearest_point": {
+      "latitude_deg": 25.7233,
+      "longitude_deg": -80.2483
+     },
+     "meets_ice_shelf": false,
+     "measured_from": "the nearest point of the Natural Earth 1:10m land outline, as a great-circle distance and the compass bearing from the site to that point; the outline leaves out lakes and the Antarctic ice shelves, so where meets_ice_shelf is true the point is the inland edge of an ice shelf and not open water",
+     "source": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_land.geojson",
+     "retrieved_utc": "2026-11-20T03:13:22Z"
+    },
+    "relief": {
+     "radius_km": 100.0,
+     "highest_m": 18.0,
+     "lowest_m": -10.0,
+     "range_m": 28.0,
+     "standard_deviation_m": 3.5,
+     "mean_m": 2.9,
+     "land_share": 0.5111,
+     "height_at_site_m": 8.0,
+     "measured_from": "ETOPO1 ice-surface heights at every arc-minute node within the radius, taking nodes outside the Natural Earth land outline as sea level; the height at the site is the nearest node's",
+     "source": "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/ice_surface/grid_registered/binary/etopo1_ice_g_i2.zip",
+     "retrieved_utc": "2026-11-20T02:47:09Z"
+    }
+   }
+  },
+  {
+   "name": "Moscow",
+   "climate": "Dfb",
+   "normals": {
+    "kind": "wmo_normals",
+    "path": "Region-6-WMO-Normals-9120/RussianFederation/CSV/Moskva_27612.csv"
+   },
+   "cloud": {
+    "station": 27612
+   },
+   "station": {
+    "name": "MOSKVA",
+    "wmo_number": "27612",
+    "latitude_deg": 55.833333,
+    "longitude_deg": 37.616667,
+    "elevation_m": 147.0,
+    "as_written": {
+     "latitude": "55|50|  |N",
+     "longitude": "37|37|  |E",
+     "station_height": "147"
+    },
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-6-WMO-Normals-9120/RussianFederation/CSV/Moskva_27612.csv",
+    "retrieved_utc": "2026-11-20T03:16:40Z"
+   },
+   "geography": {
+    "latitude_deg": 55.833333,
+    "longitude_deg": 37.616667,
+    "coast": {
+     "distance_km": 628.1,
+     "direction_deg": 318.8,
+     "nearest_point": {
+      "latitude_deg": 59.8806,
+      "longitude_deg": 30.1926
+     },
+     "meets_ice_shelf": false,
+     "measured_from": "the nearest point of the Natural Earth 1:10m land outline, as a great-circle distance and the compass bearing from the site to that point; the outline leaves out lakes and the Antarctic ice shelves, so where meets_ice_shelf is true the point is the inland edge of an ice shelf and not open water",
+     "source": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_land.geojson",
+     "retrieved_utc": "2026-11-20T03:13:22Z"
+    },
+    "relief": {
+     "radius_km": 100.0,
+     "highest_m": 306.0,
+     "lowest_m": 100.0,
+     "range_m": 206.0,
+     "standard_deviation_m": 35.1,
+     "mean_m": 174.6,
+     "land_share": 1.0,
+     "height_at_site_m": 153.0,
+     "measured_from": "ETOPO1 ice-surface heights at every arc-minute node within the radius, taking nodes outside the Natural Earth land outline as sea level; the height at the site is the nearest node's",
+     "source": "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/ice_surface/grid_registered/binary/etopo1_ice_g_i2.zip",
+     "retrieved_utc": "2026-11-20T02:47:09Z"
+    }
+   }
+  },
+  {
+   "name": "Yakutsk",
+   "climate": "Dfd",
+   "normals": {
+    "kind": "wmo_normals",
+    "path": "Region-2-WMO-Normals-9120/RussianFederation/CSV/Jakutsk_24959.csv"
+   },
+   "cloud": {
+    "station": 24959
+   },
+   "station": {
+    "name": "JAKUTSK",
+    "wmo_number": "24959",
+    "latitude_deg": 62.016667,
+    "longitude_deg": 129.716667,
+    "elevation_m": 98.0,
+    "as_written": {
+     "latitude": "62|01|  |N",
+     "longitude": "129|43|  |E",
+     "station_height": "98"
+    },
+    "source": "https://www.ncei.noaa.gov/data/oceans/archive/arc0216/0253808/1.1/data/0-data/Region-2-WMO-Normals-9120/RussianFederation/CSV/Jakutsk_24959.csv",
+    "retrieved_utc": "2026-11-20T03:16:44Z"
+   },
+   "geography": {
+    "latitude_deg": 62.016667,
+    "longitude_deg": 129.716667,
+    "coast": {
+     "distance_km": 737.1,
+     "direction_deg": 118.2,
+     "nearest_point": {
+      "latitude_deg": 58.3828,
+      "longitude_deg": 140.9043
+     },
+     "meets_ice_shelf": false,
+     "measured_from": "the nearest point of the Natural Earth 1:10m land outline, as a great-circle distance and the compass bearing from the site to that point; the outline leaves out lakes and the Antarctic ice shelves, so where meets_ice_shelf is true the point is the inland edge of an ice shelf and not open water",
+     "source": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_land.geojson",
+     "retrieved_utc": "2026-11-20T03:13:22Z"
+    },
+    "relief": {
+     "radius_km": 100.0,
+     "highest_m": 363.0,
+     "lowest_m": 55.0,
+     "range_m": 308.0,
+     "standard_deviation_m": 61.2,
+     "mean_m": 197.4,
+     "land_share": 1.0,
+     "height_at_site_m": 119.0,
+     "measured_from": "ETOPO1 ice-surface heights at every arc-minute node within the radius, taking nodes outside the Natural Earth land outline as sea level; the height at the site is the nearest node's",
+     "source": "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/ice_surface/grid_registered/binary/etopo1_ice_g_i2.zip",
+     "retrieved_utc": "2026-11-20T02:47:09Z"
+    }
+   }
+  },
+  {
+   "name": "Vostok",
+   "climate": "EF",
+   "normals": {
+    "kind": "reader",
+    "station": "Vostok"
+   },
+   "cloud": {
+    "station": 89606
+   },
+   "station": {
+    "name": "Vostok",
+    "wmo_number": "89606",
+    "latitude_deg": -78.5,
+    "longitude_deg": 106.9,
+    "elevation_m": 3490.0,
+    "as_written": {
+     "latitude": "78.5S",
+     "longitude": "106.9E",
+     "station_height": "3490m"
+    },
+    "note": "the READER station list gives the position to a tenth of a degree",
+    "source": "https://legacy.bas.ac.uk/met/READER/surface/stationpt.html",
+    "retrieved_utc": "2026-11-20T03:11:44Z"
+   },
+   "geography": {
+    "latitude_deg": -78.5,
+    "longitude_deg": 106.9,
+    "coast": {
+     "distance_km": 1027.4,
+     "direction_deg": 126.2,
+     "nearest_point": {
+      "latitude_deg": -80.4444,
+      "longitude_deg": 158.1913
+     },
+     "meets_ice_shelf": true,
+     "measured_from": "the nearest point of the Natural Earth 1:10m land outline, as a great-circle distance and the compass bearing from the site to that point; the outline leaves out lakes and the Antarctic ice shelves, so where meets_ice_shelf is true the point is the inland edge of an ice shelf and not open water",
+     "source": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_land.geojson",
+     "retrieved_utc": "2026-11-20T03:13:22Z"
+    },
+    "relief": {
+     "radius_km": 100.0,
+     "highest_m": 3578.0,
+     "lowest_m": 3333.0,
+     "range_m": 245.0,
+     "standard_deviation_m": 58.5,
+     "mean_m": 3451.5,
+     "land_share": 1.0,
+     "height_at_site_m": 3474.0,
+     "measured_from": "ETOPO1 ice-surface heights at every arc-minute node within the radius, taking nodes outside the Natural Earth land outline as sea level; the height at the site is the nearest node's",
+     "source": "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/ice_surface/grid_registered/binary/etopo1_ice_g_i2.zip",
+     "retrieved_utc": "2026-11-20T02:47:09Z"
+    }
+   }
+  }
+ ]
+}

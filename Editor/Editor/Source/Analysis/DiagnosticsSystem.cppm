@@ -53,9 +53,13 @@ auto gse::ide::diagnostics_system::run(context& ctx, data& d, const channel_read
 		return {};
 	}
 
-	d.analysis_job.start([job = std::move(*request)](const std::stop_token& stop) {
-		return analysis::run_diagnostics(job, stop);
-	}, trace_id<"analysis::diagnostics">(), task::lane::background);
+	d.analysis_job.start(
+		[job = std::move(*request)](const std::stop_token& stop) {
+			return analysis::run_diagnostics(job, stop);
+		},
+		trace_id<"analysis::diagnostics">(),
+		task::lane::background
+	);
 	return {};
 }
 

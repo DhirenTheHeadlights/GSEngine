@@ -36,10 +36,7 @@ auto gse::http::client::session::run(const id ticket, const request& req) -> voi
 	if (abandoned.load(std::memory_order_acquire)) {
 		return;
 	}
-	completed.push_back({
-		.ticket = ticket,
-		.value = std::move(value),
-	});
+	completed.push_back({ .ticket = ticket, .value = std::move(value) });
 }
 
 auto gse::http::client::session::abandon() -> void {
@@ -53,13 +50,18 @@ auto gse::http::client::session::abandon() -> void {
 
 gse::http::client::client() : client("GSEngine") {}
 
-gse::http::client::client(const std::string_view user_agent) : m_session(std::make_shared<session>()) {
+gse::http::client::client(const std::string_view user_agent)
+	: m_session(std::make_shared<session>()) {
 	m_session->handle = open_session(user_agent);
 }
 
-gse::http::client::client(client&& other) noexcept = default;
+gse::http::client::client(
+	client&& other
+) noexcept = default;
 
-auto gse::http::client::operator=(client&& other) noexcept -> client& = default;
+auto gse::http::client::operator=(
+	client&& other
+) noexcept -> client& = default;
 
 gse::http::client::~client() {
 	if (m_session) {

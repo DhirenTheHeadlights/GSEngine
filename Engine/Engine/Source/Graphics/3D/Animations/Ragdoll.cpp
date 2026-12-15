@@ -1,19 +1,18 @@
 module gse.graphics:ragdoll_impl;
 
-import std;
-
-import :ragdoll;
-import :animation_components;
-import :skinned_model;
-
-import gse.core;
-import gse.containers;
+import gse.assets;
 import gse.concurrency;
+import gse.containers;
+import gse.core;
 import gse.diag;
 import gse.ecs;
 import gse.math;
-import gse.assets;
 import gse.physics;
+import std;
+
+import :animation_components;
+import :ragdoll;
+import :skinned_model;
 
 auto gse::animation::ragdoll(context& ctx, data& d, const channel_read<ragdoll_request> ragdoll_in, write<skeleton_instance_component> skeletons, write<clip_player_component> players, const channel_write<physics::set_request<^^physics::transform_component::position>, physics::set_request<^^physics::transform_component::orientation>, physics::set_request<^^physics::motion_component::current_velocity>, physics::set_request<^^physics::motion_component::angular_velocity>, physics::set_request<^^physics::motion_component::body>, physics::set_request<^^physics::collision_component::resolve_collisions>> physics_out, read<physics::motion_component> motions, read<physics::collision_component> collisions, read<physics::transform_component> transforms) -> async::task<> {
 	for (const auto& [character] : ragdoll_in.of<ragdoll_request>()) {
@@ -70,9 +69,7 @@ auto gse::animation::ragdoll(context& ctx, data& d, const channel_read<ragdoll_r
 
 			physics_out.push<physics::set_request<^^physics::motion_component::body>>({
 				.target = skeleton->bones[i],
-				.value = physics::dynamic_body{
-					.mass = bone.mass,
-				},
+				.value = physics::dynamic_body{ .mass = bone.mass },
 			});
 			physics_out.push<physics::set_request<^^physics::collision_component::resolve_collisions>>({
 				.target = skeleton->bones[i],

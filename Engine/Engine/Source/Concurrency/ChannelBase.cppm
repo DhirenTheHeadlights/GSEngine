@@ -1,10 +1,9 @@
 export module gse.concurrency:channel_base;
 
-import std;
-
-import gse.core;
 import gse.containers;
+import gse.core;
 import gse.meta;
+import std;
 
 export namespace gse {
 	struct same_frame_channel_tag {};

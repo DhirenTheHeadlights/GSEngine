@@ -149,6 +149,7 @@ namespace sandbox::scenarios {
 
 	auto record_static_shot(
 		gse::scenario::context& ctx,
+		std::string_view scenario,
 		std::uint64_t settle_frames,
 		std::uint64_t record_frames
 	) -> gse::async::task<>;
@@ -685,8 +686,8 @@ auto sandbox::scenarios::scene_reset_cpu(gse::scenario::context& ctx) -> gse::as
 
 auto sandbox::scenarios::relaunch_probe(gse::scenario::context&) -> gse::async::task<> {
 	gse::process::open_url("about:blank");
-	gse::app::relaunch_self_on_exit();
-	gse::app::add_relaunch_handoff({}, L"--engine-bench-scenario scene_reset_cpu");
+	gse::app::relaunch_self_on_exit(gse::app::relaunch_reason::handover);
+	gse::app::add_relaunch_handoff(L"--engine-bench-scenario scene_reset_cpu");
 	co_return;
 }
 
@@ -773,8 +774,8 @@ auto sandbox::scenarios::web_persist_write(gse::scenario::context& ctx) -> gse::
 	);
 	ctx.expect(settings.has_value());
 	ctx.expect(save.has_value());
-	gse::app::relaunch_self_on_exit();
-	gse::app::add_relaunch_handoff({}, L"--engine-bench-scenario web_persist_read");
+	gse::app::relaunch_self_on_exit(gse::app::relaunch_reason::handover);
+	gse::app::add_relaunch_handoff(L"--engine-bench-scenario web_persist_read");
 	co_return;
 }
 
@@ -795,13 +796,15 @@ auto sandbox::scenarios::web_persist_read(gse::scenario::context& ctx) -> gse::a
 	co_return;
 }
 
-auto sandbox::scenarios::record_static_shot(gse::scenario::context& ctx, const std::uint64_t settle_frames, const std::uint64_t record_frames) -> gse::async::task<> {
+auto sandbox::scenarios::record_static_shot(gse::scenario::context& ctx, const std::string_view scenario, const std::uint64_t settle_frames, const std::uint64_t record_frames) -> gse::async::task<> {
 	co_await gse::scenario::wait_settled(ctx);
 	co_await gse::scenario::wait_frames(ctx, settle_frames);
 
-	ctx.channels().push<gse::renderer::capture::toggle_recording_request>({});
+	ctx.channels().push<gse::renderer::capture::start_recording_request>({
+		.path = std::format("{}_{}.mp4", scenario, gse::system_clock::timestamp_filename()),
+	});
 	co_await gse::scenario::wait_frames(ctx, record_frames);
-	ctx.channels().push<gse::renderer::capture::toggle_recording_request>({});
+	ctx.channels().push<gse::renderer::capture::stop_recording_request>({});
 }
 
 auto sandbox::scenarios::carousel_bench(gse::scenario::context& ctx) -> gse::async::task<> {
@@ -829,11 +832,11 @@ auto sandbox::scenarios::swings_bench(gse::scenario::context& ctx) -> gse::async
 }
 
 auto sandbox::scenarios::carousel_showcase(gse::scenario::context& ctx) -> gse::async::task<> {
-	co_await record_static_shot(ctx, 90, 900);
+	co_await record_static_shot(ctx, "carousel_showcase", 90, 900);
 }
 
 auto sandbox::scenarios::dominoes_showcase(gse::scenario::context& ctx) -> gse::async::task<> {
-	co_await record_static_shot(ctx, 60, 420);
+	co_await record_static_shot(ctx, "dominoes_showcase", 60, 420);
 }
 
 auto sandbox::scenarios::pyramid(gse::scenario::context& ctx) -> gse::async::task<> {
@@ -1010,7 +1013,9 @@ auto sandbox::scenarios::record_clip(gse::scenario::context& ctx) -> gse::async:
 		co_await gse::scenario::wait_frames(ctx, 1);
 	}
 
-	ctx.channels().push<gse::renderer::capture::toggle_recording_request>({});
+	ctx.channels().push<gse::renderer::capture::start_recording_request>({
+		.path = std::format("record_clip_{}.mp4", gse::system_clock::timestamp_filename()),
+	});
 
 	for (std::uint64_t i = 0; i < record_frames; ++i) {
 		ctx.channels().push<gse::camera::request>({
@@ -1021,7 +1026,7 @@ auto sandbox::scenarios::record_clip(gse::scenario::context& ctx) -> gse::async:
 		co_await gse::scenario::wait_frames(ctx, 1);
 	}
 
-	ctx.channels().push<gse::renderer::capture::toggle_recording_request>({});
+	ctx.channels().push<gse::renderer::capture::stop_recording_request>({});
 }
 
 auto sandbox::scenarios::solver_showcase(gse::scenario::context& ctx) -> gse::async::task<> {
@@ -1041,7 +1046,9 @@ auto sandbox::scenarios::solver_showcase(gse::scenario::context& ctx) -> gse::as
 		co_await gse::scenario::wait_frames(ctx, 1);
 	}
 
-	ctx.channels().push<gse::renderer::capture::toggle_recording_request>({});
+	ctx.channels().push<gse::renderer::capture::start_recording_request>({
+		.path = std::format("solver_showcase_{}.mp4", gse::system_clock::timestamp_filename()),
+	});
 
 	const auto total = static_cast<float>(hold_frames + strike_frames + collapse_frames - 1);
 
@@ -1073,7 +1080,7 @@ auto sandbox::scenarios::solver_showcase(gse::scenario::context& ctx) -> gse::as
 		co_await gse::scenario::wait_frames(ctx, 1);
 	}
 
-	ctx.channels().push<gse::renderer::capture::toggle_recording_request>({});
+	ctx.channels().push<gse::renderer::capture::stop_recording_request>({});
 }
 
 auto sandbox::scenarios::sky_render_bench(gse::scenario::context& ctx) -> gse::async::task<> {
@@ -1130,7 +1137,9 @@ auto sandbox::scenarios::atmosphere_showcase(gse::scenario::context& ctx) -> gse
 		co_await gse::scenario::wait_frames(ctx, 1);
 	}
 
-	ctx.channels().push<gse::renderer::capture::toggle_recording_request>({});
+	ctx.channels().push<gse::renderer::capture::start_recording_request>({
+		.path = std::format("atmosphere_showcase_{}.mp4", gse::system_clock::timestamp_filename()),
+	});
 
 	for (std::uint64_t i = 0; i < record_frames; ++i) {
 		const float progress = static_cast<float>(i) / static_cast<float>(record_frames - 1);
@@ -1143,7 +1152,7 @@ auto sandbox::scenarios::atmosphere_showcase(gse::scenario::context& ctx) -> gse
 		co_await gse::scenario::wait_frames(ctx, 1);
 	}
 
-	ctx.channels().push<gse::renderer::capture::toggle_recording_request>({});
+	ctx.channels().push<gse::renderer::capture::stop_recording_request>({});
 }
 
 auto sandbox::scenarios::tumbler_showcase(gse::scenario::context& ctx) -> gse::async::task<> {
@@ -1167,7 +1176,9 @@ auto sandbox::scenarios::tumbler_showcase(gse::scenario::context& ctx) -> gse::a
 		co_await gse::scenario::wait_frames(ctx, 1);
 	}
 
-	ctx.channels().push<gse::renderer::capture::toggle_recording_request>({});
+	ctx.channels().push<gse::renderer::capture::start_recording_request>({
+		.path = std::format("tumbler_showcase_{}.mp4", gse::system_clock::timestamp_filename()),
+	});
 
 	for (std::uint64_t i = 0; i < record_frames; ++i) {
 		ctx.channels().push<gse::camera::request>({
@@ -1179,7 +1190,7 @@ auto sandbox::scenarios::tumbler_showcase(gse::scenario::context& ctx) -> gse::a
 		co_await gse::scenario::wait_frames(ctx, 1);
 	}
 
-	ctx.channels().push<gse::renderer::capture::toggle_recording_request>({});
+	ctx.channels().push<gse::renderer::capture::stop_recording_request>({});
 }
 
 auto sandbox::scenarios::cloud_showcase(gse::scenario::context& ctx) -> gse::async::task<> {
@@ -1199,7 +1210,9 @@ auto sandbox::scenarios::cloud_showcase(gse::scenario::context& ctx) -> gse::asy
 		co_await gse::scenario::wait_frames(ctx, 1);
 	}
 
-	ctx.channels().push<gse::renderer::capture::toggle_recording_request>({});
+	ctx.channels().push<gse::renderer::capture::start_recording_request>({
+		.path = std::format("cloud_showcase_{}.mp4", gse::system_clock::timestamp_filename()),
+	});
 
 	for (std::uint64_t i = 0; i < record_frames; ++i) {
 		const float progress = static_cast<float>(i) / static_cast<float>(record_frames - 1);
@@ -1213,7 +1226,7 @@ auto sandbox::scenarios::cloud_showcase(gse::scenario::context& ctx) -> gse::asy
 		co_await gse::scenario::wait_frames(ctx, 1);
 	}
 
-	ctx.channels().push<gse::renderer::capture::toggle_recording_request>({});
+	ctx.channels().push<gse::renderer::capture::stop_recording_request>({});
 }
 
 auto sandbox::scenarios::sunset_showcase(gse::scenario::context& ctx) -> gse::async::task<> {
@@ -1233,7 +1246,9 @@ auto sandbox::scenarios::sunset_showcase(gse::scenario::context& ctx) -> gse::as
 		co_await gse::scenario::wait_frames(ctx, 1);
 	}
 
-	ctx.channels().push<gse::renderer::capture::toggle_recording_request>({});
+	ctx.channels().push<gse::renderer::capture::start_recording_request>({
+		.path = std::format("sunset_showcase_{}.mp4", gse::system_clock::timestamp_filename()),
+	});
 
 	for (std::uint64_t i = 0; i < record_frames; ++i) {
 		const float progress = static_cast<float>(i) / static_cast<float>(record_frames - 1);
@@ -1247,7 +1262,7 @@ auto sandbox::scenarios::sunset_showcase(gse::scenario::context& ctx) -> gse::as
 		co_await gse::scenario::wait_frames(ctx, 1);
 	}
 
-	ctx.channels().push<gse::renderer::capture::toggle_recording_request>({});
+	ctx.channels().push<gse::renderer::capture::stop_recording_request>({});
 }
 
 auto sandbox::scenarios::light_hall_showcase(gse::scenario::context& ctx) -> gse::async::task<> {
@@ -1265,7 +1280,9 @@ auto sandbox::scenarios::light_hall_showcase(gse::scenario::context& ctx) -> gse
 		co_await gse::scenario::wait_frames(ctx, 1);
 	}
 
-	ctx.channels().push<gse::renderer::capture::toggle_recording_request>({});
+	ctx.channels().push<gse::renderer::capture::start_recording_request>({
+		.path = std::format("light_hall_showcase_{}.mp4", gse::system_clock::timestamp_filename()),
+	});
 
 	for (std::uint64_t i = 0; i < record_frames; ++i) {
 		ctx.channels().push<gse::camera::request>({
@@ -1279,7 +1296,7 @@ auto sandbox::scenarios::light_hall_showcase(gse::scenario::context& ctx) -> gse
 		co_await gse::scenario::wait_frames(ctx, 1);
 	}
 
-	ctx.channels().push<gse::renderer::capture::toggle_recording_request>({});
+	ctx.channels().push<gse::renderer::capture::stop_recording_request>({});
 }
 
 auto sandbox::scenarios::sky_horizon_probe(gse::scenario::context& ctx) -> gse::async::task<> {
@@ -1424,7 +1441,9 @@ auto sandbox::scenarios::lighting_showcase(gse::scenario::context& ctx) -> gse::
 		co_await gse::scenario::wait_frames(ctx, 1);
 	}
 
-	ctx.channels().push<gse::renderer::capture::toggle_recording_request>({});
+	ctx.channels().push<gse::renderer::capture::start_recording_request>({
+		.path = std::format("lighting_showcase_{}.mp4", gse::system_clock::timestamp_filename()),
+	});
 
 	for (std::uint64_t i = 0; i < record_frames; ++i) {
 		ctx.channels().push<gse::camera::request>({
@@ -1435,7 +1454,7 @@ auto sandbox::scenarios::lighting_showcase(gse::scenario::context& ctx) -> gse::
 		co_await gse::scenario::wait_frames(ctx, 1);
 	}
 
-	ctx.channels().push<gse::renderer::capture::toggle_recording_request>({});
+	ctx.channels().push<gse::renderer::capture::stop_recording_request>({});
 }
 
 auto sandbox::scenarios::capture_parity_frame(gse::scenario::context& ctx, const std::string_view name, const gse::camera::target target) -> gse::async::task<> {
@@ -1470,6 +1489,24 @@ auto sandbox::scenarios::lighting_parity(gse::scenario::context& ctx) -> gse::as
 	co_await gse::scenario::wait_settled(ctx);
 	ctx.channels().push<spawn_lights_request>({});
 	co_await capture_parity_frame(ctx, "lighting_parity", lighting_target(0.f));
+}
+
+auto sandbox::scenarios::resize_churn(gse::scenario::context& ctx) -> gse::async::task<> {
+	co_await gse::scenario::wait_settled(ctx);
+	constexpr std::array extents{
+		gse::vec2i{ 1280, 720 },
+		gse::vec2i{ 960, 540 },
+		gse::vec2i{ 1600, 900 },
+		gse::vec2i{ 800, 600 },
+	};
+	for (std::size_t i = 0; i < 16; ++i) {
+		ctx.channels().push<gse::window_resize_request>({ .size = extents[i % extents.size()] });
+		gse::log::println("scenario: resize_churn step {} -> {}", i, extents[i % extents.size()]);
+		co_await gse::scenario::wait_frames(ctx, 20);
+	}
+	while (true) {
+		co_await gse::scenario::wait_frames(ctx, 1);
+	}
 }
 
 auto sandbox::scenarios::textured_parity(gse::scenario::context& ctx) -> gse::async::task<> {
@@ -2594,6 +2631,16 @@ auto sandbox::scenarios::audio_reverb_stress_device(gse::scenario::context& ctx)
 		audio_reverb_hall_size(),
 		ctx.owners<gse::audio::listener_component>().size()
 	);
+	while (true) {
+		co_await gse::scenario::wait_frames(ctx, 1);
+		std::this_thread::sleep_for(frame_pause);
+	}
+}
+
+auto sandbox::scenarios::audio_device_boot(gse::scenario::context& ctx) -> gse::async::task<> {
+	constexpr std::chrono::milliseconds frame_pause(16);
+
+	co_await gse::scenario::wait_settled(ctx);
 	while (true) {
 		co_await gse::scenario::wait_frames(ctx, 1);
 		std::this_thread::sleep_for(frame_pause);

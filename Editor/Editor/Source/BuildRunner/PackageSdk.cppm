@@ -155,9 +155,6 @@ auto gse::ide::package_system::run(context& ctx, data& d, const channel_read<pac
 	std::string inbox_id;
 	const std::vector<build_inbox::package_request> scanned = d.scan.take().value_or(std::vector<build_inbox::package_request>{});
 	for (const build_inbox::package_request& incoming : scanned) {
-		if (!config::owns_request(incoming.cwd, incoming.project)) {
-			continue;
-		}
 		build_inbox::consume_package_request(incoming.id);
 		if (d.job.active() || build_d.building || !inbox_id.empty()) {
 			build_inbox::publish({
@@ -174,7 +171,11 @@ auto gse::ide::package_system::run(context& ctx, data& d, const channel_read<pac
 	}
 	if (!d.scan.active() && d.poll.tick()) {
 		d.scan.start([] {
-			return build_inbox::peek_package_requests();
+			std::vector<build_inbox::package_request> owned = build_inbox::peek_package_requests();
+			std::erase_if(owned, [](const build_inbox::package_request& request) {
+				return !config::owns_request(request.cwd, request.project);
+			});
+			return owned;
 		}, trace_id<"package_system::scan">(), task::lane::io);
 	}
 

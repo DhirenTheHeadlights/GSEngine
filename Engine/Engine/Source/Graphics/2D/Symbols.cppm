@@ -1,15 +1,14 @@
 export module gse.graphics:symbols;
 
+import gse.assets;
+import gse.math;
+import gse.time;
 import std;
 
-import gse.math;
-import gse.assets;
-import gse.time;
-
-import :ui_renderer;
-import :texture;
 import :render_layer;
+import :texture;
 import :types;
+import :ui_renderer;
 
 export namespace gse::gui::symbol {
 	struct paint {
@@ -127,11 +126,7 @@ namespace gse::gui::symbol {
 }
 
 constexpr auto gse::gui::symbol::segment(const vec2f from, const vec2f to) -> stroke {
-	return {
-		.kind = shape::segment,
-		.from = from,
-		.to = to,
-	};
+	return { .kind = shape::segment, .from = from, .to = to };
 }
 
 constexpr auto gse::gui::symbol::arc(const vec2f center, const float radius, const angle begin, const angle sweep) -> stroke {
@@ -428,9 +423,10 @@ auto gse::gui::symbol::to_arc_command(const stroke& st, const vec2f center, cons
 }
 
 auto gse::gui::symbol::to_command(const stroke& st, const vec2f center, const float extent, const float half_thickness, const paint& p) -> renderer::sprite_command {
-	return st.kind == shape::arc
-		? to_arc_command(st, center, extent, half_thickness, p)
-		: to_segment_command(st, center, extent, half_thickness, p);
+	if (st.kind == shape::arc) {
+		return to_arc_command(st, center, extent, half_thickness, p);
+	}
+	return to_segment_command(st, center, extent, half_thickness, p);
 }
 
 auto gse::gui::symbol::snap_to_pixel_center(const vec2f point) -> vec2f {
@@ -447,7 +443,10 @@ auto gse::gui::symbol::draw(const draw_context& ctx, std::span<const stroke> str
 		return;
 	}
 	const vec2f center = snap_to_pixel_center(box.center());
-	const float half_thickness = std::max(min_half_thickness, (p.thickness > 0.f ? p.thickness : extent * default_weight) * 0.5f);
+	const float half_thickness = std::max(
+		min_half_thickness,
+		(p.thickness > 0.f ? p.thickness : extent * default_weight) * 0.5f
+	);
 	for (const stroke& st : strokes) {
 		renderer::sprite_command cmd = to_command(st, center, extent, half_thickness, p);
 		cmd.texture = ctx.blank_texture;
@@ -461,7 +460,10 @@ auto gse::gui::symbol::draw(std::vector<renderer::sprite_command>& out, resource
 		return;
 	}
 	const vec2f center = snap_to_pixel_center(box.center());
-	const float half_thickness = std::max(min_half_thickness, (p.thickness > 0.f ? p.thickness : extent * default_weight) * 0.5f);
+	const float half_thickness = std::max(
+		min_half_thickness,
+		(p.thickness > 0.f ? p.thickness : extent * default_weight) * 0.5f
+	);
 	for (const stroke& st : strokes) {
 		renderer::sprite_command cmd = to_command(st, center, extent, half_thickness, p);
 		cmd.texture = blank;

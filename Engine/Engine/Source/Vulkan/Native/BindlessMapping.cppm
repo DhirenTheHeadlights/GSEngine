@@ -1,9 +1,8 @@
 export module gse.vulkan:bindless_mapping;
 
+import gse.gpu_backend;
 import std;
 import vulkan;
-
-import gse.gpu_backend;
 
 export namespace gse::vulkan {
 	struct bindless_mapping_result {
@@ -117,10 +116,7 @@ auto gse::vulkan::reflect_descriptor_bindings(const std::span<const std::uint32_
 				break;
 			}
 			case op_type_pointer: {
-				pointers[spirv[i + 1]] = {
-					.storage_class = spirv[i + 2],
-					.pointee = spirv[i + 3],
-				};
+				pointers[spirv[i + 1]] = { .storage_class = spirv[i + 2], .pointee = spirv[i + 3] };
 				break;
 			}
 			case op_type_array:
@@ -130,7 +126,12 @@ auto gse::vulkan::reflect_descriptor_bindings(const std::span<const std::uint32_
 			}
 			case op_type_image: {
 				const auto sampled = count > 7 ? spirv[i + 7] : 0u;
-				kinds[spirv[i + 1]] = sampled == 2 ? type_kind::storage_image : type_kind::sampled_image;
+				if (sampled == 2) {
+					kinds[spirv[i + 1]] = type_kind::storage_image;
+				}
+				else {
+					kinds[spirv[i + 1]] = type_kind::sampled_image;
+				}
 				break;
 			}
 			case op_type_sampler: {
@@ -150,10 +151,7 @@ auto gse::vulkan::reflect_descriptor_bindings(const std::span<const std::uint32_
 				break;
 			}
 			case op_variable: {
-				variables.push_back({
-					.id = spirv[i + 2],
-					.pointer_type = spirv[i + 1],
-				});
+				variables.push_back({ .id = spirv[i + 2], .pointer_type = spirv[i + 1] });
 				break;
 			}
 			default:
@@ -169,10 +167,7 @@ auto gse::vulkan::reflect_descriptor_bindings(const std::span<const std::uint32_
 			continue;
 		}
 
-		reflected_binding rb{
-			.set = set_it->second,
-			.binding = binding_it->second,
-		};
+		reflected_binding rb{ .set = set_it->second, .binding = binding_it->second };
 
 		if (const auto name_it = names.find(var.id); name_it != names.end() && name_it->second == "globalParams") {
 			rb.is_global_params = true;
@@ -209,9 +204,12 @@ auto gse::vulkan::reflect_descriptor_bindings(const std::span<const std::uint32_
 				rb.type = gpu::descriptor_type::acceleration_structure;
 				break;
 			case type_kind::structure:
-				rb.type = ptr_it->second.storage_class == storage_class_uniform
-					? gpu::descriptor_type::uniform_buffer
-					: gpu::descriptor_type::storage_buffer;
+				if (ptr_it->second.storage_class == storage_class_uniform) {
+					rb.type = gpu::descriptor_type::uniform_buffer;
+				}
+				else {
+					rb.type = gpu::descriptor_type::storage_buffer;
+				}
 				break;
 			default:
 				continue;
@@ -230,7 +228,9 @@ auto gse::vulkan::build_bindless_mappings(const std::span<const std::uint32_t> s
 		if (!rb.is_global_params) {
 			continue;
 		}
-		const std::uint64_t key = (static_cast<std::uint64_t>(rb.set) << 24) | (static_cast<std::uint64_t>(rb.binding) << 8) | static_cast<std::uint64_t>(rb.type);
+		const std::uint64_t key = (static_cast<std::uint64_t>(rb.set) << 24) | (static_cast<std::uint64_t>(rb.binding) << 8) | static_cast<std::uint64_t>(
+			rb.type
+		);
 		if (std::ranges::find(seen, key) != seen.end()) {
 			continue;
 		}

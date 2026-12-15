@@ -3,7 +3,6 @@ export module gse.meta:enums;
 import std;
 
 export namespace gse {
-
 	template <typename E>
 	requires std::is_enum_v<E>
 	constexpr auto enum_to_string(

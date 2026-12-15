@@ -114,7 +114,10 @@ auto gse::physics::shadow_step::report_step(const data& d, const pending_step& r
 		const auto& gpu = solved[sample.body_index];
 		const auto& cpu = record.cpu_post[i];
 
-		const length position_residual = distance(origin_from_com(gpu.position, gpu.orientation, gpu.com_local), cpu.position);
+		const length position_residual = distance(
+			origin_from_com(gpu.position, gpu.orientation, gpu.com_local),
+			cpu.position
+		);
 		const velocity velocity_residual = magnitude(gpu.velocity - cpu.velocity);
 
 		++compared;
@@ -211,9 +214,12 @@ auto gse::physics::shadow_step::report_step(const data& d, const pending_step& r
 		for (std::size_t k = 0; k < v.size(); ++k) {
 			v[k] = std::bit_cast<float>(narrow_debug[base + k]);
 		}
-		const bool empty_slot = std::ranges::all_of(v, [](const float x) {
-			return x == 0.f;
-		});
+		const bool empty_slot = std::ranges::all_of(
+			v,
+			[](const float x) {
+				return x == 0.f;
+			}
+		);
 		if (empty_slot) {
 			break;
 		}
@@ -266,7 +272,10 @@ auto gse::physics::shadow_step::report_step(const data& d, const pending_step& r
 	}
 
 	if (narrow_debug.size() > vbd::limits.state_debug_count_index) {
-		const auto debug_count = std::min(narrow_debug[vbd::limits.state_debug_count_index], vbd::limits.max_narrow_phase_debug_records);
+		const auto debug_count = std::min(
+			narrow_debug[vbd::limits.state_debug_count_index],
+			vbd::limits.max_narrow_phase_debug_records
+		);
 		for (std::uint32_t r = 0; r < debug_count; ++r) {
 			const auto base = vbd::limits.collision_state_header_uints + r * vbd::limits.narrow_phase_debug_record_uints;
 			if (base + 7 >= narrow_debug.size()) {
@@ -412,7 +421,17 @@ auto gse::physics::shadow_step::resolve_retired(data& d) -> void {
 			continue;
 		}
 
-		report_step(d, record, solved, diag, grounded, narrow_debug, contact_dump, adjacency_meta, adjacency_dump);
+		report_step(
+			d,
+			record,
+			solved,
+			diag,
+			grounded,
+			narrow_debug,
+			contact_dump,
+			adjacency_meta,
+			adjacency_dump
+		);
 	}
 
 	d.pending.erase(d.pending.begin(), d.pending.begin() + static_cast<std::ptrdiff_t>(consumed));
@@ -481,10 +500,22 @@ auto gse::physics::shadow_step::run(data& d, const shared_view<physics::data> ph
 	build_mass_properties(view, body_props);
 	view.mass_props = body_props;
 
-	build_body_states(view, phys.sleep_counters, bodies, id_to_body_index, id_to_body_index_entries, has_transform);
+	build_body_states(
+		view,
+		phys.sleep_counters,
+		bodies,
+		id_to_body_index,
+		id_to_body_index_entries,
+		has_transform
+	);
 	build_body_bounds(view, id_to_body_index, has_transform, bodies);
 
-	const auto inputs = gather_step_inputs(motor, transform, motion, std::span<const impulse_request>{});
+	const auto inputs = gather_step_inputs(
+		motor,
+		transform,
+		motion,
+		std::span<const impulse_request>{}
+	);
 	std::vector<vbd::velocity_motor_constraint> motors;
 	build_motor_constraints(inputs.motors, id_to_body_index, phys.body_airborne, bodies, motors);
 
@@ -508,7 +539,13 @@ auto gse::physics::shadow_step::run(data& d, const shared_view<physics::data> ph
 	}
 
 	std::vector<vbd::body_collision_filter> body_filters;
-	build_body_filters(view.collision_owners, view.collisions, id_to_body_index, bodies.size(), body_filters);
+	build_body_filters(
+		view.collision_owners,
+		view.collisions,
+		id_to_body_index,
+		bodies.size(),
+		body_filters
+	);
 	build_non_colliding_slots(phys.non_colliding_pairs, id_to_body_index, d.non_colliding_pairs);
 
 	const auto& cfg = phys.vbd_solver.config();
@@ -552,10 +589,7 @@ auto gse::physics::shadow_step::run(data& d, const shared_view<physics::data> ph
 
 	d.solver.upload(payload);
 
-	d.pending.push_back({
-		.step = d.step_index,
-		.pre = std::move(snapshot),
-	});
+	d.pending.push_back({ .step = d.step_index, .pre = std::move(snapshot) });
 	++d.step_index;
 
 	co_return;

@@ -1,14 +1,17 @@
 module gse.os:image_loader_impl;
 
+import gse.assert;
+import gse.math;
 import std;
 
 import :image_loader;
 
-import gse.assert;
-import gse.math;
-
 auto gse::image::load(const std::filesystem::path& path) -> data {
-	assert(false, "Image decoding is unsupported on this platform: {}", path.generic_display_string());
+	assert(
+		false,
+		"Image decoding is unsupported on this platform: {}",
+		path.generic_display_string()
+	);
 	return {};
 }
 

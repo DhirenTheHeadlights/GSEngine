@@ -134,8 +134,7 @@ export namespace gse::vulkan {
 }
 
 gse::vulkan::command::command(std::array<family_pool, gpu::queue_type_count> pools, std::array<std::uint32_t, gpu::queue_type_count> families)
-	: m_pools(std::move(pools)), m_families(families) {
-}
+	: m_pools(std::move(pools)), m_families(families) {}
 
 auto gse::vulkan::command::make_primary_pool(const device& device_data, const std::uint32_t family, const std::string_view label) -> family_pool {
 	const vk::CommandPoolCreateInfo pool_info{
@@ -143,7 +142,11 @@ auto gse::vulkan::command::make_primary_pool(const device& device_data, const st
 		.queueFamilyIndex = family,
 	};
 	auto [pool_result, pool] = device_data.raii_device().createCommandPool(pool_info);
-	assert(pool_result == vk::Result::eSuccess, "failed to create command pool: {}", vk::to_string(pool_result));
+	assert(
+		pool_result == vk::Result::eSuccess,
+		"failed to create command pool: {}",
+		vk::to_string(pool_result)
+	);
 
 	const std::string pool_name = std::format("Primary Command Pool ({})", label);
 	const vk::DebugUtilsObjectNameInfoEXT pool_name_info{
@@ -160,7 +163,11 @@ auto gse::vulkan::command::make_primary_pool(const device& device_data, const st
 	};
 
 	auto [buffers_result, buffers] = device_data.raii_device().allocateCommandBuffers(alloc_info);
-	assert(buffers_result == vk::Result::eSuccess, "failed to allocate command buffers: {}", vk::to_string(buffers_result));
+	assert(
+		buffers_result == vk::Result::eSuccess,
+		"failed to allocate command buffers: {}",
+		vk::to_string(buffers_result)
+	);
 
 	for (std::uint32_t i = 0; i < buffers.size(); ++i) {
 		const std::string name = std::format("Primary Command Buffer ({}) frame={}", label, i);
@@ -172,10 +179,7 @@ auto gse::vulkan::command::make_primary_pool(const device& device_data, const st
 		device_data.raii_device().setDebugUtilsObjectNameEXT(name_info);
 	}
 
-	return family_pool{
-		.pool = std::move(pool),
-		.buffers = std::move(buffers),
-	};
+	return family_pool{ .pool = std::move(pool), .buffers = std::move(buffers) };
 }
 
 auto gse::vulkan::command::create(const device& device_data, const std::array<std::uint32_t, gpu::queue_type_count>& queue_families) -> command {
@@ -193,7 +197,11 @@ auto gse::vulkan::command::create(const device& device_data, const std::array<st
 			}
 		}
 		if (!duplicate) {
-			pools[i] = make_primary_pool(device_data, queue_families[i], std::format("queue_{}", i));
+			pools[i] = make_primary_pool(
+				device_data,
+				queue_families[i],
+				std::format("queue_{}", i)
+			);
 		}
 	}
 
@@ -213,8 +221,7 @@ auto gse::vulkan::command::frame_command_buffer(const gpu::queue_type queue, con
 }
 
 gse::vulkan::worker_command_pools::worker_command_pools(std::array<family_pools, gpu::queue_type_count> pools, std::array<std::uint32_t, gpu::queue_type_count> families)
-	: m_pools(std::move(pools)), m_families(families) {
-}
+	: m_pools(std::move(pools)), m_families(families) {}
 
 gse::vulkan::worker_command_pools::~worker_command_pools() = default;
 
@@ -228,10 +235,20 @@ auto gse::vulkan::worker_command_pools::allocate_into_slot(const device& device_
 	};
 
 	auto [buffers_result, buffers] = device_data.raii_device().allocateCommandBuffers(alloc_info);
-	assert(buffers_result == vk::Result::eSuccess, "failed to allocate command buffers: {}", vk::to_string(buffers_result));
+	assert(
+		buffers_result == vk::Result::eSuccess,
+		"failed to allocate command buffers: {}",
+		vk::to_string(buffers_result)
+	);
 
 	for (std::size_t i = 0; i < buffers.size(); ++i) {
-		const std::string buffer_name = std::format("Worker {} Frame {} Buffer {} ({})", slot.worker, slot.frame, first + i, slot.label);
+		const std::string buffer_name = std::format(
+			"Worker {} Frame {} Buffer {} ({})",
+			slot.worker,
+			slot.frame,
+			first + i,
+			slot.label
+		);
 		const vk::DebugUtilsObjectNameInfoEXT buffer_name_info{
 			.objectType = vk::ObjectType::eCommandBuffer,
 			.objectHandle = std::bit_cast<std::uint64_t>(*buffers[i]),
@@ -256,9 +273,18 @@ auto gse::vulkan::worker_command_pools::build_family_pools(const device& device_
 		};
 
 		auto [pool_result, pool] = device_data.raii_device().createCommandPool(pool_info);
-		assert(pool_result == vk::Result::eSuccess, "failed to create command pool: {}", vk::to_string(pool_result));
+		assert(
+			pool_result == vk::Result::eSuccess,
+			"failed to create command pool: {}",
+			vk::to_string(pool_result)
+		);
 
-		const std::string pool_name = std::format("Worker {} Frame {} Command Pool ({})", worker, frame, label);
+		const std::string pool_name = std::format(
+			"Worker {} Frame {} Command Pool ({})",
+			worker,
+			frame,
+			label
+		);
 		const vk::DebugUtilsObjectNameInfoEXT pool_name_info{
 			.objectType = vk::ObjectType::eCommandPool,
 			.objectHandle = std::bit_cast<std::uint64_t>(*pool),
@@ -288,9 +314,7 @@ auto gse::vulkan::worker_command_pools::build_family_pools(const device& device_
 		pools.emplace_back(std::move(frame_0), std::move(frame_1));
 	}
 
-	return family_pools{
-		.per_worker = std::move(pools)
-	};
+	return family_pools{ .per_worker = std::move(pools) };
 }
 
 auto gse::vulkan::worker_command_pools::create(const device& device_data, const std::array<std::uint32_t, gpu::queue_type_count>& queue_families, const std::size_t worker_count, const std::size_t buffers_per_pool) -> worker_command_pools {

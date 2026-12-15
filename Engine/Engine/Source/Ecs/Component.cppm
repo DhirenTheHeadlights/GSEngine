@@ -11,6 +11,10 @@ export namespace gse {
 	template <typename T>
 	using network_data_t = project_by_annotation<T, networked_tag>;
 
+	struct content_loading {
+		id holder;
+	};
+
 	template <typename T>
 	auto extract_networked(
 		const T& c
@@ -28,7 +32,9 @@ auto gse::extract_networked(const T& c) -> network_data_t<T> {
 	network_data_t<T> nd{};
 	template for (constexpr auto m : std::define_static_array(std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::unchecked()))) {
 		if constexpr (has_annotation<networked_tag>(m)) {
-			constexpr auto target = find_field_by_name<network_data_t<T>>(std::meta::identifier_of(m));
+			constexpr auto target = find_field_by_name<network_data_t<T>>(
+				std::meta::identifier_of(m)
+			);
 			if constexpr (target != std::meta::info{}) {
 				using src_type = typename[:std::meta::type_of(m):];
 				using dst_type = typename[:std::meta::type_of(target):];

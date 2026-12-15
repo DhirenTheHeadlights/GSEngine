@@ -14,10 +14,7 @@ import :vector_math;
 
 export namespace gse {
 	template <typename T, internal::is_quantity QPos, internal::is_quantity QTgt>
-	requires std::same_as<typename QPos::value_type, T> &&
-		std::same_as<typename QTgt::value_type, T> &&
-		internal::same_unit_family_v<typename QPos::quantity_tag, length_tag> &&
-		internal::same_unit_family_v<typename QTgt::quantity_tag, length_tag>
+	requires std::same_as<typename QPos::value_type, T> && std::same_as<typename QTgt::value_type, T> && internal::same_unit_family_v<typename QPos::quantity_tag, length_tag> && internal::same_unit_family_v<typename QTgt::quantity_tag, length_tag>
 	constexpr auto look_at(
 		const vec3<QPos>& position,
 		const vec3<QTgt>& target,
@@ -46,8 +43,7 @@ export namespace gse {
 	) -> projection_matrix pre(right != left && top != bottom && near != far);
 
 	template <typename T, internal::is_quantity Q>
-	requires std::same_as<typename Q::value_type, T> &&
-		internal::same_unit_family_v<typename Q::quantity_tag, length_tag>
+	requires std::same_as<typename Q::value_type, T> && internal::same_unit_family_v<typename Q::quantity_tag, length_tag>
 	constexpr auto translate(
 		const mat4<T>& matrix,
 		const vec3<Q>& translation

@@ -1,8 +1,7 @@
 module gse.audio:modal_impl;
 
-import std;
-
 import gse.math;
+import std;
 
 import :modal;
 
@@ -148,9 +147,13 @@ auto gse::audio::diagonalize(std::vector<double>& matrix, std::vector<double>& v
 		at(vectors, index, index) = 1.0;
 	}
 
-	const double total = std::ranges::fold_left(matrix, 0.0, [](const double sum, const double value) {
-		return sum + value * value;
-	});
+	const double total = std::ranges::fold_left(
+		matrix,
+		0.0,
+		[](const double sum, const double value) {
+			return sum + value * value;
+		}
+	);
 
 	for (int sweep = 0; sweep < sweep_limit; ++sweep) {
 		double off_diagonal = 0.0;
@@ -170,7 +173,9 @@ auto gse::audio::diagonalize(std::vector<double>& matrix, std::vector<double>& v
 					continue;
 				}
 				const double theta = (at(matrix, q, q) - at(matrix, p, p)) / (2.0 * coupling);
-				const double tangent = std::copysign(1.0, theta) / (std::abs(theta) + std::sqrt(theta * theta + 1.0));
+				const double tangent = std::copysign(1.0, theta) / (std::abs(theta) + std::sqrt(
+					theta * theta + 1.0
+				));
 				const double cosine = 1.0 / std::sqrt(tangent * tangent + 1.0);
 				const double sine = tangent * cosine;
 
@@ -227,13 +232,36 @@ auto gse::audio::solve_box_modes(const vec3f& proportions, const float poisson_r
 				const std::size_t k = unknowns[column].component;
 				const ritz_term& second = terms[unknowns[column].term];
 
-				const double cross_scale = 1.0 / (static_cast<double>(proportions[i]) * static_cast<double>(proportions[k]));
-				double entry = dilation * cross_scale * gradient_overlap(slope, slope_overlap, i, k, first, second);
-				entry += shear * cross_scale * gradient_overlap(slope, slope_overlap, k, i, first, second);
+				const double cross_scale = 1.0 / (static_cast<double>(proportions[i]) * static_cast<double>(
+					proportions[k]
+				));
+				double entry = dilation * cross_scale * gradient_overlap(
+					slope,
+					slope_overlap,
+					i,
+					k,
+					first,
+					second
+				);
+				entry += shear * cross_scale * gradient_overlap(
+					slope,
+					slope_overlap,
+					k,
+					i,
+					first,
+					second
+				);
 				if (i == k) {
 					for (std::size_t axis = 0; axis < 3; ++axis) {
 						const double along = proportions[axis];
-						entry += shear / (along * along) * gradient_overlap(slope, slope_overlap, axis, axis, first, second);
+						entry += shear / (along * along) * gradient_overlap(
+							slope,
+							slope_overlap,
+							axis,
+							axis,
+							first,
+							second
+						);
 					}
 				}
 				stiffness[row * size + column] = entry;
@@ -258,10 +286,7 @@ auto gse::audio::solve_box_modes(const vec3f& proportions, const float poisson_r
 		const auto& block = blocks[block_index];
 		const std::size_t size = block.unknowns.size();
 
-		box_mode mode{
-			.stiffness = stiffness,
-			.shape = std::vector<float>(3 * terms.size(), 0.f),
-		};
+		box_mode mode{ .stiffness = stiffness, .shape = std::vector<float>(3 * terms.size(), 0.f) };
 		for (std::size_t row = 0; row < size; ++row) {
 			const auto& [component, term] = block.unknowns[row];
 			const auto weight = static_cast<float>(block.vectors[row * size + column]);
@@ -308,5 +333,9 @@ auto gse::audio::mode_displacement(const std::span<const float> shape, const vec
 			}
 		}
 	}
-	return vec3f(static_cast<float>(moved[0]), static_cast<float>(moved[1]), static_cast<float>(moved[2]));
+	return vec3f(
+		static_cast<float>(moved[0]),
+		static_cast<float>(moved[1]),
+		static_cast<float>(moved[2])
+	);
 }

@@ -1,8 +1,8 @@
 export module gse.assets:resolve_handles;
 
-import std;
-import gse.meta;
 import gse.ecs;
+import gse.meta;
+import std;
 
 import :registry;
 import :resource_handle;

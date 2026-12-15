@@ -73,7 +73,7 @@ auto gse::renderer::light_tile_heatmap::frame(const context& ctx, shared_view<gp
 			.opacity = d.heatmap_opacity,
 		},
 		{
-			.tile_light_table = gpu_s.device->buffer_slot(lc_r.tile_light_table_buffers[frame_index]),
+			.tile_light_table = gpu_s.device->buffer_slot(lc_r.tile_light_table_buffers[frame_index].handle()),
 		}
 	);
 	rec.draw(3);

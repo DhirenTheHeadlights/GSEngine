@@ -1,8 +1,7 @@
 module gse.time:system_clock_impl;
 
-import std;
-
 import gse.math;
+import std;
 
 import :system_clock;
 

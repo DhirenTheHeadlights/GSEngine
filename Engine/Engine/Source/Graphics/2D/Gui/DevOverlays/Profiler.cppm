@@ -71,12 +71,7 @@ auto gse::gui::collect_visible_rows(const trace::frame_view& fv, const std::span
 			continue;
 		}
 
-		profile_row row{
-			.id = n.id,
-			.start = n.start,
-			.stop = n.stop,
-			.self = n.self
-		};
+		profile_row row{ .id = n.id, .start = n.start, .stop = n.stop, .self = n.self };
 
 		collect_visible_rows(fv, fv.child_indices(n), hidden, row.children);
 
@@ -228,10 +223,13 @@ auto gse::gui::profiler::draw(draw_context& ctx, id& hot, id& active, id& focus)
 		);
 		draw::fill_surface(ctx, r, ctx.style.overlay.header, {});
 
-		draw::label(ctx, r.inset({ pad * 0.5f, 0.f }), txt, ctx.style.overlay.cell, {
-			.color = ctx.style.overlay.cell_color,
-			.clip_rect = r,
-		});
+		draw::label(
+			ctx,
+			r.inset({ pad * 0.5f, 0.f }),
+			txt,
+			ctx.style.overlay.cell,
+			{ .color = ctx.style.overlay.cell_color, .clip_rect = r }
+		);
 	};
 
 	constexpr std::string_view time_unit = std::string_view(microseconds.unit_name);
@@ -272,60 +270,74 @@ auto gse::gui::profiler::draw(draw_context& ctx, id& hot, id& active, id& focus)
 		.is_leaf = [](const profile_row& n) -> bool {
 			return n.children.empty();
 		},
-		.custom_draw =
-			[=](
-				const profile_row& n,
-				builder& row_ui,
-				const rectf& row,
-				bool,
-				bool,
-				int
+		.custom_draw = [=](
+			const profile_row& n,
+			builder& row_ui,
+			const rectf& row,
+			bool,
+			bool,
+			int
 	) {
-				const draw_context& draw_ctx = row_ui.ctx;
-				const bool has_cpu_timing = n.stop > n.start;
-				const time_t<double> duration = has_cpu_timing ? time_t<double>(n.stop - n.start) : time_t<double>{};
-				const time_t<double> self = has_cpu_timing ? time_t<double>(n.self) : time_t<double>{};
-				const double pct_frame = (frame_span > time_t<double>{} && has_cpu_timing) ? duration / frame_span * 100.0 : 0.0;
+			const draw_context& draw_ctx = row_ui.ctx;
+			const bool has_cpu_timing = n.stop > n.start;
+			const time_t<double> duration = has_cpu_timing ? time_t<double>(n.stop - n.start) : time_t<double>{};
+			const time_t<double> self = has_cpu_timing ? time_t<double>(n.self) : time_t<double>{};
+			const double pct_frame = (frame_span > time_t<double>{} && has_cpu_timing) ? duration / frame_span * 100.0 : 0.0;
 
-				std::array<char, 32> buf{};
+			std::array<char, 32> buf{};
 
-				auto draw_col = [&](const std::string_view val, float x, float w) {
-					const rectf box = rectf::from_position_size(
-						{ x, row.top() },
-						{ w, row.height() }
+			auto draw_col = [&](const std::string_view val, float x, float w) {
+				const rectf box = rectf::from_position_size(
+					{ x, row.top() },
+					{ w, row.height() }
+				);
+
+				draw::fill_surface(draw_ctx, box, draw_ctx.style.overlay.row, {});
+
+				draw::label(
+					draw_ctx,
+					box.inset({ pad * 0.5f, 0.f }),
+					val,
+					draw_ctx.style.overlay.cell,
+					{ .color = draw_ctx.style.overlay.cell_color, .clip_rect = box }
+				);
+			};
+
+			if (has_cpu_timing) {
+				draw_col(
+					format_into(buf, "{:.1f:{}!}", duration, time_unit),
+					draw_x_dur,
+					w_dur
 					);
-
-					draw::fill_surface(draw_ctx, box, draw_ctx.style.overlay.row, {});
-
-					draw::label(draw_ctx, box.inset({ pad * 0.5f, 0.f }), val, draw_ctx.style.overlay.cell, {
-						.color = draw_ctx.style.overlay.cell_color,
-						.clip_rect = box,
-					});
-				};
-
-				if (has_cpu_timing) {
-					draw_col(format_into(buf, "{:.1f:{}!}", duration, time_unit), draw_x_dur, w_dur);
-					draw_col(format_into(buf, "{:.1f:{}!}", self, time_unit), draw_x_self, w_self);
-					draw_col(format_into(buf, "{:.1f}", pct_frame), draw_x_frame, w_frame);
-				}
-				else {
-					draw_col("", draw_x_dur, w_dur);
-					draw_col("", draw_x_self, w_self);
-					draw_col("", draw_x_frame, w_frame);
-				}
-
-				const auto node_id = n.id;
-				const auto gpu_agg = profile::lookup(node_id, profile::domain::gpu);
-				const auto cpu_agg = gpu_agg ? std::nullopt : profile::lookup(node_id, profile::domain::cpu);
-				if (const auto& agg = gpu_agg ? gpu_agg : cpu_agg) {
-					draw_col(format_into(buf, "{:.1f:{}!}", agg->ema, time_unit), draw_x_avg, w_avg);
-					draw_col(format_into(buf, "{:.1f:{}!}", agg->peak, time_unit), draw_x_peak, w_peak);
-				}
-				else {
-					draw_col("", draw_x_avg, w_avg);
-					draw_col("", draw_x_peak, w_peak);
-				}
+				draw_col(format_into(buf, "{:.1f:{}!}", self, time_unit), draw_x_self, w_self);
+				draw_col(format_into(buf, "{:.1f}", pct_frame), draw_x_frame, w_frame);
 			}
+			else {
+				draw_col("", draw_x_dur, w_dur);
+				draw_col("", draw_x_self, w_self);
+				draw_col("", draw_x_frame, w_frame);
+			}
+
+			const auto node_id = n.id;
+			const auto gpu_agg = profile::lookup(node_id, profile::domain::gpu);
+			const auto cpu_agg = gpu_agg ? std::nullopt : profile::lookup(node_id, profile::domain::cpu);
+			if (const auto& agg = gpu_agg ? gpu_agg : cpu_agg) {
+				draw_col(
+					format_into(buf, "{:.1f:{}!}", agg->ema, time_unit),
+					draw_x_avg,
+					w_avg
+					);
+				draw_col(
+					format_into(buf, "{:.1f:{}!}", agg->peak, time_unit),
+					draw_x_peak,
+					w_peak
+					);
+			}
+			else {
+				draw_col("", draw_x_avg, w_avg);
+				draw_col("", draw_x_peak, w_peak);
+			}
+		},
 	};
 
 	ids::scope _("gui.tree.profiler");

@@ -3,8 +3,8 @@ export module gse.math:vector_math;
 import std;
 
 import :libm;
-import :vector;
 import :units;
+import :vector;
 
 export namespace gse {
 	template <is_vec V1, is_vec V2>
@@ -345,7 +345,10 @@ constexpr auto gse::abs(const V& v) -> V {
 template <gse::is_vec V1, gse::is_vec V2>
 requires(V1::extent == V2::extent)
 constexpr auto gse::min(const V1& a, const V2& b) {
-	using common_elem = internal::common_quantity_t<typename V1::value_type, typename V2::value_type>;
+	using common_elem = internal::common_quantity_t<
+		typename V1::value_type,
+		typename V2::value_type
+	>;
 	vec<common_elem, V1::extent> aa{ a };
 	vec<common_elem, V1::extent> bb{ b };
 	vec<common_elem, V1::extent> out{};
@@ -356,7 +359,10 @@ constexpr auto gse::min(const V1& a, const V2& b) {
 template <gse::is_vec V1, gse::is_vec V2>
 requires(V1::extent == V2::extent)
 constexpr auto gse::max(const V1& a, const V2& b) {
-	using common_elem = internal::common_quantity_t<typename V1::value_type, typename V2::value_type>;
+	using common_elem = internal::common_quantity_t<
+		typename V1::value_type,
+		typename V2::value_type
+	>;
 	vec<common_elem, V1::extent> aa{ a };
 	vec<common_elem, V1::extent> bb{ b };
 	vec<common_elem, V1::extent> out{};
@@ -367,7 +373,12 @@ constexpr auto gse::max(const V1& a, const V2& b) {
 template <gse::is_vec V>
 constexpr auto gse::clamp(const V& v, const V& min_v, const V& max_v) -> V {
 	V out{};
-	simd::clamp(v.as_storage_span(), min_v.as_storage_span(), max_v.as_storage_span(), out.as_storage_span());
+	simd::clamp(
+		v.as_storage_span(),
+		min_v.as_storage_span(),
+		max_v.as_storage_span(),
+		out.as_storage_span()
+	);
 	return out;
 }
 

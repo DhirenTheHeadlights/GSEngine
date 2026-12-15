@@ -24,13 +24,17 @@ namespace gse::internal {
 	inline thread_local int format_depth = 0;
 
 	template <typename T, typename CharT>
-	concept reflectable_user_class =
-		(std::is_class_v<T> && !std::is_polymorphic_v<T> && std::is_same_v<CharT, char> && is_user_namespace(^^T));
+	concept reflectable_user_class = (std::is_class_v<T> && !std::is_polymorphic_v<T> && std::is_same_v<CharT, char> && is_user_namespace(^^T));
 }
 
 template <typename... Args>
 auto gse::format_into(const std::span<char> buffer, const std::format_string<Args...> fmt, Args&&... args) -> std::string_view {
-	const auto result = std::format_to_n(buffer.data(), static_cast<std::ptrdiff_t>(buffer.size()), fmt, std::forward<Args>(args)...);
+	const auto result = std::format_to_n(
+		buffer.data(),
+		static_cast<std::ptrdiff_t>(buffer.size()),
+		fmt,
+		std::forward<Args>(args)...
+	);
 	return { buffer.data(), static_cast<std::size_t>(result.out - buffer.data()) };
 }
 
@@ -75,7 +79,10 @@ template <typename FormatContext>
 auto std::formatter<T, CharT>::format(const T& value, FormatContext& ctx) const {
 	++gse::internal::format_depth;
 	const auto inner = std::string(static_cast<std::size_t>(gse::internal::format_depth) * 2, ' ');
-	const auto outer = std::string(static_cast<std::size_t>(gse::internal::format_depth - 1) * 2, ' ');
+	const auto outer = std::string(
+		static_cast<std::size_t>(gse::internal::format_depth - 1) * 2,
+		' '
+	);
 	auto out = std::format_to(ctx.out(), "{{");
 	bool first = true;
 	template for (constexpr auto m : std::define_static_array(std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::unchecked()))) {

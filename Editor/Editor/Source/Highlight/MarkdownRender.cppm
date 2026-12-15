@@ -140,10 +140,7 @@ auto gse::ide::markdown::style_of(const kind tone, const family group, const gui
 	};
 	const kind_info info = annotation_from_enum<kind_info>(tone, {});
 
-	return {
-		.color = info.ui_color ? sty.*info.ui_color : fallback,
-		.face = faces.*info.face,
-	};
+	return { .color = info.ui_color ? sty.*info.ui_color : fallback, .face = faces.*info.face };
 }
 
 auto gse::ide::markdown::bullet_for(const std::string_view marker) -> std::string {
@@ -165,11 +162,7 @@ auto gse::ide::markdown::render_line(const std::string_view line, const line_inf
 	if (verbatim(info.shape) || info.shape == block::blank) {
 		out.text.assign(line);
 		if (!line.empty()) {
-			out.runs.push_back({
-				.start = 0,
-				.end = line.size(),
-				.tone = base_tone(info),
-			});
+			out.runs.push_back({ .start = 0, .end = line.size(), .tone = base_tone(info) });
 		}
 		return;
 	}
@@ -199,11 +192,7 @@ auto gse::ide::markdown::render_line(const std::string_view line, const line_inf
 		const std::size_t begin = out.text.size();
 		out.text.append(line.substr(r.start, r.end - r.start));
 		if (out.text.size() > begin) {
-			out.runs.push_back({
-				.start = begin,
-				.end = out.text.size(),
-				.tone = r.tone,
-			});
+			out.runs.push_back({ .start = begin, .end = out.text.size(), .tone = r.tone });
 		}
 	}
 }
@@ -247,7 +236,10 @@ auto gse::ide::markdown::measure(const rendered_line& text, const theme& look, c
 		const display_style shown = style_of(tone, group, look.sty, fallback);
 		const auto inherited = group == family::monospace ? look.fonts.code : look.fonts.text;
 		const auto face = look.fonts.face(shown.face, inherited).resolve();
-		width += face->width(std::string_view(text.text).substr(from, to - from), look.font_size * shown.scale);
+		width += face->width(
+			std::string_view(text.text).substr(from, to - from),
+			look.font_size * shown.scale
+		);
 	};
 
 	for (const rendered_run& r : text.runs) {
@@ -283,7 +275,10 @@ auto gse::ide::markdown::plan_table(const std::span<const std::string_view> line
 
 		table_cell_row row;
 		for (const auto [index, cell] : std::views::enumerate(cells)) {
-			widths[index] = std::max(widths[index], measure(cell, look, group, look.sty.color_text));
+			widths[index] = std::max(
+				widths[index],
+				measure(cell, look, group, look.sty.color_text)
+			);
 			if (index > 0) {
 				row.text.text += ' ';
 			}
@@ -377,17 +372,18 @@ auto gse::ide::markdown::render_document(const std::string_view source, const th
 
 		if (info.shape == block::table_row || info.shape == block::table_delimiter) {
 			std::size_t last = i;
-			while (last < lines.size()
-				&& (classified[last].shape == block::table_row || classified[last].shape == block::table_delimiter)) {
+			while (last < lines.size() && (classified[last].shape == block::table_row || classified[last].shape == block::table_delimiter)) {
 				++last;
 			}
 
-			const table_plan plan = plan_table(std::span(lines).subspan(i, last - i), look, family::proportional);
+			const table_plan plan = plan_table(
+				std::span(lines).subspan(i, last - i),
+				look,
+				family::proportional
+			);
 			for (const auto [row_index, row] : std::views::enumerate(plan.rows)) {
 				const std::uint32_t index = emit(row.text.text);
-				push_spans(doc, row.text, index, look, {
-					.color = look.sty.color_text,
-				});
+				push_spans(doc, row.text, index, look, { .color = look.sty.color_text });
 
 				for (const auto [column, start] : std::views::enumerate(row.starts)) {
 					doc.stops.push_back({
@@ -428,10 +424,10 @@ auto gse::ide::markdown::render_document(const std::string_view source, const th
 		const std::uint32_t index = emit(rendered.text);
 		const display_style base = info.shape == block::heading
 			? display_style{
-			.color = look.sty.color_section_header,
-			.face = gui::text_face::text_strong,
-			.scale = heading_scale(info.heading_level),
-		}
+				.color = look.sty.color_section_header,
+				.face = gui::text_face::text_strong,
+				.scale = heading_scale(info.heading_level),
+			}
 			: display_style{
 				.color = info.quoted ? look.sty.color_text_secondary : look.sty.color_text,
 				.face = gui::text_face::text,

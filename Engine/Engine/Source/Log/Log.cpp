@@ -400,25 +400,12 @@ auto gse::log::prune_logs(const std::filesystem::path& dir, const std::string_vi
 		return;
 	}
 
-	std::error_code ec;
-	std::vector<std::pair<std::filesystem::file_time_type, std::filesystem::path>> existing;
-	for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
-		if (!entry.is_regular_file(ec) || entry.path().extension() != ".log") {
-			continue;
-		}
-		if (!entry.path().filename().native_encoded_string().starts_with(prefix)) {
-			continue;
-		}
-		existing.emplace_back(entry.last_write_time(ec), entry.path());
-	}
-
-	std::ranges::sort(existing, std::ranges::greater{}, [](const auto& row) {
-		return row.first;
+	config::prune_oldest(dir, max_files - 1, [prefix](const std::filesystem::directory_entry& entry) {
+		std::error_code ec;
+		return entry.is_regular_file(ec)
+			&& entry.path().extension() == ".log"
+			&& entry.path().filename().native_encoded_string().starts_with(prefix);
 	});
-
-	for (const auto& stale : existing | std::views::drop(max_files - 1) | std::views::values) {
-		std::filesystem::remove(stale, ec);
-	}
 }
 
 gse::log::file_sink::file_sink(const std::filesystem::path path, const std::string_view prefix, const std::size_t max_files) {

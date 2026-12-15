@@ -1,9 +1,8 @@
 export module gse.complete:query;
 
-import std;
-
 import gse.core;
 import gse.syntax;
+import std;
 
 import :context;
 import :fuzzy;
@@ -273,10 +272,7 @@ auto gse::complete::lexical_usings(const std::span<const syntax::token> tokens) 
 }
 
 auto gse::complete::environment_at(const sources& from, const std::span<const syntax::token> tokens, const position caret) -> environment {
-	environment env{
-		.from = from,
-		.caret = caret,
-	};
+	environment env{ .from = from, .caret = caret };
 	env.namespaces.emplace_back();
 
 	auto add_namespace = [&](const std::string_view name) {
@@ -344,9 +340,12 @@ auto gse::complete::collect_members(const environment& env, const std::string_vi
 auto gse::complete::members_named(const environment& env, const std::string_view key, const std::string_view name) -> std::vector<const member*> {
 	std::vector<const member*> all;
 	collect_members(env, key, all);
-	std::erase_if(all, [&](const member* m) {
-		return m->what.name != name;
-	});
+	std::erase_if(
+		all,
+		[&](const member* m) {
+			return m->what.name != name;
+		}
+	);
 	return all;
 }
 
@@ -389,10 +388,7 @@ auto gse::complete::lookup_namespace(const environment& env, const std::string_v
 	}
 	const std::string key = qualify(name_space, name);
 	if (find_type(env, key)) {
-		return {
-			.type = type_ref{ .key = key, .display = key },
-			.names_type = true,
-		};
+		return { .type = type_ref{ .key = key, .display = key }, .names_type = true };
 	}
 	return {};
 }
@@ -463,10 +459,7 @@ auto gse::complete::lookup_in(const environment& env, const target& outer, const
 	if (via == access_op::scope) {
 		const std::string key = qualify(owner.key, name);
 		if (find_type(env, key)) {
-			return {
-				.type = type_ref{ .key = key, .display = key },
-				.names_type = true,
-			};
+			return { .type = type_ref{ .key = key, .display = key }, .names_type = true };
 		}
 	}
 	return {};
@@ -502,7 +495,12 @@ auto gse::complete::resolve_chain(const environment& env, const std::span<const 
 	for (std::size_t i = 0; i < links.size(); ++i) {
 		const link& l = links[i];
 		if (i == 0) {
-			t = l.via == access_op::scope ? lookup_namespace(env, "", l.name) : lookup_unqualified(env, l.name);
+			if (l.via == access_op::scope) {
+				t = lookup_namespace(env, "", l.name);
+			}
+			else {
+				t = lookup_unqualified(env, l.name);
+			}
 		}
 		else {
 			t = lookup_in(env, t, l.via, l.name);
@@ -524,9 +522,7 @@ auto gse::complete::lookup_last(const environment& env, const std::span<const li
 			.found = last.via == access_op::scope ? lookup_namespace(env, "", last.name) : lookup_unqualified(env, last.name),
 		};
 	}
-	name_lookup out{
-		.owner = resolve_chain(env, links.first(links.size() - 1)),
-	};
+	name_lookup out{ .owner = resolve_chain(env, links.first(links.size() - 1)) };
 	out.found = lookup_in(env, out.owner, last.via, last.name);
 	return out;
 }
@@ -652,9 +648,7 @@ auto gse::complete::expected_types(const environment& env, const context& where)
 }
 
 auto gse::complete::complete_at(const sources& from, const position caret) -> completion {
-	completion out{
-		.where = context_at(from.lines, caret),
-	};
+	completion out{ .where = context_at(from.lines, caret) };
 	const context& where = out.where;
 	if (where.kind == trigger::none) {
 		return out;
@@ -698,7 +692,9 @@ auto gse::complete::complete_at(const sources& from, const position caret) -> co
 			}
 		}
 		if (!where.prefix.empty()) {
-			score += case_bonus * static_cast<float>(same_case) / static_cast<float>(where.prefix.size());
+			score += case_bonus * static_cast<float>(same_case) / static_cast<float>(
+				where.prefix.size()
+			);
 		}
 		if (const auto found = by_label.find(label); found != by_label.end()) {
 			candidate& existing = out.items[found->second];
@@ -815,7 +811,14 @@ auto gse::complete::complete_at(const sources& from, const position caret) -> co
 			offer_namespace(name_space, proximity_namespace);
 		}
 		for (const std::string_view word : syntax::reserved_words()) {
-			offer(word, entity_kind::keyword, proximity_keyword, "keyword", {}, from.usage.word_count(word));
+			offer(
+				word,
+				entity_kind::keyword,
+				proximity_keyword,
+				"keyword",
+				{},
+				from.usage.word_count(word)
+			);
 		}
 		offer_words(false);
 	}
@@ -826,12 +829,15 @@ auto gse::complete::complete_at(const sources& from, const position caret) -> co
 		}
 	}
 
-	std::ranges::sort(out.items, [](const candidate& a, const candidate& b) {
-		if (a.score != b.score) {
-			return a.score > b.score;
+	std::ranges::sort(
+		out.items,
+		[](const candidate& a, const candidate& b) {
+			if (a.score != b.score) {
+				return a.score > b.score;
+			}
+			return a.label < b.label;
 		}
-		return a.label < b.label;
-	});
+	);
 	if (out.items.size() > candidate_cap) {
 		out.items.resize(candidate_cap);
 	}
@@ -864,10 +870,7 @@ auto gse::complete::signature_at(const sources& from, const position caret) -> s
 		return std::nullopt;
 	}
 
-	signature_help out{
-		.argument = where.call->argument,
-		.open = where.call->open,
-	};
+	signature_help out{ .argument = where.call->argument, .open = where.call->open };
 	std::optional<std::uint32_t> active;
 	for (const entity* e : callables) {
 		if (!active && where.call->argument < e->params.size()) {

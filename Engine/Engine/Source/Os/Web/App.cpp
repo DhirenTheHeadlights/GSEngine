@@ -15,16 +15,24 @@ namespace gse::app {
 }
 
 auto gse::app::narrow(const std::wstring& text) -> std::string {
-	return std::filesystem::path(text).string();
+	return std::filesystem::path(text).display_string();
+}
+
+auto gse::app::carry_handle_into_next(void* handle) -> void* {
+	return handle;
+}
+
+auto gse::app::become_supervisor() -> std::optional<int> {
+	return std::nullopt;
 }
 
 auto gse::app::start_relaunch(const relaunch_plan& plan) -> void {
-	if (!plan.self) {
+	if (const relaunch_program* program = std::get_if<relaunch_program>(&plan.target)) {
 		log::println(
 			log::level::warning,
 			log::category::general,
 			"start_relaunch: '{}' cannot be launched from a web module; the request is dropped",
-			plan.executable.generic_display_string()
+			program->executable.generic_display_string()
 		);
 		return;
 	}

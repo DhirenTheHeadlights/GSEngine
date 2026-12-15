@@ -80,16 +80,10 @@ export namespace gse::gpu {
 		std::unique_ptr<image> resource;
 		image_aspect_flags aspects;
 		image_format format = image_format::r8g8b8a8_unorm;
-		std::uint32_t color = 0;
-		std::uint32_t first_pass = 0;
-		std::uint32_t last_pass = 0;
 	};
 
 	struct transient_buffer_allocation {
 		std::unique_ptr<buffer> resource;
-		std::uint32_t color = 0;
-		std::uint32_t first_pass = 0;
-		std::uint32_t last_pass = 0;
 	};
 
 	class transient_pool : public non_copyable {

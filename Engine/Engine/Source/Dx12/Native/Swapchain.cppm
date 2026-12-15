@@ -1,6 +1,7 @@
 export module gse.dx12:swapchain;
 
 import std;
+import gse.assert;
 import gse.gpu_backend;
 import gse.directx;
 import gse.math;
@@ -203,7 +204,8 @@ auto gse::dx12::swapchain::allocation_for(const vec2u extent) const -> vec2u {
 }
 
 auto gse::dx12::swapchain::acquire_image(const gpu::handle<gpu::semaphore> wait_semaphore) const -> gpu::acquire_next_image_result {
-	const auto index = m_swapchain ? m_swapchain->GetCurrentBackBufferIndex() : 0u;
+	assert(m_swapchain.get() != nullptr, "dx12: acquire_image on a swapchain that failed to create");
+	const auto index = m_swapchain->GetCurrentBackBufferIndex();
 	if (auto* sp = std::bit_cast<sync_point*>(wait_semaphore); sp && sp->fence) {
 		const auto value = ++sp->value;
 		m_owner->record_queue_op(queue_op_kind::cpu_signal, gpu::queue_type::graphics, sp->fence.get(), value, 0);
@@ -241,13 +243,18 @@ auto gse::dx12::swapchain::past_presentation_timing() const -> std::vector<gpu::
 auto gse::dx12::swapchain::present(const gpu::present_info& info) -> gpu::result {
 	for (const auto& w : info.wait_semaphores) {
 		if (auto* sp = std::bit_cast<sync_point*>(w); sp && sp->fence) {
-			m_owner->record_queue_op(queue_op_kind::cpu_wait, gpu::queue_type::graphics, sp->fence.get(), sp->value, 0);
-			directx::wait_fence(sp->fence.get(), sp->value, m_owner->idle_event());
+			m_owner->record_queue_op(queue_op_kind::wait, gpu::queue_type::graphics, sp->fence.get(), sp->value, 0);
+			m_owner->graphics_queue()->Wait(sp->fence.get(), sp->value);
 		}
 	}
-	if (m_swapchain) {
-		const auto cadence = present_cadence_of(info.present_modes.front(), m_allow_tearing);
-		m_swapchain->Present(cadence.sync_interval, cadence.flags);
+	assert(m_swapchain.get() != nullptr, "dx12: present on a swapchain that failed to create");
+	const auto cadence = present_cadence_of(info.present_modes.front(), m_allow_tearing);
+	switch (const auto [outcome, code] = directx::present_swapchain(m_swapchain.get(), cadence.sync_interval, cadence.flags); outcome) {
+		case directx::present_outcome::presented: return gpu::result::success;
+		case directx::present_outcome::device_lost: return gpu::result::error_device_lost;
+		case directx::present_outcome::failed:
+			log::println(log::level::error, log::category::dx12, "Present failed with HRESULT {:#010x}", code);
+			return gpu::result::error_surface_lost_khr;
 	}
-	return gpu::result::success;
+	std::unreachable();
 }

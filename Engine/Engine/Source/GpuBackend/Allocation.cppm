@@ -1,10 +1,9 @@
 export module gse.gpu_backend:allocation;
 
+import gse.core;
 import std;
 
 import :core;
-
-import gse.core;
 
 export namespace gse::gpu {
 	struct sub_allocation {
@@ -65,8 +64,12 @@ export namespace gse::gpu {
 }
 
 gse::gpu::allocation::allocation(const std::uint64_t memory, const device_size size, const device_size offset, void* mapped, sub_allocation* owner, allocation_debug_info debug_info)
-	: m_memory(memory), m_size(size), m_offset(offset), m_mapped(mapped), m_owner(owner), m_debug_info(std::move(debug_info)) {
-}
+	: m_memory(memory)
+	, m_size(size)
+	, m_offset(offset)
+	, m_mapped(mapped)
+	, m_owner(owner)
+	, m_debug_info(std::move(debug_info)) {}
 
 auto gse::gpu::allocation::memory() const -> std::uint64_t {
 	return m_memory;

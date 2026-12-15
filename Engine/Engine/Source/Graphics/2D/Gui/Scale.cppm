@@ -1,17 +1,16 @@
 export module gse.graphics:gui_scale;
 
-import std;
-
-import gse.os;
 import gse.assets;
 import gse.core;
 import gse.ecs;
 import gse.math;
 import gse.meta;
+import gse.os;
+import std;
 
 import :gui;
-import :types;
 import :styles;
+import :types;
 
 namespace gse::gui {
 	[[nodiscard]] auto intern_text(

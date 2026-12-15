@@ -231,8 +231,9 @@ export namespace gse::gpu::context {
 		data& d
 	) -> void;
 
-	auto abandon_shared_output(
-		data& d
+	auto resize_shared_output(
+		data& d,
+		vec2u extent
 	) -> void;
 
 	auto await_shared_output_slot(

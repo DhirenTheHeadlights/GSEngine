@@ -1,8 +1,7 @@
 export module launcher:screen;
 
-import std;
-
 import gse;
+import std;
 
 import :update;
 
@@ -138,15 +137,22 @@ auto launcher::boot::run(gse::context&, data& d, const gse::channel_write<gse::g
 }
 
 launcher::launcher_screen::launcher_screen(install local, arguments args, gse::channel_write<gse::window_launcher_mode_request> channels)
-	: m_local(std::move(local)), m_args(std::move(args)), m_title(m_local.stamp.product), m_channels(std::move(channels)) {
+	: m_local(std::move(local))
+	, m_args(std::move(args))
+	, m_title(m_local.stamp.product)
+	, m_channels(std::move(channels)) {
 	if (m_args.updated) {
 		launch_game();
 		return;
 	}
 	m_status = "Checking for updates";
-	m_check.start([local = m_local] {
-		return check_feed(local);
-	}, gse::trace_id<"launcher::check">(), gse::task::lane::background);
+	m_check.start(
+		[local = m_local] {
+			return check_feed(local);
+		},
+		gse::trace_id<"launcher::check">(),
+		gse::task::lane::background
+	);
 }
 
 auto launcher::launcher_screen::title() const -> std::string_view {
@@ -195,9 +201,13 @@ auto launcher::launcher_screen::launch_game() -> void {
 auto launcher::launcher_screen::begin_update(const gse::sdk::feed& entry) -> void {
 	m_phase = phase::updating;
 	m_status = std::format("Updating to {}", entry.version);
-	m_update.start([local = m_local, entry, reported = m_progress] {
-		return apply_update(local, entry, *reported);
-	}, gse::trace_id<"launcher::update">(), gse::task::lane::background);
+	m_update.start(
+		[local = m_local, entry, reported = m_progress] {
+			return apply_update(local, entry, *reported);
+		},
+		gse::trace_id<"launcher::update">(),
+		gse::task::lane::background
+	);
 }
 
 auto launcher::launcher_screen::resolve_check() -> void {
@@ -237,10 +247,16 @@ auto launcher::launcher_screen::resolve_update() -> void {
 auto launcher::launcher_screen::fraction() const -> float {
 	if (m_progress->extracting.load(std::memory_order_acquire)) {
 		const std::size_t files = m_progress->files.load(std::memory_order_acquire);
-		return files == 0 ? 1.f : static_cast<float>(m_progress->extracted.load(std::memory_order_acquire)) / static_cast<float>(files);
+		if (files == 0) {
+			return 1.f;
+		}
+		return static_cast<float>(m_progress->extracted.load(std::memory_order_acquire)) / static_cast<float>(files);
 	}
 	const std::uint64_t total = m_progress->total.load(std::memory_order_acquire);
-	return total == 0 ? 0.f : static_cast<float>(m_progress->received->load(std::memory_order_acquire)) / static_cast<float>(total);
+	if (total == 0) {
+		return 0.f;
+	}
+	return static_cast<float>(m_progress->received->load(std::memory_order_acquire)) / static_cast<float>(total);
 }
 
 auto launcher::launcher_screen::draw_progress(const gse::gui::builder& ui) const -> void {
@@ -248,7 +264,9 @@ auto launcher::launcher_screen::draw_progress(const gse::gui::builder& ui) const
 	if (!ctx.current_menu) {
 		return;
 	}
-	const gse::rectf content = ctx.current_menu->rect.inset({ ctx.style.padding, ctx.style.padding });
+	const gse::rectf content = ctx.current_menu->rect.inset(
+		{ ctx.style.padding, ctx.style.padding }
+	);
 	const float height = ctx.style.font_size * 0.5f;
 
 	ctx.layout_cursor.y() -= ctx.style.padding;
@@ -262,7 +280,10 @@ auto launcher::launcher_screen::draw_progress(const gse::gui::builder& ui) const
 
 	gse::gui::draw::fill_surface(
 		ctx,
-		gse::rectf::from_position_size({ track.left(), track.top() }, { track.width() * std::clamp(fraction(), 0.f, 1.f), height }),
+		gse::rectf::from_position_size(
+			{ track.left(), track.top() },
+			{ track.width() * std::clamp(fraction(), 0.f, 1.f), height }
+		),
 		m_phase == phase::failed ? bar.fill_error : bar.fill,
 		{}
 	);
@@ -302,12 +323,19 @@ auto launcher::launcher_screen::build_body(gse::gui::builder& ui) -> void {
 	}
 
 	ui.draw<gse::gui::text>({
-		.content = std::format("{} {} ({})", m_local.stamp.product, m_local.stamp.version, m_local.stamp.preset),
+		.content = std::format(
+			"{} {} ({})",
+			m_local.stamp.product,
+			m_local.stamp.version,
+			m_local.stamp.preset
+		),
 		.style = { .strong = true },
 	});
 	ui.draw<gse::gui::text>({
 		.content = m_status,
-		.style = { .color = m_phase == phase::failed ? ui.ctx.style.color_error : ui.ctx.style.color_text_secondary },
+		.style = {
+			.color = m_phase == phase::failed ? ui.ctx.style.color_error : ui.ctx.style.color_text_secondary,
+		},
 	});
 	ui.draw<gse::gui::separator>();
 
@@ -315,13 +343,21 @@ auto launcher::launcher_screen::build_body(gse::gui::builder& ui) -> void {
 		draw_progress(ui);
 		if (m_progress->extracting.load(std::memory_order_acquire)) {
 			ui.draw<gse::gui::text>({
-				.content = std::format("Installing {} / {} files", m_progress->extracted.load(std::memory_order_acquire), m_progress->files.load(std::memory_order_acquire)),
+				.content = std::format(
+					"Installing {} / {} files",
+					m_progress->extracted.load(std::memory_order_acquire),
+					m_progress->files.load(std::memory_order_acquire)
+				),
 				.style = { .color = ui.ctx.style.color_text_secondary },
 			});
 			return;
 		}
 		ui.draw<gse::gui::text>({
-			.content = std::format("Downloading {} of {}", megabytes(m_progress->received->load(std::memory_order_acquire)), megabytes(m_progress->total.load(std::memory_order_acquire))),
+			.content = std::format(
+				"Downloading {} of {}",
+				megabytes(m_progress->received->load(std::memory_order_acquire)),
+				megabytes(m_progress->total.load(std::memory_order_acquire))
+			),
 			.style = { .color = ui.ctx.style.color_text_secondary },
 		});
 		return;
@@ -332,7 +368,10 @@ auto launcher::launcher_screen::build_body(gse::gui::builder& ui) -> void {
 			.content = "The installed build still works.",
 			.style = { .color = ui.ctx.style.color_text_secondary },
 		});
-		if (ui.draw<gse::gui::button>({ .text = "Play " + m_local.stamp.version, .role = gse::gui::button_role::accent })) {
+		if (ui.draw<gse::gui::button>({
+			.text = "Play " + m_local.stamp.version,
+			.role = gse::gui::button_role::accent,
+		})) {
 			launch_game();
 		}
 		if (ui.draw<gse::gui::button>({ .text = "Quit" })) {

@@ -1,11 +1,10 @@
 module gse.diag:alloc_track_impl;
 
+import gse.log;
+import gse.math;
 import std;
 
 import :alloc_track;
-
-import gse.log;
-import gse.math;
 
 namespace gse::alloc {
 	constexpr std::size_t site_capacity = 1u << 13;
@@ -156,13 +155,20 @@ auto gse::alloc::remember(void* block, const std::size_t size, const void* site_
 		return;
 	}
 
-	const tracked_bytes weight = std::max(tracked_bytes::from<bytes>(size), interval_bytes.load(std::memory_order_relaxed));
+	const tracked_bytes weight = std::max(
+		tracked_bytes::from<bytes>(size),
+		interval_bytes.load(std::memory_order_relaxed)
+	);
 	const auto key = reinterpret_cast<std::uintptr_t>(block);
 	auto& entry = table[static_cast<std::size_t>(mix(key)) & (sample_capacity - 1)];
 
 	const std::uintptr_t evicted = entry.key.exchange(key, std::memory_order_acq_rel);
 	if (evicted != 0 && evicted != key) {
-		credit(entry.slot.load(std::memory_order_relaxed), -entry.weight.load(std::memory_order_relaxed), -1);
+		credit(
+			entry.slot.load(std::memory_order_relaxed),
+			-entry.weight.load(std::memory_order_relaxed),
+			-1
+		);
 		total_evicted.fetch_add(1, std::memory_order_relaxed);
 	}
 
@@ -250,7 +256,9 @@ auto gse::alloc::release_aligned(void* block, const std::align_val_t alignment) 
 
 auto gse::alloc::set_enabled(const bool on) -> void {
 	if (on && samples.load(std::memory_order_acquire) == nullptr) {
-		auto* table = static_cast<sample_entry*>(std::malloc(sample_capacity * sizeof(sample_entry)));
+		auto* table = static_cast<sample_entry*>(
+			std::malloc(sample_capacity * sizeof(sample_entry))
+		);
 		if (table == nullptr) {
 			return;
 		}
@@ -316,12 +324,7 @@ auto gse::alloc::snapshot(std::vector<site>& out) -> void {
 			continue;
 		}
 
-		out.push_back({
-			.pc = pc,
-			.live = live,
-			.live_samples = count,
-			.since_mark = since,
-		});
+		out.push_back({ .pc = pc, .live = live, .live_samples = count, .since_mark = since });
 	}
 }
 

@@ -1,26 +1,25 @@
 export module gse.graphics:types;
 
-import std;
-
+import gse.core;
 import gse.math;
 import gse.os;
-import gse.core;
 import gse.time;
+import std;
 
 import :font;
+import :input_layers;
 import :motion;
+import :render_layer;
+import :styles;
 import :text_buffer;
 import :texture;
 import :ui_renderer;
-import :styles;
-import :render_layer;
-import :input_layers;
 
 export namespace gse::gui {
 	namespace symbol {
 		enum class shape : std::uint8_t {
 			segment,
-			arc
+			arc,
 		};
 
 		struct stroke {
@@ -142,7 +141,7 @@ export namespace gse::gui::dock {
 		left,
 		right,
 		top,
-		bottom
+		bottom,
 	};
 
 	struct area {
@@ -287,7 +286,7 @@ export namespace gse::gui {
 		none,
 		copy,
 		cut,
-		paste
+		paste,
 	};
 
 	struct text_edit_request {
@@ -660,11 +659,10 @@ auto gse::gui::row_list(draw_context& ctx, const row_list_info& info, F&& draw_r
 
 	ctx.layout_cursor = { info.bounds.left(), info.bounds.top() };
 
-	const scroll_handle region = scroll_region(ctx, {
-		.id = info.id,
-		.size = info.bounds.size(),
-		.config = info.config,
-	});
+	const scroll_handle region = scroll_region(
+		ctx,
+		{ .id = info.id, .size = info.bounds.size(), .config = info.config }
+	);
 	if (!region.valid()) {
 		return;
 	}
@@ -680,7 +678,10 @@ auto gse::gui::row_list(draw_context& ctx, const row_list_info& info, F&& draw_r
 	const float first_edge = region.offset() / info.row_height;
 	const float past_last_edge = (region.offset() + visible_rect.height()) / info.row_height;
 	const auto first = static_cast<std::size_t>(std::max(0.f, std::floor(first_edge)));
-	const auto past_last = std::min(info.row_count, static_cast<std::size_t>(std::max(0.f, std::ceil(past_last_edge))));
+	const auto past_last = std::min(
+		info.row_count,
+		static_cast<std::size_t>(std::max(0.f, std::ceil(past_last_edge)))
+	);
 
 	for (std::size_t i = first; i < past_last; ++i) {
 		const rectf rect = rectf::from_position_size(
@@ -730,15 +731,19 @@ namespace gse::gui::states {
 
 namespace gse::gui {
 	struct state {
-		using value_type = std::
-		variant<states::idle, states::dragging, states::resizing, states::resizing_divider, states::pending_drag>;
+		using value_type = std::variant<
+			states::idle,
+			states::dragging,
+			states::resizing,
+			states::resizing_divider,
+			states::pending_drag
+		>;
 
 		value_type v;
 
 		template <typename T>
 		requires(!std::same_as<std::remove_cvref_t<T>, state>) && std::constructible_from<value_type, T&&>
-		state(T&& x) : v(std::forward<T>(x)) {
-		}
+		state(T&& x) : v(std::forward<T>(x)) {}
 
 		template <typename T>
 		requires(!std::same_as<std::remove_cvref_t<T>, state>) && std::assignable_from<value_type&, T&&>

@@ -1,29 +1,27 @@
 module gse.graphics:gi_probe_renderer_impl;
 
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.log;
+import gse.math;
+import gse.meta;
+import gse.physics;
 import std;
 
-import :gi_probe_renderer;
 import :atmosphere_renderer;
 import :camera_system;
 import :directional_light;
 import :geometry_collector;
+import :gi_probe_renderer;
 import :light_packing;
 import :lighting_source;
 import :point_light;
 import :shared_shaders;
 import :spot_light;
-
-
-import gse.gpu;
-import gse.gpu_record;
-import gse.core;
-import gse.containers;
-import gse.concurrency;
-import gse.ecs;
-import gse.math;
-import gse.meta;
-import gse.log;
-import gse.physics;
 
 namespace gse::renderer::gi_probe {
 	constexpr std::size_t max_lights = 1024;
@@ -45,8 +43,7 @@ namespace gse::renderer::gi_probe {
 		std::uint32_t capture_resolution = gi_probe::capture_resolution;
 	};
 
-	struct [[= shaders::shader_struct]]
-	capture_push_constants {
+	struct [[= shaders::shader_struct]] capture_push_constants {
 		vec3<position> origin_world;
 		length spacing;
 		vec3u grid_dim;
@@ -72,7 +69,11 @@ namespace gse::renderer::gi_probe {
 		shaders::storage_image<vec4f> irradiance_atlas_out;
 	};
 
-	template <typename TechniqueBindings, typename TechniqueHelpers, fixed_string Body = "Compute/gi_probe_update">
+	template <
+		typename TechniqueBindings,
+		typename TechniqueHelpers,
+		fixed_string Body = "Compute/gi_probe_update"
+	>
 	using update_entry = gpu::compute_entry<
 		gpu::body_path<Body>,
 		gpu::types<shaders::forward::shader_types, type_pack<gi_probe_limits>>,
@@ -84,13 +85,24 @@ namespace gse::renderer::gi_probe {
 		gpu::push_constant<push_constants>
 	>;
 
-	using ray_traced_entry = update_entry<ray_traced_bindings, gpu::helpers<"Standard3D/probe_radiance_ray_traced">>;
+	using ray_traced_entry = update_entry<
+		ray_traced_bindings,
+		gpu::helpers<"Standard3D/probe_radiance_ray_traced">
+	>;
 
-	using raster_helpers = gpu::helpers<"Standard3D/cube_faces", "Standard3D/probe_capture_common", "Standard3D/probe_radiance_raster">;
+	using raster_helpers = gpu::helpers<
+		"Standard3D/cube_faces",
+		"Standard3D/probe_capture_common",
+		"Standard3D/probe_radiance_raster"
+	>;
 
 	using raster_entry = update_entry<capture_input_bindings, raster_helpers>;
 
-	using raster_overwrite_entry = update_entry<capture_input_bindings, raster_helpers, "Compute/gi_probe_update_overwrite">;
+	using raster_overwrite_entry = update_entry<
+		capture_input_bindings,
+		raster_helpers,
+		"Compute/gi_probe_update_overwrite"
+	>;
 
 	using capture_specs = gpu::specs<
 		gpu::types<shaders::common::shader_types, shaders::forward::shader_types, type_pack<gi_probe_limits>>,
@@ -105,17 +117,17 @@ namespace gse::renderer::gi_probe {
 		gpu::body_path<"Graphics/gi_probe_capture">,
 		gpu::bindings<shaders::standard_3d::materials, shaders::standard_3d::scene_lights, shaders::standard_3d::sky_view, atmosphere::bindings, shaders::meshlet::vertices, shaders::meshlet::meshlets, shaders::meshlet::instances>,
 		gpu::amplification_stage<>,
-		gpu::mesh_stage<>,
-		gpu::fragment_stage<>,
-		capture_specs
+	gpu::mesh_stage<>,
+	gpu::fragment_stage<>,
+	capture_specs
 	>;
 
 	using capture_vertex_entry = gpu::graphics_entry<
 		gpu::body_path<"Graphics/gi_probe_capture_vertex">,
 		gpu::bindings<shaders::standard_3d::materials, shaders::standard_3d::scene_lights, shaders::standard_3d::sky_view, atmosphere::bindings, shaders::meshlet::vertices, shaders::meshlet::instances>,
 		gpu::vertex_stage<>,
-		gpu::fragment_stage<>,
-		capture_specs
+	gpu::fragment_stage<>,
+	capture_specs
 	>;
 
 	auto atlas_extent(
@@ -189,7 +201,10 @@ auto gse::renderer::gi_probe::record_capture(gpu::recording_context& rec, const 
 				}
 			);
 			rec.bind_index(mesh.index_gpu_buffer());
-			rec.draw_indexed(static_cast<std::uint32_t>(mesh.indices().size()), batch.instance_count * base.probe_count * 6);
+			rec.draw_indexed(
+				static_cast<std::uint32_t>(mesh.indices().size()),
+				batch.instance_count * base.probe_count * 6
+			);
 			continue;
 		}
 
@@ -242,12 +257,22 @@ auto gse::renderer::gi_probe::init(context& ctx, const shared_view<gpu::context:
 		d.vertex_pulled = !gpu_s.device->capabilities().mesh_shaders;
 		{
 			gpu::program_batch batch(*gpu_s.device);
-			batch.add(d.update_pipeline, d.vertex_pulled ? raster_overwrite_entry::pod : raster_entry::pod);
-			batch.add(d.capture_pipeline, d.vertex_pulled ? capture_vertex_entry::pod : capture_entry::pod);
+			batch.add(
+				d.update_pipeline,
+				d.vertex_pulled ? raster_overwrite_entry::pod : raster_entry::pod
+			);
+			batch.add(
+				d.capture_pipeline,
+				d.vertex_pulled ? capture_vertex_entry::pod : capture_entry::pod
+			);
 		}
 		create_capture_targets(gpu_s, d);
 	}
-	log::println(log::category::render, "gi_probe: capture path {}", lighting_s.lighting_technique == lighting::technique::ray_traced ? "ray_traced" : d.vertex_pulled ? "vertex_pulled" : "mesh");
+	log::println(
+		log::category::render,
+		"gi_probe: capture path {}",
+		lighting_s.lighting_technique == lighting::technique::ray_traced ? "ray_traced" : d.vertex_pulled ? "vertex_pulled" : "mesh"
+	);
 	d.atlas_grid_dim = grid_dim_for(d.quality);
 
 	d.sky_view_sampler = gpu_s.device->register_sampler(
@@ -262,9 +287,7 @@ auto gse::renderer::gi_probe::init(context& ctx, const shared_view<gpu::context:
 	for (std::size_t i = 0; i < per_frame_resource<gpu::buffer>::frames_in_flight; ++i) {
 		d.light_buffers[i] = gpu_s.device->create_buffer<shaders::forward::light>(
 			max_lights,
-			{
-				.usage = gpu::buffer_flag::storage,
-			}
+			{ .usage = gpu::buffer_flag::storage }
 		);
 	}
 
@@ -308,17 +331,31 @@ auto gse::renderer::gi_probe::frame(context& ctx, shared_view<gpu::context::data
 	d.origin_world = vec3<position>(cam_world.x() - half_x, meters(1.0f), cam_world.z() - half_z);
 
 	if (!isfinite(d.origin_world) || !isfinite(d.spacing) || !isfinite(d.trace_t_max)) {
-		log::println(log::level::warning, log::category::render, "gi_probe: non-finite ray inputs (origin/spacing/trace_max); skipping GI trace this frame");
+		log::println(
+			log::level::warning,
+			log::category::render,
+			"gi_probe: non-finite ray inputs (origin/spacing/trace_max); skipping GI trace this frame"
+		);
 		co_return;
 	}
 
 	const auto frame_index = gpu_s.render_graph->current_frame();
 
 	std::array<shaders::forward::light, max_lights> packed_lights{};
-	const auto light_count = light_packing::pack(packed_lights, atm_state, dir_lights, spot_lights, point_lights, transforms);
+	const auto light_count = light_packing::pack(
+		packed_lights,
+		atm_state,
+		dir_lights,
+		spot_lights,
+		point_lights,
+		transforms
+	);
 
 	if (light_count > 0) {
-		d.light_buffers[frame_index].host_write(packed_lights.data(), light_count * sizeof(shaders::forward::light));
+		d.light_buffers[frame_index].host_write(
+			packed_lights.data(),
+			light_count * sizeof(shaders::forward::light)
+		);
 	}
 
 	if (lighting_s.lighting_technique == lighting::technique::raster) {
@@ -330,7 +367,9 @@ auto gse::renderer::gi_probe::frame(context& ctx, shared_view<gpu::context::data
 		{
 			auto capture_rec = co_await gpu::pass<^^capture_pass>(pass_out)
 				.pipeline(d.capture_pipeline)
-				.color(gpu::clear_color(gpu::color_clear{ 0.0f, 0.0f, 0.0f, 0.0f }, d.capture_radiance))
+				.color(
+					gpu::clear_color(gpu::color_clear{ 0.0f, 0.0f, 0.0f, 0.0f }, d.capture_radiance)
+				)
 				.depth(gpu::clear_depth(gpu::depth_clear{ 0.0f }, d.capture_depth))
 				.after<^^atmosphere::sky_view_pass>();
 			const auto capture_extent = d.capture_radiance.extent();
@@ -417,7 +456,10 @@ auto gse::renderer::gi_probe::frame(context& ctx, shared_view<gpu::context::data
 			.first_probe = 0,
 		},
 		{
-			.scene_tlas = gpu::make_acceleration_structure_arg(scene.tlas_addresses[frame_index], scene.tlas_slots[frame_index]),
+			.scene_tlas = gpu::make_acceleration_structure_arg(
+				scene.tlas_addresses[frame_index],
+				scene.tlas_slots[frame_index]
+			),
 			.irradiance_atlas_out = d.irradiance_atlas,
 			.material_palette = gc_r.material_palette_buffers[frame_index],
 			.lights = d.light_buffers[frame_index],

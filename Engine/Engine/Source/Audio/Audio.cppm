@@ -36,8 +36,7 @@ export namespace gse {
 
 		explicit audio_clip(
 			const std::filesystem::path& filepath
-		) : identifiable(config::asset_tag(filepath)), m_path(filepath.native_encoded_string()) {
-		}
+		) : identifiable(config::asset_tag(filepath)), m_path(filepath.native_encoded_string()) {}
 
 		auto load(
 			asset::load_ctx& ctx

@@ -1,12 +1,11 @@
 export module gse.runtime:network_setup;
 
-import std;
-
 import gse.containers;
 import gse.ecs;
 import gse.meta;
 import gse.network;
 import gse.system_manifest;
+import std;
 
 import :engine;
 

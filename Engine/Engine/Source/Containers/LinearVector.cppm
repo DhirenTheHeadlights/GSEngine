@@ -1,8 +1,8 @@
 export module gse.containers:linear_vector;
 
-import std;
 import gse.assert;
 import gse.core;
+import std;
 
 export namespace gse {
 	template <typename T>
@@ -111,8 +111,8 @@ export namespace gse {
 
 template <typename T>
 gse::linear_vector<T>::linear_vector(const size_type capacity)
-	: m_data(static_cast<T*>(operator new(capacity * sizeof(T), std::align_val_t{ alignof(T) }))), m_capacity(capacity) {
-}
+	: m_data(static_cast<T*>(operator new(capacity * sizeof(T), std::align_val_t{ alignof(T) })))
+	, m_capacity(capacity) {}
 
 template <typename T>
 gse::linear_vector<T>::~linear_vector() {
@@ -170,7 +170,9 @@ auto gse::linear_vector<T>::reserve(const size_type new_capacity) -> void {
 	if (new_capacity <= m_capacity) {
 		return;
 	}
-	auto* new_data = static_cast<T*>(operator new(new_capacity * sizeof(T), std::align_val_t{ alignof(T) }));
+	auto* new_data = static_cast<T*>(
+		operator new(new_capacity * sizeof(T), std::align_val_t{ alignof(T) })
+	);
 	if (m_data && m_size > 0) {
 		if constexpr (std::is_trivially_copyable_v<T>) {
 			std::memcpy(new_data, m_data, m_size * sizeof(T));

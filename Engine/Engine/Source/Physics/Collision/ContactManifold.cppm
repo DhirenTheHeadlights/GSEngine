@@ -1,14 +1,13 @@
 export module gse.physics:contact_manifold;
 
-import std;
-
 import gse.math;
+import std;
 
 export namespace gse {
 	enum class feature_type : std::uint8_t {
 		vertex,
 		edge,
-		face
+		face,
 	};
 
 	constexpr std::uint8_t feature_side_none = 0xFF;
@@ -83,13 +82,14 @@ auto gse::contact_manifold::clear() -> void {
 
 auto gse::pack_feature(const feature_id& feature) -> std::uint64_t {
 	const auto half = [](const feature_type type, const std::uint16_t index, const std::uint8_t side0, const std::uint8_t side1) {
-		return static_cast<std::uint64_t>(static_cast<std::uint8_t>(type)) << feature_type_shift |
-			static_cast<std::uint64_t>(index) << feature_index_shift |
-			static_cast<std::uint64_t>(side0) << feature_side_shift |
-			static_cast<std::uint64_t>(side1);
+		return static_cast<std::uint64_t>(static_cast<std::uint8_t>(type)) << feature_type_shift | static_cast<std::uint64_t>(index) << feature_index_shift | static_cast<std::uint64_t>(side0) << feature_side_shift | static_cast<std::uint64_t>(side1);
 	};
-	return half(feature.type_a, feature.index_a, feature.side_a0, feature.side_a1) << feature_body_shift |
-		half(feature.type_b, feature.index_b, feature.side_b0, feature.side_b1);
+	return half(feature.type_a, feature.index_a, feature.side_a0, feature.side_a1) << feature_body_shift | half(
+		feature.type_b,
+		feature.index_b,
+		feature.side_b0,
+		feature.side_b1
+	);
 }
 
 auto gse::unpack_feature(const std::uint64_t packed) -> feature_id {
@@ -99,8 +99,12 @@ auto gse::unpack_feature(const std::uint64_t packed) -> feature_id {
 	const auto a = packed >> feature_body_shift;
 	const auto b = packed & ((std::uint64_t{ 1 } << feature_body_shift) - 1);
 	return feature_id{
-		.type_a = static_cast<feature_type>(field(a, feature_type_shift, feature_body_shift - feature_type_shift)),
-		.type_b = static_cast<feature_type>(field(b, feature_type_shift, feature_body_shift - feature_type_shift)),
+		.type_a = static_cast<feature_type>(
+			field(a, feature_type_shift, feature_body_shift - feature_type_shift)
+		),
+		.type_b = static_cast<feature_type>(
+			field(b, feature_type_shift, feature_body_shift - feature_type_shift)
+		),
 		.index_a = static_cast<std::uint16_t>(field(a, feature_index_shift, feature_index_bits)),
 		.index_b = static_cast<std::uint16_t>(field(b, feature_index_shift, feature_index_bits)),
 		.side_a0 = static_cast<std::uint8_t>(field(a, feature_side_shift, feature_side_shift)),

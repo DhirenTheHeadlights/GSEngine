@@ -1,23 +1,21 @@
 module gse.graphics:cull_compute_renderer_impl;
 
-import std;
-
-import :cull_compute_renderer;
-import :geometry_collector;
-import :camera_system;
-
-
-import gse.os;
 import gse.assets;
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.diag;
+import gse.ecs;
 import gse.gpu;
 import gse.gpu_record;
 import gse.math;
-import gse.core;
-import gse.containers;
+import gse.os;
 import gse.time;
-import gse.concurrency;
-import gse.diag;
-import gse.ecs;
+import std;
+
+import :camera_system;
+import :cull_compute_renderer;
+import :geometry_collector;
 
 namespace gse::renderer::cull_compute {
 	constexpr float latched_lateral_scale = 0.85f;
@@ -44,7 +42,12 @@ namespace gse::renderer::cull_compute {
 		shaders::rw_byte_address_buffer indirect_commands;
 	};
 
-	using entry = gpu::compute_entry<gpu::body_path<"Compute/cull_instances">, gpu::bindings<cull_bindings>, gpu::threads<1>, gpu::push_constant<push_constants>>;
+	using entry = gpu::compute_entry<
+		gpu::body_path<"Compute/cull_instances">,
+		gpu::bindings<cull_bindings>,
+		gpu::threads<1>,
+		gpu::push_constant<push_constants>
+	>;
 }
 
 auto gse::renderer::cull_compute::init(context& ctx, const shared_view<gpu::context::data> gpu_s, const shared_view<asset::data> assets_s, const shared_view<geometry_collector::data> gc_r, data& d) -> async::task<> {
@@ -97,7 +100,10 @@ auto gse::renderer::cull_compute::frame(context& ctx, shared_view<gpu::context::
 	}
 
 	const view_projection_matrix view_proj = data.proj * data.view;
-	const auto planes = extract_frustum_planes(view_proj, cam_state.latch.model == camera::latch_model::none ? 1.f : latched_lateral_scale);
+	const auto planes = extract_frustum_planes(
+		view_proj,
+		cam_state.latch.model == camera::latch_model::none ? 1.f : latched_lateral_scale
+	);
 	d.frustum_buffer[frame_index].host_write(planes);
 
 	using batch_info = cull_compute::batch_info;
@@ -125,7 +131,9 @@ auto gse::renderer::cull_compute::frame(context& ctx, shared_view<gpu::context::
 	rec.dispatch<entry>(
 		{
 			.batch_offset = 0,
-			.indirect_stride = static_cast<std::uint32_t>(sizeof(gpu::draw_mesh_tasks_indirect_command)),
+			.indirect_stride = static_cast<std::uint32_t>(
+				sizeof(gpu::draw_mesh_tasks_indirect_command)
+			),
 		},
 		{
 			.frustum_ubo = d.frustum_buffer[frame_index],

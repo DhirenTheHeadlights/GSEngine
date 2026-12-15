@@ -1,19 +1,18 @@
 export module gse.graphics:clip;
 
+import gse.assets;
+import gse.concurrency;
+import gse.config;
+import gse.containers;
+import gse.core;
+import gse.diag;
+import gse.ecs;
+import gse.math;
+import gse.os;
+import gse.time;
 import std;
 
 import :source_reader;
-
-import gse.config;
-import gse.core;
-import gse.containers;
-import gse.time;
-import gse.concurrency;
-import gse.diag;
-import gse.ecs;
-import gse.os;
-import gse.assets;
-import gse.math;
 
 export namespace gse {
 	struct joint_pose {
@@ -47,8 +46,7 @@ export namespace gse {
 		};
 
 		explicit clip_asset(const std::filesystem::path& path)
-			: identifiable(config::asset_tag(path)), m_baked_path(path) {
-		}
+			: identifiable(config::asset_tag(path)), m_baked_path(path) {}
 
 		auto load(
 			asset::load_ctx& ctx
@@ -110,7 +108,11 @@ auto gse::bake(const std::filesystem::path& src, clip_asset::baked& out) -> bool
 			key.stamp = seconds(reader->f32());
 			const auto local = reader->matrix();
 			key.pose = {
-				.translation = vec3<displacement>(meters(local[3][0]), meters(local[3][1]), meters(local[3][2])),
+				.translation = vec3<displacement>(
+					meters(local[3][0]),
+					meters(local[3][1]),
+					meters(local[3][2])
+				),
 				.rotation = normalize(from_mat4(local)),
 			};
 		}

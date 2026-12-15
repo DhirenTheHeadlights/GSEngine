@@ -23,7 +23,7 @@ export namespace gse::animation {
 		quat proxy = quat(1.f, 0.f, 0.f, 0.f);
 	};
 
-	struct [[= system_state<"Ragdoll">{}]] data {
+	struct [[= system_state<"Ragdoll">{}, = requires_setting<^^launch::data::simulate_world, true>{}]] data {
 		std::flat_map<id, ragdoll_anchor> anchors;
 	};
 

@@ -6,6 +6,19 @@ import std;
 
 import :git_status;
 
+namespace gse::ide::git_system {
+	struct discovery {
+		std::vector<std::filesystem::path> repositories;
+		std::vector<std::filesystem::path> rootless;
+	};
+
+	struct refresh_result {
+		discovery found;
+		std::vector<std::filesystem::path> git_dirs;
+		std::vector<git::repository_result> statuses;
+	};
+}
+
 export namespace gse::ide::git_system {
 	struct refresh_request {};
 
@@ -55,7 +68,7 @@ export namespace gse::ide::git_system {
 	};
 
 	struct [[= system_state<"Git">{}]] data {
-		task::pending<std::vector<git::repository_result>> status_query;
+		task::pending<refresh_result> status_query;
 		task::pending<git::command_result> action;
 		std::string action_error;
 		std::filesystem::path action_error_root;
@@ -66,6 +79,8 @@ export namespace gse::ide::git_system {
 		git::status_snapshot status;
 		interval_timer<> refresh_timer{ seconds(30.f) };
 		file_watcher repo_watcher;
+		interval_timer<> repo_poll_timer{ milliseconds(500.f) };
+		task::pending<std::size_t> repo_poll;
 		std::vector<std::filesystem::path> watched_repos;
 		bool refresh_requested = true;
 	};
@@ -80,12 +95,19 @@ export namespace gse::ide::git_system {
 }
 
 namespace gse::ide::git_system {
-	struct discovery {
-		std::vector<std::filesystem::path> repositories;
-		std::vector<std::filesystem::path> rootless;
-	};
+	auto discover_repositories(
+		std::span<const std::filesystem::path> browse_paths
+	) -> discovery;
 
-	auto discover_repositories() -> discovery;
+	auto query(
+		std::span<const std::filesystem::path> browse_paths
+	) -> refresh_result;
+
+	auto apply_refresh(
+		data& d,
+		refresh_result result,
+		channel_write<git::status_updated> status_out
+	) -> void;
 
 	auto apply_results(
 		data& d,
@@ -98,26 +120,23 @@ namespace gse::ide::git_system {
 	) -> void;
 }
 
-auto gse::ide::git_system::discover_repositories() -> discovery {
+auto gse::ide::git_system::discover_repositories(const std::span<const std::filesystem::path> browse_paths) -> discovery {
 	discovery found;
 	std::unordered_set<id> seen;
-	for (const config::browse_root& browse : config::browse_roots()) {
-		if (!browse.analyzable) {
-			continue;
-		}
-		const git::repo_discovery repo_root = git::find_repo_root(browse.path);
+	for (const std::filesystem::path& browse : browse_paths) {
+		const git::repo_discovery repo_root = git::find_repo_root(browse);
 		if (!repo_root) {
 			log::println(
 				log::level::warning,
 				log::category::task,
 				"git repository discovery failed for {}: {}",
-				browse.path,
+				browse,
 				repo_root.error()
 			);
 			continue;
 		}
 		if (!*repo_root) {
-			found.rootless.push_back(browse.path);
+			found.rootless.push_back(browse);
 			continue;
 		}
 		if (seen.insert(generate_temp_id(**repo_root)).second) {
@@ -125,6 +144,41 @@ auto gse::ide::git_system::discover_repositories() -> discovery {
 		}
 	}
 	return found;
+}
+
+auto gse::ide::git_system::query(const std::span<const std::filesystem::path> browse_paths) -> refresh_result {
+	refresh_result result{ .found = discover_repositories(browse_paths) };
+	result.git_dirs.reserve(result.found.repositories.size());
+	for (const std::filesystem::path& root : result.found.repositories) {
+		result.git_dirs.push_back(git::git_dir_of(root));
+	}
+	result.statuses = git::query_repositories(result.found.repositories);
+	return result;
+}
+
+auto gse::ide::git_system::apply_refresh(data& d, refresh_result result, const channel_write<git::status_updated> status_out) -> void {
+	const bool rootless_changed = result.found.rootless != d.rootless;
+	d.rootless = std::move(result.found.rootless);
+	d.repo_roots = std::move(result.found.repositories);
+
+	if (d.watched_repos != d.repo_roots) {
+		d.repo_watcher.clear();
+		d.watched_repos = d.repo_roots;
+		for (const auto& [root, git_dir] : std::views::zip(d.watched_repos, result.git_dirs)) {
+			for (const std::filesystem::path& watched : { git_dir / "HEAD", git_dir / "index", root / ".gitignore" }) {
+				d.repo_watcher.watch(watched, [](const std::filesystem::path&) {});
+			}
+		}
+	}
+
+	const bool cleared = d.repo_roots.empty() && d.status && !d.status->empty();
+	if (cleared) {
+		d.status = std::make_shared<const git::status_map>();
+	}
+	const bool results_changed = apply_results(d, std::move(result.statuses));
+	if (cleared || rootless_changed || results_changed) {
+		publish(d, status_out);
+	}
 }
 
 auto gse::ide::git_system::apply_results(data& d, std::vector<git::repository_result> results) -> bool {
@@ -264,10 +318,8 @@ auto gse::ide::git_system::build_push(const action_inputs& inputs, const action_
 }
 
 auto gse::ide::git_system::run(context& ctx, data& d, const channel_read<action_request, refresh_request> requests_in, const channel_write<git::status_updated> status_out) -> async::task<> {
-	if (std::optional<std::vector<git::repository_result>> results = d.status_query.take()) {
-		if (apply_results(d, std::move(*results))) {
-			publish(d, status_out);
-		}
+	if (std::optional<refresh_result> result = d.status_query.take()) {
+		apply_refresh(d, std::move(*result), status_out);
 	}
 
 	if (std::optional<git::command_result> finished = d.action.take()) {
@@ -311,44 +363,28 @@ auto gse::ide::git_system::run(context& ctx, data& d, const channel_read<action_
 	for ([[maybe_unused]] const refresh_request& _ : requests_in.of<refresh_request>()) {
 		d.refresh_requested = true;
 	}
-	if (d.repo_watcher.poll() > 0) {
+	if (d.repo_poll.take().value_or(0) > 0) {
 		d.refresh_requested = true;
+	}
+	if (!d.repo_poll.active() && d.repo_poll_timer.tick()) {
+		d.repo_poll.start([&d] {
+			return d.repo_watcher.poll_now();
+		}, trace_id<"git::repo_watcher_poll">(), task::lane::io);
 	}
 	if (d.refresh_timer.tick()) {
 		d.refresh_requested = true;
 	}
 
 	if (d.refresh_requested && !d.status_query.active()) {
-		discovery found = discover_repositories();
-		const bool rootless_changed = found.rootless != d.rootless;
-		d.rootless = std::move(found.rootless);
-		d.repo_roots = std::move(found.repositories);
-
-		if (d.watched_repos != d.repo_roots) {
-			d.repo_watcher.clear();
-			d.watched_repos = d.repo_roots;
-			for (const std::filesystem::path& root : d.watched_repos) {
-				const std::filesystem::path git_dir = git::git_dir_of(root);
-				for (const std::filesystem::path& watched : { git_dir / "HEAD", git_dir / "index", root / ".gitignore" }) {
-					d.repo_watcher.watch(watched, [&d](const std::filesystem::path&) {
-						d.refresh_requested = true;
-					});
-				}
+		std::vector<std::filesystem::path> browse_paths;
+		for (const config::browse_root& browse : config::browse_roots()) {
+			if (browse.analyzable) {
+				browse_paths.push_back(browse.path);
 			}
 		}
-
-		const bool cleared = d.repo_roots.empty() && d.status && !d.status->empty();
-		if (cleared) {
-			d.status = std::make_shared<const git::status_map>();
-		}
-		if (cleared || rootless_changed) {
-			publish(d, status_out);
-		}
-		if (!d.repo_roots.empty()) {
-			d.status_query.start([roots = d.repo_roots] {
-				return git::query_repositories(roots);
-			}, trace_id<"git::status">(), task::lane::background);
-		}
+		d.status_query.start([paths = std::move(browse_paths)] {
+			return query(paths);
+		}, trace_id<"git::status">(), task::lane::background);
 		d.refresh_requested = false;
 		d.refresh_timer.reset();
 	}

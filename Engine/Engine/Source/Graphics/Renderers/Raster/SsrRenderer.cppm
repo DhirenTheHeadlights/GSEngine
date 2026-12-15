@@ -1,18 +1,17 @@
 export module gse.graphics:ssr_renderer;
 
-import std;
-
-import :camera_latch_renderer;
-import :forward_renderer;
-import :lighting_source;
-import :taa_renderer;
-
 import gse.concurrency;
 import gse.core;
 import gse.ecs;
 import gse.gpu;
 import gse.gpu_record;
 import gse.math;
+import std;
+
+import :camera_latch_renderer;
+import :forward_renderer;
+import :lighting_source;
+import :taa_renderer;
 
 export namespace gse::renderer::ssr {
 	struct [[= system_state<"Ssr">{}, = requires_setting<^^lighting::data::lighting_technique, lighting::technique::raster>{}]]
@@ -22,7 +21,6 @@ export namespace gse::renderer::ssr {
 		gpu::image radiance;
 		gpu::bindless_handle depth_view;
 		gpu::bindless_handle history_sampler;
-
 	};
 
 	[[= system_init{}]]

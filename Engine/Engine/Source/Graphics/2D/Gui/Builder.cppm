@@ -1,18 +1,17 @@
 export module gse.graphics:builder;
 
-import std;
-
-import gse.core;
-import gse.containers;
-import gse.time;
-import gse.concurrency;
 import gse.assert;
+import gse.concurrency;
+import gse.containers;
+import gse.core;
 import gse.diag;
 import gse.ecs;
 import gse.math;
+import gse.time;
+import std;
 
-import :types;
 import :render_layer;
+import :types;
 
 export namespace gse::gui {
 	template <typename W>
@@ -78,11 +77,7 @@ export namespace gse::gui {
 	constexpr bool is_draw_builder_arg_v = std::is_same_v<std::remove_cvref_t<Arg>, builder>;
 
 	template <typename Arg>
-	constexpr bool is_draw_injected_arg_v =
-		is_draw_builder_arg_v<Arg> ||
-		is_shared_view_v<Arg> ||
-		is_optional_shared_view_v<Arg> ||
-		is_channel_write_v<std::remove_cvref_t<Arg>>;
+	constexpr bool is_draw_injected_arg_v = is_draw_builder_arg_v<Arg> || is_shared_view_v<Arg> || is_optional_shared_view_v<Arg> || is_channel_write_v<std::remove_cvref_t<Arg>>;
 
 	template <typename... Args>
 	consteval auto draw_owner_arity() -> std::size_t {
@@ -198,7 +193,11 @@ auto gse::gui::draw_thunk<F, void (*)(Args...)>::invoke(builder& b, context& ctx
 	}
 	else {
 		owner* state = live_system_state<owner>(ctx);
-		assert(state != nullptr, "a draw_fn outlived {}, the system that lent it", type_tag<owner>());
+		assert(
+			state != nullptr,
+			"a draw_fn outlived {}, the system that lent it",
+			type_tag<owner>()
+		);
 		F{}(resolve_draw_arg<Args, owner>(b, ctx, *state)...);
 	}
 }
@@ -206,8 +205,8 @@ auto gse::gui::draw_thunk<F, void (*)(Args...)>::invoke(builder& b, context& ctx
 template <typename F>
 requires requires(F f) { +f; }
 gse::gui::draw_fn::draw_fn(F f)
-	: identifiable_owned(draw_owner_id<typename draw_thunk<F, decltype(+f)>::owner>()), m_invoke(&draw_thunk<F, decltype(+f)>::invoke) {
-}
+	: identifiable_owned(draw_owner_id<typename draw_thunk<F, decltype(+f)>::owner>())
+	, m_invoke(&draw_thunk<F, decltype(+f)>::invoke) {}
 
 auto gse::gui::draw_fn::operator()(builder& b, context& ctx) const -> void {
 	assert(m_invoke != nullptr, "a menu_content was pushed without a build callback");
@@ -231,7 +230,11 @@ auto gse::gui::builder::scroll_region(const scroll_region_info& info, F&& conten
 template <typename F>
 requires std::invocable<F, gse::gui::builder&, const gse::gui::row&>
 auto gse::gui::builder::row_list(const row_list_info& info, F&& draw_row) -> void {
-	gui::row_list(ctx, info, [this, &draw_row](const row& r) {
-		draw_row(*this, r);
-	});
+	gui::row_list(
+		ctx,
+		info,
+		[this, &draw_row](const row& r) {
+			draw_row(*this, r);
+		}
+	);
 }

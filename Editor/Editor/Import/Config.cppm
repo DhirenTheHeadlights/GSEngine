@@ -1,7 +1,7 @@
 export module gse.ide.config;
 
-import std;
 import gse.core;
+import std;
 
 export import :config_system;
 

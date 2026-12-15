@@ -59,9 +59,7 @@ auto gse::animation::binding_for(data& d, const skinned_model& model, const clip
 auto gse::animation::run(context& ctx, data& d, const channel_read<physics::interpolation_state> interp_in, write<clip_player_component> players, read<skeleton_instance_component> skeletons, read<physics::transform_component> transforms, read<physics::motion_component> motions, write<physics::kinematic_target_component> targets) -> async::task<> {
 	trace::scope_guard _{ trace_id<"animation::clip_player">() };
 
-	physics::interpolation_state interpolation{
-		.steps = system_clock::fixed_steps_this_frame(),
-	};
+	physics::interpolation_state interpolation{ .steps = system_clock::fixed_steps_this_frame() };
 	if (const auto& published = interp_in.of<physics::interpolation_state>(); !published.empty()) {
 		interpolation = published[0];
 	}
@@ -116,7 +114,7 @@ auto gse::animation::run(context& ctx, data& d, const channel_read<physics::inte
 						.model = skeleton->model.id(),
 						.model_version = model_generation.version,
 						.clip = layer.clip.id(),
-						.clip_version = clip_generation.version
+						.clip_version = clip_generation.version,
 					}
 				),
 				.weight = layer.weight,
@@ -136,17 +134,22 @@ auto gse::animation::run(context& ctx, data& d, const channel_read<physics::inte
 
 		if (d.play && player.playing) {
 			const auto moving_speed = authored_weight > 0.f ? authored / authored_weight : velocity{};
-			const float rate = moving_speed > velocity{} && player.desired_speed > velocity{}
-				? player.desired_speed / moving_speed
-				: 1.f;
+			const float rate = moving_speed > velocity{} && player.desired_speed > velocity{} ? player.desired_speed / moving_speed : 1.f;
 
 			player.phase += dt * rate / period;
 			player.phase -= std::floor(player.phase);
 		}
 
-		const auto proxy_now = physics::sim_transform(*proxy, motions.find(skeleton->proxy), interpolation);
+		const auto proxy_now = physics::sim_transform(
+			*proxy,
+			motions.find(skeleton->proxy),
+			interpolation
+		);
 		const joint_transform root{
-			.position = proxy_now.position - rotate_vector(proxy_now.orientation, model->proxy().center),
+			.position = proxy_now.position - rotate_vector(
+				proxy_now.orientation,
+				model->proxy().center
+			),
 			.orientation = proxy_now.orientation,
 		};
 
@@ -173,7 +176,10 @@ auto gse::animation::run(context& ctx, data& d, const channel_read<physics::inte
 				}
 
 				const auto& clip = active[a].clip;
-				const auto sampled = sample(clip->tracks()[track_index], clip->length() * player.phase);
+				const auto sampled = sample(
+					clip->tracks()[track_index],
+					clip->length() * player.phase
+				);
 
 				const float weight = active[a].weight;
 				translation += sampled.translation * weight;
@@ -201,9 +207,7 @@ auto gse::animation::run(context& ctx, data& d, const channel_read<physics::inte
 				};
 			}
 
-			const auto& parent = bone.parent == skinned_model::no_parent
-				? root
-				: joints[bone.parent];
+			const auto& parent = bone.parent == skinned_model::no_parent ? root : joints[bone.parent];
 
 			joints[slot] = compose(parent, pose.translation, pose.rotation);
 

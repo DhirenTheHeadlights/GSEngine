@@ -7,7 +7,11 @@ import :client;
 import :request;
 
 auto gse::http::open_session(std::string_view) -> native_session {
-	log::println(log::level::warning, log::category::http, "no http backend on this platform; every request will fail");
+	log::println(
+		log::level::warning,
+		log::category::http,
+		"no http backend on this platform; every request will fail"
+	);
 	return nullptr;
 }
 

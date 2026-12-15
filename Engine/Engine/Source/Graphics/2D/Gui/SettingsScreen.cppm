@@ -13,12 +13,12 @@ import gse.time;
 import std;
 
 import :builder;
+import :button_widget;
 import :ids;
 import :interaction;
 import :layout_ops;
 import :menu_stack;
 import :nav_item_widget;
-import :button_widget;
 import :render_layer;
 import :settings;
 import :styles;
@@ -124,8 +124,10 @@ export namespace gse::gui {
 }
 
 gse::gui::settings_screen::settings_screen(const save::registry& save_reg, settings::panel_writer channels, settings_screen_config config)
-	: m_save_reg(&save_reg), m_channels(std::move(channels)), m_title(std::move(config.title)), m_opaque(config.opaque) {
-}
+	: m_save_reg(&save_reg)
+	, m_channels(std::move(channels))
+	, m_title(std::move(config.title))
+	, m_opaque(config.opaque) {}
 
 auto gse::gui::settings_screen::title() const -> std::string_view {
 	return m_title;
@@ -149,21 +151,28 @@ auto gse::gui::settings_screen::draw_backdrop(draw_context& ctx, const vec2f vie
 	});
 
 	const surface& card_surface = m_opaque ? ctx.style.modal.panel : ctx.style.menu.floating;
-	draw::fill_surface(ctx, body_rect(ctx.style, viewport_size), card_surface, {
-		.layer = render_layer::popup,
-	});
+	draw::fill_surface(
+		ctx,
+		body_rect(ctx.style, viewport_size),
+		card_surface,
+		{ .layer = render_layer::popup }
+	);
 }
 
 auto gse::gui::settings_screen::draw_close_button(draw_context& ctx, const rect_t<vec2f>& rect, nav& n) const -> void {
 	const auto& sty = ctx.style;
 	const id close_id = ids::make("settings.close");
 
-	draw_icon_button(ctx, sty.window_caption, {
-		.rect = rect,
-		.glyph = symbol::close(),
-		.state = { .hovered = ctx.hovers(rect) },
-		.anim = close_id,
-	});
+	draw_icon_button(
+		ctx,
+		sty.window_caption,
+		{
+			.rect = rect,
+			.glyph = symbol::close(),
+			.state = { .hovered = ctx.hovers(rect) },
+			.anim = close_id,
+		}
+	);
 
 	if (ctx.clicked_in_rect(rect)) {
 		n.pop();
@@ -174,10 +183,13 @@ auto gse::gui::settings_screen::draw_header(draw_context& ctx, const rect_t<vec2
 	const auto& sty = ctx.style;
 	namespace lo = gse::gui::layout;
 
-	draw::label(ctx, rect.inset({ sty.padding * 1.5f, 0.f }), m_title, sty.screen.title, {
-		.color = sty.screen.title_color,
-		.clip_rect = rect,
-	});
+	draw::label(
+		ctx,
+		rect.inset({ sty.padding * 1.5f, 0.f }),
+		m_title,
+		sty.screen.title,
+		{ .color = sty.screen.title_color, .clip_rect = rect }
+	);
 
 	const float close_pad = (rect.height() - sty.close_button_size) * 0.5f;
 	const rect_t<vec2f> close_band = lo::inset_per_side(rect, close_pad, close_pad, close_pad, 0.f);
@@ -201,14 +213,16 @@ auto gse::gui::settings_screen::refresh_categories() -> void {
 		return;
 	}
 	std::unordered_set<std::string> seen;
-	m_save_reg->for_each_entry([&](const settings::register_settings_type& entry) {
-		if (entry.category.empty()) {
-			return;
+	m_save_reg->for_each_entry(
+		[&](const settings::register_settings_type& entry) {
+			if (entry.category.empty()) {
+				return;
+			}
+			if (seen.insert(entry.category).second) {
+				m_categories.push_back(entry.category);
+			}
 		}
-		if (seen.insert(entry.category).second) {
-			m_categories.push_back(entry.category);
-		}
-	});
+	);
 	std::ranges::sort(m_categories);
 	if (m_selected_category.empty() && !m_categories.empty()) {
 		m_selected_category = m_categories.front();
@@ -262,20 +276,20 @@ auto gse::gui::settings_screen::build(builder& ui, nav& n) -> void {
 	);
 
 	{
-		const rect_t<vec2f> list_rect = lo::inset_per_side(category_band, sty.padding, 0.f, 0.f, 0.f);
+		const rect_t<vec2f> list_rect = lo::inset_per_side(
+			category_band,
+			sty.padding,
+			0.f,
+			0.f,
+			0.f
+		);
 		auto _ = lo::within(ctx, list_rect);
 		ui.scroll_region(
-			{
-				.id = "settings.categories",
-				.size = list_rect.size(),
-			},
+			{ .id = "settings.categories", .size = list_rect.size() },
 			[&](builder& sub) {
 				for (const auto& cat : m_categories) {
 					const bool selected = m_selected_category == cat;
-					if (sub.draw<nav_item>({
-						.text = cat,
-						.selected = selected,
-					})) {
+					if (sub.draw<nav_item>({ .text = cat, .selected = selected })) {
 						m_selected_category = cat;
 					}
 				}
@@ -301,13 +315,9 @@ auto gse::gui::settings_screen::draw_scope_entry(draw_context& ctx, const rect_t
 	const id entry_id = ids::make(label);
 	const bool hovered = ctx.hovers(rect);
 
-	const interaction::press entry_state{
-		.hovered = hovered,
-	};
+	const interaction::press entry_state{ .hovered = hovered };
 
-	draw::fill_surface(ctx, rect, entry_state.select(sty.nav_item.surfaces), {
-		.anim = entry_id,
-	});
+	draw::fill_surface(ctx, rect, entry_state.select(sty.nav_item.surfaces), { .anim = entry_id });
 
 	const auto [icon_column, text_column] = lo::split_horizontal<2>(
 		rect,
@@ -320,11 +330,13 @@ auto gse::gui::settings_screen::draw_scope_entry(draw_context& ctx, const rect_t
 	symbol::draw(
 		ctx,
 		symbol::folder(),
-		lo::align_in(icon_column, { sty.icon_extent, sty.icon_extent }, lo::halign::center, lo::valign::center),
-		{
-			.color = hovered ? sty.color_icon_hovered : sty.color_folder,
-			.extent = sty.icon_extent,
-		}
+		lo::align_in(
+			icon_column,
+			{ sty.icon_extent, sty.icon_extent },
+			lo::halign::center,
+			lo::valign::center
+		),
+		{ .color = hovered ? sty.color_icon_hovered : sty.color_folder, .extent = sty.icon_extent }
 	);
 
 	const auto [name_row, dir_row] = lo::split_vertical<2>(
@@ -340,10 +352,7 @@ auto gse::gui::settings_screen::draw_scope_entry(draw_context& ctx, const rect_t
 		name_row,
 		ctx.intern(std::format("{}  {}", label, path.filename().generic_display_string())),
 		sty.screen.entry_name,
-		{
-			.color = hovered ? sty.color_text : sty.color_text_secondary,
-			.clip_rect = name_row,
-		}
+		{ .color = hovered ? sty.color_text : sty.color_text_secondary, .clip_rect = name_row }
 	);
 
 	const float dir_size = sty.font_size * sty.screen.entry_path.size_mult;
@@ -372,7 +381,10 @@ auto gse::gui::settings_screen::draw_scope_entry(draw_context& ctx, const rect_t
 	});
 
 	if (hovered) {
-		ctx.set_tooltip(entry_id, std::format("{}\nClick to reveal in file browser", path.generic_display_string()));
+		ctx.set_tooltip(
+			entry_id,
+			std::format("{}\nClick to reveal in file browser", path.generic_display_string())
+		);
 	}
 
 	if (ctx.clicked_in_rect(rect)) {
@@ -381,7 +393,9 @@ auto gse::gui::settings_screen::draw_scope_entry(draw_context& ctx, const rect_t
 }
 
 auto gse::gui::settings_screen::scope_paths_height(const style& sty) const -> float {
-	const int scopes = static_cast<int>(!m_save_reg->user_path().empty()) + static_cast<int>(!m_save_reg->project_path().empty());
+	const int scopes = static_cast<int>(!m_save_reg->user_path().empty()) + static_cast<int>(
+		!m_save_reg->project_path().empty()
+	);
 	if (scopes == 0) {
 		return 0.f;
 	}
@@ -430,7 +444,10 @@ auto gse::gui::settings_screen::draw_scope_paths(draw_context& ctx, const rect_t
 	});
 
 	auto advance = [&cursor, block](const float amount) {
-		cursor = rect_t<vec2f>::from_position_size({ block.left(), cursor.bottom() }, { block.width(), amount });
+		cursor = rect_t<vec2f>::from_position_size(
+			{ block.left(), cursor.bottom() },
+			{ block.width(), amount }
+		);
 	};
 
 	if (!user.empty()) {
@@ -444,13 +461,18 @@ auto gse::gui::settings_screen::draw_scope_paths(draw_context& ctx, const rect_t
 }
 
 auto gse::gui::settings_screen::draw_footer_button(builder& ui, const rect_t<vec2f>& rect, const std::string_view label, const bool enabled, const bool primary, const id key) -> bool {
-	return draw::button_in_rect(ui.ctx, {
-		.rect = rect,
-		.label = label,
-		.widget_id = key,
-		.role = primary ? button_role::accent : button_role::standard,
-		.enabled = enabled,
-	}, ui.hot_widget_id, ui.active_widget_id);
+	return draw::button_in_rect(
+		ui.ctx,
+		{
+			.rect = rect,
+			.label = label,
+			.widget_id = key,
+			.role = primary ? button_role::accent : button_role::standard,
+			.enabled = enabled,
+		},
+		ui.hot_widget_id,
+		ui.active_widget_id
+	);
 }
 
 auto gse::gui::settings_screen::draw_footer(builder& ui, const rect_t<vec2f>& rect) -> void {
@@ -475,10 +497,18 @@ auto gse::gui::settings_screen::draw_footer(builder& ui, const rect_t<vec2f>& re
 		m_footer_status.needs_restart = needs_restart;
 		const std::string_view plural = pending == 1 ? "" : "s";
 		if (pending > 0 && needs_restart) {
-			m_footer_status.text = std::format("{} unsaved change{} - Restart required", pending, plural);
+			m_footer_status.text = std::format(
+				"{} unsaved change{} - Restart required",
+				pending,
+				plural
+			);
 		}
 		else if (pending_restart > 0) {
-			m_footer_status.text = std::format("{} unsaved change{} (restart required)", pending, plural);
+			m_footer_status.text = std::format(
+				"{} unsaved change{} (restart required)",
+				pending,
+				plural
+			);
 		}
 		else if (pending > 0) {
 			m_footer_status.text = std::format("{} unsaved change{}", pending, plural);
@@ -502,11 +532,13 @@ auto gse::gui::settings_screen::draw_footer(builder& ui, const rect_t<vec2f>& re
 	});
 
 	const float vertical_inset = (rect.height() - sty.button_height) * 0.5f;
-	const rect_t<vec2f> button_band = lo::inset_per_side(rect,
+	const rect_t<vec2f> button_band = lo::inset_per_side(
+		rect,
 		vertical_inset,
 		sty.padding,
 		vertical_inset,
-		sty.padding);
+		sty.padding
+	);
 	float cursor_x = button_band.right();
 
 	if (needs_restart) {
@@ -516,9 +548,7 @@ auto gse::gui::settings_screen::draw_footer(builder& ui, const rect_t<vec2f>& re
 			{ sty.accent_button_min_width, sty.button_height }
 		);
 		if (draw_footer_button(ui, restart_rect, "Restart Now", true, true, ids::make("settings.footer.restart"))) {
-			m_channels.push<settings::override_request>({
-				.op = settings::override_op::restart,
-			});
+			m_channels.push<settings::override_request>({ .op = settings::override_op::restart });
 		}
 		cursor_x -= sty.button_spacing;
 	}

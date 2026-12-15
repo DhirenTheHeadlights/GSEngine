@@ -1,20 +1,19 @@
 module gse.os:image_loader_impl;
 
+import gse.assert;
+import gse.core;
+import gse.libjpeg;
+import gse.libpng;
+import gse.math;
 import std;
 
 import :image_loader;
-
-import gse.assert;
-import gse.math;
-import gse.core;
-import gse.libpng;
-import gse.libjpeg;
 
 namespace gse::image {
 	enum class image_format {
 		png,
 		jpeg,
-		unknown
+		unknown,
 	};
 
 	struct read_result {
@@ -140,7 +139,9 @@ auto gse::image::read_png_file(const std::filesystem::path& path, const bool for
 			std::vector<std::byte> pixels(static_cast<std::size_t>(rowbytes) * height);
 			std::vector<png_bytep> rows(height);
 			for (std::uint32_t y = 0; y < height; ++y) {
-				rows[y] = reinterpret_cast<png_bytep>(pixels.data() + static_cast<std::size_t>(y) * rowbytes);
+				rows[y] = reinterpret_cast<png_bytep>(
+					pixels.data() + static_cast<std::size_t>(y) * rowbytes
+				);
 			}
 			png_read_image(png, rows.data());
 
@@ -203,7 +204,9 @@ auto gse::image::read_jpeg_file(const std::filesystem::path& path, const bool fo
 				unsigned char* row_ptr = row.data();
 				jpeg_read_scanlines(&cinfo, &row_ptr, 1);
 				const auto y = cinfo.output_scanline - 1;
-				auto* dst = reinterpret_cast<unsigned char*>(pixels.data() + static_cast<std::size_t>(y) * width * dst_channels);
+				auto* dst = reinterpret_cast<unsigned char*>(
+					pixels.data() + static_cast<std::size_t>(y) * width * dst_channels
+				);
 				if (force_rgba) {
 					for (std::uint32_t x = 0; x < width; ++x) {
 						dst[x * 4 + 0] = row[x * src_channels + 0];
@@ -308,7 +311,9 @@ auto gse::image::write_png_file(const std::filesystem::path& path, const std::ui
 			const auto* bytes = static_cast<const unsigned char*>(pixels);
 			std::vector<png_bytep> rows(height);
 			for (std::uint32_t y = 0; y < height; ++y) {
-				rows[y] = const_cast<png_bytep>(bytes + static_cast<std::size_t>(y) * width * channels);
+				rows[y] = const_cast<png_bytep>(
+					bytes + static_cast<std::size_t>(y) * width * channels
+				);
 			}
 			png_write_image(png, rows.data());
 			png_write_end(png, nullptr);
@@ -345,11 +350,20 @@ auto gse::image::load_cube_faces(const std::array<std::filesystem::path, 6>& pat
 
 	faces[0] = load(paths[0]);
 	const auto required = faces[0].size;
-	assert(required.x() == required.y(), "Cube face must be square: {}", paths[0].generic_display_string());
+	assert(
+		required.x() == required.y(),
+		"Cube face must be square: {}",
+		paths[0].generic_display_string()
+	);
 
 	for (std::size_t i = 1; i < paths.size(); ++i) {
 		faces[i] = load(paths[i]);
-		assert(faces[i].size == required, "All cube faces must match size {}: {}", required, paths[i].generic_display_string());
+		assert(
+			faces[i].size == required,
+			"All cube faces must match size {}: {}",
+			required,
+			paths[i].generic_display_string()
+		);
 	}
 
 	return faces;

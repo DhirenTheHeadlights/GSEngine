@@ -1,10 +1,9 @@
 export module installer:stages;
 
-import std;
-
 import gse;
 import gse.win32;
 import gse.win32.environment;
+import std;
 
 export namespace installer {
 	struct arguments {
@@ -60,7 +59,10 @@ namespace installer {
 auto installer::own_executable() -> std::filesystem::path {
 	wchar_t buffer[gse::win32::max_path]{};
 	const auto length = gse::win32::GetModuleFileNameW(nullptr, buffer, gse::win32::max_path);
-	return length == 0 ? std::filesystem::path{} : std::filesystem::path(std::wstring_view(buffer, length));
+	if (length == 0) {
+		return std::filesystem::path{};
+	}
+	return std::filesystem::path(std::wstring_view(buffer, length));
 }
 
 auto installer::default_destination(const gse::sdk::pack_table& table) -> std::filesystem::path {
@@ -81,7 +83,9 @@ auto installer::install(const gse::sdk::pack_view& pack, const std::filesystem::
 
 	std::ifstream payload(pack.file, std::ios::binary);
 	if (!payload) {
-		return std::unexpected(std::format("could not open {}", pack.file.generic_display_string()));
+		return std::unexpected(
+			std::format("could not open {}", pack.file.generic_display_string())
+		);
 	}
 	std::string record;
 	for (const gse::sdk::pack_entry& entry : pack.table.entries) {
@@ -107,7 +111,9 @@ auto installer::install(const gse::sdk::pack_view& pack, const std::filesystem::
 }
 
 auto installer::uninstall_key(const gse::sdk::pack_stamp& stamp) -> std::wstring {
-	return gse::win32::widen("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + gse::sdk::install_identity(stamp));
+	return gse::win32::widen(
+		"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + gse::sdk::install_identity(stamp)
+	);
 }
 
 auto installer::write_uninstall_entry(const gse::sdk::pack_table& table, const std::filesystem::path& image) -> std::expected<void, std::string> {
@@ -133,7 +139,13 @@ auto installer::write_uninstall_entry(const gse::sdk::pack_table& table, const s
 auto installer::uninstall(const std::filesystem::path& image) -> std::expected<void, std::string> {
 	const std::string record = gse::fs::read_text(image / record_name);
 	if (record.empty()) {
-		return std::unexpected(std::format("{} is not an installed GSE image ({} missing)", image.generic_display_string(), record_name));
+		return std::unexpected(
+			std::format(
+				"{} is not an installed GSE image ({} missing)",
+				image.generic_display_string(),
+				record_name
+			)
+		);
 	}
 	const std::string manifest = gse::fs::read_text(image / "gse.manifest");
 	gse::sdk::pack_stamp stamp{
@@ -165,7 +177,10 @@ auto installer::uninstall(const std::filesystem::path& image) -> std::expected<v
 
 auto installer::schedule_directory_removal(const std::filesystem::path& image, const std::string_view identity) -> std::expected<void, std::string> {
 	std::error_code ec;
-	const std::filesystem::path script = std::filesystem::temp_directory_path(ec) / std::format("gse-uninstall-{}.cmd", identity);
+	const std::filesystem::path script = std::filesystem::temp_directory_path(ec) / std::format(
+		"gse-uninstall-{}.cmd",
+		identity
+	);
 	if (ec) {
 		return std::unexpected("could not resolve the temp directory");
 	}

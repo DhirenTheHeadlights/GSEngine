@@ -1,8 +1,7 @@
-import std;
-
 import gse.sdk;
 import gse.win32;
 import gse.win32.environment;
+import std;
 
 namespace setup {
 	constexpr std::array<std::string_view, 3> bootstrap_prefixes = { "Bin/", "Engine/Resources/", "Engine/Baked/" };
@@ -27,7 +26,10 @@ namespace setup {
 auto setup::own_executable() -> std::filesystem::path {
 	wchar_t buffer[gse::win32::max_path]{};
 	const auto length = gse::win32::GetModuleFileNameW(nullptr, buffer, gse::win32::max_path);
-	return length == 0 ? std::filesystem::path{} : std::filesystem::path(std::wstring_view(buffer, length));
+	if (length == 0) {
+		return std::filesystem::path{};
+	}
+	return std::filesystem::path(std::wstring_view(buffer, length));
 }
 
 auto setup::stage_directory(const gse::sdk::pack_table& table) -> std::expected<std::filesystem::path, std::string> {
@@ -41,7 +43,9 @@ auto setup::launch(const std::filesystem::path& executable, const std::filesyste
 	gse::win32::STARTUPINFOW startup{ .cb = sizeof(gse::win32::STARTUPINFOW) };
 	gse::win32::PROCESS_INFORMATION process{};
 	if (!gse::win32::CreateProcessW(executable.c_str(), line.data(), nullptr, nullptr, 0, 0, nullptr, directory.c_str(), &startup, &process)) {
-		return std::unexpected(std::format("could not start {}", executable.generic_display_string()));
+		return std::unexpected(
+			std::format("could not start {}", executable.generic_display_string())
+		);
 	}
 	gse::win32::CloseHandle(process.hProcess);
 	gse::win32::CloseHandle(process.hThread);
@@ -62,9 +66,12 @@ auto setup::bootstrap(const std::filesystem::path& payload) -> std::expected<voi
 
 	std::ifstream in(payload, std::ios::binary);
 	for (const gse::sdk::pack_entry& entry : pack->table.entries) {
-		const bool wanted = std::ranges::any_of(bootstrap_prefixes, [&entry](const std::string_view prefix) {
-			return entry.path.starts_with(prefix);
-		});
+		const bool wanted = std::ranges::any_of(
+			bootstrap_prefixes,
+			[&entry](const std::string_view prefix) {
+				return entry.path.starts_with(prefix);
+			}
+		);
 		if (!wanted) {
 			continue;
 		}
@@ -76,7 +83,12 @@ auto setup::bootstrap(const std::filesystem::path& payload) -> std::expected<voi
 	std::ofstream manifest(*stage / "gse.manifest", std::ios::binary);
 	manifest << "mode = installed\n";
 	if (!manifest) {
-		return std::unexpected(std::format("could not write the installer manifest under {}", stage->generic_display_string()));
+		return std::unexpected(
+			std::format(
+				"could not write the installer manifest under {}",
+				stage->generic_display_string()
+			)
+		);
 	}
 	manifest.close();
 	return launch(*stage / installer_path, payload);

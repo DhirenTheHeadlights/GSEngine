@@ -1,22 +1,21 @@
 export module gse.vulkan:instance;
 
-import std;
-import vulkan;
-
-import gse.gpu_backend;
-import :types;
-import :physical_device;
-
-import gse.core;
-import gse.math;
 import gse.assert;
-import gse.log;
+import gse.core;
 import gse.ecs;
+import gse.fs;
+import gse.gpu_backend;
+import gse.json;
+import gse.log;
+import gse.math;
 import gse.os;
 import gse.win32;
 import gse.win32.environment;
-import gse.json;
-import gse.fs;
+import std;
+import vulkan;
+
+import :physical_device;
+import :types;
 
 export namespace gse::vulkan {
 	class instance : public non_copyable {
@@ -130,7 +129,10 @@ auto gse::vulkan::suppress_if_always_on(const json::value& layer, const std::fil
 	}
 	for (const std::string& variable : disable->keys()) {
 		const json::value* setting = disable->find(variable);
-		win32::SetEnvironmentVariableW(win32::widen(variable).c_str(), win32::widen(setting ? setting->text("1") : "1").c_str());
+		win32::SetEnvironmentVariableW(
+			win32::widen(variable).c_str(),
+			win32::widen(setting ? setting->text("1") : "1").c_str()
+		);
 	}
 	const json::value* name = layer.find("name");
 	log::println(
@@ -142,8 +144,10 @@ auto gse::vulkan::suppress_if_always_on(const json::value& layer, const std::fil
 }
 
 gse::vulkan::instance::instance(vk::raii::Context&& context, vk::raii::Instance&& instance, vk::raii::DebugUtilsMessengerEXT&& debug_messenger)
-	: m_context(std::move(context)), m_instance(std::move(instance)), m_surface(nullptr), m_debug_messenger(std::move(debug_messenger)) {
-}
+	: m_context(std::move(context))
+	, m_instance(std::move(instance))
+	, m_surface(nullptr)
+	, m_debug_messenger(std::move(debug_messenger)) {}
 
 auto gse::vulkan::instance::required_window_extensions() -> std::span<const char* const> {
 	static constexpr std::array<const char*, 2> extensions{
@@ -154,13 +158,24 @@ auto gse::vulkan::instance::required_window_extensions() -> std::span<const char
 }
 
 auto gse::vulkan::create_window_surface(const vk::Instance instance, const native_window_handle handle) -> gpu::expected<vk::SurfaceKHR> {
-	assert(handle.value != nullptr, "Failed to create window surface for Vulkan: window handle is null");
+	assert(
+		handle.value != nullptr,
+		"Failed to create window surface for Vulkan: window handle is null"
+	);
 
 	auto* const raw_instance = std::bit_cast<void*>(instance);
-	const auto get_proc_addr = reinterpret_cast<get_instance_proc_addr_fn>(vk::detail::defaultDispatchLoaderDynamic.vkGetInstanceProcAddr);
-	const auto create_surface = reinterpret_cast<create_win32_surface_fn>(get_proc_addr(raw_instance, "vkCreateWin32SurfaceKHR"));
+	const auto get_proc_addr = reinterpret_cast<get_instance_proc_addr_fn>(
+		vk::detail::defaultDispatchLoaderDynamic.vkGetInstanceProcAddr
+	);
+	const auto create_surface = reinterpret_cast<create_win32_surface_fn>(
+		get_proc_addr(raw_instance, "vkCreateWin32SurfaceKHR")
+	);
 	if (create_surface == nullptr) {
-		log::println(log::level::error, log::category::vulkan, "Vulkan instance does not expose vkCreateWin32SurfaceKHR");
+		log::println(
+			log::level::error,
+			log::category::vulkan,
+			"Vulkan instance does not expose vkCreateWin32SurfaceKHR"
+		);
 		return std::unexpected{ gpu::result::error_unknown };
 	}
 
@@ -172,7 +187,12 @@ auto gse::vulkan::create_window_surface(const vk::Instance instance, const nativ
 	std::uint64_t surface = 0;
 	const std::int32_t result = create_surface(raw_instance, &info, nullptr, &surface);
 	if (result != vulkan_success) {
-		log::println(log::level::error, log::category::vulkan, "Failed to create window surface for Vulkan: {}", vk::to_string(static_cast<vk::Result>(result)));
+		log::println(
+			log::level::error,
+			log::category::vulkan,
+			"Failed to create window surface for Vulkan: {}",
+			vk::to_string(static_cast<vk::Result>(result))
+		);
 		return std::unexpected{ from_vk(static_cast<vk::Result>(result)) };
 	}
 	return std::bit_cast<vk::SurfaceKHR>(surface);
@@ -208,7 +228,9 @@ auto gse::vulkan::instance::surface() const -> gpu::surface {
 }
 
 auto gse::vulkan::instance::create_owned_surface(const native_window_handle handle) -> gpu::surface {
-	const auto surface = std::bit_cast<gpu::surface>(gpu::must(create_window_surface(*m_instance, handle)));
+	const auto surface = std::bit_cast<gpu::surface>(
+		gpu::must(create_window_surface(*m_instance, handle))
+	);
 	m_owned_surface_windows.emplace_back(surface, handle);
 	return surface;
 }
@@ -217,9 +239,12 @@ auto gse::vulkan::instance::destroy_owned_surface(const gpu::surface surface) ->
 	if (!surface) {
 		return;
 	}
-	std::erase_if(m_owned_surface_windows, [surface](const auto& entry) {
-		return entry.first == surface;
-	});
+	std::erase_if(
+		m_owned_surface_windows,
+		[surface](const auto& entry) {
+			return entry.first == surface;
+		}
+	);
 	vk::Instance(*m_instance).destroySurfaceKHR(std::bit_cast<vk::SurfaceKHR>(surface));
 }
 
@@ -231,7 +256,10 @@ auto gse::vulkan::instance::monitor_extent_of(const gpu::surface surface) const 
 	if (!window) {
 		return {};
 	}
-	const win32::HMONITOR monitor = win32::MonitorFromWindow(static_cast<win32::HWND>(window.value), win32::monitor_default_to_nearest);
+	const win32::HMONITOR monitor = win32::MonitorFromWindow(
+		static_cast<win32::HWND>(window.value),
+		win32::monitor_default_to_nearest
+	);
 	win32::MONITORINFO info{};
 	info.cbSize = sizeof(info);
 	if (!win32::GetMonitorInfoW(monitor, &info)) {
@@ -256,7 +284,12 @@ auto gse::vulkan::instance::create(const std::span<const char* const> required_e
 		constexpr auto layer_name = "VK_LAYER_KHRONOS_validation";
 		const auto available = vk::enumerateInstanceLayerProperties();
 		if (available.result != vk::Result::eSuccess) {
-			log::println(log::level::error, log::category::vulkan, "Failed to enumerate Vulkan instance layers: {}", vk::to_string(available.result));
+			log::println(
+				log::level::error,
+				log::category::vulkan,
+				"Failed to enumerate Vulkan instance layers: {}",
+				vk::to_string(available.result)
+			);
 			return std::unexpected{ from_vk(available.result) };
 		}
 		const bool layer_present = std::ranges::any_of(
@@ -280,7 +313,12 @@ auto gse::vulkan::instance::create(const std::span<const char* const> required_e
 
 	const auto instance_version = vk::enumerateInstanceVersion();
 	if (instance_version.result != vk::Result::eSuccess) {
-		log::println(log::level::error, log::category::vulkan, "Failed to query Vulkan instance version: {}", vk::to_string(instance_version.result));
+		log::println(
+			log::level::error,
+			log::category::vulkan,
+			"Failed to query Vulkan instance version: {}",
+			vk::to_string(instance_version.result)
+		);
 		return std::unexpected{ from_vk(instance_version.result) };
 	}
 	const std::uint32_t highest_supported_version = instance_version.value;
@@ -297,7 +335,12 @@ auto gse::vulkan::instance::create(const std::span<const char* const> required_e
 
 	const auto available_instance_extensions = vk::enumerateInstanceExtensionProperties();
 	if (available_instance_extensions.result != vk::Result::eSuccess) {
-		log::println(log::level::error, log::category::vulkan, "Failed to enumerate Vulkan instance extensions: {}", vk::to_string(available_instance_extensions.result));
+		log::println(
+			log::level::error,
+			log::category::vulkan,
+			"Failed to enumerate Vulkan instance extensions: {}",
+			vk::to_string(available_instance_extensions.result)
+		);
 		return std::unexpected{ from_vk(available_instance_extensions.result) };
 	}
 	const auto has_instance_extension = [&](const std::string_view name) {
@@ -341,9 +384,7 @@ auto gse::vulkan::instance::create(const std::span<const char* const> required_e
 			return vk::False;
 		}
 
-		const auto lvl = message_severity & vk::DebugUtilsMessageSeverityFlagBitsEXT::eError ? log::level::error
-			: message_severity & vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning			 ? log::level::warning
-																							 : log::level::info;
+		const auto lvl = message_severity & vk::DebugUtilsMessageSeverityFlagBitsEXT::eError ? log::level::error : message_severity & vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning			 ? log::level::warning : log::level::info;
 
 		log::println(lvl, log::category::vulkan_validation, "{}", callback_data->pMessage);
 
@@ -371,11 +412,8 @@ auto gse::vulkan::instance::create(const std::span<const char* const> required_e
 
 	const vk::DebugUtilsMessengerCreateInfoEXT debug_create_info{
 		.flags = {},
-		.messageSeverity = vk::DebugUtilsMessageSeverityFlagBitsEXT::eError |
-			vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning | vk::DebugUtilsMessageSeverityFlagBitsEXT::eInfo |
-			vk::DebugUtilsMessageSeverityFlagBitsEXT::eVerbose,
-		.messageType = vk::DebugUtilsMessageTypeFlagBitsEXT::eGeneral |
-			vk::DebugUtilsMessageTypeFlagBitsEXT::eValidation | vk::DebugUtilsMessageTypeFlagBitsEXT::ePerformance,
+		.messageSeverity = vk::DebugUtilsMessageSeverityFlagBitsEXT::eError | vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning | vk::DebugUtilsMessageSeverityFlagBitsEXT::eInfo | vk::DebugUtilsMessageSeverityFlagBitsEXT::eVerbose,
+		.messageType = vk::DebugUtilsMessageTypeFlagBitsEXT::eGeneral | vk::DebugUtilsMessageTypeFlagBitsEXT::eValidation | vk::DebugUtilsMessageTypeFlagBitsEXT::ePerformance,
 		.pfnUserCallback = debug_callback,
 	};
 
@@ -407,7 +445,12 @@ auto gse::vulkan::instance::create(const std::span<const char* const> required_e
 
 	auto [result, instance] = context.createInstance(create_info);
 	if (result != vk::Result::eSuccess) {
-		log::println(log::level::error, log::category::vulkan, "Failed to create Vulkan instance: {}", vk::to_string(result));
+		log::println(
+			log::level::error,
+			log::category::vulkan,
+			"Failed to create Vulkan instance: {}",
+			vk::to_string(result)
+		);
 		return std::unexpected{ from_vk(result) };
 	}
 	log::println(
@@ -426,7 +469,12 @@ auto gse::vulkan::instance::create(const std::span<const char* const> required_e
 			log::println(log::category::vulkan, "Debug Messenger Created Successfully!");
 		}
 		else {
-			log::println(log::level::error, log::category::vulkan, "Failed to create Debug Messenger: {}", vk::to_string(messenger_result));
+			log::println(
+				log::level::error,
+				log::category::vulkan,
+				"Failed to create Debug Messenger: {}",
+				vk::to_string(messenger_result)
+			);
 		}
 	}
 

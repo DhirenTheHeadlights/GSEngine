@@ -107,21 +107,26 @@ auto gse::ide::producer::rgb(const std::uint32_t hex) -> vec4f {
 }
 
 auto gse::ide::producer::color_for(const syntax::kind k) -> vec4f {
-	const syntax::kind_info info = annotation_from_enum<syntax::kind_info>(k, {
-		.color = 0xc2cce0,
-	});
+	const syntax::kind_info info = annotation_from_enum<syntax::kind_info>(
+		k,
+		{ .color = 0xc2cce0 }
+	);
 	return rgb(info.color);
 }
 
 auto gse::ide::producer::color_for(const gse::analysis::semantic_kind k) -> vec4f {
-	const gse::analysis::semantic_kind_info info = annotation_from_enum<gse::analysis::semantic_kind_info>(k, {
-		.color = 0xc2cce0,
-	});
+	const gse::analysis::semantic_kind_info info = annotation_from_enum<gse::analysis::semantic_kind_info>(
+		k,
+		{ .color = 0xc2cce0 }
+	);
 	return rgb(info.color);
 }
 
 auto gse::ide::syntax_producer::data::current_spans(const document_revision revision) const -> std::span<const gui::text_span> {
-	return spans_revision == revision ? std::span<const gui::text_span>(spans) : std::span<const gui::text_span>{};
+	if (spans_revision == revision) {
+		return std::span<const gui::text_span>(spans);
+	}
+	return std::span<const gui::text_span>{};
 }
 
 auto gse::ide::syntax_producer::data::current_semantic(const document_revision revision) const -> const gse::analysis::semantic_index* {
@@ -129,18 +134,18 @@ auto gse::ide::syntax_producer::data::current_semantic(const document_revision r
 }
 
 auto gse::ide::syntax_producer::rebuild(data& d, const gui::text_buffer& buffer, const document_revision revision, const document_language language) -> void {
-	std::shared_ptr<const semantic_data> sem = d.semantic && d.semantic->revision == revision
-		? d.semantic
-		: nullptr;
+	std::shared_ptr<const semantic_data> sem = d.semantic && d.semantic->revision == revision ? d.semantic : nullptr;
 
-	d.pending.start([snapshot = buffer.text(), sem = std::move(sem), revision, language] {
-		return highlight_result{
-			.spans = language == document_language::markdown
-				? markdown::spans(snapshot)
-				: highlight(snapshot, sem ? &sem->index : nullptr),
-			.revision = revision,
-		};
-	}, trace_id<"highlight::spans">(), task::lane::io);
+	d.pending.start(
+		[snapshot = buffer.text(), sem = std::move(sem), revision, language] {
+			return highlight_result{
+				.spans = language == document_language::markdown ? markdown::spans(snapshot) : highlight(snapshot, sem ? &sem->index : nullptr),
+				.revision = revision,
+			};
+		},
+		trace_id<"highlight::spans">(),
+		task::lane::io
+	);
 }
 
 auto gse::ide::syntax_producer::poll(data& d, const document_revision revision) -> void {
@@ -151,7 +156,10 @@ auto gse::ide::syntax_producer::poll(data& d, const document_revision revision) 
 }
 
 auto gse::ide::syntax_producer::highlight(const std::string_view source, const gse::analysis::semantic_index* index) -> std::vector<gui::text_span> {
-	const std::vector<gse::analysis::highlight_token> tokens = gse::analysis::highlight(source, index);
+	const std::vector<gse::analysis::highlight_token> tokens = gse::analysis::highlight(
+		source,
+		index
+	);
 	std::vector<gui::text_span> spans;
 	spans.reserve(tokens.size());
 	for (const gse::analysis::highlight_token& t : tokens) {
@@ -159,9 +167,12 @@ auto gse::ide::syntax_producer::highlight(const std::string_view source, const g
 			.line = t.line,
 			.start_col = t.start,
 			.end_col = t.end,
-			.color = std::visit([](const auto k) {
-				return producer::color_for(k);
-			}, t.k),
+			.color = std::visit(
+				[](const auto k) {
+					return producer::color_for(k);
+				},
+				t.k
+			),
 		});
 	}
 	return spans;

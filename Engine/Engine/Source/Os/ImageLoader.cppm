@@ -1,15 +1,14 @@
 export module gse.os:image_loader;
 
-import std;
-
 import gse.assert;
-import gse.math;
-import gse.core;
-import gse.containers;
-import gse.time;
 import gse.concurrency;
+import gse.containers;
+import gse.core;
 import gse.diag;
 import gse.ecs;
+import gse.math;
+import gse.time;
+import std;
 
 export namespace gse::image {
 	struct data {

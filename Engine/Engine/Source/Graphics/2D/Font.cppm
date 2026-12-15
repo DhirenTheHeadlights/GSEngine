@@ -1,14 +1,13 @@
 export module gse.graphics:font;
 
+import gse.assets;
+import gse.containers;
+import gse.core;
+import gse.gpu;
+import gse.math;
 import std;
 
 import :texture;
-
-import gse.math;
-import gse.gpu;
-import gse.core;
-import gse.assets;
-import gse.containers;
 
 export namespace gse {
 	class glyph {

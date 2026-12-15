@@ -1,7 +1,7 @@
 export module sandbox:player_state;
 
-import std;
 import gse;
+import std;
 
 export namespace sandbox {
 	struct [[= gse::network::network_message{}]] player_state {

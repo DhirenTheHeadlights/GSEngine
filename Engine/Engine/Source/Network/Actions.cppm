@@ -1,10 +1,9 @@
 export module gse.network:actions;
 
-import std;
-
 import gse.math;
 import gse.os;
 import gse.time;
+import std;
 
 import :input_frame;
 
@@ -37,10 +36,7 @@ auto gse::network::extract_input_frame(const actions::state& state, const std::s
 	};
 
 	const auto build_axes1 = [&](auto id) {
-		return axes1_pair{
-			.id = id,
-			.value = state.axis1(id),
-		};
+		return axes1_pair{ .id = id, .value = state.axis1(id) };
 	};
 
 	const auto axes1_active = [](const axes1_pair& p) {
@@ -49,11 +45,7 @@ auto gse::network::extract_input_frame(const actions::state& state, const std::s
 
 	const auto build_axes2 = [&](auto id) -> axes2_pair {
 		const auto v = state.axis2_v(id);
-		return {
-			.id = id,
-			.x = v.x(),
-			.y = v.y(),
-		};
+		return { .id = id, .x = v.x(), .y = v.y() };
 	};
 
 	const auto axes2_active = [](const axes2_pair& p) {
@@ -68,10 +60,10 @@ auto gse::network::extract_input_frame(const actions::state& state, const std::s
 		.pressed = pad(pm.words()),
 		.released = pad(rm.words()),
 		.held = pad(hm.words()),
-		.axes1 = axes1_ids | std::views::transform(build_axes1) | std::views::filter(axes1_active) |
-			std::ranges::to<std::vector>(),
-		.axes2 = axes2_ids | std::views::transform(build_axes2) | std::views::filter(axes2_active) |
-			std::ranges::to<std::vector>(),
+		.axes1 = axes1_ids | std::views::transform(build_axes1) | std::views::filter(axes1_active)
+			| std::ranges::to<std::vector>(),
+		.axes2 = axes2_ids | std::views::transform(build_axes2) | std::views::filter(axes2_active)
+			| std::ranges::to<std::vector>(),
 	};
 }
 

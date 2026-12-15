@@ -1,10 +1,9 @@
 export module sandbox:grass_system;
 
-import std;
-
 import gse;
 import gse.gpu;
 import gse.gpu_record;
+import std;
 
 import :grass_field;
 
@@ -115,7 +114,14 @@ export namespace sandbox::grass {
 		std::uint32_t route_count = 0;
 	};
 
-	using shader_types = type_pack<grass_layout, grass_params, grass_node, grass_tile, grass_slot, grass_status>;
+	using shader_types = type_pack<
+		grass_layout,
+		grass_params,
+		grass_node,
+		grass_tile,
+		grass_slot,
+		grass_status
+	>;
 
 	struct field_instance {
 		id owner;
@@ -147,7 +153,8 @@ export namespace sandbox::grass {
 		std::uint32_t count = 0;
 	};
 
-	struct [[= system_state<"Grass">{}, = gpu::requires_capability<^^gpu::backend_capabilities::shader_int64>{}]] data {
+	struct [[= system_state<"Grass">{}, = gpu::requires_capability<^^gpu::backend_capabilities::shader_int64>{}]]
+	data {
 		gpu::shader_program grid_pipeline;
 		gpu::shader_program wake_pipeline;
 		gpu::shader_program compact_pipeline;

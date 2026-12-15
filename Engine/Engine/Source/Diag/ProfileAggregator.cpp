@@ -44,7 +44,7 @@ auto gse::profile::to_row(const entry& e) -> row {
 		.ema = e.ema,
 		.last = e.last,
 		.peak = e.peak,
-		.sample_count = sample_count_of(e)
+		.sample_count = sample_count_of(e),
 	};
 }
 
@@ -65,7 +65,7 @@ auto gse::profile::to_report(const entry& e, const std::uint64_t frames) -> repo
 		.sample_count = count,
 		.peak_frame = e.peak_frame,
 		.spike_count = e.spike_count,
-		.dominant_tid = dominant_tid_of(e)
+		.dominant_tid = dominant_tid_of(e),
 	};
 }
 
@@ -127,7 +127,14 @@ auto gse::profile::ingest_frame() -> void {
 		if (!trace::cpu_scope(n) || hidden.contains(n.id)) {
 			continue;
 		}
-		update_entry(agg, n.id, sample_time(n.self), n.trace_id, frame_index, n.trace_id == main_tid);
+		update_entry(
+			agg,
+			n.id,
+			sample_time(n.self),
+			n.trace_id,
+			frame_index,
+			n.trace_id == main_tid
+		);
 	}
 
 	frame_total += sample_time(fv.elapsed);
@@ -165,7 +172,10 @@ auto gse::profile::record_frame(const trace::frame_view& view) -> void {
 	time_t<std::uint64_t> first = view.nodes.front().start;
 	time_t<std::uint64_t> last = first;
 	for (const trace::node& n : view.nodes) {
-		const auto [it, inserted] = recorded_tag_indices.try_emplace(n.id.number(), static_cast<std::uint32_t>(recorded_tags.size()));
+		const auto [it, inserted] = recorded_tag_indices.try_emplace(
+			n.id.number(),
+			static_cast<std::uint32_t>(recorded_tags.size())
+		);
 		if (inserted) {
 			recorded_tags.emplace_back(n.id.tag());
 		}
@@ -516,27 +526,23 @@ auto gse::profile::stale_run(const std::filesystem::directory_entry& entry, cons
 }
 
 auto gse::profile::prune_runs(const std::filesystem::path& dir, const std::string_view prefix) -> void {
+	const auto is_run = [prefix](const std::filesystem::directory_entry& entry) {
+		std::error_code ec;
+		return entry.is_directory(ec) && entry.path().filename().native_encoded_string().starts_with(prefix);
+	};
+
 	std::error_code ec;
-	std::vector<std::pair<std::filesystem::file_time_type, std::filesystem::path>> existing;
-
+	std::vector<std::filesystem::path> dead;
 	for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
-		if (!entry.is_directory(ec) || !entry.path().filename().native_encoded_string().starts_with(prefix)) {
-			continue;
+		if (is_run(entry) && stale_run(entry, prefix)) {
+			dead.push_back(entry.path());
 		}
-		if (stale_run(entry, prefix)) {
-			std::filesystem::remove_all(entry.path(), ec);
-			continue;
-		}
-		existing.emplace_back(entry.last_write_time(ec), entry.path());
+	}
+	for (const std::filesystem::path& path : dead) {
+		std::filesystem::remove_all(path, ec);
 	}
 
-	std::ranges::sort(existing, std::ranges::greater{}, [](const auto& row) {
-		return row.first;
-	});
-
-	for (const auto& stale : existing | std::views::drop(runs_kept - 1) | std::views::values) {
-		std::filesystem::remove_all(stale, ec);
-	}
+	config::prune_oldest(dir, runs_kept - 1, is_run);
 }
 
 auto gse::profile::resolve_run_dir() -> std::filesystem::path {
@@ -546,7 +552,8 @@ auto gse::profile::resolve_run_dir() -> std::filesystem::path {
 
 	std::error_code ec;
 	std::filesystem::remove_all(dir, ec);
-	prune_runs(root, prefix);
+	std::filesystem::create_directories(root, ec);
+	prune_runs_exclusively(root, prefix);
 	std::filesystem::create_directories(dir, ec);
 	return dir;
 }
@@ -611,7 +618,11 @@ auto gse::profile::dump(const std::filesystem::path& path) -> void {
 		main_busy += r.main_per_frame;
 	}
 
-	const auto cpu_top_row = std::ranges::max_element(cpu_rows, std::ranges::less{}, &report_entry::main_per_frame);
+	const auto cpu_top_row = std::ranges::max_element(
+		cpu_rows,
+		std::ranges::less{},
+		&report_entry::main_per_frame
+	);
 	const auto cpu_top = cpu_top_row != cpu_rows.end() ? cpu_top_row->main_per_frame : sample_time{};
 	const auto gpu_top = gpu_rows.empty() ? sample_time{} : gpu_rows.front().per_frame;
 
@@ -642,7 +653,12 @@ auto gse::profile::dump(const std::filesystem::path& path) -> void {
 				continue;
 			}
 			const auto n = static_cast<double>(queue.frames);
-			out << std::format("    {}: busy {:.2f:ms} / span {:.2f:ms}", gpu_queue_names[q], queue.busy / n, queue.span / n);
+			out << std::format(
+				"    {}: busy {:.2f:ms} / span {:.2f:ms}",
+				gpu_queue_names[q],
+				queue.busy / n,
+				queue.span / n
+			);
 		}
 		out << "\n";
 	}
@@ -678,7 +694,13 @@ auto gse::profile::dump(const std::filesystem::path& path) -> void {
 
 	write_thread_breakdown(out, threaded_src);
 	if (analysis.frames > 0) {
-		write_dag(out, file.recorded[analysis.dag_frame], file.tags, analysis.dag_path, file.main_tid);
+		write_dag(
+			out,
+			file.recorded[analysis.dag_frame],
+			file.tags,
+			analysis.dag_path,
+			file.main_tid
+		);
 	}
 }
 
@@ -706,10 +728,20 @@ auto gse::profile::write_thread_breakdown(std::ofstream& out, const std::span<co
 		tag_width = std::max(tag_width, e->id.tag().size());
 	}
 
-	const auto header = std::format("{:<{}}  {:>12}  {:>14}  {:>40}", "tag", tag_width, "main calls/f", "worker calls/f", "per-tid calls/f (top 6)");
+	const auto header = std::format(
+		"{:<{}}  {:>12}  {:>14}  {:>40}",
+		"tag",
+		tag_width,
+		"main calls/f",
+		"worker calls/f",
+		"per-tid calls/f (top 6)"
+	);
 
 	out << "--- CPU tag thread distribution ---\n";
-	out << std::format("main tid = {}.  Counts shown are samples per frame on each thread.\n\n", main_tid);
+	out << std::format(
+		"main tid = {}.  Counts shown are samples per frame on each thread.\n\n",
+		main_tid
+	);
 	out << header << '\n';
 	out << std::string(header.size(), '-') << '\n';
 
@@ -782,10 +814,7 @@ auto gse::profile::flatten_dag(const report_frame& frame, std::vector<dag_visit>
 	stack.reserve(frame.nodes.size());
 
 	for (const auto r : std::views::reverse(ordered_roots)) {
-		stack.push_back({
-			.index = r,
-			.depth = 0
-		});
+		stack.push_back({ .index = r, .depth = 0 });
 	}
 
 	while (!stack.empty()) {
@@ -799,10 +828,7 @@ auto gse::profile::flatten_dag(const report_frame& frame, std::vector<dag_visit>
 
 		const report_node& parent = frame.nodes[visit.index];
 		for (const auto ci : std::views::reverse(std::span(frame.children).subspan(parent.children_first, parent.children_count))) {
-			stack.push_back({
-				.index = ci,
-				.depth = visit.depth + 1
-			});
+			stack.push_back({ .index = ci, .depth = visit.depth + 1 });
 		}
 	}
 }
@@ -818,7 +844,10 @@ auto gse::profile::write_dag(std::ofstream& out, const report_frame& frame, cons
 
 	std::size_t name_width = 0;
 	for (const auto& v : visits) {
-		name_width = std::max(name_width, static_cast<std::size_t>(v.depth) * 2 + tags[frame.nodes[v.index].tag].size());
+		name_width = std::max(
+			name_width,
+			static_cast<std::size_t>(v.depth) * 2 + tags[frame.nodes[v.index].tag].size()
+		);
 	}
 
 	out << "--- Frame DAG (median recorded frame; bars at same column = parallel) ---\n";
@@ -844,8 +873,12 @@ auto gse::profile::write_dag(std::ofstream& out, const report_frame& frame, cons
 			continue;
 		}
 
-		std::size_t col_start = static_cast<std::size_t>(sample_time(span.start - window.start) / total_range * static_cast<double>(dag_bar_width));
-		std::size_t col_end = static_cast<std::size_t>(sample_time(span.stop - window.start) / total_range * static_cast<double>(dag_bar_width));
+		std::size_t col_start = static_cast<std::size_t>(
+			sample_time(span.start - window.start) / total_range * static_cast<double>(dag_bar_width)
+		);
+		std::size_t col_end = static_cast<std::size_t>(
+			sample_time(span.stop - window.start) / total_range * static_cast<double>(dag_bar_width)
+		);
 		col_start = std::min(col_start, dag_bar_width - 1);
 		col_end = std::min(col_end, dag_bar_width);
 		if (col_end <= col_start) {
@@ -859,8 +892,20 @@ auto gse::profile::write_dag(std::ofstream& out, const report_frame& frame, cons
 		}
 
 		const char mark = std::ranges::binary_search(critical, v.index) ? '*' : ' ';
-		const std::string label = std::format("{}{}", std::string(static_cast<std::size_t>(v.depth) * 2, ' '), tags[n.tag]);
-		out << std::format("|{}| {:>10.2f:us} {} tid:{:<3}  {:<{}}\n", bar, duration, mark, n.trace_id, label, name_width);
+		const std::string label = std::format(
+			"{}{}",
+			std::string(static_cast<std::size_t>(v.depth) * 2, ' '),
+			tags[n.tag]
+		);
+		out << std::format(
+			"|{}| {:>10.2f:us} {} tid:{:<3}  {:<{}}\n",
+			bar,
+			duration,
+			mark,
+			n.trace_id,
+			label,
+			name_width
+		);
 	}
 }
 
@@ -905,9 +950,12 @@ auto gse::profile::worst_recorded_frames(const std::size_t count) -> std::vector
 		frames.assign(recorded_frames.begin(), recorded_frames.end());
 	}
 
-	std::ranges::sort(frames, [](const report_frame& a, const report_frame& b) {
-		return a.span > b.span;
-	});
+	std::ranges::sort(
+		frames,
+		[](const report_frame& a, const report_frame& b) {
+			return a.span > b.span;
+		}
+	);
 	if (frames.size() > count) {
 		frames.resize(count);
 	}
@@ -1119,7 +1167,11 @@ auto gse::profile::load_report(const std::filesystem::path& path) -> std::expect
 		return std::unexpected(archive_mismatch{});
 	}
 
-	std::expected<binary_reader, archive_mismatch> opened = binary_reader::open(in, report_magic, report_version);
+	std::expected<binary_reader, archive_mismatch> opened = binary_reader::open(
+		in,
+		report_magic,
+		report_version
+	);
 	if (!opened) {
 		return std::unexpected(opened.error());
 	}

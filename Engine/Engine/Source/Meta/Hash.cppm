@@ -16,6 +16,19 @@ export namespace gse {
 		std::uint64_t value
 	) -> std::uint64_t;
 
+	constexpr std::uint64_t fnv_offset_basis = 14695981039346656037ull;
+
+	template <typename C>
+	constexpr auto hash_units(
+		std::uint64_t seed,
+		std::basic_string_view<C> units
+	) -> std::uint64_t;
+
+	template <typename C>
+	constexpr auto hash_units(
+		std::basic_string_view<C> units
+	) -> std::uint64_t;
+
 	consteval auto specializes(
 		std::meta::info type,
 		std::meta::info family
@@ -23,11 +36,6 @@ export namespace gse {
 }
 
 namespace gse {
-	template <typename C>
-	constexpr auto hash_units(
-		std::basic_string_view<C> units
-	) -> std::uint64_t;
-
 	template <typename T>
 	concept hash_unordered =
 		specializes(^^T, ^^std::unordered_map)
@@ -56,13 +64,17 @@ constexpr auto gse::hash_combine(std::uint64_t seed, const std::uint64_t value) 
 }
 
 template <typename C>
-constexpr auto gse::hash_units(const std::basic_string_view<C> units) -> std::uint64_t {
-	std::uint64_t h = 14695981039346656037ull;
+constexpr auto gse::hash_units(std::uint64_t seed, const std::basic_string_view<C> units) -> std::uint64_t {
 	for (const C c : units) {
-		h ^= static_cast<std::uint64_t>(static_cast<std::make_unsigned_t<C>>(c));
-		h *= 1099511628211ull;
+		seed ^= static_cast<std::uint64_t>(static_cast<std::make_unsigned_t<C>>(c));
+		seed *= 1099511628211ull;
 	}
-	return h;
+	return seed;
+}
+
+template <typename C>
+constexpr auto gse::hash_units(const std::basic_string_view<C> units) -> std::uint64_t {
+	return hash_units(fnv_offset_basis, units);
 }
 
 consteval auto gse::specializes(const std::meta::info type, const std::meta::info family) -> bool {
@@ -153,12 +165,9 @@ constexpr auto gse::hash_of(const Ts&... values) -> std::uint64_t {
 
 template <typename T>
 auto gse::layout_hash() -> std::uint64_t {
-	auto h = std::uint64_t{14695981039346656037ull};
+	std::uint64_t h = fnv_offset_basis;
 	template for (constexpr auto m : std::define_static_array(std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::unchecked()))) {
-		for (const char c : std::meta::identifier_of(m)) {
-			h ^= static_cast<std::uint64_t>(c);
-			h *= std::uint64_t{1099511628211ull};
-		}
+		h = hash_units(h, std::meta::identifier_of(m));
 	}
 	return h;
 }

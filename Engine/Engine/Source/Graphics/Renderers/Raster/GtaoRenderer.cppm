@@ -1,17 +1,16 @@
 export module gse.graphics:gtao_renderer;
 
-import std;
-
-import :camera_latch_renderer;
-import :forward_renderer;
-import :lighting_source;
-
 import gse.concurrency;
 import gse.core;
 import gse.ecs;
 import gse.gpu;
 import gse.gpu_record;
 import gse.math;
+import std;
+
+import :camera_latch_renderer;
+import :forward_renderer;
+import :lighting_source;
 
 export namespace gse::renderer::gtao {
 	struct occlusion_pass {};
@@ -24,7 +23,6 @@ export namespace gse::renderer::gtao {
 		gpu::image raw_occlusion;
 		gpu::image occlusion;
 		gpu::bindless_handle depth_view;
-
 	};
 
 	[[= system_init{}]]

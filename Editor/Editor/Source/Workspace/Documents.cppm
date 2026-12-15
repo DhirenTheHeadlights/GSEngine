@@ -36,6 +36,7 @@ export namespace gse::ide {
 
 	struct document {
 		std::filesystem::path path;
+		analysis::file_id identity{};
 		std::string tab_name;
 		gui::text_buffer buffer;
 		document_revision revision;

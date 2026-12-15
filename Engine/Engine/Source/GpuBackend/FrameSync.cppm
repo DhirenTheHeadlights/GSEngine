@@ -1,11 +1,10 @@
 export module gse.gpu_backend:frame_sync;
 
+import gse.core;
 import std;
 
 import :core;
 import :enums;
-
-import gse.core;
 
 export namespace gse::gpu {
 	template <typename T>
@@ -94,9 +93,9 @@ gse::gpu::swapchain_sync<Device>::~swapchain_sync() {
 
 template <gse::gpu::sync_device Device>
 gse::gpu::swapchain_sync<Device>::swapchain_sync(swapchain_sync&& other) noexcept
-	: m_device(other.m_device),
-m_image_available(std::move(other.m_image_available)),
-m_render_finished(std::move(other.m_render_finished)) {
+	: m_device(other.m_device)
+	, m_image_available(std::move(other.m_image_available))
+	, m_render_finished(std::move(other.m_render_finished)) {
 	other.m_device = nullptr;
 }
 

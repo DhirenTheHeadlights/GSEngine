@@ -9,6 +9,7 @@ import gse.containers;
 import gse.core;
 import gse.diag;
 import gse.ecs;
+import gse.fluid;
 import gse.fs;
 import gse.gpu;
 import gse.gpu_record;
@@ -22,17 +23,18 @@ import gse.physics;
 import gse.save;
 import gse.system_manifest;
 import gse.time;
+import gse.weather;
 import std;
 
+import :crash_response;
 import :engine;
 import :log_settings;
 import :profile_settings;
-import :restart_policy;
 import :settings_setup;
 import :world_system;
 
 namespace gse {
-	using game_assets = assets::append<graphics::asset_types, audio::asset_types>;
+	using game_assets = assets::append<graphics::asset_types, audio::asset_types, weather::asset_types, fluid::asset_types>;
 }
 
 auto gse::bake_game_assets() -> int {
@@ -48,13 +50,67 @@ auto gse::bake_game_assets() -> int {
 	return 0;
 }
 
+auto gse::bake_planet_climate(const std::string_view planet_tag, const std::size_t climate_years, const bool climate_heating) -> int {
+	config::warm_up();
+	trace::set_enabled(false);
+	const auto fail = [&](const std::string_view reason) {
+		log::println(log::level::error, log::category::assets, "climate bake of {} failed: {}", planet_tag, reason);
+		log::flush();
+		return 1;
+	};
+
+	auto planets = asset::catalog_for<weather::planet>();
+	if (!planets) {
+		return fail(planets.error().detail);
+	}
+	const auto record = std::ranges::find(*planets, planet_tag, &asset::catalog_record::tag);
+	if (record == planets->end() || !record->source_path) {
+		return fail("no planet description with that tag has a source in a Planets resource folder");
+	}
+	if (auto baked = asset::recompile_if_stale<weather::planet>(record->baked_path); !baked) {
+		return fail(baked.error().detail);
+	}
+	auto description = load_baked<weather::planet::baked>(record->baked_path);
+	if (!description) {
+		return fail(description.error().detail);
+	}
+
+	const weather::climate_run run = climate_years > 0 ? weather::climate_run(weather::for_years{ .years = climate_years, .heating = climate_heating }) : weather::climate_run(weather::until_settled{});
+	const auto started = system_clock::now<time_t<double, seconds>>();
+	const std::filesystem::path trace_stem = config::profile_dir() / "bench" / weather::run_folder(run) / record->baked_path.stem() / std::format("{}.weather", system_clock::timestamp_filename());
+	auto ran = weather::run_climate(description->system, run, weather::row_schedule::every_worker, trace_stem);
+	if (!ran) {
+		return fail(ran.error());
+	}
+	if (!*ran) {
+		return 0;
+	}
+	weather::climate::baked& settled = **ran;
+	const std::filesystem::path path = weather::climate_path_of(record->baked_path);
+	if (auto written = write_baked(path, settled); !written) {
+		return fail(written.error().detail);
+	}
+	log::println(
+		log::category::assets,
+		"climate bake: wrote {}, settled at {:.0f:s} after its epoch, in {:.0f:s} of wall time",
+		path.generic_display_string(),
+		weather::since_epoch(settled.state.at),
+		system_clock::now<time_t<double, seconds>>() - started
+	);
+	log::flush();
+	return 0;
+}
+
 gse::engine::engine(const engine_config& config)
 	: identifiable(config.title), m_config(config), m_simulate_device_lost(device_lost_simulation_requested()) {
-	install_restart_policy(m_config.restart_on_crash);
+	if (m_config.attached) {
+		m_config.create_window = false;
+	}
+	install_crash_response();
 }
 
 auto gse::engine::handle_device_lost(const std::string_view cause) -> void {
-	if (!m_config.restart_on_device_lost) {
+	if (!m_config.supervised) {
 		log::println(log::level::error, log::category::render, "Device lost during {} - terminating", cause);
 		log::flush();
 		fatal_exit(3);
@@ -64,9 +120,14 @@ auto gse::engine::handle_device_lost(const std::string_view cause) -> void {
 		return;
 	}
 
-	if (!arm_restart(std::format("Device lost during {}", cause))) {
-		fatal_exit(3);
-	}
+	log::println(
+		log::level::error,
+		log::category::render,
+		"Device lost during {} - restarting",
+		cause
+	);
+	app::relaunch_self_on_exit(app::relaunch_reason::recovery);
+	app::drop_relaunch_arguments(std::wstring(simulate_device_lost_option));
 	m_scheduler.make_channel_writer().push(window_close_request{});
 }
 
@@ -110,7 +171,7 @@ auto gse::engine::initialize(const setup_fn& app_setup) -> void {
 
 	configure_settings(m_save, m_config, id().tag());
 	m_save.set_on_restart([this] {
-		app::relaunch_self_on_exit();
+		app::relaunch_self_on_exit(app::relaunch_reason::handover);
 		m_scheduler.make_channel_writer().push(window_close_request{});
 	});
 	m_scheduler.set_settings_register_hook([this](settings::register_settings_type entry) {
@@ -142,7 +203,7 @@ auto gse::engine::initialize(const setup_fn& app_setup) -> void {
 		.render = m_config.render,
 		.gpu = m_config.gpu,
 		.simulate_world = m_config.simulate_world,
-		.audio = fixed_step_bench ? launch::audio_output::offline : launch_presents ? launch::audio_output::device : launch::audio_output::none,
+		.audio = fixed_step_bench ? launch::audio_output::offline : launch_presents || m_config.attached ? launch::audio_output::device : launch::audio_output::none,
 	};
 	register_systems<^^window>(*this);
 	system_manifest<^^gpu::offscreen::data>{}.register_with(*this);
@@ -155,7 +216,7 @@ auto gse::engine::initialize(const setup_fn& app_setup) -> void {
 			window_view.emplace(make_shared_view_live<window::data>(*window_state));
 		}
 		gpu::context::create_device(*gpu_state, window_view, &m_save);
-		if (m_config.attached) {
+		if (m_config.attached && m_config.render) {
 			gpu::context::request_shared_output(*gpu_state);
 		}
 	}
@@ -176,6 +237,8 @@ auto gse::engine::initialize(const setup_fn& app_setup) -> void {
 	register_systems<^^physics>(*this);
 	register_systems<^^camera>(*this);
 	register_systems<^^audio>(*this);
+	register_systems<^^weather>(*this);
+	register_systems<^^fluid>(*this);
 	register_systems<^^renderer>(*this);
 	register_systems<^^primitive_resolver>(*this);
 	register_systems<^^gui>(*this);
@@ -263,13 +326,6 @@ auto gse::engine::begin_app_setup() -> void {
 auto gse::engine::update() -> void {
 	system_clock::update();
 
-	if (m_attached_requested_extent.x() > 0 && m_attached_requested_extent.y() > 0) {
-		m_scheduler.make_channel_writer().push<window_resize_request>({
-			.size = { static_cast<int>(m_attached_requested_extent.x()), static_cast<int>(m_attached_requested_extent.y()) },
-		});
-		m_attached_requested_extent = {};
-	}
-
 	m_scheduler.update();
 
 	if (m_persist_timer.tick()) {
@@ -328,8 +384,6 @@ auto gse::engine::render() -> void {
 		return;
 	}
 
-	auto* asset_state = m_scheduler.try_state_of<asset::data>();
-
 	if (m_config.bench.enabled && m_config.bench.pacing == scenario::pacing::lockstep && m_scheduler.all_settled()) {
 		gpu::context::await_shared_output_slot(*gpu_state);
 	}
@@ -366,34 +420,28 @@ auto gse::engine::render() -> void {
 		{
 			trace::scope_guard _{ trace_id<"render::end_frame">() };
 			gpu::context::end_frame(*gpu_state);
-			if (asset_state) {
-				trace::scope_guard _{ trace_id<"end_frame::finalize_reloads">() };
-				asset::finalize_reloads(*asset_state);
-			}
+			finalize_reloads();
 			if (window_state) {
-				reveal_window(*window_state, *gpu_state);
+				reveal_window(*window_state);
 			}
 		}
 	}
 }
 
-auto gse::engine::reveal_window(window::data& window_state, const gpu::context::data& gpu_state) -> void {
-	const bool attach_abandoned = gpu_state.shared_output.stage.state() == gpu::shared_output_stage::abandoned;
-	if (attach_abandoned && window_state.attached) {
-		window_state.attached = false;
-		window_state.cursor_suppressed = false;
-		window_state.primary.framebuffer_resized = true;
+auto gse::engine::finalize_reloads() -> void {
+	if (auto* asset_state = m_scheduler.try_state_of<asset::data>()) {
+		trace::scope_guard _{ trace_id<"end_frame::finalize_reloads">() };
+		asset::finalize_reloads(*asset_state);
 	}
+}
 
+auto gse::engine::reveal_window(window::data& window_state) -> void {
 	const window_reveal_stage reveal = m_window_reveal.state();
 	if (reveal == window_reveal_stage::shown || reveal == window_reveal_stage::hidden_for_bench) {
 		return;
 	}
 	if (m_config.bench.enabled) {
 		m_window_reveal.enter(window_reveal_stage::hidden_for_bench);
-		return;
-	}
-	if (m_config.attached && !attach_abandoned) {
 		return;
 	}
 
@@ -408,12 +456,6 @@ auto gse::engine::reveal_window(window::data& window_state, const gpu::context::
 	}
 }
 
-auto gse::engine::abandon_attach() -> void {
-	if (auto* gpu_state = m_scheduler.try_state_of<gpu::context::data>()) {
-		gpu::context::abandon_shared_output(*gpu_state);
-	}
-}
-
 auto gse::engine::shared_output() -> std::optional<gpu::shared_output_announcement> {
 	auto* gpu_state = m_scheduler.try_state_of<gpu::context::data>();
 	if (!gpu_state) {
@@ -423,12 +465,14 @@ auto gse::engine::shared_output() -> std::optional<gpu::shared_output_announceme
 }
 
 auto gse::engine::push_attached_input(const input::event& event) -> void {
-	auto* window_state = m_scheduler.try_state_of<window::data>();
-	if (!window_state) {
+	auto* gpu_state = m_scheduler.try_state_of<gpu::context::data>();
+	auto* camera_state = m_scheduler.try_state_of<camera::data>();
+	if (!gpu_state || !gpu_state->render_graph) {
 		return;
 	}
-	if (window_state->primary.ui_focus) {
-		const auto dims = window::viewport(window_state->primary.handle);
+	auto writer = m_scheduler.make_channel_writer();
+	if (camera_state && camera_state->ui_focus) {
+		const vec2u dims = gpu_state->render_graph->extent();
 		auto to_surface = [dims](const double x, const double y) {
 			return std::pair{
 				std::clamp(x, 0.0, static_cast<double>(dims.x())),
@@ -438,25 +482,27 @@ auto gse::engine::push_attached_input(const input::event& event) -> void {
 
 		if (const auto* moved = std::get_if<input::mouse_moved>(&event)) {
 			const auto [x, y] = to_surface(moved->x_pos, moved->y_pos);
-			window_state->primary.input_events.push(input::mouse_moved{ .x_pos = x, .y_pos = y });
+			writer.push<input::attached_input_request>({ .value = input::mouse_moved{ .x_pos = x, .y_pos = y } });
 			return;
 		}
 		if (const auto* pressed = std::get_if<input::mouse_button_pressed>(&event)) {
 			const auto [x, y] = to_surface(pressed->x_pos, pressed->y_pos);
-			window_state->primary.input_events.push(input::mouse_button_pressed{ .button = pressed->button, .x_pos = x, .y_pos = y });
+			writer.push<input::attached_input_request>({ .value = input::mouse_button_pressed{ .button = pressed->button, .x_pos = x, .y_pos = y } });
 			return;
 		}
 		if (const auto* released = std::get_if<input::mouse_button_released>(&event)) {
 			const auto [x, y] = to_surface(released->x_pos, released->y_pos);
-			window_state->primary.input_events.push(input::mouse_button_released{ .button = released->button, .x_pos = x, .y_pos = y });
+			writer.push<input::attached_input_request>({ .value = input::mouse_button_released{ .button = released->button, .x_pos = x, .y_pos = y } });
 			return;
 		}
 	}
-	window_state->primary.input_events.push(event);
+	writer.push<input::attached_input_request>({ .value = event });
 }
 
 auto gse::engine::push_attached_resize(const vec2u extent) -> void {
-	m_attached_requested_extent = extent;
+	if (auto* gpu_state = m_scheduler.try_state_of<gpu::context::data>()) {
+		gpu::context::resize_shared_output(*gpu_state, extent);
+	}
 }
 
 auto gse::engine::shutdown() -> void {
@@ -514,7 +560,7 @@ auto gse::engine::world() -> world_system::data& {
 }
 
 auto gse::engine::presents() -> bool {
-	return m_scheduler.try_state_of<window::data>() != nullptr;
+	return m_scheduler.try_state_of<window::data>() != nullptr || (m_config.attached && m_config.render);
 }
 
 auto gse::engine::window_should_close() -> bool {

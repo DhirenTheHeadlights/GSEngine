@@ -1,7 +1,7 @@
 export module gse.gpu_backend:arena;
 
-import std;
 import gse.meta;
+import std;
 
 namespace gse::gpu {
 	struct handle_key_probe {
@@ -69,7 +69,9 @@ export namespace gse::gpu {
 		) -> void;
 
 		template <typename Frontend>
-		[[nodiscard]] auto find(Frontend handle) const -> const arena_backend_of<Manifest, Frontend>*;
+		[[nodiscard]] auto find(
+			Frontend handle
+		) const -> const arena_backend_of<Manifest, Frontend>*;
 
 		auto collect(
 			std::uint64_t frame
@@ -90,13 +92,16 @@ auto gse::gpu::retiring_pool<Backend>::retire(const std::uint64_t key, const std
 
 template <typename Backend>
 auto gse::gpu::retiring_pool<Backend>::collect(const std::uint64_t frame) -> void {
-	std::erase_if(retired, [&](const retired_resource& r) {
-		if (frame >= r.retire_after) {
-			live.erase(r.value);
-			return true;
+	std::erase_if(
+		retired,
+		[&](const retired_resource& r) {
+			if (frame >= r.retire_after) {
+				live.erase(r.value);
+				return true;
+			}
+			return false;
 		}
-		return false;
-	});
+	);
 }
 
 consteval auto gse::gpu::arena_pools_type(std::vector<manifest_row> manifest) -> std::meta::info {
@@ -117,9 +122,16 @@ consteval auto gse::gpu::arena_backend_for(std::vector<manifest_row> manifest, c
 }
 
 consteval auto gse::gpu::arena_keys_are_uint64(std::vector<manifest_row> manifest) -> bool {
-	const auto key_type = std::meta::dealias(std::meta::type_of(std::meta::nonstatic_data_members_of(^^handle_key_probe, std::meta::access_context::unchecked())[0]));
+	const auto key_type = std::meta::dealias(
+		std::meta::type_of(
+			std::meta::nonstatic_data_members_of(^^handle_key_probe, std::meta::access_context::unchecked())[0]
+		)
+	);
 	for (const auto& frontend : std::views::keys(manifest)) {
-		const auto members = std::meta::nonstatic_data_members_of(frontend, std::meta::access_context::unchecked());
+		const auto members = std::meta::nonstatic_data_members_of(
+			frontend,
+			std::meta::access_context::unchecked()
+		);
 		if (members.size() != 1) {
 			return false;
 		}
@@ -133,13 +145,19 @@ consteval auto gse::gpu::arena_keys_are_uint64(std::vector<manifest_row> manifes
 template <typename Manifest>
 template <typename Backend>
 auto gse::gpu::resource_arena<Manifest>::store(const std::uint64_t key, Backend&& object) -> void {
-	std::get<retiring_pool<std::remove_cvref_t<Backend>>>(m_pools).live.emplace(key, std::forward<Backend>(object));
+	std::get<retiring_pool<std::remove_cvref_t<Backend>>>(m_pools).live.emplace(
+		key,
+		std::forward<Backend>(object)
+	);
 }
 
 template <typename Manifest>
 template <typename Frontend>
 auto gse::gpu::resource_arena<Manifest>::retire(const Frontend handle, const std::uint64_t retire_after) -> void {
-	std::get<retiring_pool<arena_backend_of<Manifest, Frontend>>>(m_pools).retire(handle.value, retire_after);
+	std::get<retiring_pool<arena_backend_of<Manifest, Frontend>>>(m_pools).retire(
+		handle.value,
+		retire_after
+	);
 }
 
 template <typename Manifest>

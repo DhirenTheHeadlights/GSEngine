@@ -1,33 +1,31 @@
 export module gse.graphics:geometry_collector;
 
+import gse.assets;
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.diag;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.math;
+import gse.os;
+import gse.physics;
+import gse.time;
 import std;
 
 import :animation_components;
 import :camera_system;
+import :material;
 import :mesh;
 import :model;
-import :render_component;
-import :material;
 import :primitive_resolver;
+import :render_component;
+import :shared_shaders;
 import :shared_shaders;
 import :skin_renderer;
 import :skinned_model;
 import :texture;
-
-import gse.math;
-import gse.core;
-import gse.containers;
-import gse.time;
-import gse.concurrency;
-import gse.diag;
-import gse.ecs;
-import gse.os;
-import gse.assets;
-import gse.gpu;
-import gse.physics;
-import gse.gpu_record;
-
-import :shared_shaders;
 
 export namespace gse::renderer {
 	using frustum_planes = std::array<vec4f, 6>;
@@ -40,7 +38,6 @@ export namespace gse::renderer {
 		const mat4f model_matrix = trans_mat * rot_mat * scale_mat * pivot_correction_mat;
 		return { spatial_matrix(model_matrix), spatial_matrix(rot_mat) };
 	}
-
 
 	auto transform_aabb(const vec3<length>& local_min, const vec3<length>& local_max, const mat4f& model_matrix) -> std::pair<vec3<length>, vec3<length>> {
 		const std::array corners = { vec4<length>(local_min.x(), local_min.y(), local_min.z(), meters(1.0f)),
@@ -112,18 +109,14 @@ export namespace gse::renderer {
 		auto operator==(
 			const normal_batch_key& other
 		) const -> bool {
-			return model == other.model
-				&& skinned.id() == other.skinned.id()
-				&& model_snapshot == other.model_snapshot
-				&& skinned_snapshot == other.skinned_snapshot
-				&& skinned_owner == other.skinned_owner
-				&& mesh_index == other.mesh_index;
+			return model == other.model && skinned.id() == other.skinned.id() && model_snapshot == other.model_snapshot && skinned_snapshot == other.skinned_snapshot && skinned_owner == other.skinned_owner && mesh_index == other.mesh_index;
 		}
 
 		auto resolve_mesh() const -> const mesh& {
-			return skinned_snapshot
-				? skinned_snapshot->meshes()[mesh_index]
-				: model_snapshot->meshes()[mesh_index];
+			if (skinned_snapshot) {
+				return skinned_snapshot->meshes()[mesh_index];
+			}
+			return model_snapshot->meshes()[mesh_index];
 		}
 	};
 

@@ -45,7 +45,8 @@ export namespace gse::gui {
 	};
 }
 
-gse::gui::loading_screen::loading_screen(const lifecycle<loading::boot_stage>& boot, loading::state& state) : m_boot(&boot), m_state(&state) {}
+gse::gui::loading_screen::loading_screen(const lifecycle<loading::boot_stage>& boot, loading::state& state)
+	: m_boot(&boot), m_state(&state) {}
 
 auto gse::gui::loading_screen::build(builder& ui, nav& n) -> void {
 	m_state->awaiting_first_draw = false;
@@ -75,11 +76,17 @@ auto gse::gui::loading_screen::build(builder& ui, nav& n) -> void {
 		);
 	}
 
-	const loading::boot_stage_info stage = annotation_from_enum<loading::boot_stage_info>(m_boot->state(), {});
+	const loading::boot_stage_info stage = annotation_from_enum<loading::boot_stage_info>(
+		m_boot->state(),
+		{}
+	);
 
 	draw::label(
 		ctx,
-		rectf::from_position_size({ body.left(), center.y() + row_h * 2.f }, { body.width(), row_h }),
+		rectf::from_position_size(
+			{ body.left(), center.y() + row_h * 2.f },
+			{ body.width(), row_h }
+		),
 		stage.label,
 		ctx.style.progress.label,
 		{ .color = ctx.style.progress.label_color }
@@ -98,9 +105,7 @@ auto gse::gui::loading_screen::build(builder& ui, nav& n) -> void {
 	draw::fill_surface(ctx, bar_outline, track, {});
 
 	const float inset = ctx.style.separator_thickness * 2.f;
-	const float fill_ratio = total == 0 ? 0.f : std::clamp(static_cast<float>(done) / static_cast<float>(total),
-		0.f,
-		1.f);
+	const float fill_ratio = total == 0 ? 0.f : std::clamp(static_cast<float>(done) / static_cast<float>(total), 0.f, 1.f);
 	const float fill_width = (bar_width - inset * 2.f) * fill_ratio;
 
 	if (fill_width > 0.f) {

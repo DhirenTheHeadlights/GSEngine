@@ -11,8 +11,17 @@ import :index;
 import :types;
 
 export namespace gse::ide::search {
-	auto poll_agent_queries(
-		const index_state& index
+	struct resolved_query {
+		build_inbox::symbol_query query;
+		file_key file;
+	};
+
+	auto scan_agent_queries(
+	) -> std::vector<resolved_query>;
+
+	auto answer_agent_queries(
+		const index_state& index,
+		std::span<const resolved_query> queries
 	) -> void;
 }
 
@@ -25,6 +34,7 @@ namespace gse::ide::search {
 
 	struct query_site {
 		std::filesystem::path path;
+		file_id file{};
 		std::string qualified;
 		std::string type;
 		analysis::symbol_kind kind = analysis::symbol_kind::type;
@@ -94,19 +104,19 @@ namespace gse::ide::search {
 
 	auto resolve_sites(
 		const index_state& index,
-		const build_inbox::symbol_query& query,
+		const resolved_query& resolved,
 		std::size_t limit
 	) -> std::expected<query_sites, lookup_error>;
 
 	auto outline_sites(
 		const index_state& index,
-		const std::filesystem::path& file,
+		const file_key& file,
 		std::size_t limit
 	) -> std::expected<query_sites, lookup_error>;
 
 	auto indexed_source(
 		const index_state& index,
-		const std::filesystem::path& path
+		file_id file
 	) -> std::shared_ptr<const content_entry>;
 
 	auto definition_extent(
@@ -117,6 +127,6 @@ namespace gse::ide::search {
 
 	auto answer_query(
 		const index_state& index,
-		const build_inbox::symbol_query& query
+		const resolved_query& resolved
 	) -> std::vector<std::string>;
 }

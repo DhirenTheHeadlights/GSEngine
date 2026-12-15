@@ -206,7 +206,10 @@ auto gse::gui::tab_extent(const resource::handle<font>& fnt, const style& sty, c
 	const tab_slot_extents slots = slot_extents(fnt, sty, tab);
 	const float reserved = reserved_extent(slots, pad);
 	const float floor_extent = std::max(min_extent * sty.scale_factor, reserved + sty.font_size);
-	return std::max(floor_extent, std::min(reserved + slots.caption, max_extent * sty.scale_factor));
+	return std::max(
+		floor_extent,
+		std::min(reserved + slots.caption, max_extent * sty.scale_factor)
+	);
 }
 
 auto gse::gui::tab_cell_slots(const resource::handle<font>& fnt, const style& sty, const tab_desc& tab, const rectf& cell) -> tab_slots {
@@ -218,7 +221,10 @@ auto gse::gui::tab_cell_slots(const resource::handle<font>& fnt, const style& st
 		if (extent <= 0.f) {
 			return {};
 		}
-		const rectf box = rectf::from_position_size({ x, center_y + extent * 0.5f }, { extent, extent });
+		const rectf box = rectf::from_position_size(
+			{ x, center_y + extent * 0.5f },
+			{ extent, extent }
+		);
 		x += extent + pad * 0.5f;
 		return box;
 	};
@@ -229,18 +235,33 @@ auto gse::gui::tab_cell_slots(const resource::handle<font>& fnt, const style& st
 	out.dot = leading_box(x, slots.dot);
 
 	const bool show_close = tab.busy || tab.closeable;
-	out.close = show_close
-		? rectf::from_position_size({ cell.right() - slots.close - pad, center_y + slots.close * 0.5f }, { slots.close, slots.close })
-		: rectf{};
+	if (show_close) {
+		out.close = rectf::from_position_size(
+			{ cell.right() - slots.close - pad, center_y + slots.close * 0.5f },
+			{ slots.close, slots.close }
+		);
+	}
+	else {
+		out.close = rectf{};
+	}
 
 	const float close_zone = show_close ? slots.close + pad : pad;
 	const float marker_zone = slots.marker > 0.f ? slots.marker + pad * 0.5f : 0.f;
 	const float caption_right = cell.right() - close_zone - marker_zone;
 
-	out.marker = slots.marker > 0.f
-		? rectf::from_position_size({ caption_right + pad * 0.25f, center_y + slots.marker * 0.5f }, { slots.marker, slots.marker })
-		: rectf{};
-	out.caption = rectf::from_position_size({ x, cell.top() }, { std::max(0.f, caption_right - x), cell.height() });
+	if (slots.marker > 0.f) {
+		out.marker = rectf::from_position_size(
+			{ caption_right + pad * 0.25f, center_y + slots.marker * 0.5f },
+			{ slots.marker, slots.marker }
+		);
+	}
+	else {
+		out.marker = rectf{};
+	}
+	out.caption = rectf::from_position_size(
+		{ x, cell.top() },
+		{ std::max(0.f, caption_right - x), cell.height() }
+	);
 	return out;
 }
 
@@ -251,7 +272,10 @@ auto gse::gui::tab_strip_row_extent(const resource::handle<font>& fnt, const sty
 auto gse::gui::tab_strip_measure(const style& sty, const tab_strip_measure_params& params) -> tab_strip_metrics {
 	const float tab_gap = sty.tab.gap;
 	const float row_extent = tab_strip_row_extent(params.font, sty);
-	const float available = std::max(0.f, params.available_extent - (params.show_add ? row_extent + tab_gap : 0.f));
+	const float available = std::max(
+		0.f,
+		params.available_extent - (params.show_add ? row_extent + tab_gap : 0.f)
+	);
 
 	tab_strip_metrics metrics{
 		.row_extent = row_extent,
@@ -260,7 +284,13 @@ auto gse::gui::tab_strip_measure(const style& sty, const tab_strip_measure_param
 	};
 	float row_width = 0.f;
 	for (const tab_desc& tab : params.tabs) {
-		const float w = tab_extent(params.font, sty, tab, params.min_tab_extent, params.max_tab_extent);
+		const float w = tab_extent(
+			params.font,
+			sty,
+			tab,
+			params.min_tab_extent,
+			params.max_tab_extent
+		);
 		metrics.content_extent += (metrics.content_extent > 0.f ? tab_gap : 0.f) + w;
 		if (row_width > 0.f && row_width + tab_gap + w > available) {
 			++metrics.required_rows;
@@ -341,9 +371,12 @@ auto gse::gui::tab_strip(const draw_context& ctx, const tab_strip_params& params
 		return result;
 	}
 	assert(
-		std::ranges::all_of(params.tabs, [](const tab_desc& tab) {
-			return tab.tab_id.exists();
-		}),
+		std::ranges::all_of(
+			params.tabs,
+			[](const tab_desc& tab) {
+				return tab.tab_id.exists();
+			}
+		),
 		"tab strip requires a valid ID for every tab"
 	);
 
@@ -370,19 +403,14 @@ auto gse::gui::tab_strip(const draw_context& ctx, const tab_strip_params& params
 	const tab_skin& skin = sty.tab;
 
 	const auto draw_cell = [&](const rectf& rect, const rectf& visible, const tab_slots& slots, const tab_desc& tab, const bool is_active, const bool hovered) {
-		const interaction::press cell{
-			.hovered = hovered,
-			.selected = is_active,
-		};
+		const interaction::press cell{ .hovered = hovered, .selected = is_active };
 		const interaction::press caption{
 			.enabled = !tab.dimmed,
 			.hovered = hovered,
 			.selected = is_active,
 		};
 
-		draw::fill_surface(ctx, rect, cell.select(skin.cell), {
-			.clip_rect = visible,
-		});
+		draw::fill_surface(ctx, rect, cell.select(skin.cell), { .clip_rect = visible });
 
 		const rectf content_clip = visible.intersection(rectf::from_position_size(
 			{ rect.left(), rect.top() },
@@ -391,11 +419,16 @@ auto gse::gui::tab_strip(const draw_context& ctx, const tab_strip_params& params
 		const vec4f caption_color = caption.select(skin.caption_colors);
 
 		if (slots.icon.width() > 0.f) {
-			symbol::draw(ctx, tab.icon, slots.icon, {
-				.color = tab.icon_color.value_or(caption_color),
-				.extent = sty.icon_extent,
-				.clip_rect = content_clip,
-			});
+			symbol::draw(
+				ctx,
+				tab.icon,
+				slots.icon,
+				{
+					.color = tab.icon_color.value_or(caption_color),
+					.extent = sty.icon_extent,
+					.clip_rect = content_clip,
+				}
+			);
 		}
 
 		if (slots.dot.width() > 0.f) {
@@ -431,37 +464,39 @@ auto gse::gui::tab_strip(const draw_context& ctx, const tab_strip_params& params
 			});
 		}
 		const bool close_hovered = tab_area.contains(mouse) && ctx.hovers(slots.close);
-		const interaction::press close_glyph{
-			.hovered = close_hovered,
-		};
+		const interaction::press close_glyph{ .hovered = close_hovered };
 		if (tab.busy && !(tab.closeable && close_hovered)) {
-			symbol::spinner(ctx, slots.close, {
-				.color = skin.glyph_colors.idle,
-				.extent = sty.icon_extent,
-				.clip_rect = visible,
-			});
+			symbol::spinner(
+				ctx,
+				slots.close,
+				{ .color = skin.glyph_colors.idle, .extent = sty.icon_extent, .clip_rect = visible }
+			);
 		}
 		else if (tab.closeable) {
-			symbol::draw(ctx, symbol::close(), slots.close, {
-				.color = close_glyph.select(skin.glyph_colors),
-				.extent = sty.icon_extent,
-				.clip_rect = visible,
-			});
+			symbol::draw(
+				ctx,
+				symbol::close(),
+				slots.close,
+				{
+					.color = close_glyph.select(skin.glyph_colors),
+					.extent = sty.icon_extent,
+					.clip_rect = visible,
+				}
+			);
 		}
 	};
 
 	const auto draw_add_cell = [&](const rectf& cell) -> bool {
-		const interaction::press add{
-			.hovered = ctx.hovers(cell),
-		};
+		const interaction::press add{ .hovered = ctx.hovers(cell) };
 
 		draw::fill_surface(ctx, cell, add.select(skin.cell), {});
 
-		symbol::draw(ctx, symbol::plus(), cell, {
-			.color = add.select(skin.glyph_colors),
-			.extent = sty.icon_extent,
-			.clip_rect = cell,
-		});
+		symbol::draw(
+			ctx,
+			symbol::plus(),
+			cell,
+			{ .color = add.select(skin.glyph_colors), .extent = sty.icon_extent, .clip_rect = cell }
+		);
 		return add.hovered && ctx.mouse_pressed_for(cell);
 	};
 
@@ -474,7 +509,11 @@ auto gse::gui::tab_strip(const draw_context& ctx, const tab_strip_params& params
 		if (ctx.hovers(area)) {
 			const vec2f wheel = ctx.scroll_delta_for(area, scroll_axis_kind::vertical);
 			if (std::abs(wheel.y()) > 0.001f) {
-				state.scroll.offset = std::clamp(state.scroll.offset - wheel.y() * cell_h, 0.f, max_scroll);
+				state.scroll.offset = std::clamp(
+					state.scroll.offset - wheel.y() * cell_h,
+					0.f,
+					max_scroll
+				);
 			}
 		}
 		state.scroll.offset = std::clamp(state.scroll.offset, 0.f, max_scroll);
@@ -499,7 +538,10 @@ auto gse::gui::tab_strip(const draw_context& ctx, const tab_strip_params& params
 		float y = area.top() + state.scroll.offset;
 		for (std::size_t i = 0; i < params.tabs.size(); ++i) {
 			const tab_desc& tab = params.tabs[i];
-			const rectf cell = rectf::from_position_size({ area.left(), y }, { area.width(), cell_h });
+			const rectf cell = rectf::from_position_size(
+				{ area.left(), y },
+				{ area.width(), cell_h }
+			);
 			const rectf visible = cell.intersection(area);
 			y -= cell_h;
 			if (visible.height() <= 0.f) {
@@ -510,7 +552,10 @@ auto gse::gui::tab_strip(const draw_context& ctx, const tab_strip_params& params
 			const tab_slots slots = tab_cell_slots(fnt, sty, tab, cell);
 
 			if (is_active) {
-				active_bar = rectf::from_position_size({ area.left(), visible.top() }, { sty.accent_bar_width, visible.height() });
+				active_bar = rectf::from_position_size(
+					{ area.left(), visible.top() },
+					{ sty.accent_bar_width, visible.height() }
+				);
 				has_active = true;
 			}
 			draw_cell(cell, visible, slots, tab, is_active, hovered);
@@ -535,8 +580,12 @@ auto gse::gui::tab_strip(const draw_context& ctx, const tab_strip_params& params
 		if (params.allow_reorder && state.dragging.exists() && held) {
 			const auto cur = std::ranges::find(params.tabs, state.dragging, &tab_desc::tab_id);
 			if (cur != params.tabs.end()) {
-				const float row = std::floor((area.top() + state.scroll.offset - mouse.y()) / cell_h);
-				const auto target = static_cast<std::size_t>(std::clamp(row, 0.f, static_cast<float>(params.tabs.size() - 1)));
+				const float row = std::floor(
+					(area.top() + state.scroll.offset - mouse.y()) / cell_h
+				);
+				const auto target = static_cast<std::size_t>(
+					std::clamp(row, 0.f, static_cast<float>(params.tabs.size() - 1))
+				);
 				if (target != static_cast<std::size_t>(std::distance(params.tabs.begin(), cur))) {
 					result.reorder_id = state.dragging;
 					result.reorder_to = target;
@@ -548,7 +597,10 @@ auto gse::gui::tab_strip(const draw_context& ctx, const tab_strip_params& params
 		}
 
 		if (params.show_add) {
-			const rectf add_cell = rectf::from_position_size({ area.left(), y }, { area.width(), cell_h });
+			const rectf add_cell = rectf::from_position_size(
+				{ area.left(), y },
+				{ area.width(), cell_h }
+			);
 			if (const rectf visible = add_cell.intersection(area); visible.height() > 0.f) {
 				result.add_requested = draw_add_cell(visible);
 			}
@@ -560,18 +612,24 @@ auto gse::gui::tab_strip(const draw_context& ctx, const tab_strip_params& params
 		return result;
 	}
 
-	const tab_strip_metrics metrics = tab_strip_measure(sty, {
-		.font = fnt,
-		.tabs = params.tabs,
-		.available_extent = area.width(),
-		.show_add = params.show_add,
-		.min_tab_extent = params.min_tab_extent,
-		.max_tab_extent = params.max_tab_extent,
-	});
+	const tab_strip_metrics metrics = tab_strip_measure(
+		sty,
+		{
+			.font = fnt,
+			.tabs = params.tabs,
+			.available_extent = area.width(),
+			.show_add = params.show_add,
+			.min_tab_extent = params.min_tab_extent,
+			.max_tab_extent = params.max_tab_extent,
+		}
+	);
 	const float tab_gap = metrics.row_gap;
 	const float row_h = std::min(metrics.row_extent, area.height());
 	const float add_zone = params.show_add ? metrics.row_extent + tab_gap : 0.f;
-	tab_area = rectf::from_position_size(area.top_left(), { std::max(0.f, area.width() - add_zone), area.height() });
+	tab_area = rectf::from_position_size(
+		area.top_left(),
+		{ std::max(0.f, area.width() - add_zone), area.height() }
+	);
 
 	const float total = metrics.content_extent;
 	const bool overflow = metrics.overflow;
@@ -607,7 +665,13 @@ auto gse::gui::tab_strip(const draw_context& ctx, const tab_strip_params& params
 		if (state.scroll_active != params.active) {
 			float acc = 0.f;
 			for (const tab_desc& tab : params.tabs) {
-				const float w = tab_extent(fnt, sty, tab, params.min_tab_extent, params.max_tab_extent);
+				const float w = tab_extent(
+					fnt,
+					sty,
+					tab,
+					params.min_tab_extent,
+					params.max_tab_extent
+				);
 				if (tab.tab_id == params.active) {
 					if (acc < state.scroll.offset) {
 						state.scroll.offset = acc;
@@ -629,7 +693,16 @@ auto gse::gui::tab_strip(const draw_context& ctx, const tab_strip_params& params
 		state.scroll.target = 0.f;
 	}
 
-	const std::vector<tab_strip_placement> placements = tab_strip_layout(fnt, sty, tab_area, params.tabs, state, params.overflow, params.min_tab_extent, params.max_tab_extent);
+	const std::vector<tab_strip_placement> placements = tab_strip_layout(
+		fnt,
+		sty,
+		tab_area,
+		params.tabs,
+		state,
+		params.overflow,
+		params.min_tab_extent,
+		params.max_tab_extent
+	);
 
 	for (const tab_strip_placement& p : placements) {
 		const rectf visible = p.rect.intersection(tab_area);
@@ -697,33 +770,42 @@ auto gse::gui::tab_strip(const draw_context& ctx, const tab_strip_params& params
 
 	if (single_row && overflow) {
 		const float scrollbar_h = metrics.scroll_bar_extent;
-		const float track_top = std::max(tab_area.bottom() + scrollbar_h, tab_area.top() - row_h - tab_gap);
-		const rectf track_rect = rectf::from_position_size({ tab_area.left(), track_top }, { tab_area.width(), scrollbar_h });
-		const scroll_bar_result bar = update_scroll_bar(state.scroll, {
-			.track_rect = track_rect,
-			.visible_extent = tab_area.width(),
-			.content_extent = total,
-			.horizontal = true,
-			.mouse = mouse,
-			.mouse_pressed = pressed && !ctx.is_press_consumed(mouse_button::button_1),
-			.mouse_held = held,
-			.min_thumb = sty.scrollbar.min_thumb,
-		});
+		const float track_top = std::max(
+			tab_area.bottom() + scrollbar_h,
+			tab_area.top() - row_h - tab_gap
+		);
+		const rectf track_rect = rectf::from_position_size(
+			{ tab_area.left(), track_top },
+			{ tab_area.width(), scrollbar_h }
+		);
+		const scroll_bar_result bar = update_scroll_bar(
+			state.scroll,
+			{
+				.track_rect = track_rect,
+				.visible_extent = tab_area.width(),
+				.content_extent = total,
+				.horizontal = true,
+				.mouse = mouse,
+				.mouse_pressed = pressed && !ctx.is_press_consumed(mouse_button::button_1),
+				.mouse_held = held,
+				.min_thumb = sty.scrollbar.min_thumb,
+			}
+		);
 		if (bar.used_press) {
 			ctx.consume_press(mouse_button::button_1);
 		}
 
-		const interaction::press scroll_state{
-			.hovered = bar.hovered,
-			.held = bar.held,
-		};
+		const interaction::press scroll_state{ .hovered = bar.hovered, .held = bar.held };
 
 		draw::fill_surface(ctx, bar.track_rect, sty.scrollbar.track, {});
 		draw::fill_surface(ctx, bar.thumb_rect, scroll_state.select(sty.scrollbar.thumb), {});
 	}
 
 	if (params.show_add) {
-		const rectf add_cell = rectf::from_position_size({ tab_area.right() + tab_gap, area.top() }, { row_h, row_h });
+		const rectf add_cell = rectf::from_position_size(
+			{ tab_area.right() + tab_gap, area.top() },
+			{ row_h, row_h }
+		);
 		result.add_requested = draw_add_cell(add_cell);
 	}
 

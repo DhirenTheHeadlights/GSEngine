@@ -1,37 +1,36 @@
 export module gse.network;
 
-import std;
-
-import gse.core;
+import gse.assets;
+import gse.concurrency;
 import gse.containers;
+import gse.core;
 import gse.diag;
+import gse.ecs;
+import gse.log;
 import gse.math;
 import gse.meta;
-import gse.time;
-import gse.log;
-import gse.concurrency;
-import gse.ecs;
-import gse.assets;
 import gse.os;
+import gse.time;
+import std;
 
 export import :actions;
-export import :remote_peer;
-export import :socket;
-export import :config;
-export import :endpoint;
-export import :dispatch;
 export import :bitstream;
-export import :packet_header;
-export import :message;
-export import :connection;
-export import :ping_pong;
-export import :input_frame;
-export import :notify_scene_change;
 export import :client;
+export import :config;
+export import :connection;
 export import :discovery;
+export import :dispatch;
+export import :endpoint;
+export import :input_frame;
+export import :message;
+export import :notify_scene_change;
+export import :packet_header;
+export import :ping_pong;
 export import :registry_sync;
+export import :remote_peer;
 export import :replication;
 export import :server_info;
+export import :socket;
 
 export namespace gse {
 	struct set_networked_request {
@@ -211,15 +210,16 @@ auto gse::network::run(const shared_view<asset::data> assets_d, data& d, const c
 
 				if (!d.client_ptr) {
 					d.client_ptr = std::make_unique<client>(
-						address{
-							.ip = "0.0.0.0",
-							.port = 0,
-						},
+						address{ .ip = "0.0.0.0", .port = 0 },
 						*addr
 					);
 				}
 				if (d.client_ptr->connect(timeout, retry)) {
-					d.connection_status = std::format("Connecting to {}:{}...", addr->ip, addr->port);
+					d.connection_status = std::format(
+						"Connecting to {}:{}...",
+						addr->ip,
+						addr->port
+					);
 				}
 			}
 			else {
@@ -282,7 +282,13 @@ auto gse::network::run(const shared_view<asset::data> assets_d, data& d, const c
 	for (const auto& req : requests_in.template of<remember_server_request>()) {
 		const auto parsed = parse_address(req.entry, default_port);
 		if (!parsed) {
-			log::println(log::level::warning, log::category::network, "cannot remember server '{}': {}", req.entry, parsed.error());
+			log::println(
+				log::level::warning,
+				log::category::network,
+				"cannot remember server '{}': {}",
+				req.entry,
+				parsed.error()
+			);
 			continue;
 		}
 		auto entries = saved_server_entries(d.saved_servers);
@@ -312,7 +318,12 @@ auto gse::network::run(const shared_view<asset::data> assets_d, data& d, const c
 				});
 			}
 		}
-		d.saved_provider = seed.empty() ? nullptr : std::make_shared<wan_directory_provider>(std::move(seed));
+		if (seed.empty()) {
+			d.saved_provider = nullptr;
+		}
+		else {
+			d.saved_provider = std::make_shared<wan_directory_provider>(std::move(seed));
+		}
 	}
 
 	for (const auto& req : requests_in.template of<refresh_servers_request>()) {
@@ -360,9 +371,7 @@ auto gse::network::run(const shared_view<asset::data> assets_d, data& d, const c
 	}
 
 	for (const auto& req : requests_in.template of<ping_request>()) {
-		d.client_ptr->send(ping{
-			.sequence = req.sequence,
-		});
+		d.client_ptr->send(ping{ .sequence = req.sequence });
 	}
 
 	drain_outbound<MessagePack>(
@@ -372,110 +381,105 @@ auto gse::network::run(const shared_view<asset::data> assets_d, data& d, const c
 		}
 	);
 
-	d.client_ptr->poll([&d, &assets_d, requests_out, messages_out](inbound_message& msg) {
-		read_bitstream stream(msg.payload);
-		++d.stat_messages;
+	d.client_ptr->poll(
+		[&d, &assets_d, requests_out, messages_out](inbound_message& msg) {
+			read_bitstream stream(msg.payload);
+			++d.stat_messages;
 
-		const bool is_component = match_and_apply_components<type_pack<Components...>>(
-			stream,
-			msg.id,
-			[&]<typename T>(const component_upsert<T>& m) {
-				++d.stat_upserts;
-				++d.stat_upserts_by_type[type_tag<T>()];
-				d.deferred.push_back([entity = m.owner_id, payload = m.data, assets_d](const entities& ents) {
-					ents.ensure_active(entity);
-					auto* c = ents.add_component<T>(entity);
-					apply_networked(*c, payload);
-					asset::resolve_handles(*c, assets_d);
-				});
-			},
-			[&]<typename T>(const component_remove<T>& m) {
-				++d.stat_removes;
-				if (!m.owner_id.exists()) {
-					return;
+			const bool is_component = match_and_apply_components<type_pack<Components...>>(
+				stream,
+				msg.id,
+				[&]<typename T>(const component_upsert<T>& m) {
+					++d.stat_upserts;
+					++d.stat_upserts_by_type[type_tag<T>()];
+					d.deferred.push_back(
+						[entity = m.owner_id, payload = m.data, assets_d](const entities& ents) {
+							ents.ensure_active(entity);
+							auto* c = ents.add_component<T>(entity);
+							apply_networked(*c, payload);
+							asset::resolve_handles(*c, assets_d);
+						}
+					);
+				},
+				[&]<typename T>(const component_remove<T>& m) {
+					++d.stat_removes;
+					if (!m.owner_id.exists()) {
+						return;
+					}
+					d.deferred.push_back(
+						[entity = m.owner_id](const entities& ents) {
+							if constexpr (std::is_same_v<T, player_controller>) {
+								if (ents.exists(entity)) {
+									ents.remove(entity);
+								}
+							}
+							else {
+								ents.remove_component<T>(entity);
+								if (ents.exists(entity) && !ents.has_components(entity)) {
+									ents.remove(entity);
+								}
+							}
+						}
+					);
 				}
-				d.deferred.push_back([entity = m.owner_id](const entities& ents) {
-					if constexpr (std::is_same_v<T, player_controller>) {
-						if (ents.exists(entity)) {
-							ents.remove(entity);
-						}
-					}
-					else {
-						ents.remove_component<T>(entity);
-						if (ents.exists(entity) && !ents.has_components(entity)) {
-							ents.remove(entity);
-						}
-					}
-				});
+			);
+
+			if (is_component) {
+				return;
 			}
-		);
 
-		if (is_component) {
-			return;
-		}
-
-		const bool handled = try_decode<connection_accepted>(
-			stream,
-			msg.id,
-			[&](const auto& m) {
-				if (m.controller_id == d.accepted_controller) {
-					return;
+			const bool handled = try_decode<connection_accepted>(
+				stream,
+				msg.id,
+				[&](const auto& m) {
+					if (m.controller_id == d.accepted_controller) {
+						return;
+					}
+					d.accepted_controller = m.controller_id;
+					requests_out.push<set_networked_request>({ .value = true });
+					requests_out.push<set_authoritative_request>({ .value = false });
+					requests_out.push<set_local_controller_id_request>({
+						.controller_id = m.controller_id,
+					});
+					requests_out.push<deactivate_active_scene_request>({});
+					d.client_ptr->send(server_info_request{});
+					d.client_ptr->send(pong{ .sequence = 0 });
 				}
-				d.accepted_controller = m.controller_id;
-				requests_out.push<set_networked_request>({
-					.value = true,
-				});
-				requests_out.push<set_authoritative_request>({
-					.value = false,
-				});
-				requests_out.push<set_local_controller_id_request>({
-					.controller_id = m.controller_id,
-				});
-				requests_out.push<deactivate_active_scene_request>({});
-				d.client_ptr->send(server_info_request{});
-				d.client_ptr->send(pong{
-					.sequence = 0,
-				});
-			}
-		) ||
-				try_decode<notify_scene_change>(
-					stream,
-					msg.id,
-					[&](const auto& m) {
-						requests_out.push<activate_scene_request>({
-							.scene_id = m.scene_id,
-						});
-						if (m.scene_id != d.announced_scene) {
-							d.announced_scene = m.scene_id;
-							log::println(log::category::network, "Server switched us to scene {}", m.scene_id);
-						}
-						d.client_ptr->send(pong{
-							.sequence = 0,
-						});
+			) || try_decode<notify_scene_change>(
+				stream,
+				msg.id,
+				[&](const auto& m) {
+					requests_out.push<activate_scene_request>({ .scene_id = m.scene_id });
+					if (m.scene_id != d.announced_scene) {
+						d.announced_scene = m.scene_id;
+						log::println(
+							log::category::network,
+							"Server switched us to scene {}",
+							m.scene_id
+								);
 					}
-				) ||
-				try_decode<ping>(
-					stream,
-					msg.id,
-					[&](const auto& m) {
-						d.client_ptr->send(pong{
-							.sequence = m.sequence,
-						});
-					}
-				) ||
-				try_decode<server_info_response>(
-					stream,
-					msg.id,
-					[&](const auto& m) {
-						d.connected_players = m.players;
-						d.connected_max_players = m.max_players;
-					}
-				);
+					d.client_ptr->send(pong{ .sequence = 0 });
+				}
+			) || try_decode<ping>(
+				stream,
+				msg.id,
+				[&](const auto& m) {
+					d.client_ptr->send(pong{ .sequence = m.sequence });
+				}
+			) || try_decode<server_info_response>(
+				stream,
+				msg.id,
+				[&](const auto& m) {
+					d.connected_players = m.players;
+					d.connected_max_players = m.max_players;
+				}
+			);
 
-		if (!handled) {
-			route_inbound<MessagePack>(stream, msg, messages_out);
+			if (!handled) {
+				route_inbound<MessagePack>(stream, msg, messages_out);
+			}
 		}
-	});
+	);
 
 	for (auto& def : d.deferred) {
 		def(ents);
@@ -492,7 +496,11 @@ auto gse::network::run(const shared_view<asset::data> assets_d, data& d, const c
 			d.connection_status = std::format("Connected to {}:{}", target.ip, target.port);
 		}
 		else if (previous_state == client::state::connecting) {
-			d.connection_status = std::format("Connection to {}:{} timed out: no reply from the server", target.ip, target.port);
+			d.connection_status = std::format(
+				"Connection to {}:{} timed out: no reply from the server",
+				target.ip,
+				target.port
+			);
 		}
 	}
 

@@ -21,7 +21,7 @@ namespace gse::gpu {
 }
 
 gse::gpu::recording_context::recording_context(pass_recorder rec, render_pass_data* pass, const transient_pool* transient_pool, device* device)
-	: m_recorder(rec), m_pass(pass), m_transient_pool(transient_pool), m_device(device) {
+	: m_recorder(rec), m_pass(pass), m_transient_pool(transient_pool), m_device(device), m_scratch(std::addressof(thread_scratch())) {
 	if (m_recorder.valid()) {
 		assert(
 			tl_active_recording_context == nullptr,
@@ -31,6 +31,13 @@ gse::gpu::recording_context::recording_context(pass_recorder rec, render_pass_da
 		tl_active_recording_context = this;
 		m_origin_thread = std::this_thread::get_id();
 	}
+	m_scratch->touched.clear();
+	m_scratch->pending_memory_barriers.clear();
+}
+
+auto gse::gpu::recording_context::thread_scratch() -> scratch& {
+	static thread_local scratch storage;
+	return storage;
 }
 
 gse::gpu::recording_context::recording_context(recording_context_init&& init)
@@ -45,7 +52,7 @@ gse::gpu::recording_context::recording_context(recording_context_init&& init)
 }
 
 gse::gpu::recording_context::recording_context(recording_context&& other) noexcept
-	: m_recorder(other.m_recorder), m_pass(other.m_pass), m_transient_pool(other.m_transient_pool), m_device(other.m_device), m_touched(std::move(other.m_touched)), m_last_access(std::move(other.m_last_access)), m_pending_memory_barriers(std::move(other.m_pending_memory_barriers)), m_access_generation(other.m_access_generation), m_repeat_barrier_pending(other.m_repeat_barrier_pending), m_origin_thread(other.m_origin_thread), m_state_cache(other.m_state_cache), m_bindless_heaps_valid(other.m_bindless_heaps_valid), m_bound_is_compute(other.m_bound_is_compute), m_last_binding_bytes(other.m_last_binding_bytes), m_last_binding_pack(other.m_last_binding_pack), m_last_binding_stages(other.m_last_binding_stages), m_companion_stages(other.m_companion_stages), m_companion_access(other.m_companion_access), m_binding_repeat_valid(other.m_binding_repeat_valid), m_binding_companion_armed(other.m_binding_companion_armed), m_marks(other.m_marks) {
+	: m_recorder(other.m_recorder), m_pass(other.m_pass), m_transient_pool(other.m_transient_pool), m_device(other.m_device), m_scratch(other.m_scratch), m_access_generation(other.m_access_generation), m_repeat_barrier_pending(other.m_repeat_barrier_pending), m_origin_thread(other.m_origin_thread), m_state_cache(other.m_state_cache), m_bindless_heaps_valid(other.m_bindless_heaps_valid), m_bound_is_compute(other.m_bound_is_compute), m_last_binding_bytes(other.m_last_binding_bytes), m_last_binding_pack(other.m_last_binding_pack), m_last_binding_stages(other.m_last_binding_stages), m_companion_stages(other.m_companion_stages), m_companion_access(other.m_companion_access), m_binding_repeat_valid(other.m_binding_repeat_valid), m_binding_companion_armed(other.m_binding_companion_armed), m_marks(other.m_marks) {
 	if (tl_active_recording_context == &other) {
 		tl_active_recording_context = this;
 	}
@@ -54,6 +61,7 @@ gse::gpu::recording_context::recording_context(recording_context&& other) noexce
 	other.m_pass = nullptr;
 	other.m_transient_pool = nullptr;
 	other.m_device = nullptr;
+	other.m_scratch = nullptr;
 	other.m_bindless_heaps_valid = false;
 	other.m_bound_is_compute = false;
 	other.m_binding_repeat_valid = false;
@@ -80,9 +88,7 @@ auto gse::gpu::recording_context::operator=(recording_context&& other) noexcept 
 		m_pass = other.m_pass;
 		m_transient_pool = other.m_transient_pool;
 		m_device = other.m_device;
-		m_touched = std::move(other.m_touched);
-		m_last_access = std::move(other.m_last_access);
-		m_pending_memory_barriers = std::move(other.m_pending_memory_barriers);
+		m_scratch = other.m_scratch;
 		m_access_generation = other.m_access_generation;
 		m_repeat_barrier_pending = other.m_repeat_barrier_pending;
 		m_origin_thread = other.m_origin_thread;
@@ -105,6 +111,7 @@ auto gse::gpu::recording_context::operator=(recording_context&& other) noexcept 
 		other.m_pass = nullptr;
 		other.m_transient_pool = nullptr;
 		other.m_device = nullptr;
+		other.m_scratch = nullptr;
 		other.m_bindless_heaps_valid = false;
 		other.m_bound_is_compute = false;
 		other.m_binding_repeat_valid = false;
@@ -219,9 +226,9 @@ auto gse::gpu::recording_context::note_touched(const resource_ref ref, const pip
 	if (!ref.id) {
 		return;
 	}
-	bool changed = emit_intra_pass_barrier(ref, stages, access);
-	for (auto& existing : m_touched) {
+	for (auto& existing : m_scratch->touched) {
 		if (existing.ref.id == ref.id) {
+			const bool changed = emit_intra_pass_barrier(existing.last_access, stages, access);
 			const auto prev_stages = existing.stages.bits();
 			const auto prev_access = existing.access.bits();
 			existing.stages |= stages;
@@ -232,10 +239,15 @@ auto gse::gpu::recording_context::note_touched(const resource_ref ref, const pip
 			return;
 		}
 	}
-	m_touched.push_back({
+	m_scratch->touched.push_back({
 		.ref = ref,
 		.stages = stages,
 		.access = access,
+		.last_access = {
+			.stages = stages,
+			.access = access,
+			.generation = m_access_generation,
+		},
 	});
 	note_binding_mutation(stages, access, false);
 }
@@ -267,7 +279,7 @@ auto gse::gpu::recording_context::bound_shader_stages() const -> pipeline_stage_
 	return { pipeline_stage_flag::vertex_shader, pipeline_stage_flag::fragment_shader, pipeline_stage_flag::mesh_shader, pipeline_stage_flag::task_shader };
 }
 
-auto gse::gpu::recording_context::emit_intra_pass_barrier(const resource_ref& ref, const pipeline_stage_flags stages, const access_flags access) -> bool {
+auto gse::gpu::recording_context::emit_intra_pass_barrier(access_track& prev, const pipeline_stage_flags stages, const access_flags access) -> bool {
 	if (!m_recorder.valid()) {
 		return false;
 	}
@@ -286,13 +298,6 @@ auto gse::gpu::recording_context::emit_intra_pass_barrier(const resource_ref& re
 		pipeline_stage_flag::vertex_attribute_input, pipeline_stage_flag::pre_rasterization_shaders,
 		pipeline_stage_flag::mesh_shader, pipeline_stage_flag::task_shader };
 
-	const auto it = m_last_access.find(ref.id);
-	if (it == m_last_access.end()) {
-		m_last_access.emplace(ref.id, access_track{ .stages = stages, .access = access, .generation = m_access_generation });
-		return true;
-	}
-
-	auto& prev = it->second;
 	prev.generation = m_access_generation;
 	if (prev.covered) {
 		prev.covered = false;
@@ -322,14 +327,14 @@ auto gse::gpu::recording_context::emit_intra_pass_barrier(const resource_ref& re
 }
 
 auto gse::gpu::recording_context::merge_pending_barrier(const pipeline_stage_flags src_stages, const access_flags src_access, const pipeline_stage_flags dst_stages, const access_flags dst_access) -> void {
-	for (auto& pending : m_pending_memory_barriers) {
+	for (auto& pending : m_scratch->pending_memory_barriers) {
 		if (pending.src_stages.bits() == src_stages.bits() && pending.dst_stages.bits() == dst_stages.bits()) {
 			pending.src_access |= src_access;
 			pending.dst_access |= dst_access;
 			return;
 		}
 	}
-	m_pending_memory_barriers.push_back({
+	m_scratch->pending_memory_barriers.push_back({
 		.src_stages = src_stages,
 		.src_access = src_access,
 		.dst_stages = dst_stages,
@@ -366,18 +371,18 @@ auto gse::gpu::recording_context::flush_pending_barriers() -> void {
 	const auto dispatch_generation = m_access_generation++;
 	const bool repeat_barrier = m_repeat_barrier_pending;
 	m_repeat_barrier_pending = false;
-	if (m_pending_memory_barriers.empty()) {
+	if (m_scratch->pending_memory_barriers.empty()) {
 		return;
 	}
 	if (m_recorder.valid()) {
 		m_recorder.pipeline_barrier(dependency_info{
-			.memory_barriers = m_pending_memory_barriers,
+			.memory_barriers = m_scratch->pending_memory_barriers,
 		});
 	}
 	if (!repeat_barrier) {
 		cover_barrier_sources(dispatch_generation);
 	}
-	m_pending_memory_barriers.clear();
+	m_scratch->pending_memory_barriers.clear();
 }
 
 auto gse::gpu::recording_context::cover_barrier_sources(const std::uint64_t dispatch_generation) -> void {
@@ -390,7 +395,7 @@ auto gse::gpu::recording_context::cover_barrier_sources(const std::uint64_t disp
 	access_flags src_access{};
 	pipeline_stage_flags dst_stages{};
 	access_flags dst_access{};
-	for (const auto& pending : m_pending_memory_barriers) {
+	for (const auto& pending : m_scratch->pending_memory_barriers) {
 		src_stages |= pending.src_stages;
 		src_access |= pending.src_access;
 		dst_stages |= pending.dst_stages;
@@ -402,7 +407,7 @@ auto gse::gpu::recording_context::cover_barrier_sources(const std::uint64_t disp
 		return;
 	}
 
-	for (auto& [ptr, track] : m_last_access) {
+	for (auto& track : m_scratch->touched | std::views::transform(&touched_resource::last_access)) {
 		if (track.generation == dispatch_generation) {
 			continue;
 		}
@@ -429,13 +434,13 @@ auto gse::gpu::recording_context::finalize_pass() -> void {
 		access_flag::transfer_write, access_flag::host_write, access_flag::memory_write,
 		access_flag::acceleration_structure_write };
 
-	for (const auto& [ref, stages, access] : m_touched) {
-		const bool has_writes = (access & write_mask).bits() != 0;
+	for (const auto& touched : m_scratch->touched) {
+		const bool has_writes = (touched.access & write_mask).bits() != 0;
 		auto& bucket = has_writes ? m_pass->writes : m_pass->reads;
 		bucket.push_back({
-			.resource = ref,
-			.stage = stages,
-			.access = access,
+			.resource = touched.ref,
+			.stage = touched.stages,
+			.access = touched.access,
 		});
 	}
 }

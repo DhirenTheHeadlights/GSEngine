@@ -1,7 +1,7 @@
 module sandbox:state_dump_tools_impl;
 
-import std;
 import gse;
+import std;
 
 import :startup;
 import :state_dump_tools;
@@ -119,7 +119,11 @@ auto sandbox::startup::summarize_scan(const config& cfg, const std::vector<gse::
 	const auto final_frame = std::prev(frames.end())->first;
 
 	std::println("{} bodies over {} frames\n", body_count, frames.size());
-	std::println("{:<22}{}", "settled at frame", last_active >= final_frame ? std::string("never") : std::format("{}", last_active + 1));
+	std::println(
+		"{:<22}{}",
+		"settled at frame",
+		last_active >= final_frame ? std::string("never") : std::format("{}", last_active + 1)
+	);
 	std::println("{:<22}{:.3f:m}", "mean height", mean_height);
 	std::println("{:<22}{:.3f:m}", "max height", max_height);
 	std::println("{:<22}{:.3f}", "final max speed", max_speed);
@@ -138,7 +142,12 @@ auto sandbox::startup::trace_scan_body(const config& cfg, const std::vector<gse:
 	}
 
 	if (by_frame.empty()) {
-		std::println(std::cerr, "body {} is not present in {}", cfg.scan_states_body, cfg.scan_states);
+		std::println(
+			std::cerr,
+			"body {} is not present in {}",
+			cfg.scan_states_body,
+			cfg.scan_states
+		);
 		return 1;
 	}
 
@@ -177,9 +186,16 @@ auto sandbox::startup::trace_focus_frame(const config& cfg, const frame_index& f
 			ranked.emplace_back(gse::distance(record_a.position, other->second.position), owner);
 		}
 	}
-	std::ranges::sort(ranked, std::ranges::greater{}, &std::pair<gse::length, std::uint64_t>::first);
+	std::ranges::sort(
+		ranked,
+		std::ranges::greater{},
+		&std::pair<gse::length, std::uint64_t>::first
+	);
 
-	const auto shown = std::min<std::size_t>(ranked.size(), static_cast<std::size_t>(std::max(cfg.compare_states_focus_bodies, 1)));
+	const auto shown = std::min<std::size_t>(
+		ranked.size(),
+		static_cast<std::size_t>(std::max(cfg.compare_states_focus_bodies, 1))
+	);
 	const auto window = static_cast<std::uint32_t>(std::max(cfg.compare_states_focus_window, 0));
 	const auto begin = focus > window ? focus - window : 0u;
 
@@ -188,7 +204,14 @@ auto sandbox::startup::trace_focus_frame(const config& cfg, const frame_index& f
 	for (std::size_t i = 0; i < shown; ++i) {
 		const auto owner = ranked[i].second;
 		std::println("\nbody {}", owner);
-		std::println("{:>7}  {:>14}  {:>13}  {:>13}  {}", "frame", "drift", "speed A", "speed B", "position A");
+		std::println(
+			"{:>7}  {:>14}  {:>13}  {:>13}  {}",
+			"frame",
+			"drift",
+			"speed A",
+			"speed B",
+			"position A"
+		);
 
 		for (std::uint32_t frame = begin; frame <= focus + window; ++frame) {
 			const auto fa = frames_a.find(frame);
@@ -244,7 +267,12 @@ auto sandbox::startup::run_scan_states(const config& cfg) -> int {
 		}
 	}
 
-	std::println("{} records over {} frames, flagging speed > {:.1f}\n", dump->size(), worst.size(), limit);
+	std::println(
+		"{} records over {} frames, flagging speed > {:.1f}\n",
+		dump->size(),
+		worst.size(),
+		limit
+	);
 	std::println("{:>7}  {:>14}  {:>7}  {:>22}", "frame", "max speed", "over", "worst body");
 
 	gse::velocity run_max{};
@@ -262,7 +290,13 @@ auto sandbox::startup::run_scan_states(const config& cfg) -> int {
 		const auto over_count = over.contains(frame) ? over.at(frame) : 0;
 		if (!first_breach && speed > limit) {
 			first_breach = true;
-			std::println("{:>7}  {:>14.3f}  {:>7}  {:>22}  <- first over limit", frame, speed, over_count, owner);
+			std::println(
+				"{:>7}  {:>14.3f}  {:>7}  {:>22}  <- first over limit",
+				frame,
+				speed,
+				over_count,
+				owner
+			);
 		}
 		else if (frame % 25 == 0) {
 			std::println("{:>7}  {:>14.3f}  {:>7}  {:>22}", frame, speed, over_count, owner);
@@ -361,10 +395,22 @@ auto sandbox::startup::run_compare_states(const config& cfg) -> int {
 
 		if (!first_breach_reported && max_delta > threshold) {
 			first_breach_reported = true;
-			std::println("{:>7}  {:>14.6f:m}  {:>8}  {:>22}  <- first over threshold", frame, max_delta, over_threshold, max_owner);
+			std::println(
+				"{:>7}  {:>14.6f:m}  {:>8}  {:>22}  <- first over threshold",
+				frame,
+				max_delta,
+				over_threshold,
+				max_owner
+			);
 		}
 		else if (frame % 50 == 0 || std::next(frames_a.find(frame)) == frames_a.end()) {
-			std::println("{:>7}  {:>14.6f:m}  {:>8}  {:>22}", frame, max_delta, over_threshold, max_owner);
+			std::println(
+				"{:>7}  {:>14.6f:m}  {:>8}  {:>22}",
+				frame,
+				max_delta,
+				over_threshold,
+				max_owner
+			);
 		}
 
 		previous_max = max_delta;

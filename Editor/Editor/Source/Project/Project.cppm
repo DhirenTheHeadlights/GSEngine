@@ -1,8 +1,7 @@
 export module gse.ide.project;
 
-import std;
-
 import gse.math;
+import std;
 
 export namespace gse::ide::project {
 	struct engine_entry {

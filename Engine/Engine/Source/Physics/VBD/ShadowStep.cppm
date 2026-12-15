@@ -1,24 +1,23 @@
 export module gse.physics:vbd_shadow_step;
 
-import std;
-
-import gse.core;
-import gse.math;
-import gse.containers;
-import gse.time;
 import gse.concurrency;
+import gse.containers;
+import gse.core;
 import gse.ecs;
-import gse.log;
 import gse.gpu;
 import gse.gpu_record;
+import gse.log;
+import gse.math;
+import gse.time;
+import std;
 
+import :collision_component;
 import :joint_drive_component;
 import :motion_component;
 import :motor_component;
 import :muscle_component;
-import :collision_component;
-import :transform_component;
 import :system;
+import :transform_component;
 import :vbd_gpu_solver;
 
 export namespace gse::physics::shadow_step {

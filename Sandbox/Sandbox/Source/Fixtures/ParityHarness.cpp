@@ -1,7 +1,7 @@
 module sandbox:parity_harness_impl;
 
-import std;
 import gse;
+import std;
 
 import :archetypes;
 import :parity_harness;
@@ -14,7 +14,11 @@ namespace sandbox {
 
 auto sandbox::physics_parity_scene_setup(const std::size_t n_envs) -> gse::scene::setup_fn {
 	return [n_envs](gse::scene& s) -> void {
-		const auto body_size = gse::vec3<gse::length>(gse::meters(0.4f), gse::meters(0.4f), gse::meters(0.4f));
+		const auto body_size = gse::vec3<gse::length>(
+			gse::meters(0.4f),
+			gse::meters(0.4f),
+			gse::meters(0.4f)
+		);
 
 		if (n_envs <= 1) {
 			s.spawn(
@@ -28,7 +32,11 @@ auto sandbox::physics_parity_scene_setup(const std::size_t n_envs) -> gse::scene
 			s.spawn(
 				"parity_body",
 				box(
-					gse::vec3<gse::position>(gse::meters(0.f), gse::meters(1.005f), gse::meters(0.f)),
+					gse::vec3<gse::position>(
+						gse::meters(0.f),
+						gse::meters(1.005f),
+						gse::meters(0.f)
+					),
 					body_size
 				)
 			);
@@ -43,7 +51,11 @@ auto sandbox::physics_parity_scene_setup(const std::size_t n_envs) -> gse::scene
 			"Floor",
 			static_box(
 				gse::vec3<gse::position>(gse::meters(0.f, -0.5f, 0.f)),
-				gse::vec3<gse::length>(gse::meters(floor_span), gse::meters(1.f), gse::meters(floor_span))
+				gse::vec3<gse::length>(
+					gse::meters(floor_span),
+					gse::meters(1.f),
+					gse::meters(floor_span)
+				)
 			)
 		);
 
@@ -65,7 +77,12 @@ auto sandbox::physics_parity_scene_setup(const std::size_t n_envs) -> gse::scene
 }
 
 auto sandbox::physics_parity_world_setup(gse::engine& e, const std::size_t n_envs) -> gse::scene* {
-	return gse::add_scene(e.world(), e.registry(), "PhysicsParity", physics_parity_scene_setup(n_envs));
+	return gse::add_scene(
+		e.world(),
+		e.registry(),
+		"PhysicsParity",
+		physics_parity_scene_setup(n_envs)
+	);
 }
 
 auto sandbox::physics_parity::run(gse::context& ctx, data& d, const gse::channel_write<gse::activate_scene_request> scene_out, gse::shared_view<gse::world_system::data> world_d, gse::read<gse::physics::transform_component> transforms, gse::read<gse::physics::motion_component> motions) -> gse::async::task<> {
@@ -105,14 +122,24 @@ auto sandbox::physics_parity::run(gse::context& ctx, data& d, const gse::channel
 		const auto* t1 = transforms.find(owners[1]);
 		const auto* t4 = transforms.find(owners[4]);
 		if (t1 && t4) {
-			gse::log::println("physics_parity: step={} body1={:.3f} body4={:.3f}", d.steps_run, t1->position, t4->position);
+			gse::log::println(
+				"physics_parity: step={} body1={:.3f} body4={:.3f}",
+				d.steps_run,
+				t1->position,
+				t4->position
+			);
 		}
 	}
 
 	++d.steps_run;
 
 	if (d.steps_run >= d.max_steps) {
-		gse::log::println("physics_parity: steps={} bodies={} hash={:016x}", d.steps_run, owners.size(), d.hash);
+		gse::log::println(
+			"physics_parity: steps={} bodies={} hash={:016x}",
+			d.steps_run,
+			owners.size(),
+			d.hash
+		);
 		for (std::size_t i = 0; i < owners.size(); ++i) {
 			const auto* tc = transforms.find(owners[i]);
 			if (!tc) {

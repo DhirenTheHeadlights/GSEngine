@@ -1,13 +1,12 @@
 export module gse.gpu_backend:shader_program;
 
+import gse.core;
 import std;
 
 import :core;
 import :enums;
 import :image;
 import :pipeline;
-
-import gse.core;
 
 export namespace gse::gpu {
 	enum class binding_kind : std::uint8_t {
@@ -106,8 +105,12 @@ export namespace gse::gpu {
 }
 
 gse::gpu::shader_program::shader_program(const handle<pipeline_layout> layout, std::vector<stage_flag> stages, std::vector<handle<shader_object>> shader_handles, dynamic_pipeline_state state, const bool is_compute, const bool is_mesh)
-	: m_layout(layout), m_stages(std::move(stages)), m_shader_handles(std::move(shader_handles)), m_state(std::move(state)), m_is_compute(is_compute), m_is_mesh(is_mesh) {
-}
+	: m_layout(layout)
+	, m_stages(std::move(stages))
+	, m_shader_handles(std::move(shader_handles))
+	, m_state(std::move(state))
+	, m_is_compute(is_compute)
+	, m_is_mesh(is_mesh) {}
 
 auto gse::gpu::shader_program::layout() const -> handle<pipeline_layout> {
 	return m_layout;

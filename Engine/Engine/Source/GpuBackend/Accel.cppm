@@ -1,14 +1,13 @@
 export module gse.gpu_backend:accel;
 
-import std;
-
-import :core;
-import :enums;
-import :buffer;
-import :bindless;
-
 import gse.core;
 import gse.math;
+import std;
+
+import :bindless;
+import :buffer;
+import :core;
+import :enums;
 
 export namespace gse::gpu {
 	struct acceleration_structure {
@@ -204,8 +203,10 @@ export namespace gse::gpu {
 }
 
 gse::gpu::blas::blas(buffer storage, const acceleration_structure acceleration_structure, const gpu::device_address device_address, bindless_handle heap_handle)
-	: m_storage(std::move(storage)), m_acceleration_structure(acceleration_structure), m_device_address(device_address), m_heap_handle(std::move(heap_handle)) {
-}
+	: m_storage(std::move(storage))
+	, m_acceleration_structure(acceleration_structure)
+	, m_device_address(device_address)
+	, m_heap_handle(std::move(heap_handle)) {}
 
 auto gse::gpu::blas::handle() const -> acceleration_structure {
 	return m_acceleration_structure;
@@ -220,8 +221,11 @@ auto gse::gpu::blas::valid() const -> bool {
 }
 
 gse::gpu::tlas::tlas(buffer storage, buffer scratch, buffer instance_buffer, const acceleration_structure acceleration_structure, const gpu::device_address device_address)
-	: m_storage(std::move(storage)), m_scratch(std::move(scratch)), m_instance_buffer(std::move(instance_buffer)), m_acceleration_structure(acceleration_structure), m_device_address(device_address) {
-}
+	: m_storage(std::move(storage))
+	, m_scratch(std::move(scratch))
+	, m_instance_buffer(std::move(instance_buffer))
+	, m_acceleration_structure(acceleration_structure)
+	, m_device_address(device_address) {}
 
 auto gse::gpu::tlas::handle() const -> acceleration_structure {
 	return m_acceleration_structure;
@@ -250,9 +254,14 @@ auto gse::gpu::pack_instance(const tlas_instance_desc& inst) -> acceleration_str
 	out.custom_index = inst.custom_index;
 	out.mask = inst.mask;
 	out.sbt_offset = inst.sbt_offset;
-	out.flags = inst.cull_disable
-		? static_cast<std::uint8_t>(acceleration_structure_instance_flag::triangle_cull_disable)
-		: 0;
+	if (inst.cull_disable) {
+		out.flags = static_cast<std::uint8_t>(
+			acceleration_structure_instance_flag::triangle_cull_disable
+		);
+	}
+	else {
+		out.flags = 0;
+	}
 	out.blas_address = inst.blas_address;
 	return out;
 }

@@ -1,25 +1,24 @@
 export module gse.graphics:scene_acceleration_renderer;
 
+import gse.assets;
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.diag;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.log;
+import gse.math;
+import gse.os;
+import gse.physics;
+import gse.time;
 import std;
 
 import :geometry_collector;
 import :lighting_source;
 import :mesh;
 import :skin_renderer;
-
-import gse.os;
-import gse.assets;
-import gse.gpu;
-import gse.core;
-import gse.containers;
-import gse.time;
-import gse.concurrency;
-import gse.diag;
-import gse.ecs;
-import gse.math;
-import gse.log;
-import gse.gpu_record;
-import gse.physics;
 
 export namespace gse::renderer::scene_acceleration {
 	using blas_key = std::pair<id, std::uint32_t>;
@@ -52,7 +51,8 @@ export namespace gse::renderer::scene_acceleration {
 		bool built = false;
 	};
 
-	struct [[= system_state<"SceneAcceleration">{}, = requires_setting<^^lighting::data::lighting_technique, lighting::technique::ray_traced>{}]] data {
+	struct [[= system_state<"SceneAcceleration">{}, = requires_setting<^^lighting::data::lighting_technique, lighting::technique::ray_traced>{}]]
+	data {
 		std::flat_map<blas_key, blas_entry> blas_cache;
 		std::flat_map<blas_key, per_frame_resource<deformed_blas_entry>> deformed_blas;
 		per_frame_resource<gpu::buffer> blas_scratch;

@@ -1,7 +1,7 @@
 export module sandbox:worlds;
 
-import std;
 import gse;
+import std;
 
 import :ambient_sound;
 import :archetypes;
@@ -182,7 +182,11 @@ auto sandbox::scatter_rocks(gse::scene& s, const std::string_view prefix, const 
 		s.spawn(
 			std::format("{}_{}", prefix, i),
 			scatter_rock(
-				gse::vec3<gse::position>(radius * gse::sin(theta), height * 0.35f, radius * gse::cos(theta)),
+				gse::vec3<gse::position>(
+					radius * gse::sin(theta),
+					height * 0.35f,
+					radius * gse::cos(theta)
+				),
 				gse::vec3<gse::length>(width, height, depth),
 				tilt
 			)
@@ -193,10 +197,7 @@ auto sandbox::scatter_rocks(gse::scene& s, const std::string_view prefix, const 
 auto sandbox::sandbox_scene_setup(gse::scene& s) -> void {
 	spawn_outdoor_ground(
 		s,
-		{
-			.prefix = "",
-			.floor_depth = gse::meters(-0.501f),
-		}
+		{ .prefix = "", .floor_depth = gse::meters(-0.501f) }
 	);
 
 	scatter_rocks(s, "Rock", 26, gse::meters(130.f), gse::meters(450.f), 4127u);
@@ -212,16 +213,16 @@ auto sandbox::sandbox_scene_setup(gse::scene& s) -> void {
 auto sandbox::pyramid_scene_setup(gse::scene& s) -> void {
 	spawn_outdoor_ground(
 		s,
-		{
-			.prefix = "Pyramid",
-			.floor_visual_radius = gse::meters(700.f),
-			.mountains = false,
-		}
+		{ .prefix = "Pyramid", .floor_visual_radius = gse::meters(700.f), .mountains = false }
 	);
 
 	s.build("Pyramid Camera")
 		.with<gse::free_camera::component>({
-			.initial_position = gse::vec3<gse::position>(gse::meters(0.f), gse::meters(37.5f), gse::meters(120.f)),
+			.initial_position = gse::vec3<gse::position>(
+				gse::meters(0.f),
+				gse::meters(37.5f),
+				gse::meters(120.f)
+			),
 			.priority = 60,
 			.speed = gse::meters_per_second(30.f),
 			.yaw = gse::degrees(0.f),
@@ -255,7 +256,11 @@ auto sandbox::tumbler_scene_setup(gse::scene& s) -> void {
 
 	s.build("Tumbler Camera")
 		.with<gse::free_camera::component>({
-			.initial_position = gse::vec3<gse::position>(gse::meters(0.f), gse::meters(50.f), gse::meters(90.f)),
+			.initial_position = gse::vec3<gse::position>(
+				gse::meters(0.f),
+				gse::meters(50.f),
+				gse::meters(90.f)
+			),
 			.priority = 60,
 			.speed = gse::meters_per_second(30.f),
 			.yaw = gse::degrees(0.f),
@@ -267,14 +272,8 @@ auto sandbox::tumbler_scene_setup(gse::scene& s) -> void {
 auto sandbox::carousel_scene_setup(gse::scene& s) -> void {
 	spawn_outdoor_ground(s, { .prefix = "Carousel" });
 
-	const stress_scene_params drum{
-		.tumbler_radial_cubes = 10,
-		.tumbler_axial_cubes = 20,
-	};
-	const stress_scene_params counter_drum{
-		.tumbler_radial_cubes = 5,
-		.tumbler_axial_cubes = 10,
-	};
+	const stress_scene_params drum{ .tumbler_radial_cubes = 10, .tumbler_axial_cubes = 20 };
+	const stress_scene_params counter_drum{ .tumbler_radial_cubes = 5, .tumbler_axial_cubes = 10 };
 
 	spawn_tumbler(
 		s,
@@ -295,7 +294,11 @@ auto sandbox::carousel_scene_setup(gse::scene& s) -> void {
 
 	s.build("Carousel Camera")
 		.with<gse::free_camera::component>({
-			.initial_position = gse::vec3<gse::position>(gse::meters(6.f), gse::meters(16.f), gse::meters(44.f)),
+			.initial_position = gse::vec3<gse::position>(
+				gse::meters(6.f),
+				gse::meters(16.f),
+				gse::meters(44.f)
+			),
 			.priority = 60,
 			.speed = gse::meters_per_second(24.f),
 			.yaw = gse::degrees(0.f),
@@ -315,7 +318,11 @@ auto sandbox::machines_scene_setup(gse::scene& s) -> void {
 
 	s.build("Machines Camera")
 		.with<gse::free_camera::component>({
-			.initial_position = gse::vec3<gse::position>(gse::meters(0.f), gse::meters(9.f), gse::meters(34.f)),
+			.initial_position = gse::vec3<gse::position>(
+				gse::meters(0.f),
+				gse::meters(9.f),
+				gse::meters(34.f)
+			),
 			.priority = 60,
 			.speed = gse::meters_per_second(18.f),
 			.yaw = gse::degrees(0.f),
@@ -342,7 +349,11 @@ auto sandbox::dominoes_scene_setup(gse::scene& s) -> void {
 
 	s.build("Dominoes Camera")
 		.with<gse::free_camera::component>({
-			.initial_position = gse::vec3<gse::position>(gse::meters(0.f), gse::meters(20.f), gse::meters(26.f)),
+			.initial_position = gse::vec3<gse::position>(
+				gse::meters(0.f),
+				gse::meters(20.f),
+				gse::meters(26.f)
+			),
 			.priority = 60,
 			.speed = gse::meters_per_second(18.f),
 			.yaw = gse::degrees(0.f),
@@ -368,7 +379,11 @@ auto sandbox::swings_scene_setup(gse::scene& s) -> void {
 
 	s.build("Swings Camera")
 		.with<gse::free_camera::component>({
-			.initial_position = gse::vec3<gse::position>(gse::meters(0.f), gse::meters(11.f), gse::meters(30.f)),
+			.initial_position = gse::vec3<gse::position>(
+				gse::meters(0.f),
+				gse::meters(11.f),
+				gse::meters(30.f)
+			),
 			.priority = 60,
 			.speed = gse::meters_per_second(18.f),
 			.yaw = gse::degrees(0.f),
@@ -386,17 +401,33 @@ auto sandbox::grass_scene_setup(gse::scene& s) -> void {
 		.blade_height = gse::meters(0.36f),
 	};
 	const auto extent = sandbox::grass::field_extent(field);
-	s.spawn("Grass Plate", static_box(gse::vec3<gse::position>(gse::meters(0.f), gse::meters(-0.05f), gse::meters(0.f)), gse::vec3<gse::length>(extent, gse::meters(0.102f), extent),gse::quat(1.f, 0.f, 0.f, 0.f), gse::vec3f(0.22f, 0.16f, 0.1f)));
+	s.spawn(
+		"Grass Plate",
+		static_box(
+			gse::vec3<gse::position>(gse::meters(0.f), gse::meters(-0.05f), gse::meters(0.f)),
+			gse::vec3<gse::length>(extent, gse::meters(0.102f), extent),
+			gse::quat(1.f, 0.f, 0.f, 0.f),
+			gse::vec3f(0.22f, 0.16f, 0.1f)
+		)
+	);
 
 	s.build("Grass Field")
 		.with<gse::physics::transform_component>({
-			.position = gse::vec3<gse::position>(gse::meters(0.f), gse::meters(0.f), gse::meters(0.f)),
+			.position = gse::vec3<gse::position>(
+				gse::meters(0.f),
+				gse::meters(0.f),
+				gse::meters(0.f)
+			),
 		})
 		.with<sandbox::grass_field>(field);
 
 	s.build("Grass Camera")
 		.with<gse::free_camera::component>({
-			.initial_position = gse::vec3<gse::position>(gse::meters(0.f), gse::meters(6.f), gse::meters(22.f)),
+			.initial_position = gse::vec3<gse::position>(
+				gse::meters(0.f),
+				gse::meters(6.f),
+				gse::meters(22.f)
+			),
 			.priority = 60,
 			.speed = gse::meters_per_second(8.f),
 			.yaw = gse::degrees(0.f),
@@ -408,11 +439,19 @@ auto sandbox::grass_scene_setup(gse::scene& s) -> void {
 auto sandbox::grass_rigid_scene_setup(gse::scene& s) -> void {
 	spawn_outdoor_ground(s, { .prefix = "Grass" });
 
-	spawn_rigid_grass_field(s, gse::vec3<gse::position>(gse::meters(0.f), gse::meters(0.f), gse::meters(0.f)), { .blades_per_side = 180 });
+	spawn_rigid_grass_field(
+		s,
+		gse::vec3<gse::position>(gse::meters(0.f), gse::meters(0.f), gse::meters(0.f)),
+		{ .blades_per_side = 180 }
+	);
 
 	s.build("Grass Camera")
 		.with<gse::free_camera::component>({
-			.initial_position = gse::vec3<gse::position>(gse::meters(0.f), gse::meters(6.f), gse::meters(22.f)),
+			.initial_position = gse::vec3<gse::position>(
+				gse::meters(0.f),
+				gse::meters(6.f),
+				gse::meters(22.f)
+			),
 			.priority = 60,
 			.speed = gse::meters_per_second(8.f),
 			.yaw = gse::degrees(0.f),
@@ -426,7 +465,11 @@ auto sandbox::sky_scene_setup(gse::scene& s) -> void {
 		s,
 		{
 			.prefix = "Sky",
-			.floor_size = gse::vec3<gse::length>(gse::kilometers(40.f), gse::meters(1.f), gse::kilometers(40.f)),
+			.floor_size = gse::vec3<gse::length>(
+				gse::kilometers(40.f),
+				gse::meters(1.f),
+				gse::kilometers(40.f)
+			),
 			.mountain_outer_radius = gse::meters(6000.f),
 			.mountain_peak_height = gse::meters(1030.f),
 			.mountain_color = gse::vec3f(0.19f, 0.21f, 0.26f),
@@ -442,7 +485,11 @@ auto sandbox::sky_scene_setup(gse::scene& s) -> void {
 		s.spawn(
 			std::format("SkyMonolith_{}", i),
 			static_box(
-				gse::vec3<gse::position>(ring_radius * gse::sin(theta), height * 0.5f, ring_radius * gse::cos(theta)),
+				gse::vec3<gse::position>(
+					ring_radius * gse::sin(theta),
+					height * 0.5f,
+					ring_radius * gse::cos(theta)
+				),
 				gse::vec3<gse::length>(gse::meters(2.5f), height, gse::meters(2.5f)),
 				gse::quat(1.f, 0.f, 0.f, 0.f),
 				gse::vec3f(0.10f, 0.10f, 0.11f),
@@ -456,7 +503,11 @@ auto sandbox::sky_scene_setup(gse::scene& s) -> void {
 
 	s.build("Sky Camera")
 		.with<gse::free_camera::component>({
-			.initial_position = gse::vec3<gse::position>(gse::meters(0.f), gse::meters(4.f), gse::meters(70.f)),
+			.initial_position = gse::vec3<gse::position>(
+				gse::meters(0.f),
+				gse::meters(4.f),
+				gse::meters(70.f)
+			),
 			.priority = 60,
 			.speed = gse::meters_per_second(30.f),
 			.yaw = gse::degrees(0.f),
@@ -505,7 +556,11 @@ auto sandbox::light_hall_scene_setup(gse::scene& s) -> void {
 
 	s.build("Light Hall Camera")
 		.with<gse::free_camera::component>({
-			.initial_position = gse::vec3<gse::position>(gse::meters(0.f), gse::meters(6.f), gse::meters(74.f)),
+			.initial_position = gse::vec3<gse::position>(
+				gse::meters(0.f),
+				gse::meters(6.f),
+				gse::meters(74.f)
+			),
 			.priority = 60,
 			.speed = gse::meters_per_second(24.f),
 			.yaw = gse::degrees(0.f),
@@ -551,29 +606,29 @@ auto sandbox::spawn_yard_sound(gse::scene& s, const yard_sound& sound) -> gse::v
 
 	s.spawn(
 		std::format("{} Crate", sound.name),
-		static_box(sound.ground + up(crate_side * 0.5f), gse::vec3<gse::length>(crate_side, crate_side, crate_side))
+		static_box(
+			sound.ground + up(crate_side * 0.5f),
+			gse::vec3<gse::length>(crate_side, crate_side, crate_side)
+		)
 	);
 	const auto marker = s.spawn(std::string(sound.name), sphere_light(heard_from, marker_radius));
 	s.build(marker)
-		.with<ambient_sound::component>({
-			.clip = sound.clip,
-			.gain = sound.gain,
-		});
+		.with<ambient_sound::component>({ .clip = sound.clip, .gain = sound.gain });
 	return heard_from;
 }
 
 auto sandbox::spawn_yard_solo(gse::scene& s, const yard_sound& sound) -> void {
-	const auto in_front = gse::vec3<gse::displacement>(gse::meters(0.f), gse::meters(0.f), gse::meters(1.f));
+	const auto in_front = gse::vec3<gse::displacement>(
+		gse::meters(0.f),
+		gse::meters(0.f),
+		gse::meters(1.f)
+	);
 
 	spawn_yard_cover(s);
 	const auto heard_from = spawn_yard_sound(s, sound);
 	s.spawn(
 		"AudioYardSoloListener",
-		audio_listener_archetype{
-			.transform = {
-				.position = heard_from + in_front,
-			},
-		}
+		audio_listener_archetype{ .transform = { .position = heard_from + in_front } }
 	);
 }
 
@@ -592,11 +647,7 @@ auto sandbox::audio_yard_solo_pillar_scene_setup(gse::scene& s) -> void {
 auto sandbox::spawn_yard_cover(gse::scene& s) -> void {
 	spawn_outdoor_ground(
 		s,
-		{
-			.prefix = "AudioYard",
-			.floor_visual_radius = gse::meters(700.f),
-			.mountains = false,
-		}
+		{ .prefix = "AudioYard", .floor_visual_radius = gse::meters(700.f), .mountains = false }
 	);
 
 	s.spawn(
@@ -639,7 +690,11 @@ auto sandbox::audio_yard_scene_setup(gse::scene& s) -> void {
 
 	s.build("Audio Yard Camera")
 		.with<gse::free_camera::component>({
-			.initial_position = gse::vec3<gse::position>(gse::meters(0.f), gse::meters(1.7f), gse::meters(14.f)),
+			.initial_position = gse::vec3<gse::position>(
+				gse::meters(0.f),
+				gse::meters(1.7f),
+				gse::meters(14.f)
+			),
 			.priority = 60,
 			.speed = gse::meters_per_second(6.f),
 			.yaw = gse::degrees(0.f),

@@ -420,12 +420,7 @@ constexpr auto gse::generate_temp_id(const uuid number) -> id {
 }
 
 constexpr auto gse::stable_id(const std::string_view tag) -> uuid {
-	uuid h = 0xcbf29ce484222325ull;
-	for (const unsigned char c : tag) {
-		h ^= c;
-		h *= 1099511628211ull;
-	}
-	return h;
+	return hash_units(tag);
 }
 
 template <typename T>

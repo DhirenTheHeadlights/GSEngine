@@ -6,8 +6,7 @@ import :characters;
 import :role;
 
 export namespace sandbox::player {
-	struct [[= gse::system_state<"Player">{}]]
-	data {
+	struct [[= gse::system_state<"Player">{}]] data {
 		gse::id pending_possession;
 	};
 
@@ -27,9 +26,7 @@ auto sandbox::player::run(gse::context& ctx, data& d, const gse::channel_read<gs
 		for (const auto& request : possess_in.of<gse::world_system::possess_player_request>()) {
 			ctx.add_component<gse::free_camera::component>(
 				request.entity,
-				{
-					.initial_position = gse::vec3<gse::position>(gse::meters(0.f, 2.f, 0.f)),
-				}
+				{ .initial_position = gse::vec3<gse::position>(gse::meters(0.f, 2.f, 0.f)) }
 			);
 		}
 		return {};
@@ -55,10 +52,7 @@ auto sandbox::player::run(gse::context& ctx, data& d, const gse::channel_read<gs
 	const gse::scene::mutation_scope _(ctx);
 	possess_character(
 		*scene,
-		{
-			.character = d.pending_possession,
-			.proxy = skeleton->proxy,
-		},
+		{ .character = d.pending_possession, .proxy = skeleton->proxy },
 		character_clips(assets_d)
 	);
 	d.pending_possession = {};

@@ -74,10 +74,7 @@ auto gse::gpu_profile::info() -> session_info {
 	const auto status = current_status.load(std::memory_order_acquire);
 	const auto generation = session_generation.load(std::memory_order_relaxed);
 	if (status != session_status::running) {
-		return {
-			.status = status,
-			.generation = generation,
-		};
+		return { .status = status, .generation = generation };
 	}
 	return {
 		.status = status,
@@ -102,8 +99,5 @@ auto gse::gpu_profile::decode() -> sample_window {
 		backend::decode_samples(state);
 	}
 
-	return {
-		.times = state.times,
-		.values = state.values,
-	};
+	return { .times = state.times, .values = state.values };
 }

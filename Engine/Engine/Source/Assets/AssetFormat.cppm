@@ -54,7 +54,7 @@ export namespace gse {
 		invalid_format,
 		io_failure,
 		load_failure,
-		ambiguous_source
+		ambiguous_source,
 	};
 
 	struct asset_error {
@@ -128,17 +128,21 @@ auto gse::load_baked(const std::filesystem::path& path) -> std::expected<T, asse
 		return std::unexpected(asset_error{
 			.code = asset_error_code::missing_file,
 			.path = path,
-			.detail = "Unable to open baked asset"
+			.detail = "Unable to open baked asset",
 		});
 	}
 
 	constexpr auto fmt = format_of<T>();
-	std::expected<binary_reader, archive_mismatch> opened = binary_reader::open(in, fmt.magic, fmt.version);
+	std::expected<binary_reader, archive_mismatch> opened = binary_reader::open(
+		in,
+		fmt.magic,
+		fmt.version
+	);
 	if (!opened) {
 		return std::unexpected(asset_error{
 			.code = asset_error_code::invalid_format,
 			.path = path,
-			.detail = "Baked asset header does not match its format"
+			.detail = "Baked asset header does not match its format",
 		});
 	}
 
@@ -148,7 +152,7 @@ auto gse::load_baked(const std::filesystem::path& path) -> std::expected<T, asse
 		return std::unexpected(asset_error{
 			.code = asset_error_code::invalid_format,
 			.path = path,
-			.detail = "Baked asset schema fingerprint does not match this build; rebake it from source"
+			.detail = "Baked asset schema fingerprint does not match this build; rebake it from source",
 		});
 	}
 
@@ -158,7 +162,7 @@ auto gse::load_baked(const std::filesystem::path& path) -> std::expected<T, asse
 		return std::unexpected(asset_error{
 			.code = asset_error_code::invalid_format,
 			.path = path,
-			.detail = "Baked asset payload is truncated or malformed"
+			.detail = "Baked asset payload is truncated or malformed",
 		});
 	}
 	for (const std::string& skipped : opened->skipped_fields()) {
@@ -183,7 +187,7 @@ auto gse::write_baked(const std::filesystem::path& path, const T& value) -> asse
 		return std::unexpected(asset_error{
 			.code = asset_error_code::io_failure,
 			.path = path,
-			.detail = ec.message()
+			.detail = ec.message(),
 		});
 	}
 
@@ -195,7 +199,7 @@ auto gse::write_baked(const std::filesystem::path& path, const T& value) -> asse
 		return std::unexpected(asset_error{
 			.code = asset_error_code::io_failure,
 			.path = temporary,
-			.detail = "Unable to open temporary baked asset"
+			.detail = "Unable to open temporary baked asset",
 		});
 	}
 
@@ -213,7 +217,7 @@ auto gse::write_baked(const std::filesystem::path& path, const T& value) -> asse
 		return std::unexpected(asset_error{
 			.code = asset_error_code::io_failure,
 			.path = temporary,
-			.detail = "Unable to write complete baked asset"
+			.detail = "Unable to write complete baked asset",
 		});
 	}
 
@@ -228,7 +232,11 @@ auto gse::baked_schema_current(const std::filesystem::path& path) -> bool {
 	}
 
 	constexpr auto fmt = format_of<T>();
-	std::expected<binary_reader, archive_mismatch> opened = binary_reader::open(in, fmt.magic, fmt.version);
+	std::expected<binary_reader, archive_mismatch> opened = binary_reader::open(
+		in,
+		fmt.magic,
+		fmt.version
+	);
 	if (!opened) {
 		return false;
 	}

@@ -68,6 +68,20 @@ No Visual Studio, no MSYS2, no libc++/compiler-rt side-build — the zip is a
 self-contained toolchain (gcc + binutils + mingw-w64 runtime + libstdc++ `std`
 module).
 
+Running a built executable also needs that `bin` on PATH: it loads the gcc runtime
+DLLs from there, and a bare exe without them exits with code 127.
+
+### Slang
+
+The engine needs shader-slang 2026.12 (for `DescriptorHandle` bindless /
+`spvDescriptorHeapEXT`). The vcpkg submodule's own port is older; the presets set
+`VCPKG_OVERLAY_PORTS` to `vcpkg-overlays/ports`, whose `shader-slang` port pins
+2026.12. If that overlay is ever bypassed, the old Slang builds and shaders still
+compile, but `__slang_resource_heap` never maps and everything renders garbage.
+
+One Slang `ISession` per compile is load-bearing: caching a session across
+compiles crashes. Do not "optimize" it.
+
 ## How releases are produced
 
 `.github/workflows/build-gcc-trunk.yml` runs weekly (Mon 07:00 UTC) and on manual

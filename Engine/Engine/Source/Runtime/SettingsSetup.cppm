@@ -1,8 +1,7 @@
 module gse.runtime:settings_setup;
 
-import std;
-
 import gse.save;
+import std;
 
 import :engine;
 

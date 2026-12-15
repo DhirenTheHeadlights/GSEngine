@@ -1,10 +1,9 @@
 export module gse.gpu:video_encoder;
 
-import std;
-
-import gse.gpu_backend;
 import gse.core;
+import gse.gpu_backend;
 import gse.math;
+import std;
 
 export namespace gse::gpu {
 	struct video_encoder_backend;

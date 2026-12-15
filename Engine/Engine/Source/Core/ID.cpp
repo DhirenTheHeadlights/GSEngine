@@ -68,10 +68,7 @@ auto gse::allocate_table(const std::size_t slot_count) -> const id_table* {
 		slots[i].key.store(empty_slot_key, std::memory_order_relaxed);
 		slots[i].tag.store(nullptr, std::memory_order_relaxed);
 	}
-	return new id_table{
-		.slots = slots,
-		.mask = slot_count - 1
-	};
+	return new id_table{ .slots = slots, .mask = slot_count - 1 };
 }
 
 auto gse::lookup(const id_table& table, const uuid key) -> const std::string* {
@@ -165,15 +162,13 @@ auto gse::id::reset() -> void {
 	this->m_number = std::numeric_limits<uuid>::max();
 }
 
-gse::identifiable::identifiable(const std::string& tag) : m_id(generate_id(tag)) {
-}
+gse::identifiable::identifiable(const std::string& tag) : m_id(generate_id(tag)) {}
 
-gse::identifiable::identifiable(const std::filesystem::path& path) : m_id(generate_id(relative_stem(path, {}))) {
-}
+gse::identifiable::identifiable(const std::filesystem::path& path)
+	: m_id(generate_id(relative_stem(path, {}))) {}
 
 gse::identifiable::identifiable(const std::filesystem::path& path, const std::filesystem::path& base)
-	: m_id(generate_id(relative_stem(path, base))) {
-}
+	: m_id(generate_id(relative_stem(path, base))) {}
 
 auto gse::identifiable::id() const -> gse::id {
 	return m_id;
@@ -200,8 +195,7 @@ auto gse::identifiable::relative_stem(const std::filesystem::path& path, const s
 	return result;
 }
 
-gse::identifiable_owned::identifiable_owned(const id owner_id) : m_owner_id(owner_id) {
-}
+gse::identifiable_owned::identifiable_owned(const id owner_id) : m_owner_id(owner_id) {}
 
 auto gse::identifiable_owned::owner_id() const -> id {
 	return m_owner_id;

@@ -1,8 +1,7 @@
 module gse.graphics:font_compiler_impl;
 
-import std;
-
 import gse.log;
+import std;
 
 import :font;
 import :font_compiler;

@@ -11,12 +11,6 @@ import gse.meta;
 import gse.process;
 
 namespace gse::test {
-	struct tally {
-		int passed = 0;
-		int failed = 0;
-		int skipped = 0;
-	};
-
 	auto split_tags(
 		std::string_view text
 	) -> std::vector<std::string_view>;
@@ -232,13 +226,13 @@ auto gse::test::run_child(const entry& candidate, const std::string_view flag_pr
 auto gse::test::run_one(const entry& candidate, const std::string_view flag_prefix, tally& counts) -> void {
 	if (candidate.spec.needs_gpu) {
 		log::println(log::level::warning, log::category::test, "{} skipped: no device", candidate.name);
-		++counts.skipped;
+		counts.skipped.push_back(candidate.name);
 		return;
 	}
 #ifdef GSE_CONTRACTS_IGNORED
 	if (candidate.mode == kind::violation) {
 		log::println(log::level::warning, log::category::test, "{} skipped: contracts are ignored in this configuration", candidate.name);
-		++counts.skipped;
+		counts.skipped.push_back(candidate.name);
 		return;
 	}
 #endif
@@ -246,7 +240,18 @@ auto gse::test::run_one(const entry& candidate, const std::string_view flag_pref
 		++counts.passed;
 		return;
 	}
-	++counts.failed;
+	counts.failed.push_back(candidate.name);
+}
+
+auto gse::test::report_text(const tally& counts) -> std::string {
+	std::string text = std::format("passed {}\nfailed {}\nskipped {}\n", counts.passed, counts.failed.size(), counts.skipped.size());
+	for (const std::string_view name : counts.failed) {
+		text += std::format("failed_test {}\n", name);
+	}
+	for (const std::string_view name : counts.skipped) {
+		text += std::format("skipped_test {}\n", name);
+	}
+	return text;
 }
 
 auto gse::test::requested(const config& options) -> bool {
@@ -280,12 +285,18 @@ auto gse::test::run(const request& req) -> int {
 	}
 
 	log::println(
-		counts.failed == 0 ? log::level::info : log::level::error,
+		counts.failed.empty() ? log::level::info : log::level::error,
 		log::category::test,
 		"{} passed, {} failed, {} skipped",
 		counts.passed,
-		counts.failed,
-		counts.skipped
+		counts.failed.size(),
+		counts.skipped.size()
 	);
-	return counts.failed == 0 ? 0 : 1;
+	if (!req.options.report_out.empty()) {
+		if (const auto written = fs::write_text(req.options.report_out, report_text(counts)); !written) {
+			log::println(log::level::error, log::category::test, "could not write the test report: {}", written.error());
+			return 1;
+		}
+	}
+	return counts.failed.empty() ? 0 : 1;
 }

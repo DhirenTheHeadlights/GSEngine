@@ -1,7 +1,7 @@
 export module sandbox:stacks;
 
-import std;
 import gse;
+import std;
 
 import :archetypes;
 import :spawn_params;
@@ -116,11 +116,10 @@ auto sandbox::spawn_box_grid(gse::scene& s, const gse::vec3<gse::position>& orig
 	for (int layer = 0; layer < layers; ++layer) {
 		for (int ix = 0; ix < grid_x; ++ix) {
 			for (int iz = 0; iz < grid_z; ++iz) {
-				const auto pos = origin +
-					gse::meters(
-						static_cast<float>(ix) * spacing,
-						0.5f + static_cast<float>(layer) * 1.05f,
-						static_cast<float>(iz) * spacing
+				const auto pos = origin + gse::meters(
+					static_cast<float>(ix) * spacing,
+					0.5f + static_cast<float>(layer) * 1.05f,
+					static_cast<float>(iz) * spacing
 					);
 				s.spawn(
 					std::format("Grid L{}R{}C{}", layer, ix, iz),
@@ -140,7 +139,14 @@ auto sandbox::spawn_domino_chain(gse::scene& s, const int index, const gse::vec3
 	const gse::quat facing(gse::axis_y, heading);
 
 	for (int i = 0; i < 12; ++i) {
-		const auto step = gse::rotate_vector(facing, gse::vec3<gse::length>(spacing * static_cast<float>(i), gse::meters(0.f), gse::meters(0.f)));
+		const auto step = gse::rotate_vector(
+			facing,
+			gse::vec3<gse::length>(
+				spacing * static_cast<float>(i),
+				gse::meters(0.f),
+				gse::meters(0.f)
+			)
+		);
 		const auto pos = origin + step + gse::meters(0.f, (i == 0) ? 1.2f : 1.f, 0.f);
 		const auto tilt = (i == 0) ? facing * gse::quat(gse::axis_z, gse::radians(-0.8f)) : facing;
 		s.spawn(
@@ -182,7 +188,10 @@ auto sandbox::spawn_corner_drop(gse::scene& s, const gse::vec3<gse::position>& o
 		)
 	);
 
-	const auto tilt = gse::quat(gse::axis_x, gse::degrees(45.f)) * gse::quat(gse::axis_z, gse::degrees(35.264f));
+	const auto tilt = gse::quat(gse::axis_x, gse::degrees(45.f)) * gse::quat(
+		gse::axis_z,
+		gse::degrees(35.264f)
+	);
 	s.spawn(
 		"Corner Drop Box",
 		box(
@@ -199,7 +208,14 @@ auto sandbox::spawn_slope_friction_test(gse::scene& s, const gse::vec3<gse::posi
 	const gse::vec3 box_size(gse::meters(1.f));
 
 	const auto resting_offset_for = [&](const gse::quat& tilt) {
-		return gse::rotate_vector(tilt, gse::vec3<gse::length>(gse::meters(0.f), ramp_size.y() * 0.5f + box_size.y() * 0.5f, gse::meters(0.f)));
+		return gse::rotate_vector(
+			tilt,
+			gse::vec3<gse::length>(
+				gse::meters(0.f),
+				ramp_size.y() * 0.5f + box_size.y() * 0.5f,
+				gse::meters(0.f)
+			)
+		);
 	};
 
 	const gse::quat ramp_tilt(gse::axis_z, gse::degrees(30.f));
@@ -232,11 +248,10 @@ auto sandbox::spawn_slope_friction_test(gse::scene& s, const gse::vec3<gse::posi
 auto sandbox::spawn_high_speed_impact_target(gse::scene& s, const gse::vec3<gse::position>& origin) -> void {
 	for (int row = 0; row < 3; ++row) {
 		for (int col = 0; col < 3; ++col) {
-			const auto pos = origin +
-				gse::meters(
+			const auto pos = origin + gse::meters(
 					-1.1f + static_cast<float>(col) * 1.1f,
-					0.5f + static_cast<float>(row) * 1.05f,
-					0.f
+				0.5f + static_cast<float>(row) * 1.05f,
+				0.f
 				);
 			s.spawn(
 				std::format("Impact Wall r{}c{}", row, col),

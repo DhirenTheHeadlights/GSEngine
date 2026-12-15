@@ -15,10 +15,9 @@ module;
 
 module gse.gpu_profile;
 
-import std;
-
 import gse.log;
 import gse.math;
+import std;
 
 import :backend;
 import :session;
@@ -97,14 +96,7 @@ namespace gse::gpu_profile::backend {
 	) -> void;
 }
 
-auto gse::gpu_profile::backend::forward_sdk_log(
-	const char*,
-	const char*,
-	const char*,
-	const char* function,
-	const char* message,
-	void*
-) -> void {
+auto gse::gpu_profile::backend::forward_sdk_log(const char*, const char*, const char*, const char* function, const char* message, void*) -> void {
 	std::string_view text(message ? message : "");
 	while (!text.empty() && (text.back() == '\n' || text.back() == '\r')) {
 		text.remove_suffix(1);
@@ -189,8 +181,7 @@ auto gse::gpu_profile::backend::initialize_sdk() -> session_status {
 		NVPW_GPU_PeriodicSampler_IsGpuSupported_Params_STRUCT_SIZE
 	};
 	supported_params.deviceIndex = sdk.device_index;
-	if (const auto status = NVPW_GPU_PeriodicSampler_IsGpuSupported(&supported_params);
-		status != NVPA_STATUS_SUCCESS) {
+	if (const auto status = NVPW_GPU_PeriodicSampler_IsGpuSupported(&supported_params); status != NVPA_STATUS_SUCCESS) {
 		report_sdk_failure("NVPW_GPU_PeriodicSampler_IsGpuSupported", status);
 		return map_status(status, session_status::no_device);
 	}
@@ -208,8 +199,10 @@ auto gse::gpu_profile::backend::resolve_metrics(session_state& state) -> session
 	}
 
 	std::vector<std::uint8_t> scratch;
-	NVPW_MetricsEvaluator* const evaluator =
-		nv::perf::sampler::DeviceCreateMetricsEvaluator(scratch, identifiers.pChipName);
+	NVPW_MetricsEvaluator* const evaluator = nv::perf::sampler::DeviceCreateMetricsEvaluator(
+		scratch,
+		identifiers.pChipName
+	);
 	if (!evaluator) {
 		return session_status::start_failed;
 	}
@@ -250,10 +243,10 @@ auto gse::gpu_profile::backend::suggest_metric_names(const std::string_view reje
 	const std::string_view base = rejected.substr(0, rejected.find('.'));
 
 	for (const auto type : {
-			NVPW_METRIC_TYPE_COUNTER,
-			NVPW_METRIC_TYPE_RATIO,
-			NVPW_METRIC_TYPE_THROUGHPUT,
-		}) {
+		NVPW_METRIC_TYPE_COUNTER,
+		NVPW_METRIC_TYPE_RATIO,
+		NVPW_METRIC_TYPE_THROUGHPUT,
+	}) {
 		bool present = false;
 		for (const char* const name : nv::perf::EnumerateMetrics(sdk.evaluator, type)) {
 			if (base == name) {
@@ -298,8 +291,7 @@ auto gse::gpu_profile::backend::suggest_metric_names(const std::string_view reje
 
 auto gse::gpu_profile::backend::metrics_fitting_one_pass(const char* const chip_name) -> std::size_t {
 	for (std::size_t count = 1; count <= sdk.requests.size(); ++count) {
-		NVPW_RawCounterConfig* const raw_config =
-			nv::perf::sampler::DeviceCreateRawCounterConfig(chip_name);
+		NVPW_RawCounterConfig* const raw_config = nv::perf::sampler::DeviceCreateRawCounterConfig(chip_name);
 		if (!raw_config) {
 			return count - 1;
 		}
@@ -322,8 +314,9 @@ auto gse::gpu_profile::backend::metrics_fitting_one_pass(const char* const chip_
 
 auto gse::gpu_profile::backend::build_config(session_state& state, std::uint32_t& passes) -> session_status {
 	const auto identifiers = nv::perf::GetDeviceIdentifiers(sdk.device_index);
-	NVPW_RawCounterConfig* const raw_config =
-		nv::perf::sampler::DeviceCreateRawCounterConfig(identifiers.pChipName);
+	NVPW_RawCounterConfig* const raw_config = nv::perf::sampler::DeviceCreateRawCounterConfig(
+		identifiers.pChipName
+	);
 	if (!raw_config) {
 		return session_status::start_failed;
 	}
@@ -352,8 +345,7 @@ auto gse::gpu_profile::backend::build_config(session_state& state, std::uint32_t
 
 	passes = static_cast<std::uint32_t>(configuration.numPasses);
 	if (configuration.numPasses != 1) {
-		if (const auto fits = metrics_fitting_one_pass(identifiers.pChipName);
-			fits < state.metrics.size()) {
+		if (const auto fits = metrics_fitting_one_pass(identifiers.pChipName); fits < state.metrics.size()) {
 			log::println(
 				log::level::warning,
 				log::category::gpu_perf,
@@ -369,29 +361,25 @@ auto gse::gpu_profile::backend::build_config(session_state& state, std::uint32_t
 	sdk.config_image = std::move(configuration.configImage);
 
 	if (!sdk.counter_data.Initialize(
-			buffered_samples,
-			false,
-			[&](const std::uint32_t max_samples,
-				const NVPW_PeriodicSampler_CounterData_AppendMode append_mode,
-				std::vector<std::uint8_t>& image) {
-				return nv::perf::sampler::GpuPeriodicSamplerCreateCounterData(
-					sdk.device_index,
-					configuration.counterDataPrefix.data(),
-					configuration.counterDataPrefix.size(),
-					max_samples,
-					append_mode,
-					image
+		buffered_samples,
+		false,
+		[&](const std::uint32_t max_samples,
+			const NVPW_PeriodicSampler_CounterData_AppendMode append_mode,
+			std::vector<std::uint8_t>& image) {
+			return nv::perf::sampler::GpuPeriodicSamplerCreateCounterData(
+				sdk.device_index,
+				configuration.counterDataPrefix.data(),
+				configuration.counterDataPrefix.size(),
+				max_samples,
+				append_mode,
+				image
 				);
-			}
-		)) {
+		}
+	)) {
 		return session_status::start_failed;
 	}
 
-	if (!nv::perf::MetricsEvaluatorSetDeviceAttributes(
-			sdk.evaluator,
-			sdk.counter_data.GetCounterData().data(),
-			sdk.counter_data.GetCounterData().size()
-		)) {
+	if (!nv::perf::MetricsEvaluatorSetDeviceAttributes(sdk.evaluator, sdk.counter_data.GetCounterData().data(), sdk.counter_data.GetCounterData().size())) {
 		return session_status::start_failed;
 	}
 
@@ -400,8 +388,10 @@ auto gse::gpu_profile::backend::build_config(session_state& state, std::uint32_t
 
 auto gse::gpu_profile::backend::lock_clocks() -> void {
 	sdk.restore_clocks = nv::perf::GetDeviceClockState(sdk.device_index);
-	sdk.clocks_locked =
-		nv::perf::SetDeviceClockState(sdk.device_index, NVPW_DEVICE_CLOCK_SETTING_LOCK_TO_RATED_TDP);
+	sdk.clocks_locked = nv::perf::SetDeviceClockState(
+		sdk.device_index,
+		NVPW_DEVICE_CLOCK_SETTING_LOCK_TO_RATED_TDP
+		);
 }
 
 auto gse::gpu_profile::backend::start_sdk_session(session_state& state, const session_settings& settings) -> session_status {
@@ -432,21 +422,16 @@ auto gse::gpu_profile::backend::start_sdk_session(session_state& state, const se
 		return session_status::unsupported_gpu;
 	}
 
-	const auto interval_ns =
-		static_cast<std::uint32_t>(std::max(nanoseconds(1.f), settings.sampling_interval).as<nanoseconds>());
-	if (!sdk.sampler.IsTriggerSupported(NVPW_GPU_PERIODIC_SAMPLER_TRIGGER_SOURCE_GPU_TIME_INTERVAL) &&
-		!sdk.sampler.IsTriggerSupported(NVPW_GPU_PERIODIC_SAMPLER_TRIGGER_SOURCE_GPU_SYSCLK_INTERVAL)) {
+	const auto interval_ns = static_cast<std::uint32_t>(
+		std::max(nanoseconds(1.f), settings.sampling_interval).as<nanoseconds>()
+		);
+	if (!sdk.sampler.IsTriggerSupported(NVPW_GPU_PERIODIC_SAMPLER_TRIGGER_SOURCE_GPU_TIME_INTERVAL) && !sdk.sampler.IsTriggerSupported(NVPW_GPU_PERIODIC_SAMPLER_TRIGGER_SOURCE_GPU_SYSCLK_INTERVAL)) {
 		return session_status::unsupported_gpu;
 	}
 	const auto pulse = sdk.sampler.GetGpuPulseSamplingInterval(interval_ns);
 
 	std::size_t record_buffer_size = 0;
-	if (!nv::perf::sampler::GpuPeriodicSamplerCalculateRecordBufferSize(
-			sdk.device_index,
-			sdk.config_image,
-			buffered_samples,
-			record_buffer_size
-		)) {
+	if (!nv::perf::sampler::GpuPeriodicSamplerCalculateRecordBufferSize(sdk.device_index, sdk.config_image, buffered_samples, record_buffer_size)) {
 		return session_status::start_failed;
 	}
 
@@ -454,18 +439,12 @@ auto gse::gpu_profile::backend::start_sdk_session(session_state& state, const se
 		lock_clocks();
 	}
 
-	sdk.keep_latest = nv::perf::sampler::GpuPeriodicSamplerIsKeepLatestModeSupported(sdk.device_index);
-	const auto append_mode = sdk.keep_latest
-		? NVPW_GPU_PERIODIC_SAMPLER_RECORD_BUFFER_APPEND_MODE_KEEP_LATEST
-		: NVPW_GPU_PERIODIC_SAMPLER_RECORD_BUFFER_APPEND_MODE_KEEP_OLDEST;
+	sdk.keep_latest = nv::perf::sampler::GpuPeriodicSamplerIsKeepLatestModeSupported(
+		sdk.device_index
+	);
+	const auto append_mode = sdk.keep_latest ? NVPW_GPU_PERIODIC_SAMPLER_RECORD_BUFFER_APPEND_MODE_KEEP_LATEST : NVPW_GPU_PERIODIC_SAMPLER_RECORD_BUFFER_APPEND_MODE_KEEP_OLDEST;
 
-	if (!sdk.sampler.BeginSession(
-			record_buffer_size,
-			1,
-			{ pulse.triggerSource },
-			pulse.samplingInterval,
-			append_mode
-		)) {
+	if (!sdk.sampler.BeginSession(record_buffer_size, 1, { pulse.triggerSource }, pulse.samplingInterval, append_mode)) {
 		return session_status::start_failed;
 	}
 	if (!sdk.sampler.SetConfig(sdk.config_image, 0)) {
@@ -525,8 +504,7 @@ auto gse::gpu_profile::backend::skip_to_newest_records(session_state& state, con
 	};
 	offset_params.deviceIndex = sdk.device_index;
 	offset_params.readOffset = status_params.writeOffset;
-	if (const auto status = NVPW_GPU_PeriodicSampler_SetRecordBufferReadOffset(&offset_params);
-		status != NVPA_STATUS_SUCCESS) {
+	if (const auto status = NVPW_GPU_PeriodicSampler_SetRecordBufferReadOffset(&offset_params); status != NVPA_STATUS_SUCCESS) {
 		report_sdk_failure("NVPW_GPU_PeriodicSampler_SetRecordBufferReadOffset", status);
 		return;
 	}
@@ -576,21 +554,13 @@ auto gse::gpu_profile::backend::decode_samples(session_state& state) -> void {
 	auto stop_reason = NVPW_GPU_PERIODIC_SAMPLER_DECODE_STOP_REASON_OTHER;
 	std::size_t merged = 0;
 	std::size_t consumed_bytes = 0;
-	if (!sdk.sampler.DecodeCounters(
-			sdk.counter_data.GetCounterData(),
-			status_params.numUnreadBytes,
-			stop_reason,
-			merged,
-			consumed_bytes
-		)) {
+	if (!sdk.sampler.DecodeCounters(sdk.counter_data.GetCounterData(), status_params.numUnreadBytes, stop_reason, merged, consumed_bytes)) {
 		return;
 	}
 	if (!sdk.sampler.AcknowledgeRecordBuffer(consumed_bytes)) {
 		return;
 	}
-	if (stop_reason == NVPW_GPU_PERIODIC_SAMPLER_DECODE_STOP_REASON_UNEXPECTED_RECORD ||
-		stop_reason == NVPW_GPU_PERIODIC_SAMPLER_DECODE_STOP_REASON_OUT_OF_ORDER_RECORD ||
-		stop_reason == NVPW_GPU_PERIODIC_SAMPLER_DECODE_STOP_REASON_EXCESSIVE_BACKPRESSURE) {
+	if (stop_reason == NVPW_GPU_PERIODIC_SAMPLER_DECODE_STOP_REASON_UNEXPECTED_RECORD || stop_reason == NVPW_GPU_PERIODIC_SAMPLER_DECODE_STOP_REASON_OUT_OF_ORDER_RECORD || stop_reason == NVPW_GPU_PERIODIC_SAMPLER_DECODE_STOP_REASON_EXCESSIVE_BACKPRESSURE) {
 		if (!sdk.stall_reported) {
 			sdk.stall_reported = true;
 			log::println(
@@ -623,15 +593,7 @@ auto gse::gpu_profile::backend::decode_samples(session_state& state) -> void {
 			if (!nv::perf::sampler::CounterDataGetSampleTime(image, range_index, stamp)) {
 				return false;
 			}
-			if (!nv::perf::EvaluateToGpuValues(
-					sdk.evaluator,
-					image,
-					image_size,
-					range_index,
-					metric_count,
-					sdk.requests.data(),
-					sdk.evaluated.data()
-				)) {
+			if (!nv::perf::EvaluateToGpuValues(sdk.evaluator, image, image_size, range_index, metric_count, sdk.requests.data(), sdk.evaluated.data())) {
 				return false;
 			}
 			state.times.push_back(nanoseconds(stamp.start));

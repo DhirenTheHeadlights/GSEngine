@@ -12,11 +12,11 @@ import std;
 
 import :camera_latch_renderer;
 import :font;
+import :forward_renderer;
 import :gui;
 import :render_targets;
 import :sdf_grid_renderer;
 import :world_text_renderer;
-import :forward_renderer;
 
 namespace gse::renderer::world_text {
 	struct [[= shaders::shader_struct]] world_text_vertex {
@@ -43,12 +43,12 @@ namespace gse::renderer::world_text {
 		gpu::bindings<shaders::standard_3d::camera, world_text_bindings, shaders::bindless::sampler>,
 		gpu::bindless_textures,
 		gpu::vertex_stage<>,
-		gpu::fragment_stage<>,
-		gpu::push_constant<push_constants>,
-		gpu::rasterization<gpu::polygon_mode::fill, gpu::cull_mode::none>,
-		gpu::color_targets<gpu::color_format::hdr>,
-		gpu::depth<true, false, gpu::compare_op::greater_or_equal>,
-		gpu::blend<gpu::blend_preset::alpha_premultiplied>
+	gpu::fragment_stage<>,
+	gpu::push_constant<push_constants>,
+	gpu::rasterization<gpu::polygon_mode::fill, gpu::cull_mode::none>,
+	gpu::color_targets<gpu::color_format::hdr>,
+	gpu::depth<true, false, gpu::compare_op::greater_or_equal>,
+	gpu::blend<gpu::blend_preset::alpha_premultiplied>
 	>;
 
 	auto append_glyph_quad(
@@ -111,11 +111,16 @@ auto gse::renderer::world_text::build_labels_for_axis(std::vector<world_text_ver
 		const float text_width = f.width(text, world_scale);
 		const vec2f start{ -text_width * 0.5f, f.line_height(world_scale) * 0.5f };
 
-		const vec3<position> tick = along_x ? vec3<position>(offset, meters(0.f), meters(0.f))
-											: vec3<position>(meters(0.f), meters(0.f), offset);
+		const vec3<position> tick = along_x ? vec3<position>(offset, meters(0.f), meters(0.f)) : vec3<position>(meters(0.f), meters(0.f), offset);
 
 		for (const auto& glyph : f.text_layout(text, start, world_scale)) {
-			append_glyph_quad(vertices, tick, glyph.screen_rect.top_left(), glyph.screen_rect.size(), glyph.uv_rect);
+			append_glyph_quad(
+				vertices,
+				tick,
+				glyph.screen_rect.top_left(),
+				glyph.screen_rect.size(),
+				glyph.uv_rect
+			);
 		}
 	}
 }
@@ -135,9 +140,7 @@ auto gse::renderer::world_text::ensure_vertex_capacity(data& d, gpu::device& dev
 	}
 	buf = device.create_buffer<world_text_vertex>(
 		cap,
-		{
-			.usage = gpu::buffer_flag::storage,
-		},
+		{ .usage = gpu::buffer_flag::storage },
 		"world_text.vertex"
 	);
 }
@@ -169,7 +172,10 @@ auto gse::renderer::world_text::frame(const context& ctx, shared_view<gpu::conte
 	}
 
 	const float world_scale = grid_d.label_size / meters(1.f);
-	const int max_ticks = std::max(1, static_cast<int>(grid_d.fade_distance / grid_d.major_spacing));
+	const int max_ticks = std::max(
+		1,
+		static_cast<int>(grid_d.fade_distance / grid_d.major_spacing)
+	);
 
 	std::vector<world_text_vertex> vertices;
 	vertices.reserve(static_cast<std::size_t>(max_ticks) * 32);

@@ -1,11 +1,10 @@
 export module gse.webgpu:commands;
 
-import std;
-
 import gse.assert;
 import gse.gpu_backend;
 import gse.math;
 import gse.webgpu_api;
+import std;
 
 import :device;
 
@@ -338,7 +337,10 @@ namespace gse::webgpu {
 }
 
 auto gse::webgpu::begin_compute_pass(command_list& list) -> WGPUComputePassEncoder {
-	assert(list.encoder != nullptr && list.pass == nullptr, "webgpu: dispatch needs a begun command buffer with no open render pass");
+	assert(
+		list.encoder != nullptr && list.pass == nullptr,
+		"webgpu: dispatch needs a begun command buffer with no open render pass"
+	);
 	return wgpuCommandEncoderBeginComputePass(list.encoder, nullptr);
 }
 
@@ -348,14 +350,21 @@ auto gse::webgpu::end_compute_pass(const WGPUComputePassEncoder pass) -> void {
 }
 
 auto gse::webgpu::not_implemented(const std::string_view operation) -> void {
-	assert(false, "webgpu: {} is not implemented yet; this backend only clears and presents until the WGSL and bind-group slices land", operation);
+	assert(
+		false,
+		"webgpu: {} is not implemented yet; this backend only clears and presents until the WGSL and bind-group slices land",
+		operation
+	);
 }
 
 auto gse::webgpu::load_op_of(const gpu::load_op op) -> WGPULoadOp {
 	switch (op) {
-		case gpu::load_op::load: return WGPULoadOp_Load;
-		case gpu::load_op::clear: return WGPULoadOp_Clear;
-		case gpu::load_op::dont_care: return WGPULoadOp_Clear;
+		case gpu::load_op::load:
+			return WGPULoadOp_Load;
+		case gpu::load_op::clear:
+			return WGPULoadOp_Clear;
+		case gpu::load_op::dont_care:
+			return WGPULoadOp_Clear;
 	}
 	return WGPULoadOp_Clear;
 }
@@ -392,7 +401,10 @@ auto gse::webgpu::commands::end() const -> void {
 
 auto gse::webgpu::commands::begin_rendering(const gpu::rendering_info& info) const -> void {
 	auto* cmd_list = list();
-	assert(cmd_list->encoder != nullptr && cmd_list->pass == nullptr, "webgpu: begin_rendering needs a begun command buffer with no open pass");
+	assert(
+		cmd_list->encoder != nullptr && cmd_list->pass == nullptr,
+		"webgpu: begin_rendering needs a begun command buffer with no open pass"
+	);
 
 	cmd_list->formats = {};
 	std::vector<WGPURenderPassColorAttachment> colors;
@@ -400,7 +412,9 @@ auto gse::webgpu::commands::begin_rendering(const gpu::rendering_info& info) con
 	for (const auto& attachment : info.color_attachments) {
 		const auto* view = record_of<view_record>(attachment.image_view);
 		if (cmd_list->formats.color_count < max_color_attachments) {
-			cmd_list->formats.colors[cmd_list->formats.color_count++] = texture_format_of(view->texture->format);
+			cmd_list->formats.colors[cmd_list->formats.color_count++] = texture_format_of(
+				view->texture->format
+			);
 		}
 		cmd_list->attachment_extent = { view->texture->extent.x(), view->texture->extent.y() };
 		const auto& c = attachment.color_clear_value;
@@ -466,8 +480,7 @@ auto gse::webgpu::commands::resolve_query_pool(const gpu::handle<gpu::query_pool
 	assert(!pool, "webgpu: query pools are never created on this backend");
 }
 
-auto gse::webgpu::commands::release_swapchain_image_to_present(gpu::handle<gpu::image>, gpu::pipeline_stage_flags, gpu::access_flags) const -> void {
-}
+auto gse::webgpu::commands::release_swapchain_image_to_present(gpu::handle<gpu::image>, gpu::pipeline_stage_flags, gpu::access_flags) const -> void {}
 
 auto gse::webgpu::commands::set_viewport(const gpu::viewport& viewport) const -> void {
 	list()->viewport = viewport;
@@ -477,80 +490,55 @@ auto gse::webgpu::commands::set_scissor(const rect_t<vec2i>& scissor) const -> v
 	list()->scissor = scissor;
 }
 
-auto gse::webgpu::commands::set_vertex_input_none() const -> void {
-}
+auto gse::webgpu::commands::set_vertex_input_none() const -> void {}
 
-auto gse::webgpu::commands::set_topology(gpu::topology) const -> void {
-}
+auto gse::webgpu::commands::set_topology(gpu::topology) const -> void {}
 
-auto gse::webgpu::commands::set_polygon_mode(gpu::polygon_mode) const -> void {
-}
+auto gse::webgpu::commands::set_polygon_mode(gpu::polygon_mode) const -> void {}
 
-auto gse::webgpu::commands::set_cull_mode(gpu::cull_mode) const -> void {
-}
+auto gse::webgpu::commands::set_cull_mode(gpu::cull_mode) const -> void {}
 
-auto gse::webgpu::commands::set_front_face(gpu::front_face) const -> void {
-}
+auto gse::webgpu::commands::set_front_face(gpu::front_face) const -> void {}
 
-auto gse::webgpu::commands::set_depth_test_enable(bool) const -> void {
-}
+auto gse::webgpu::commands::set_depth_test_enable(bool) const -> void {}
 
-auto gse::webgpu::commands::set_depth_write_enable(bool) const -> void {
-}
+auto gse::webgpu::commands::set_depth_write_enable(bool) const -> void {}
 
-auto gse::webgpu::commands::set_depth_compare_op(gpu::compare_op) const -> void {
-}
+auto gse::webgpu::commands::set_depth_compare_op(gpu::compare_op) const -> void {}
 
-auto gse::webgpu::commands::set_depth_bias_enable(bool) const -> void {
-}
+auto gse::webgpu::commands::set_depth_bias_enable(bool) const -> void {}
 
-auto gse::webgpu::commands::set_depth_bias(float, float, float) const -> void {
-}
+auto gse::webgpu::commands::set_depth_bias(float, float, float) const -> void {}
 
-auto gse::webgpu::commands::set_depth_clamp_enable(bool) const -> void {
-}
+auto gse::webgpu::commands::set_depth_clamp_enable(bool) const -> void {}
 
-auto gse::webgpu::commands::set_depth_bounds_test_enable(bool) const -> void {
-}
+auto gse::webgpu::commands::set_depth_bounds_test_enable(bool) const -> void {}
 
-auto gse::webgpu::commands::set_stencil_test_enable(bool) const -> void {
-}
+auto gse::webgpu::commands::set_stencil_test_enable(bool) const -> void {}
 
-auto gse::webgpu::commands::set_line_width(float) const -> void {
-}
+auto gse::webgpu::commands::set_line_width(float) const -> void {}
 
-auto gse::webgpu::commands::set_rasterizer_discard_enable(bool) const -> void {
-}
+auto gse::webgpu::commands::set_rasterizer_discard_enable(bool) const -> void {}
 
-auto gse::webgpu::commands::set_primitive_restart_enable(bool) const -> void {
-}
+auto gse::webgpu::commands::set_primitive_restart_enable(bool) const -> void {}
 
-auto gse::webgpu::commands::set_rasterization_samples(gpu::sample_count) const -> void {
-}
+auto gse::webgpu::commands::set_rasterization_samples(gpu::sample_count) const -> void {}
 
-auto gse::webgpu::commands::set_sample_mask(gpu::sample_count, std::uint32_t) const -> void {
-}
+auto gse::webgpu::commands::set_sample_mask(gpu::sample_count, std::uint32_t) const -> void {}
 
-auto gse::webgpu::commands::set_alpha_to_coverage_enable(bool) const -> void {
-}
+auto gse::webgpu::commands::set_alpha_to_coverage_enable(bool) const -> void {}
 
-auto gse::webgpu::commands::set_alpha_to_one_enable(bool) const -> void {
-}
+auto gse::webgpu::commands::set_alpha_to_one_enable(bool) const -> void {}
 
-auto gse::webgpu::commands::set_logic_op_enable(bool) const -> void {
-}
+auto gse::webgpu::commands::set_logic_op_enable(bool) const -> void {}
 
-auto gse::webgpu::commands::set_color_blend_enable(std::uint32_t, std::span<const std::uint8_t>) const -> void {
-}
+auto gse::webgpu::commands::set_color_blend_enable(std::uint32_t, std::span<const std::uint8_t>) const -> void {}
 
-auto gse::webgpu::commands::set_color_blend_equation(std::uint32_t, std::span<const gpu::color_blend_equation>) const -> void {
-}
+auto gse::webgpu::commands::set_color_blend_equation(std::uint32_t, std::span<const gpu::color_blend_equation>) const -> void {}
 
-auto gse::webgpu::commands::set_color_write_mask(std::uint32_t, std::span<const gpu::color_component_flags>) const -> void {
-}
+auto gse::webgpu::commands::set_color_write_mask(std::uint32_t, std::span<const gpu::color_component_flags>) const -> void {}
 
-auto gse::webgpu::commands::set_blend_constants(std::array<float, 4>) const -> void {
-}
+auto gse::webgpu::commands::set_blend_constants(std::array<float, 4>) const -> void {}
 
 auto gse::webgpu::commands::bind_shaders(std::span<const gpu::stage_flag>, const std::span<const gpu::handle<gpu::shader_object>> shaders) const -> void {
 	for (const auto shader : shaders) {
@@ -561,21 +549,23 @@ auto gse::webgpu::commands::bind_shaders(std::span<const gpu::stage_flag>, const
 	}
 }
 
-auto gse::webgpu::commands::unbind_shaders(std::span<const gpu::stage_flag>) const -> void {
-}
+auto gse::webgpu::commands::unbind_shaders(std::span<const gpu::stage_flag>) const -> void {}
 
 auto gse::webgpu::commands::bind_index_buffer_2(const gpu::handle<gpu::buffer> buffer, const gpu::device_size offset, gpu::device_size, const gpu::index_type type) const -> void {
 	auto* cmd_list = list();
 	cmd_list->index_buffer = record_of<buffer_record>(buffer)->buffer;
 	cmd_list->index_offset = offset;
-	cmd_list->index_format = type == gpu::index_type::uint16 ? WGPUIndexFormat_Uint16 : WGPUIndexFormat_Uint32;
+	if (type == gpu::index_type::uint16) {
+		cmd_list->index_format = WGPUIndexFormat_Uint16;
+	}
+	else {
+		cmd_list->index_format = WGPUIndexFormat_Uint32;
+	}
 }
 
-auto gse::webgpu::commands::bind_resource_heap(gpu::device_address, gpu::device_size, gpu::device_size, gpu::device_size) const -> void {
-}
+auto gse::webgpu::commands::bind_resource_heap(gpu::device_address, gpu::device_size, gpu::device_size, gpu::device_size) const -> void {}
 
-auto gse::webgpu::commands::bind_sampler_heap(gpu::device_address, gpu::device_size, gpu::device_size, gpu::device_size) const -> void {
-}
+auto gse::webgpu::commands::bind_sampler_heap(gpu::device_address, gpu::device_size, gpu::device_size, gpu::device_size) const -> void {}
 
 auto gse::webgpu::commands::push_data(const std::uint32_t offset, const std::span<const std::byte> data) const -> void {
 	auto& push = list()->push;
@@ -588,13 +578,26 @@ auto gse::webgpu::commands::push_data(const std::uint32_t offset, const std::spa
 auto gse::webgpu::commands::draw(const std::uint32_t vertex_count, const std::uint32_t instance_count, const std::uint32_t first_vertex, const std::uint32_t first_instance) const -> void {
 	auto* cmd_list = list();
 	cmd_list->owner->bind_for_draw(*cmd_list);
-	wgpuRenderPassEncoderDraw(cmd_list->pass, vertex_count, instance_count, first_vertex, first_instance);
+	wgpuRenderPassEncoderDraw(
+		cmd_list->pass,
+		vertex_count,
+		instance_count,
+		first_vertex,
+		first_instance
+	);
 }
 
 auto gse::webgpu::commands::draw_indexed(const std::uint32_t index_count, const std::uint32_t instance_count, const std::uint32_t first_index, const std::int32_t vertex_offset, const std::uint32_t first_instance) const -> void {
 	auto* cmd_list = list();
 	cmd_list->owner->bind_for_draw(*cmd_list);
-	wgpuRenderPassEncoderDrawIndexed(cmd_list->pass, index_count, instance_count, first_index, vertex_offset, first_instance);
+	wgpuRenderPassEncoderDrawIndexed(
+		cmd_list->pass,
+		index_count,
+		instance_count,
+		first_index,
+		vertex_offset,
+		first_instance
+	);
 }
 
 auto gse::webgpu::commands::draw_mesh_tasks(std::uint32_t, std::uint32_t, std::uint32_t) const -> void {
@@ -606,7 +609,11 @@ auto gse::webgpu::commands::draw_indexed_indirect(const gpu::handle<gpu::buffer>
 	cmd_list->owner->bind_for_draw(*cmd_list);
 	auto* indirect = record_of<buffer_record>(buffer)->buffer;
 	for (std::uint32_t i = 0; i < draw_count; ++i) {
-		wgpuRenderPassEncoderDrawIndexedIndirect(cmd_list->pass, indirect, offset + static_cast<gpu::device_size>(i) * stride);
+		wgpuRenderPassEncoderDrawIndexedIndirect(
+			cmd_list->pass,
+			indirect,
+			offset + static_cast<gpu::device_size>(i) * stride
+		);
 	}
 }
 
@@ -626,14 +633,25 @@ auto gse::webgpu::commands::dispatch_indirect(const gpu::handle<gpu::buffer> buf
 	auto* cmd_list = list();
 	auto* pass = begin_compute_pass(*cmd_list);
 	cmd_list->owner->bind_for_dispatch(*cmd_list, pass);
-	wgpuComputePassEncoderDispatchWorkgroupsIndirect(pass, record_of<buffer_record>(buffer)->buffer, offset);
+	wgpuComputePassEncoderDispatchWorkgroupsIndirect(
+		pass,
+		record_of<buffer_record>(buffer)->buffer,
+		offset
+	);
 	end_compute_pass(pass);
 }
 
 auto gse::webgpu::commands::copy_buffer(const gpu::handle<gpu::buffer> src, const gpu::handle<gpu::buffer> dst, const gpu::buffer_copy_region& region) const -> void {
 	const auto* source = record_of<buffer_record>(src);
 	const auto* destination = record_of<buffer_record>(dst);
-	wgpuCommandEncoderCopyBufferToBuffer(list()->encoder, source->buffer, region.src_offset, destination->buffer, region.dst_offset, region.size);
+	wgpuCommandEncoderCopyBufferToBuffer(
+		list()->encoder,
+		source->buffer,
+		region.src_offset,
+		destination->buffer,
+		region.dst_offset,
+		region.size
+	);
 }
 
 auto gse::webgpu::commands::fill_buffer(const gpu::handle<gpu::buffer> dst, const gpu::device_size offset, const gpu::device_size size, const std::uint32_t data) const -> void {
@@ -641,15 +659,27 @@ auto gse::webgpu::commands::fill_buffer(const gpu::handle<gpu::buffer> dst, cons
 		not_implemented("fill_buffer with a non-zero value");
 	}
 	auto* destination = record_of<buffer_record>(dst);
-	wgpuCommandEncoderClearBuffer(list()->encoder, destination->buffer, offset, size == gpu::whole_size ? destination->size - offset : size);
+	wgpuCommandEncoderClearBuffer(
+		list()->encoder,
+		destination->buffer,
+		offset,
+		size == gpu::whole_size ? destination->size - offset : size
+	);
 }
 
 auto gse::webgpu::commands::copy_buffer_to_image(const gpu::handle<gpu::buffer> src, const gpu::handle<gpu::image> dst, const std::span<const gpu::buffer_image_copy_region> regions) const -> void {
 	auto* source = record_of<buffer_record>(src);
 	auto* texture = record_of<texture_record>(dst);
-	assert(source->shadow != nullptr, "webgpu: buffer-to-image copies need a host-visible source until the staging slice lands");
+	assert(
+		source->shadow != nullptr,
+		"webgpu: buffer-to-image copies need a host-visible source until the staging slice lands"
+	);
 	for (const auto& region : regions) {
-		list()->owner->write_texture_region(*texture, source->shadow.get() + region.buffer_offset, region);
+		list()->owner->write_texture_region(
+			*texture,
+			source->shadow.get() + region.buffer_offset,
+			region
+		);
 	}
 }
 
@@ -663,7 +693,11 @@ auto gse::webgpu::commands::copy_image_to_buffer(const gpu::handle<gpu::image> s
 		const WGPUTexelCopyTextureInfo source{
 			.texture = texture->texture,
 			.mipLevel = region.image_subresource.mip_level,
-			.origin = { .x = static_cast<std::uint32_t>(region.image_offset.x()), .y = static_cast<std::uint32_t>(region.image_offset.y()), .z = static_cast<std::uint32_t>(region.image_offset.z()) + region.image_subresource.base_array_layer },
+			.origin = {
+				.x = static_cast<std::uint32_t>(region.image_offset.x()),
+				.y = static_cast<std::uint32_t>(region.image_offset.y()),
+				.z = static_cast<std::uint32_t>(region.image_offset.z()) + region.image_subresource.base_array_layer,
+			},
 			.aspect = WGPUTextureAspect_All,
 		};
 		const WGPUTexelCopyBufferInfo target{
@@ -677,7 +711,10 @@ auto gse::webgpu::commands::copy_image_to_buffer(const gpu::handle<gpu::image> s
 		const WGPUExtent3D size{
 			.width = region.image_extent.x(),
 			.height = region.image_extent.y(),
-			.depthOrArrayLayers = std::max(region.image_extent.z(), region.image_subresource.layer_count),
+			.depthOrArrayLayers = std::max(
+				region.image_extent.z(),
+				region.image_subresource.layer_count
+			),
 		};
 		wgpuCommandEncoderCopyTextureToBuffer(cmd_list->encoder, &source, &target, &size);
 	}
@@ -694,26 +731,38 @@ auto gse::webgpu::commands::blit_image(const gpu::handle<gpu::image> src, const 
 	if (source->format != destination->format || src_size != dst_size) {
 		not_implemented("blit_image with a scale or format change");
 	}
-	copy_image(src, dst, {
-		.src_subresource = region.src_subresource,
-		.src_offset = region.src_offsets[0],
-		.dst_subresource = region.dst_subresource,
-		.dst_offset = region.dst_offsets[0],
-		.extent = vec3u{ static_cast<std::uint32_t>(src_size.x()), static_cast<std::uint32_t>(src_size.y()), static_cast<std::uint32_t>(std::max(src_size.z(), 1)) },
-	});
+	copy_image(
+		src,
+		dst,
+		{
+			.src_subresource = region.src_subresource,
+			.src_offset = region.src_offsets[0],
+			.dst_subresource = region.dst_subresource,
+			.dst_offset = region.dst_offsets[0],
+			.extent = vec3u{ static_cast<std::uint32_t>(src_size.x()), static_cast<std::uint32_t>(src_size.y()), static_cast<std::uint32_t>(std::max(src_size.z(), 1)) },
+		}
+	);
 }
 
 auto gse::webgpu::commands::copy_image(const gpu::handle<gpu::image> src, const gpu::handle<gpu::image> dst, const gpu::image_copy_region& region) const -> void {
 	const WGPUTexelCopyTextureInfo source{
 		.texture = record_of<texture_record>(src)->texture,
 		.mipLevel = region.src_subresource.mip_level,
-		.origin = { .x = static_cast<std::uint32_t>(region.src_offset.x()), .y = static_cast<std::uint32_t>(region.src_offset.y()), .z = region.src_subresource.base_array_layer },
+		.origin = {
+			.x = static_cast<std::uint32_t>(region.src_offset.x()),
+			.y = static_cast<std::uint32_t>(region.src_offset.y()),
+			.z = region.src_subresource.base_array_layer,
+		},
 		.aspect = WGPUTextureAspect_All,
 	};
 	const WGPUTexelCopyTextureInfo destination{
 		.texture = record_of<texture_record>(dst)->texture,
 		.mipLevel = region.dst_subresource.mip_level,
-		.origin = { .x = static_cast<std::uint32_t>(region.dst_offset.x()), .y = static_cast<std::uint32_t>(region.dst_offset.y()), .z = region.dst_subresource.base_array_layer },
+		.origin = {
+			.x = static_cast<std::uint32_t>(region.dst_offset.x()),
+			.y = static_cast<std::uint32_t>(region.dst_offset.y()),
+			.z = region.dst_subresource.base_array_layer,
+		},
 		.aspect = WGPUTextureAspect_All,
 	};
 	const WGPUExtent3D size{
@@ -724,8 +773,7 @@ auto gse::webgpu::commands::copy_image(const gpu::handle<gpu::image> src, const 
 	wgpuCommandEncoderCopyTextureToTexture(list()->encoder, &source, &destination, &size);
 }
 
-auto gse::webgpu::commands::pipeline_barrier(const gpu::dependency_info&) const -> void {
-}
+auto gse::webgpu::commands::pipeline_barrier(const gpu::dependency_info&) const -> void {}
 
 auto gse::webgpu::commands::build_acceleration_structures(const gpu::acceleration_structure_build_geometry_info&, std::span<const gpu::acceleration_structure_build_range_info* const>) const -> void {
 	not_implemented("build_acceleration_structures");

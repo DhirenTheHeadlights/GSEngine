@@ -1,21 +1,20 @@
 export module gse.graphics:camera_system;
 
-import std;
-
-import gse.math;
-import gse.core;
-import gse.containers;
-import gse.time;
+import gse.assets;
 import gse.concurrency;
+import gse.containers;
+import gse.core;
 import gse.diag;
 import gse.ecs;
+import gse.gpu;
+import gse.math;
 import gse.network;
 import gse.os;
-import gse.assets;
-import gse.gpu;
+import gse.time;
+import std;
 
-import :camera_data;
 import :camera_component;
+import :camera_data;
 
 export namespace gse::camera {
 	struct viewport_update {
@@ -34,7 +33,8 @@ export namespace gse::camera {
 }
 
 export namespace gse::camera {
-	struct [[= system_state<"Camera">{}, = requires_setting<^^launch::data::simulate_world, true>{}, = deferred_system{}]] data {
+	struct [[= system_state<"Camera">{}, = requires_setting<^^launch::data::simulate_world, true>{}, = deferred_system{}]]
+	data {
 		target current{};
 		target blend_from{};
 		target blend_to{};

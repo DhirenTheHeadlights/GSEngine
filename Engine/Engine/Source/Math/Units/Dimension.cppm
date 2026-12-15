@@ -23,6 +23,7 @@ export namespace gse::internal {
 		rational mass{};
 		rational angle{};
 		rational information{};
+		rational temperature{};
 
 		constexpr auto operator==(
 			const dimension_exponents&
@@ -70,6 +71,10 @@ export namespace gse::internal {
 		dimension_exponents exponents
 	) -> dimension_exponents;
 
+	consteval auto thirded(
+		dimension_exponents exponents
+	) -> dimension_exponents;
+
 	template <int... Exponents>
 	consteval auto positional_exponents() -> dimension_exponents;
 
@@ -92,6 +97,11 @@ export namespace gse::internal {
 	constexpr auto dim_sqrt(
 		D
 	) -> dim<halved(D::exponents)>;
+
+	template <is_dimension D>
+	constexpr auto dim_cbrt(
+		D
+	) -> dim<thirded(D::exponents)>;
 
 	template <typename D1, typename D2>
 	concept has_same_dimensions = is_dimension<D1> && is_dimension<D2> && D1::exponents == D2::exponents;
@@ -191,6 +201,15 @@ consteval auto gse::internal::halved(const dimension_exponents exponents) -> dim
 	return result;
 }
 
+consteval auto gse::internal::thirded(const dimension_exponents exponents) -> dimension_exponents {
+	dimension_exponents result{};
+	template for (constexpr auto m : std::define_static_array(std::meta::nonstatic_data_members_of(^^dimension_exponents, std::meta::access_context::unchecked()))) {
+		const auto a = exponents.[:m:];
+		result.[:m:] = normalized({ .num = a.num, .den = a.den * 3 });
+	}
+	return result;
+}
+
 template <int... Exponents>
 consteval auto gse::internal::positional_exponents() -> dimension_exponents {
 	static_assert(sizeof...(Exponents) <= axis_count<>(), "more positional exponents than dimension axes");
@@ -219,6 +238,11 @@ constexpr auto gse::internal::operator/(D1, D2) -> dim<subtracted(D1::exponents,
 
 template <gse::internal::is_dimension D>
 constexpr auto gse::internal::dim_sqrt(D) -> dim<halved(D::exponents)> {
+	return {};
+}
+
+template <gse::internal::is_dimension D>
+constexpr auto gse::internal::dim_cbrt(D) -> dim<thirded(D::exponents)> {
 	return {};
 }
 

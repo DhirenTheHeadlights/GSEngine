@@ -3,9 +3,9 @@ export module gse.physics:hull_collision;
 import gse.math;
 import std;
 
+import :bounding_box;
 import :contact_manifold;
 import :convex_hull;
-import :bounding_box;
 import :transform_component;
 
 export namespace gse::physics {
@@ -230,7 +230,7 @@ auto gse::physics::box_polytope::view() const -> polytope {
 		.edge_a = edge_lo,
 		.edge_b = edge_hi,
 		.edge_face_a = edge_face_lo,
-		.edge_face_b = edge_face_hi
+		.edge_face_b = edge_face_hi,
 	};
 }
 
@@ -296,7 +296,7 @@ auto gse::physics::hull_polytope(const convex_hull& hull) -> polytope {
 		.edge_a = hull.edge_a,
 		.edge_b = hull.edge_b,
 		.edge_face_a = hull.edge_face_a,
-		.edge_face_b = hull.edge_face_b
+		.edge_face_b = hull.edge_face_b,
 	};
 }
 
@@ -391,7 +391,10 @@ auto gse::physics::shared_clip_sides(const hull_clip_sides& lhs, const hull_clip
 }
 
 auto gse::physics::clip_sides_type(const hull_clip_sides& sides) -> feature_type {
-	return sides.count == 0 ? feature_type::face : (sides.count == 1 ? feature_type::edge : feature_type::vertex);
+	if (sides.count == 0) {
+		return feature_type::face;
+	}
+	return (sides.count == 1 ? feature_type::edge : feature_type::vertex);
 }
 
 auto gse::physics::push_clip_vertex(hull_clip_buffer& buffer, const hull_clip_vertex& vertex) -> void {
@@ -443,8 +446,14 @@ auto gse::physics::clip_against_reference_edge(const hull_clip_buffer& subject, 
 				const float t = d_current / denominator;
 				hull_clip_vertex intersection{
 					.point = current.point + (next.point - current.point) * t,
-					.reference_sides = shared_clip_sides(current.reference_sides, next.reference_sides),
-					.incident_sides = shared_clip_sides(current.incident_sides, next.incident_sides)
+					.reference_sides = shared_clip_sides(
+						current.reference_sides,
+						next.reference_sides
+					),
+					.incident_sides = shared_clip_sides(
+						current.incident_sides,
+						next.incident_sides
+					),
 				};
 				add_clip_side(intersection.reference_sides, reference_side);
 				push_clip_vertex(clipped, intersection);
@@ -468,7 +477,7 @@ auto gse::physics::clip_vertex_feature(const hull_clip_vertex& vertex, const boo
 			.side_a0 = vertex.reference_sides.values[0],
 			.side_a1 = vertex.reference_sides.values[1],
 			.side_b0 = vertex.incident_sides.values[0],
-			.side_b1 = vertex.incident_sides.values[1]
+			.side_b1 = vertex.incident_sides.values[1],
 		};
 	}
 
@@ -480,7 +489,7 @@ auto gse::physics::clip_vertex_feature(const hull_clip_vertex& vertex, const boo
 		.side_a0 = vertex.incident_sides.values[0],
 		.side_a1 = vertex.incident_sides.values[1],
 		.side_b0 = vertex.reference_sides.values[0],
-		.side_b1 = vertex.reference_sides.values[1]
+		.side_b1 = vertex.reference_sides.values[1],
 	};
 }
 
@@ -488,7 +497,10 @@ auto gse::physics::polytope_sat(const polytope& a, const hull_pose& pose_a, cons
 	hull_sat result;
 
 	const quat b_to_a = conjugate(pose_a.orientation) * pose_b.orientation;
-	const vec3<length> b_in_a = inverse_rotate_vector(pose_a.orientation, pose_b.center - pose_a.center);
+	const vec3<length> b_in_a = inverse_rotate_vector(
+		pose_a.orientation,
+		pose_b.center - pose_a.center
+	);
 	const vec3<length> a_in_b = -inverse_rotate_vector(b_to_a, b_in_a);
 
 	separation best_overlap{};
@@ -513,7 +525,10 @@ auto gse::physics::polytope_sat(const polytope& a, const hull_pose& pose_a, cons
 
 	for (std::size_t f = 0; f < a.face_normals.size(); ++f) {
 		const auto& n = a.face_normals[f];
-		const auto overlap = dot(n, a.vertices[a.face_loop[a.face_first[f]]]) - dot(n, b_in_a) - min_projection(b, inverse_rotate_vector(b_to_a, n));
+		const auto overlap = dot(n, a.vertices[a.face_loop[a.face_first[f]]]) - dot(n, b_in_a) - min_projection(
+			b,
+			inverse_rotate_vector(b_to_a, n)
+		);
 		if (!keep(overlap, world_normal(pose_a, n))) {
 			return result;
 		}
@@ -521,7 +536,10 @@ auto gse::physics::polytope_sat(const polytope& a, const hull_pose& pose_a, cons
 
 	for (std::size_t f = 0; f < b.face_normals.size(); ++f) {
 		const auto& n = b.face_normals[f];
-		const auto overlap = dot(n, b.vertices[b.face_loop[b.face_first[f]]]) - dot(n, a_in_b) - min_projection(a, rotate_vector(b_to_a, n));
+		const auto overlap = dot(n, b.vertices[b.face_loop[b.face_first[f]]]) - dot(n, a_in_b) - min_projection(
+			a,
+			rotate_vector(b_to_a, n)
+		);
 		if (!keep(overlap, world_normal(pose_b, n))) {
 			return result;
 		}
@@ -531,7 +549,9 @@ auto gse::physics::polytope_sat(const polytope& a, const hull_pose& pose_a, cons
 		const vec3f c = -rotate_vector(b_to_a, b.face_normals[b.edge_face_a[eb]]);
 		const vec3f d = -rotate_vector(b_to_a, b.face_normals[b.edge_face_b[eb]]);
 		const vec3<length> b0 = rotate_vector(b_to_a, b.vertices[b.edge_a[eb]]) + b_in_a;
-		const vec3f edge_b = normalize(rotate_vector(b_to_a, b.vertices[b.edge_b[eb]] - b.vertices[b.edge_a[eb]]));
+		const vec3f edge_b = normalize(
+			rotate_vector(b_to_a, b.vertices[b.edge_b[eb]] - b.vertices[b.edge_a[eb]])
+		);
 
 		for (std::size_t ea = 0; ea < a.edge_a.size(); ++ea) {
 			const auto& na = a.face_normals[a.edge_face_a[ea]];
@@ -577,7 +597,10 @@ auto gse::physics::query_polytope(const polytope& p, const hull_pose& pose, cons
 
 	for (hull_index f = 0; f < p.face_normals.size(); ++f) {
 		const auto normal = world_normal(pose, p.face_normals[f]);
-		const auto plane_point = pose.center + rotate_vector(pose.orientation, p.vertices[p.face_loop[p.face_first[f]]]);
+		const auto plane_point = pose.center + rotate_vector(
+			pose.orientation,
+			p.vertices[p.face_loop[p.face_first[f]]]
+		);
 		const auto distance = dot(normal, point - plane_point);
 		if (distance > meters(0.f)) {
 			outside = true;
@@ -645,7 +668,12 @@ auto gse::physics::query_polytope(const polytope& p, const hull_pose& pose, cons
 	const auto dist = magnitude(to_point);
 
 	result.closest = best_point;
-	result.normal = (dist > meters(1e-6f)) ? normalize(to_point) : world_normal(pose, p.face_normals[best_face]);
+	if (dist > meters(1e-6f)) {
+		result.normal = normalize(to_point);
+	}
+	else {
+		result.normal = world_normal(pose, p.face_normals[best_face]);
+	}
 	result.signed_distance = dist;
 	result.face_index = best_face;
 	return result;
@@ -741,9 +769,7 @@ auto gse::physics::polytope_manifold(const polytope& a, const hull_pose& pose_a,
 	const float align_a = dot(world_normal(pose_a, a.face_normals[face_a]), normal);
 	const float align_b = dot(world_normal(pose_b, b.face_normals[face_b]), -normal);
 
-	const bool reference_is_a = std::abs(align_a - align_b) <= reference_face_preference_margin
-		? pose_a.body_index < pose_b.body_index
-		: align_a > align_b;
+	const bool reference_is_a = std::abs(align_a - align_b) <= reference_face_preference_margin ? pose_a.body_index < pose_b.body_index : align_a > align_b;
 
 	const auto& reference = reference_is_a ? a : b;
 	const auto& incident = reference_is_a ? b : a;
@@ -767,14 +793,18 @@ auto gse::physics::polytope_manifold(const polytope& a, const hull_pose& pose_a,
 			polygon,
 			hull_clip_vertex{
 				.point = world_vertex(incident, incident_pose, incident.face_loop[inc_first + i]),
-				.incident_sides = incident_vertex_sides(i, static_cast<std::uint8_t>(inc_count))
+				.incident_sides = incident_vertex_sides(i, static_cast<std::uint8_t>(inc_count)),
 			}
 		);
 	}
 
 	for (std::uint8_t i = 0; i < ref_count; ++i) {
 		const auto v0 = world_vertex(reference, reference_pose, reference.face_loop[ref_first + i]);
-		const auto v1 = world_vertex(reference, reference_pose, reference.face_loop[ref_first + (i + 1) % ref_count]);
+		const auto v1 = world_vertex(
+			reference,
+			reference_pose,
+			reference.face_loop[ref_first + (i + 1) % ref_count]
+		);
 		const auto plane_axis = cross(v1 - v0, reference_normal);
 		if (magnitude(plane_axis) < degenerate_edge_epsilon) {
 			continue;
@@ -802,7 +832,7 @@ auto gse::physics::polytope_manifold(const polytope& a, const hull_pose& pose_a,
 		candidates[candidate_count++] = {
 			.position_on_a = reference_is_a ? on_reference : vertex.point,
 			.position_on_b = reference_is_a ? vertex.point : on_reference,
-			.feature = clip_vertex_feature(vertex, reference_is_a, reference_face, incident_face)
+			.feature = clip_vertex_feature(vertex, reference_is_a, reference_face, incident_face),
 		};
 	}
 
@@ -836,7 +866,10 @@ auto gse::physics::polytope_manifold(const polytope& a, const hull_pose& pose_a,
 				return lhs_v < rhs_v;
 			}
 
-			return dot(midpoint(lhs) - pose_a.center, normal) < dot(midpoint(rhs) - pose_a.center, normal);
+			return dot(midpoint(lhs) - pose_a.center, normal) < dot(
+				midpoint(rhs) - pose_a.center,
+				normal
+			);
 		}
 	);
 
@@ -854,7 +887,7 @@ auto gse::physics::polytope_manifold(const polytope& a, const hull_pose& pose_a,
 				.position_on_b = candidates[i].position_on_b,
 				.normal = normal,
 				.separation = meters(0.f),
-				.feature = candidates[i].feature
+				.feature = candidates[i].feature,
 			}
 		);
 	}
@@ -866,13 +899,12 @@ auto gse::physics::polytope_manifold(const polytope& a, const hull_pose& pose_a,
 				.position_on_b = face_centroid(b, pose_b, face_b),
 				.normal = normal,
 				.separation = meters(0.f),
-				.feature =
-					feature_id{
-						.type_a = feature_type::face,
-						.type_b = feature_type::face,
-						.index_a = face_a,
-						.index_b = face_b,
-					}
+				.feature = feature_id{
+					.type_a = feature_type::face,
+					.type_b = feature_type::face,
+					.index_a = face_a,
+					.index_b = face_b,
+				},
 			}
 		);
 	}

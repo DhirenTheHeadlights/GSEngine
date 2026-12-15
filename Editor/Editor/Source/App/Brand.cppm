@@ -64,18 +64,9 @@ auto gse::ide::brand::colors(const gui::style& style) -> palette {
 
 auto gse::ide::brand::blades(const palette& paints) -> std::array<painted_blade, 3> {
 	return { {
-		{
-			.shape = brand_shape::accent(),
-			.color = paints.accent,
-		},
-		{
-			.shape = brand_shape::foreground(),
-			.color = paints.foreground,
-		},
-		{
-			.shape = brand_shape::secondary(),
-			.color = paints.secondary,
-		},
+		{ .shape = brand_shape::accent(), .color = paints.accent },
+		{ .shape = brand_shape::foreground(), .color = paints.foreground },
+		{ .shape = brand_shape::secondary(), .color = paints.secondary },
 	} };
 }
 
@@ -142,9 +133,7 @@ auto gse::ide::brand::icon(const palette& colors) -> std::array<std::uint32_t, e
 				}
 			}
 			const float coverage = sum.w();
-			const vec4f color = coverage > 0.f
-				? vec4f{ sum.x() / coverage, sum.y() / coverage, sum.z() / coverage, coverage / 16.f }
-				: vec4f{};
+			const vec4f color = coverage > 0.f ? vec4f{ sum.x() / coverage, sum.y() / coverage, sum.z() / coverage, coverage / 16.f } : vec4f{};
 			pixels[y * extent + x] = packed_bgra(color);
 		}
 	}
@@ -153,8 +142,5 @@ auto gse::ide::brand::icon(const palette& colors) -> std::array<std::uint32_t, e
 
 auto gse::ide::brand::window_icon(const gui::style& style) -> window_icon_request {
 	const palette paints = colors(style);
-	return {
-		.small = icon<32>(paints),
-		.large = icon<64>(paints),
-	};
+	return { .small = icon<32>(paints), .large = icon<64>(paints) };
 }

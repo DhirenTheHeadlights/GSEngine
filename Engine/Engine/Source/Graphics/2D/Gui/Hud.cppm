@@ -1,10 +1,9 @@
 export module gse.graphics:gui_hud;
 
-import std;
-
 import gse.core;
 import gse.ecs;
 import gse.os;
+import std;
 
 import :builder;
 import :gui;

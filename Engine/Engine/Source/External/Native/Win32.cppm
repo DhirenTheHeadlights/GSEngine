@@ -9,6 +9,7 @@ module;
 #include <tlhelp32.h>
 #include <shlobj.h>
 #include <shellapi.h>
+#include <propsys.h>
 #include <commdlg.h>
 #include <dwmapi.h>
 #include <compressapi.h>
@@ -85,6 +86,22 @@ export namespace gse::win32 {
 		void* icon
 	) -> void;
 
+	auto set_process_app_id(
+		const wchar_t* app_id
+	) -> bool;
+
+	auto set_window_app_identity(
+		::HWND window,
+		const wchar_t* app_id,
+		const wchar_t* relaunch_command,
+		const wchar_t* display_name,
+		const wchar_t* icon
+	) -> bool;
+
+	auto clear_window_app_identity(
+		::HWND window
+	) -> void;
+
 	[[nodiscard]] auto dpi_for_window(
 		::HWND window
 	) -> unsigned int;
@@ -135,6 +152,8 @@ export namespace gse::win32 {
 	using ::GetAncestor;
 	using ::ClientToScreen;
 	using ::ClipCursor;
+	using ::GetClipCursor;
+	using ::GetSystemMetrics;
 	using ::GetCursorPos;
 	using ::SetCursor;
 	using ::LoadCursorW;
@@ -239,6 +258,10 @@ export namespace gse::win32 {
 	constexpr int gwl_exstyle = GWL_EXSTYLE;
 	constexpr DWORD monitorinfof_primary = MONITORINFOF_PRIMARY;
 	constexpr DWORD enum_current_settings = ENUM_CURRENT_SETTINGS;
+	constexpr int sm_xvirtualscreen = SM_XVIRTUALSCREEN;
+	constexpr int sm_yvirtualscreen = SM_YVIRTUALSCREEN;
+	constexpr int sm_cxvirtualscreen = SM_CXVIRTUALSCREEN;
+	constexpr int sm_cyvirtualscreen = SM_CYVIRTUALSCREEN;
 	constexpr DWORD cds_fullscreen = CDS_FULLSCREEN;
 	constexpr LONG disp_change_successful = DISP_CHANGE_SUCCESSFUL;
 	constexpr UINT mapvk_vsc_to_vk_ex = MAPVK_VSC_TO_VK_EX;
@@ -403,6 +426,7 @@ export namespace gse::win32 {
 	using ::GetCurrentProcessId;
 	using ::GetCurrentThread;
 	using ::SetThreadPriority;
+	using ::SetPriorityClass;
 	using ::SetThreadDescription;
 	using ::CloseHandle;
 	using ::SuspendThread;
@@ -498,6 +522,7 @@ export namespace gse::win32 {
 	constexpr DWORD context_full = CONTEXT_FULL;
 	constexpr DWORD unw_flag_nhandler = UNW_FLAG_NHANDLER;
 	constexpr DWORD duplicate_same_access = DUPLICATE_SAME_ACCESS;
+	constexpr DWORD duplicate_close_source = DUPLICATE_CLOSE_SOURCE;
 	constexpr DWORD process_dup_handle = PROCESS_DUP_HANDLE;
 	constexpr DWORD process_query_limited_information = PROCESS_QUERY_LIMITED_INFORMATION;
 	constexpr DWORD synchronize = SYNCHRONIZE;
@@ -534,6 +559,7 @@ export namespace gse::win32 {
 	constexpr DWORD generic_write = GENERIC_WRITE;
 	constexpr DWORD open_existing = OPEN_EXISTING;
 	constexpr DWORD create_always = CREATE_ALWAYS;
+	constexpr DWORD create_new = CREATE_NEW;
 	constexpr DWORD file_share_read = FILE_SHARE_READ;
 	constexpr DWORD file_share_write = FILE_SHARE_WRITE;
 	constexpr DWORD file_share_delete = FILE_SHARE_DELETE;
@@ -613,6 +639,7 @@ export namespace gse::win32 {
 	constexpr DWORD thread_query_information = THREAD_QUERY_INFORMATION;
 	constexpr int thread_priority_normal = THREAD_PRIORITY_NORMAL;
 	constexpr int thread_priority_below_normal = THREAD_PRIORITY_BELOW_NORMAL;
+	constexpr DWORD below_normal_priority_class = BELOW_NORMAL_PRIORITY_CLASS;
 
 	using ::HGLOBAL;
 	using ::HDROP;
@@ -700,6 +727,37 @@ export namespace gse::win32 {
 
 		return GetOpenFileNameW(&ofn) != 0;
 	}
+}
+
+namespace gse::win32 {
+	constexpr DWORD app_user_model_relaunch_command_pid = 2;
+	constexpr DWORD app_user_model_relaunch_icon_pid = 3;
+	constexpr DWORD app_user_model_relaunch_display_name_pid = 4;
+	constexpr DWORD app_user_model_id_pid = 5;
+
+	auto app_user_model_key(
+		DWORD pid
+	) -> PROPERTYKEY;
+
+	auto set_string_property(
+		IPropertyStore& store,
+		DWORD pid,
+		const wchar_t* value
+	) -> bool;
+}
+
+auto gse::win32::app_user_model_key(const DWORD pid) -> PROPERTYKEY {
+	return PROPERTYKEY{
+		.fmtid = { 0x9F4C2855, 0x9F79, 0x4B39, { 0xA8, 0xD0, 0xE1, 0xD4, 0x2D, 0xE1, 0xD5, 0xF3 } },
+		.pid = pid,
+	};
+}
+
+auto gse::win32::set_string_property(IPropertyStore& store, const DWORD pid, const wchar_t* value) -> bool {
+	PROPVARIANT variant{};
+	variant.vt = VT_LPWSTR;
+	variant.pwszVal = const_cast<wchar_t*>(value);
+	return SUCCEEDED(store.SetValue(app_user_model_key(pid), variant));
 }
 
 auto gse::win32::performance_counter_frequency() -> unsigned long long {
@@ -836,6 +894,36 @@ auto gse::win32::destroy_window_icon(void* icon) -> void {
 	if (icon) {
 		DestroyIcon(static_cast<HICON>(icon));
 	}
+}
+
+auto gse::win32::set_process_app_id(const wchar_t* app_id) -> bool {
+	return SUCCEEDED(SetCurrentProcessExplicitAppUserModelID(app_id));
+}
+
+auto gse::win32::set_window_app_identity(const HWND window, const wchar_t* app_id, const wchar_t* relaunch_command, const wchar_t* display_name, const wchar_t* icon) -> bool {
+	IPropertyStore* store = nullptr;
+	if (FAILED(SHGetPropertyStoreForWindow(window, IID_IPropertyStore, reinterpret_cast<void**>(&store)))) {
+		return false;
+	}
+	const bool written = set_string_property(*store, app_user_model_id_pid, app_id)
+		&& set_string_property(*store, app_user_model_relaunch_command_pid, relaunch_command)
+		&& set_string_property(*store, app_user_model_relaunch_display_name_pid, display_name)
+		&& set_string_property(*store, app_user_model_relaunch_icon_pid, icon);
+	store->Release();
+	return written;
+}
+
+auto gse::win32::clear_window_app_identity(const HWND window) -> void {
+	IPropertyStore* store = nullptr;
+	if (FAILED(SHGetPropertyStoreForWindow(window, IID_IPropertyStore, reinterpret_cast<void**>(&store)))) {
+		return;
+	}
+	const DWORD pids[] = { app_user_model_relaunch_icon_pid, app_user_model_relaunch_display_name_pid, app_user_model_relaunch_command_pid, app_user_model_id_pid };
+	for (const DWORD pid : pids) {
+		PROPVARIANT empty{};
+		(void)store->SetValue(app_user_model_key(pid), empty);
+	}
+	store->Release();
 }
 
 auto gse::win32::enable_per_monitor_dpi_awareness() -> bool {

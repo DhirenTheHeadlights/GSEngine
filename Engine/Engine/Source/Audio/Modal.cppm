@@ -1,8 +1,7 @@
 export module gse.audio:modal;
 
-import std;
-
 import gse.math;
+import std;
 
 export namespace gse::audio {
 	constexpr std::uint32_t ritz_degree = 12;

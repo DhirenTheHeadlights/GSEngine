@@ -1,22 +1,21 @@
 module gse.graphics:camera_system_impl;
 
-import std;
-
-import :camera_system;
-import :camera_data;
-import :camera_component;
-
-import gse.math;
-import gse.core;
-import gse.containers;
-import gse.time;
+import gse.assets;
 import gse.concurrency;
+import gse.containers;
+import gse.core;
 import gse.diag;
 import gse.ecs;
-import gse.os;
-import gse.assets;
 import gse.gpu;
 import gse.log;
+import gse.math;
+import gse.os;
+import gse.time;
+import std;
+
+import :camera_component;
+import :camera_data;
+import :camera_system;
 
 auto gse::camera::position(const data& d) -> vec3<gse::position> {
 	return d.current.position;
@@ -38,7 +37,7 @@ auto gse::camera::interpolate_target(const target& from, const target& to, const
 		.orientation = slerp(from.orientation, to.orientation, t),
 		.fov = from.fov + (to.fov - from.fov) * t,
 		.near_plane = from.near_plane + (to.near_plane - from.near_plane) * t,
-		.far_plane = from.far_plane + (to.far_plane - from.far_plane) * t
+		.far_plane = from.far_plane + (to.far_plane - from.far_plane) * t,
 	};
 }
 
@@ -167,7 +166,15 @@ auto gse::camera::run(context& ctx, data& d, const channel_read<ui_focus_request
 		}
 		d.active_controller_entity = best_controller;
 		d.active_priority = highest_priority;
-		log::println(log::category::render, "camera: now following {} at priority {} from {} ({} follow components, viewport {})", best_controller, highest_priority, best_target.position, cameras.size(), d.viewport);
+		log::println(
+			log::category::render,
+			"camera: now following {} at priority {} from {} ({} follow components, viewport {})",
+			best_controller,
+			highest_priority,
+			best_target.position,
+			cameras.size(),
+			d.viewport
+		);
 	}
 	else if (best_controller.exists()) {
 		if (d.blending) {

@@ -1,10 +1,9 @@
 module gse.audio:mixer_impl;
 
-import std;
-
 import gse.concurrency;
 import gse.core;
 import gse.math;
+import std;
 
 import :mixer;
 import :reverb_network;
@@ -17,7 +16,11 @@ auto gse::audio::sample_rate() -> frequency {
 	return hertz(static_cast<float>(output_frame_rate));
 }
 
-gse::audio::mixer::mixer() : m_paths(voice_capacity), m_banks(voice_capacity), m_delay_lines(static_cast<std::size_t>(voice_capacity) * delay_line_frames), m_reverb_feed(reverb_feed_frames) {}
+gse::audio::mixer::mixer()
+	: m_paths(voice_capacity)
+	, m_banks(voice_capacity)
+	, m_delay_lines(static_cast<std::size_t>(voice_capacity) * delay_line_frames)
+	, m_reverb_feed(reverb_feed_frames) {}
 
 auto gse::audio::mixer::submit(const voice_command& command) -> bool {
 	return m_commands.push(command);
@@ -50,8 +53,13 @@ auto gse::audio::mixer::render(const std::span<float> out) -> void {
 	std::ranges::fill(out, 0.f);
 
 	for (std::size_t mixed = 0; mixed < out.size(); mixed += reverb_feed_frames * output_channels) {
-		const std::span piece = out.subspan(mixed, std::min(reverb_feed_frames * output_channels, out.size() - mixed));
-		const std::span reverb_feed = std::span(m_reverb_feed).first(piece.size() / output_channels);
+		const std::span piece = out.subspan(
+			mixed,
+			std::min(reverb_feed_frames * output_channels, out.size() - mixed)
+		);
+		const std::span reverb_feed = std::span(m_reverb_feed).first(
+			piece.size() / output_channels
+		);
 		std::ranges::fill(reverb_feed, 0.f);
 
 		for (std::uint32_t slot = 0; slot < voice_capacity; ++slot) {
@@ -107,7 +115,9 @@ auto gse::audio::mixer::apply(const move_voice& command) -> void {
 	path.step = {
 		.left = ramp_step(path.now.left, path.target.left, command.ramp_frames),
 		.right = ramp_step(path.now.right, path.target.right, command.ramp_frames),
-		.damping = (path.target.damping - path.now.damping) / static_cast<float>(command.ramp_frames),
+		.damping = (path.target.damping - path.now.damping) / static_cast<float>(
+			command.ramp_frames
+		),
 		.send = (path.target.send - path.now.send) / static_cast<float>(command.ramp_frames),
 	};
 }
@@ -126,7 +136,11 @@ auto gse::audio::mixer::arrival_of(const ear& at) -> ear_arrival {
 	constexpr double farthest_frames = delay_line_frames - 4.0;
 
 	return {
-		.delay_frames = std::clamp(static_cast<double>(at.delay * sample_rate()), nearest_frames, farthest_frames),
+		.delay_frames = std::clamp(
+			static_cast<double>(at.delay * sample_rate()),
+			nearest_frames,
+			farthest_frames
+		),
 		.gain = at.gain.value(),
 		.shadow = at.shadow,
 	};
@@ -153,11 +167,7 @@ auto gse::audio::mixer::place_voice(const std::uint32_t slot, const std::optiona
 		return false;
 	}
 	const arrival start = arrival_of(*at);
-	m_paths[slot] = {
-		.now = start,
-		.target = start,
-		.shadow_feed = shadow_feed_of(*at),
-	};
+	m_paths[slot] = { .now = start, .target = start, .shadow_feed = shadow_feed_of(*at) };
 	return true;
 }
 
@@ -179,7 +189,10 @@ auto gse::audio::mixer::mix_placed(const std::uint32_t slot, const std::span<flo
 	auto& source = m_voices[slot].source;
 	const float gain = m_voices[slot].gain;
 	auto& path = m_paths[slot];
-	const std::span line = std::span(m_delay_lines).subspan(static_cast<std::size_t>(slot) * delay_line_frames, delay_line_frames);
+	const std::span line = std::span(m_delay_lines).subspan(
+		static_cast<std::size_t>(slot) * delay_line_frames,
+		delay_line_frames
+	);
 	std::array<float, chunk_frames> scratch;
 	std::size_t fed = 0;
 
@@ -196,7 +209,14 @@ auto gse::audio::mixer::mix_placed(const std::uint32_t slot, const std::span<flo
 			produced = fill(m_banks[slot], dry);
 		}
 		std::ranges::fill(dry.subspan(produced), 0.f);
-		path.silent_frames = produced == dry.size() ? 0 : path.silent_frames + static_cast<std::uint32_t>(dry.size() - produced);
+		if (produced == dry.size()) {
+			path.silent_frames = 0;
+		}
+		else {
+			path.silent_frames = path.silent_frames + static_cast<std::uint32_t>(
+				dry.size() - produced
+			);
+		}
 
 		for (const auto [sample, frame] : std::views::zip(dry, block | std::views::chunk(output_channels))) {
 			line[path.head] = sample;
@@ -287,7 +307,9 @@ auto gse::audio::mixer::tune(bank& struck, const std::span<const resonance> ring
 	constexpr float turn = 2.f * std::numbers::pi_v<float>;
 
 	struck = {
-		.count = static_cast<std::uint32_t>(std::min<std::size_t>(rings.size(), resonance_capacity)),
+		.count = static_cast<std::uint32_t>(
+			std::min<std::size_t>(rings.size(), resonance_capacity)
+		),
 	};
 	for (const auto [mode, ring] : std::views::zip(struck.modes, rings)) {
 		const float kept = std::exp(-(std::max(ring.decay, least_decay) / sample_rate()));
@@ -313,9 +335,7 @@ auto gse::audio::mixer::apply(const start_rubbing& command) -> void {
 	auto& rubbed = m_banks[command.slot];
 	tune(rubbed, command.rings, command.least_decay);
 	rubbed.drive = command.drive;
-	rubbed.rub = rubbing{
-		.noise = golden_stride * (command.slot + 1),
-	};
+	rubbed.rub = rubbing{ .noise = golden_stride * (command.slot + 1) };
 	m_voices[command.slot] = {
 		.source = ringing{},
 		.gain = 1.f,
@@ -411,7 +431,9 @@ auto gse::audio::mixer::fill(bank& rubbed, rubbing& rub, const std::span<float> 
 
 		rub.wobble_turns += rub.wobble_step;
 		rub.wobble_turns -= std::floor(rub.wobble_turns);
-		const float push = rub.low_passed * rub.makeup * rub.level * (1.f + rub.wobble_depth * std::sin(turn * rub.wobble_turns));
+		const float push = rub.low_passed * rub.makeup * rub.level * (1.f + rub.wobble_depth * std::sin(
+			turn * rub.wobble_turns
+		));
 
 		sample = modes.empty() ? push : ring(modes, rubbed.drive, push);
 	}

@@ -1,31 +1,29 @@
 module gse.graphics:oit_renderer_impl;
 
-import std;
-
-import :oit_renderer;
-import :geometry_collector;
-import :camera_latch_renderer;
-import :atmosphere_renderer;
-import :forward_renderer;
-import :physics_debug_renderer;
-import :sdf_grid_renderer;
-import :sky_renderer;
-import :world_text_renderer;
-import :render_targets;
-import :shared_shaders;
-import :mesh;
-import :model;
-
-
-import gse.math;
-import gse.core;
-import gse.containers;
 import gse.concurrency;
+import gse.containers;
+import gse.core;
 import gse.ecs;
 import gse.gpu;
-import gse.gpu_record;
 import gse.gpu_backend;
+import gse.gpu_record;
+import gse.math;
 import gse.meta;
+import std;
+
+import :atmosphere_renderer;
+import :camera_latch_renderer;
+import :forward_renderer;
+import :geometry_collector;
+import :mesh;
+import :model;
+import :oit_renderer;
+import :physics_debug_renderer;
+import :render_targets;
+import :sdf_grid_renderer;
+import :shared_shaders;
+import :sky_renderer;
+import :world_text_renderer;
 
 namespace gse::renderer::oit {
 	struct [[= shaders::shader_struct]] oit_push_constants {
@@ -45,12 +43,12 @@ namespace gse::renderer::oit {
 		gpu::bindless_textures,
 		gpu::helpers<"Standard3D/meshlet_common">,
 		gpu::amplification_stage<>,
-		gpu::mesh_stage<>,
-		gpu::fragment_stage<"fs_oit_main">,
-		gpu::push_constant<oit_push_constants>,
-		gpu::rasterization<gpu::polygon_mode::fill, gpu::cull_mode::none>,
-		gpu::color_targets<gpu::color_format::hdr, gpu::color_format::hdr>,
-		gpu::depth<true, false, gpu::compare_op::greater_or_equal>
+	gpu::mesh_stage<>,
+	gpu::fragment_stage<"fs_oit_main">,
+	gpu::push_constant<oit_push_constants>,
+	gpu::rasterization<gpu::polygon_mode::fill, gpu::cull_mode::none>,
+	gpu::color_targets<gpu::color_format::hdr, gpu::color_format::hdr>,
+	gpu::depth<true, false, gpu::compare_op::greater_or_equal>
 	>;
 
 	struct composite_bindings {
@@ -241,11 +239,7 @@ auto gse::renderer::oit::frame(context& ctx, shared_view<gpu::context::data> gpu
 			.screen_uv_scale = gpu_s.render_graph->screen_uv_scale(),
 			.screen_uv_max = gpu_s.render_graph->screen_uv_max(),
 		},
-		{
-			.oit_accum_in = d.accum_view,
-			.oit_reveal_in = d.reveal_view,
-			.oit_sampler = d.sampler,
-		}
+		{ .oit_accum_in = d.accum_view, .oit_reveal_in = d.reveal_view, .oit_sampler = d.sampler }
 	);
 	composite_rec.draw(3);
 }

@@ -1,27 +1,25 @@
 module gse.graphics:depth_prepass_renderer_impl;
 
-import std;
-
-import :depth_prepass_renderer;
-import :geometry_collector;
-import :cull_compute_renderer;
-import :physics_transform_renderer;
-import :skin_renderer;
-import :camera_latch_renderer;
-import :render_targets;
-
-
-import gse.os;
 import gse.assets;
-import gse.gpu;
-import gse.gpu_record;
-import gse.core;
-import gse.containers;
-import gse.time;
 import gse.concurrency;
+import gse.containers;
+import gse.core;
 import gse.diag;
 import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
 import gse.math;
+import gse.os;
+import gse.time;
+import std;
+
+import :camera_latch_renderer;
+import :cull_compute_renderer;
+import :depth_prepass_renderer;
+import :geometry_collector;
+import :physics_transform_renderer;
+import :render_targets;
+import :skin_renderer;
 
 namespace gse::renderer::depth_prepass {
 	using depth_pass = gpu::specs<
@@ -49,10 +47,10 @@ namespace gse::renderer::depth_prepass::meshlet {
 		gpu::body_path<"Graphics/meshlet_depth_only">,
 		gpu::bindings<shaders::standard_3d::camera, shaders::meshlet::vertices, shaders::meshlet::meshlets, shaders::meshlet::instances, prev_vertices>,
 		gpu::amplification_stage<>,
-		gpu::mesh_stage<>,
-		gpu::fragment_stage<>,
-		gpu::push_constant<push_constants>,
-		depth_pass
+	gpu::mesh_stage<>,
+	gpu::fragment_stage<>,
+	gpu::push_constant<push_constants>,
+	depth_pass
 	>;
 }
 
@@ -66,17 +64,20 @@ namespace gse::renderer::depth_prepass::vertex_pulled {
 		gpu::body_path<"Graphics/vertex_depth_only">,
 		gpu::bindings<shaders::standard_3d::camera, shaders::meshlet::vertices, shaders::meshlet::instances, meshlet::prev_vertices>,
 		gpu::vertex_stage<>,
-		gpu::fragment_stage<>,
-		gpu::push_constant<push_constants>,
-		depth_pass
+	gpu::fragment_stage<>,
+	gpu::push_constant<push_constants>,
+	depth_pass
 	>;
 }
 
 auto gse::renderer::depth_prepass::init(context& ctx, const shared_view<gpu::context::data> gpu_s, const shared_view<asset::data> assets_s, data& d) -> async::task<> {
 	d.vertex_pulled = !gpu_s.device->capabilities().mesh_shaders;
-	d.pipeline = d.vertex_pulled
-		? gpu::build_graphics_program(*gpu_s.device, vertex_pulled::entry::pod)
-		: gpu::build_graphics_program(*gpu_s.device, meshlet::entry::pod);
+	if (d.vertex_pulled) {
+		d.pipeline = gpu::build_graphics_program(*gpu_s.device, vertex_pulled::entry::pod);
+	}
+	else {
+		d.pipeline = gpu::build_graphics_program(*gpu_s.device, meshlet::entry::pod);
+	}
 
 	return {};
 }
@@ -127,9 +128,7 @@ auto gse::renderer::depth_prepass::frame(context& ctx, shared_view<gpu::context:
 		const auto& ml = mesh.meshlet_gpu();
 		const std::uint32_t meshlet_count = mesh.meshlet_count();
 
-		const auto vertices_slot = batch.deformed_vertices.valid()
-			? batch.deformed_vertices
-			: ml.vertex_storage.slot();
+		const auto vertices_slot = batch.deformed_vertices.valid() ? batch.deformed_vertices : ml.vertex_storage.slot();
 		const bool use_prev_vertices = batch.prev_deformed_vertices.valid();
 		const auto prev_vertices_slot = use_prev_vertices ? batch.prev_deformed_vertices : vertices_slot;
 
@@ -147,7 +146,10 @@ auto gse::renderer::depth_prepass::frame(context& ctx, shared_view<gpu::context:
 				}
 			);
 			rec.bind_index(mesh.index_gpu_buffer());
-			rec.draw_indexed(static_cast<std::uint32_t>(mesh.indices().size()), batch.instance_count);
+			rec.draw_indexed(
+				static_cast<std::uint32_t>(mesh.indices().size()),
+				batch.instance_count
+			);
 			continue;
 		}
 

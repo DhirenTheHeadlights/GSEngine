@@ -10,7 +10,8 @@ import :camera_system;
 import :geometry_collector;
 
 export namespace gse::renderer::cull_compute {
-	struct [[= system_state<"CullCompute">{}, = gpu::requires_capability<^^gpu::backend_capabilities::mesh_shaders>{}]] data {
+	struct [[= system_state<"CullCompute">{}, = gpu::requires_capability<^^gpu::backend_capabilities::mesh_shaders>{}]]
+	data {
 		bool enabled = true;
 
 		gpu::shader_program pipeline;

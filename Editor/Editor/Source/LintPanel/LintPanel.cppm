@@ -84,9 +84,7 @@ namespace gse::ide {
 auto gse::ide::group_lints(const search::lint_snapshot& snapshot) -> std::vector<lint_rule_group> {
 	std::vector<lint_rule_group> groups;
 	for (const lint_rule rule : enum_values<lint_rule>()) {
-		groups.push_back({
-			.rule = rule,
-		});
+		groups.push_back({ .rule = rule });
 	}
 
 	const std::span<const search::lint_site> sites = *snapshot.sites;
@@ -99,7 +97,11 @@ auto gse::ide::group_lints(const search::lint_snapshot& snapshot) -> std::vector
 			group.rows.push_back({
 				.site = i,
 				.message = lint::message_for(site.rule, site.edit),
-				.location = std::format("{}:{}", site.path.filename().generic_display_string(), site.edit.line + 1),
+				.location = std::format(
+					"{}:{}",
+					site.path.filename().generic_display_string(),
+					site.edit.line + 1
+				),
 			});
 			break;
 		}
@@ -166,14 +168,14 @@ auto gse::ide::edits_for_group(const search::lint_snapshot& snapshot, const lint
 	std::vector<lint_file_edits> out;
 	for (const lint_row& row : group.rows) {
 		const search::lint_site& site = sites[row.site];
-		const auto existing = std::ranges::find_if(out, [&site](const lint_file_edits& entry) {
-			return entry.path == site.path;
-		});
+		const auto existing = std::ranges::find_if(
+			out,
+			[&site](const lint_file_edits& entry) {
+				return entry.path == site.path;
+			}
+		);
 		if (existing == out.end()) {
-			out.push_back({
-				.path = site.path,
-				.edits = { site.edit },
-			});
+			out.push_back({ .path = site.path, .edits = { site.edit } });
 			continue;
 		}
 		existing->edits.push_back(site.edit);
@@ -204,9 +206,7 @@ auto gse::ide::draw_lint_rule_row(const gui::draw_context& ctx, const rectf& row
 		.clip_rect = row,
 	});
 
-	const std::string count = group.rows.empty()
-		? std::string("clean")
-		: std::format("{} in {} files", group.rows.size(), group.file_count);
+	const std::string count = group.rows.empty() ? std::string("clean") : std::format("{} in {} files", group.rows.size(), group.file_count);
 	const float count_w = text_view->width(count, sty.font_size);
 	const float title_x = row.left() + pad * 3.f;
 	const float content_right = row.right() - actions_width;
@@ -221,7 +221,10 @@ auto gse::ide::draw_lint_rule_row(const gui::draw_context& ctx, const rectf& row
 		.position = { title_x, row.center().y() + text_view->vertical_center_offset(sty.font_size) },
 		.scale = sty.font_size,
 		.color = group.rows.empty() ? sty.color_text_secondary : sty.color_text,
-		.clip_rect = rectf::from_position_size({ title_x, row.top() }, { std::max(0.f, content_right - count_w - pad * 2.f - title_x), row.height() }),
+		.clip_rect = rectf::from_position_size(
+			{ title_x, row.top() },
+			{ std::max(0.f, content_right - count_w - pad * 2.f - title_x), row.height() }
+		),
 	});
 	ctx.queue_text({
 		.font = ctx.fonts.text,
@@ -255,7 +258,10 @@ auto gse::ide::draw_lint_site_row(const gui::draw_context& ctx, const rectf& row
 		.position = { text_x, row.center().y() + text_view->vertical_center_offset(sty.font_size) },
 		.scale = sty.font_size,
 		.color = sty.color_text,
-		.clip_rect = rectf::from_position_size({ text_x, row.top() }, { std::max(0.f, row.right() - location_w - pad * 2.f - text_x), row.height() }),
+		.clip_rect = rectf::from_position_size(
+			{ text_x, row.top() },
+			{ std::max(0.f, row.right() - location_w - pad * 2.f - text_x), row.height() }
+		),
 	});
 	ctx.queue_text({
 		.font = ctx.fonts.text,
@@ -289,14 +295,22 @@ auto gse::ide::draw_lint_panel(gui::builder& ui, const rectf& rect, lint_panel_s
 	sync_lint_groups(state, index);
 
 	if (state.confirming) {
-		const auto target = std::ranges::find_if(state.groups, [&state](const lint_rule_group& group) {
-			return group.rule == *state.confirming;
-		});
+		const auto target = std::ranges::find_if(
+			state.groups,
+			[&state](const lint_rule_group& group) {
+				return group.rule == *state.confirming;
+			}
+		);
 		const lint_rule_info info = annotation_from_enum<lint_rule_info>(*state.confirming, {});
 		const gui::confirm_result result = ui.draw<gui::confirm_dialog>({
 			.body = rect,
 			.title = "Apply to whole project?",
-			.message = std::format("{} rewrites {} sites across {} files.", std::string_view(info.title), target->rows.size(), target->file_count),
+			.message = std::format(
+				"{} rewrites {} sites across {} files.",
+				std::string_view(info.title),
+				target->rows.size(),
+				target->file_count
+			),
 			.confirm_label = "Apply",
 			.key = "##lint_apply_confirm",
 		});
@@ -332,12 +346,18 @@ auto gse::ide::draw_lint_panel(gui::builder& ui, const rectf& rect, lint_panel_s
 	const bool incomplete = analyzing || never_analyzed;
 	std::string summary;
 	if (analyzing) {
-		const search::index_phase_info info = annotation_from_enum<search::index_phase_info>(phase, {
-			.label = "Analyzing",
-			.detail = "No explanation was recorded for this indexing stage.",
-		});
+		const search::index_phase_info info = annotation_from_enum<search::index_phase_info>(
+			phase,
+			{
+				.label = "Analyzing",
+				.detail = "No explanation was recorded for this indexing stage.",
+			}
+		);
 		const std::size_t scanned_total = index->progress_total.load(std::memory_order_acquire);
-		const std::size_t scanned_done = std::min(index->progress_done.load(std::memory_order_acquire), scanned_total);
+		const std::size_t scanned_done = std::min(
+			index->progress_done.load(std::memory_order_acquire),
+			scanned_total
+		);
 		summary = std::string(info.label);
 		if (scanned_total > 0) {
 			summary += std::format(" {}/{}", scanned_done, scanned_total);
@@ -364,11 +384,7 @@ auto gse::ide::draw_lint_panel(gui::builder& ui, const rectf& rect, lint_panel_s
 		{ rect.width(), std::max(0.f, rect.height() - header_rect.height()) }
 	);
 	if (total == 0) {
-		const std::string_view empty_text = analyzing
-			? "Still analyzing the project, so this list is incomplete."
-			: never_analyzed
-				? "The project has not been analyzed yet."
-				: "No lint findings.";
+		const std::string_view empty_text = analyzing ? "Still analyzing the project, so this list is incomplete." : never_analyzed ? "The project has not been analyzed yet." : "No lint findings.";
 		ctx.queue_text({
 			.font = ctx.fonts.text,
 			.text = empty_text,
@@ -383,53 +399,62 @@ auto gse::ide::draw_lint_panel(gui::builder& ui, const rectf& rect, lint_panel_s
 	const float apply_w = text_view->width("Apply all", sty.font_size) + pad * 2.f;
 	std::optional<std::size_t> toggled;
 
-	ui.row_list({
-		.id = "##lint_list",
-		.bounds = list_rect,
-		.row_height = row_h,
-		.row_count = lint_row_count(state.groups),
-	}, [&](gui::builder& b, const gui::row& r) {
-		auto& c = b.ctx;
-		const lint_row_ref ref = resolve_lint_row(state.groups, r.index);
-		const lint_rule_group& group = state.groups[ref.group];
+	ui.row_list(
+		{
+			.id = "##lint_list",
+			.bounds = list_rect,
+			.row_height = row_h,
+			.row_count = lint_row_count(state.groups),
+		},
+		[&](gui::builder& b, const gui::row& r) {
+			auto& c = b.ctx;
+			const lint_row_ref ref = resolve_lint_row(state.groups, r.index);
+			const lint_rule_group& group = state.groups[ref.group];
 
-		if (ref.site) {
-			const lint_row& item = group.rows[*ref.site];
-			if (c.clicked_in_rect(r.visible)) {
-				const search::lint_site& site = (*state.snapshot->sites)[item.site];
-				channels.push<jump_to_request>({
-					.path = site.path,
-					.line = site.edit.line,
-					.column = site.edit.start_col,
-					.end_line = site.edit.end_line,
-					.end_column = site.edit.end_col,
-				});
+			if (ref.site) {
+				const lint_row& item = group.rows[*ref.site];
+				if (c.clicked_in_rect(r.visible)) {
+					const search::lint_site& site = (*state.snapshot->sites)[item.site];
+					channels.push<jump_to_request>({
+						.path = site.path,
+						.line = site.edit.line,
+						.column = site.edit.start_col,
+						.end_line = site.edit.end_line,
+						.end_column = site.edit.end_col,
+					});
+				}
+				draw_lint_site_row(c, r.rect, item, r.hovered);
+				return;
 			}
-			draw_lint_site_row(c, r.rect, item, r.hovered);
-			return;
-		}
 
-		const rectf apply_rect = rectf::from_position_size(
-			{ r.rect.right() - apply_w - pad, r.rect.top() - pad * 0.25f },
-			{ apply_w, std::max(0.f, r.rect.height() - pad * 0.5f) }
-		);
-		const bool actionable = !group.rows.empty();
-		const bool over_apply = actionable && apply_rect.contains(c.mouse_position());
+			const rectf apply_rect = rectf::from_position_size(
+				{ r.rect.right() - apply_w - pad, r.rect.top() - pad * 0.25f },
+				{ apply_w, std::max(0.f, r.rect.height() - pad * 0.5f) }
+			);
+			const bool actionable = !group.rows.empty();
+			const bool over_apply = actionable && apply_rect.contains(c.mouse_position());
 
-		draw_lint_rule_row(c, r.rect, group, r.hovered && !over_apply, actionable ? apply_w + pad * 2.f : 0.f);
+			draw_lint_rule_row(
+				c,
+				r.rect,
+				group,
+				r.hovered && !over_apply,
+				actionable ? apply_w + pad * 2.f : 0.f
+			);
 
-		if (actionable && b.draw<gui::button>({
-			.text = "Apply all",
-			.rect = apply_rect,
-			.key = std::format("##lint_apply_{}", enum_to_string(group.rule)),
-			.role = gui::button_role::danger,
-		})) {
-			state.confirming = group.rule;
+			if (actionable && b.draw<gui::button>({
+				.text = "Apply all",
+				.rect = apply_rect,
+				.key = std::format("##lint_apply_{}", enum_to_string(group.rule)),
+				.role = gui::button_role::danger,
+			})) {
+				state.confirming = group.rule;
+			}
+			if (!over_apply && c.clicked_in_rect(r.visible)) {
+				toggled = ref.group;
+			}
 		}
-		if (!over_apply && c.clicked_in_rect(r.visible)) {
-			toggled = ref.group;
-		}
-	});
+	);
 
 	if (toggled) {
 		lint_rule_group& group = state.groups[*toggled];

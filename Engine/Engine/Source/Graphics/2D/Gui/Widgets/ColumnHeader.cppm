@@ -155,7 +155,10 @@ auto gse::gui::column_header(const draw_context& ctx, const column_header_params
 		const auto index = static_cast<int>(i);
 
 		if (state.resizing == index) {
-			state.widths[i] = std::max(params.min_width * sty.scale_factor, cell.right() - mouse.x());
+			state.widths[i] = std::max(
+				params.min_width * sty.scale_factor,
+				cell.right() - mouse.x()
+			);
 			result.resize_cursor = true;
 		}
 		else if (state.resizing < 0 && ctx.hovers(grip)) {

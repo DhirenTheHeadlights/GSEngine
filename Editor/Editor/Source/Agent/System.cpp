@@ -1,12 +1,12 @@
 module gse.ide.agent:system_impl;
 
-import std;
 import gse;
-
 import gse.ide.build;
 import gse.ide.config;
 import gse.ide.navigation;
 import gse.ide.net;
+import gse.ide.project;
+import std;
 
 import :blame;
 import :chats;
@@ -16,7 +16,11 @@ import :phase;
 import :session;
 import :system;
 
-auto gse::ide::agent::run(context& ctx, data& d, const channel_read<start_request, dispatch_request, sync_request, gui::context_menu_result, build_runner::build_finished, build_runner::source_changed> requests_in, const channel_write<gui::menu_content, jump_to_request, set_cursor_shape_request, blame_offer, sync_finished, build_runner::build_request> events_out, const shared_view<build_runner::data> build_d) -> async::task<> {
+auto gse::ide::agent::run(context& ctx, data& d, const channel_read<start_request, dispatch_request, sync_request, sync_release, gui::context_menu_result, build_runner::build_finished, build_runner::source_changed, build_inbox::format_batch_done> requests_in, const channel_write<gui::menu_content, jump_to_request, set_cursor_shape_request, blame_offer, sync_held, sync_finished, build_runner::build_request, build_runner::kill_games_request, build_inbox::format_batch_request> events_out, const shared_view<build_runner::data> build_d) -> async::task<> {
+	if (!project::opened()) {
+		return {};
+	}
+
 	if (!d.initialized) {
 		load_sessions(d);
 		adopt_inherited(d);
@@ -26,6 +30,8 @@ auto gse::ide::agent::run(context& ctx, data& d, const channel_read<start_reques
 		for (const model_option& option : available_models()) {
 			d.default_model.options.push_back(option.value);
 		}
+		d.project_identity = config::path_id(config::project_root());
+		d.authenticated = agent_credentials().token;
 		d.initialized = true;
 	}
 
@@ -46,9 +52,13 @@ auto gse::ide::agent::run(context& ctx, data& d, const channel_read<start_reques
 		finish_hydration(s);
 	}
 
-	if (std::exchange(d.token_requests_cancelled, false)) {
+	if (std::holds_alternative<token_cancelled>(d.token_prompt)) {
+		d.token_prompt = std::monostate{};
 		for (const sync_request& request : d.token_pending_syncs) {
-			events_out.push<sync_finished>({ .root = request.root, .failure = "Claude token setup was cancelled" });
+			events_out.push<sync_finished>({
+				.root = request.root,
+				.failure = "Claude token setup was cancelled",
+			});
 		}
 		d.token_pending_starts.clear();
 		d.token_pending_syncs.clear();
@@ -60,16 +70,23 @@ auto gse::ide::agent::run(context& ctx, data& d, const channel_read<start_reques
 	for (const sync_request& request : requests_in.of<sync_request>()) {
 		d.token_pending_syncs.push_back(request);
 	}
-	const bool authenticated = agent_credentials().token;
+	if (!d.token_pending_starts.empty() || !d.token_pending_syncs.empty()) {
+		d.authenticated = agent_credentials().token;
+	}
+	const bool authenticated = d.authenticated;
 	if (!authenticated && (!requests_in.of<start_request>().empty() || !requests_in.of<sync_request>().empty())) {
-		d.token_prompt_open = true;
+		open_token_prompt(d);
 	}
 	const auto starts = authenticated ? std::exchange(d.token_pending_starts, {}) : std::vector<start_request>{};
 	const auto syncs = authenticated ? std::exchange(d.token_pending_syncs, {}) : std::vector<sync_request>{};
 	for (const start_request& request : starts) {
 		session& started = create_session(d, request.cwd, chat_kind::chat, task_phase::apply);
 		if (!launch_session(started)) {
-			log::println(log::level::error, log::category::task, "agent: failed to launch 'claude' - is it on PATH?");
+			log::println(
+				log::level::error,
+				log::category::task,
+				"agent: failed to launch 'claude' - is it on PATH?"
+			);
 			d.sessions.pop_back();
 			continue;
 		}
@@ -77,36 +94,69 @@ auto gse::ide::agent::run(context& ctx, data& d, const channel_read<start_reques
 	}
 
 	for (const sync_request& request : syncs) {
-		if (const auto running = std::ranges::find_if(d.sessions, [](const session& s) { return s.sync && is_busy(s); }); running != d.sessions.end()) {
-			log::println(log::level::warning, log::category::task, "agent: a sync chat for {} is already open, so the one asked for {} was refused", running->sync->root, request.root);
+		if (const auto running = std::ranges::find_if(d.sessions, [](const session& s) { return s.sync && is_busy(s); }); running != d.sessions.end() || d.held_sync) {
+			log::println(
+				log::level::warning,
+				log::category::task,
+				"agent: a sync for {} is already open or waiting, so the one asked for {} was refused",
+				running != d.sessions.end() ? running->sync->root : d.held_sync->root,
+				request.root
+			);
 			events_out.push<sync_finished>({
 				.root = request.root,
 				.failure = "a sync conversation is already open",
 			});
 			continue;
 		}
+		d.held_sync = request;
+	}
 
-		session& started = create_sync_session(d, request);
-		if (!launch_session(started)) {
-			const std::filesystem::path root = started.sync->root;
-			erase_session(d, started.id);
-			log::println(log::level::error, log::category::task, "agent: failed to launch 'claude' for the {} sync - is it on PATH?", root);
-			events_out.push<sync_finished>({
-				.root = root,
-				.failure = "could not launch 'claude' - is it on PATH?",
-			});
-			continue;
+	if (d.held_sync) {
+		const bool released = std::ranges::any_of(
+			requests_in.of<sync_release>(),
+			[&](const sync_release& release) {
+				return release.root == d.held_sync->root;
+			}
+		);
+		std::vector<std::string> blockers = released ? std::vector<std::string>{} : sync_blockers(d, *d.held_sync);
+		if (!blockers.empty()) {
+			if (blockers != d.held_on) {
+				d.held_on = blockers;
+				events_out.push<sync_held>({
+					.root = d.held_sync->root,
+					.waiting_on = std::move(blockers),
+				});
+			}
 		}
-		send_to_session(started, sync_opening, {}, true);
+		else {
+			d.held_on.clear();
+			session& started = create_sync_session(d, *std::exchange(d.held_sync, std::nullopt));
+			if (launch_session(started)) {
+				send_to_session(started, sync_opening, {}, true);
+			}
+			else {
+				const std::filesystem::path root = started.sync->root;
+				erase_session(d, started.id);
+				log::println(
+					log::level::error,
+					log::category::task,
+					"agent: failed to launch 'claude' for the {} sync - is it on PATH?",
+					root
+				);
+				events_out.push<sync_finished>({
+					.root = root,
+					.failure = "could not launch 'claude' - is it on PATH?",
+				});
+			}
+		}
 	}
 
 	for (session& reported : d.sessions) {
-		if (reported.sync && reported.sync_report && !reported.sync_announced && !is_busy(reported)) {
+		if (reported.sync && reported.sync_announcement && !is_busy(reported)) {
 			events_out.push<sync_finished>({
 				.root = reported.sync->root,
-				.summary = *reported.sync_report,
+				.summary = *std::exchange(reported.sync_announcement, std::nullopt),
 			});
-			reported.sync_announced = true;
 		}
 	}
 
@@ -118,7 +168,11 @@ auto gse::ide::agent::run(context& ctx, data& d, const channel_read<start_reques
 		if (!packed) {
 			continue;
 		}
-		const auto owner = std::ranges::find(d.sessions, static_cast<std::uint32_t>(*packed >> 32), &session::id);
+		const auto owner = std::ranges::find(
+			d.sessions,
+			static_cast<std::uint32_t>(*packed >> 32),
+			&session::id
+		);
 		if (owner == d.sessions.end()) {
 			continue;
 		}
@@ -131,8 +185,8 @@ auto gse::ide::agent::run(context& ctx, data& d, const channel_read<start_reques
 	}
 
 	for (session& s : d.sessions) {
-		if (s.fork.process) {
-			pump_inquiry(*s.fork.process);
+		if (fork_asked* asked = std::get_if<fork_asked>(&s.fork)) {
+			pump_inquiry(asked->process);
 		}
 		if (s.link) {
 			pump_session(s);
@@ -145,15 +199,33 @@ auto gse::ide::agent::run(context& ctx, data& d, const channel_read<start_reques
 
 	for (const build_runner::build_finished& finished : requests_in.of<build_runner::build_finished>()) {
 		d.built = build_runner::build_times();
-		attribute_build_errors(d, finished, events_out);
+		blame_pass pass;
+		const std::vector<blame_match> owners = blame_owners(d, pass, finished);
+		attribute_build_errors(d, finished, owners, events_out);
+		note_build_attempts(d, finished);
 		if (!finished.inbox_id.empty()) {
-			publish_inbox_result(d, finished);
+			publish_inbox_result(d, pass, finished, owners);
 		}
-		wake_observers(d, finished);
+		if (finished.built || finished.succeeded) {
+			wake_observers(d, finished);
+		}
 	}
 	service_inquiry(d, events_out);
 
-	bool state_changed = poll_build_inbox(d, events_out, build_d.building, build_d.agent_game_attached);
+	for (const build_inbox::format_batch_done& done : requests_in.of<build_inbox::format_batch_done>()) {
+		finish_formatting(d, done, events_out);
+	}
+
+	const build_runner::viewport_attached* attached = std::get_if<build_runner::viewport_attached>(
+		&build_d.viewport
+	);
+	bool state_changed = poll_build_inbox(
+		d,
+		events_out,
+		build_d.building,
+		attached && attached->owner == build_runner::viewport_owner::agent,
+		build_d.running_games
+	);
 	for (session& s : d.sessions) {
 		state_changed = service_phase(s, static_cast<std::uint32_t>(d.goal_steer_budget)) || state_changed;
 	}
@@ -172,7 +244,6 @@ auto gse::ide::agent::run(context& ctx, data& d, const channel_read<start_reques
 		}
 	}
 
-	refresh_build_times(d);
 	wake_covered(d);
 	refresh_stale(d);
 	service_link(d);
@@ -200,10 +271,16 @@ auto gse::ide::agent::run(context& ctx, data& d, const channel_read<start_reques
 }
 
 auto gse::ide::agent::persist(const data& d) -> void {
+	if (!d.initialized) {
+		return;
+	}
 	save_sessions(d);
 }
 
 auto gse::ide::agent::shutdown(data& d) -> void {
+	if (!d.initialized) {
+		return;
+	}
 	const bool relaunching = app::relaunch_pending();
 
 	save_sessions(d);
@@ -225,4 +302,5 @@ auto gse::ide::agent::shutdown(data& d) -> void {
 		close_session(s);
 	}
 	d.sessions.clear();
+	build_inbox::flush();
 }

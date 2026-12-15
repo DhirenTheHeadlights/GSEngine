@@ -1,10 +1,9 @@
 export module gse.runtime:scene;
 
-import std;
-
 import gse.assert;
 import gse.core;
 import gse.ecs;
+import std;
 
 export namespace gse {
 	class scene final : public identifiable {
@@ -116,16 +115,21 @@ namespace gse {
 }
 
 gse::scene::scene(gse::registry& registry, const std::string_view name)
-	: identifiable(std::string(name)), m_registry(registry) {
-}
+	: identifiable(std::string(name)), m_registry(registry) {}
 
 gse::scene::mutation_scope::mutation_scope(context& ctx) : m_ctx(&ctx) {
-	assert(tl_mutation_context == nullptr, "another scene::mutation_scope is still open on this thread; a run() held one across a co_await, so close it before awaiting");
+	assert(
+		tl_mutation_context == nullptr,
+		"another scene::mutation_scope is still open on this thread; a run() held one across a co_await, so close it before awaiting"
+	);
 	tl_mutation_context = m_ctx;
 }
 
 gse::scene::mutation_scope::~mutation_scope() {
-	assert(tl_mutation_context == m_ctx, "scene::mutation_scope closed on a thread it was not opened on; it was held across a co_await, so close it before awaiting");
+	assert(
+		tl_mutation_context == m_ctx,
+		"scene::mutation_scope closed on a thread it was not opened on; it was held across a co_await, so close it before awaiting"
+	);
 	tl_mutation_context = nullptr;
 }
 
@@ -135,9 +139,11 @@ auto gse::scene::mutation_context() -> context* {
 
 auto gse::scene::add_entity(const std::string& name) -> gse::id {
 	if (context* ctx = mutation_context()) {
-		ctx->defer_structural_change([this, name] {
-			add_entity_now(name);
-		});
+		ctx->defer_structural_change(
+			[this, name] {
+				add_entity_now(name);
+			}
+		);
 		return generate_id(name);
 	}
 	return add_entity_now(name);
@@ -145,9 +151,11 @@ auto gse::scene::add_entity(const std::string& name) -> gse::id {
 
 auto gse::scene::adopt_entity(const gse::id entity_id) -> gse::id {
 	if (context* ctx = mutation_context()) {
-		ctx->defer_structural_change([this, entity_id] {
-			adopt_entity_now(entity_id);
-		});
+		ctx->defer_structural_change(
+			[this, entity_id] {
+				adopt_entity_now(entity_id);
+			}
+		);
 		return entity_id;
 	}
 	adopt_entity_now(entity_id);
@@ -156,9 +164,11 @@ auto gse::scene::adopt_entity(const gse::id entity_id) -> gse::id {
 
 auto gse::scene::remove_entity(const gse::id& id) -> void {
 	if (context* ctx = mutation_context()) {
-		ctx->defer_structural_change([this, id] {
-			remove_entity_now(id);
-		});
+		ctx->defer_structural_change(
+			[this, id] {
+				remove_entity_now(id);
+			}
+		);
 		return;
 	}
 	remove_entity_now(id);
@@ -216,7 +226,10 @@ auto gse::scene::spawn(const std::string& name, Archetype&& archetype) -> gse::i
 			ctx->add_component<component_t>(id, std::forward_like<Archetype>(archetype.[:m:]));
 		}
 		else {
-			m_registry.add_component<component_t>(id, std::forward_like<Archetype>(archetype.[:m:]));
+			m_registry.add_component<component_t>(
+				id,
+				std::forward_like<Archetype>(archetype.[:m:])
+			);
 		}
 	}
 	return id;
@@ -261,7 +274,8 @@ auto gse::scene::registry() const -> gse::registry& {
 	return m_registry;
 }
 
-gse::scene::builder::builder(const gse::id entity_id, gse::registry& reg) : m_entity_id(entity_id), m_registry(reg) {}
+gse::scene::builder::builder(const gse::id entity_id, gse::registry& reg)
+	: m_entity_id(entity_id), m_registry(reg) {}
 
 template <typename T>
 auto gse::scene::builder::with(T value) -> builder& {

@@ -13,7 +13,8 @@ export namespace gse::renderer::oit {
 	struct accumulate_pass {};
 	struct composite_pass {};
 
-	struct [[= system_state<"OIT">{}, = gpu::requires_capability<^^gpu::backend_capabilities::mesh_shaders>{}]] data {
+	struct [[= system_state<"OIT">{}, = gpu::requires_capability<^^gpu::backend_capabilities::mesh_shaders>{}]]
+	data {
 		gpu::shader_program accum_pipeline;
 		gpu::shader_program composite_pipeline;
 

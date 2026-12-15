@@ -1,9 +1,8 @@
 export module gse.tests.feed;
 
-import std;
-
 import gse.sdk;
 import gse.test;
+import std;
 
 export namespace gse::tests::feed {
 	[[= test::unit{ .tags = "feed" }]]

@@ -50,8 +50,8 @@ auto gse::make_scope_exit(F&& f) noexcept(std::is_nothrow_constructible_v<std::d
 }
 
 template <class F>
-gse::scope_exit<F>::scope_exit(F&& f) noexcept(std::is_nothrow_move_constructible_v<F>) : m_func(std::move(f)) {
-}
+gse::scope_exit<F>::scope_exit(F&& f) noexcept(std::is_nothrow_move_constructible_v<F>)
+	: m_func(std::move(f)) {}
 
 template <class F>
 gse::scope_exit<F>::scope_exit(scope_exit&& other) noexcept(std::is_nothrow_move_constructible_v<F>)

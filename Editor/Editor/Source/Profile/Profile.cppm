@@ -46,11 +46,7 @@ export namespace gse::ide {
 			.dimensioned = true,
 			.duration = &profile_row::main_per_frame,
 		}]],
-		ema [[= view_label{
-			.text = "EMA",
-			.dimensioned = true,
-			.duration = &profile_row::ema,
-		}]],
+		ema [[= view_label{ .text = "EMA", .dimensioned = true, .duration = &profile_row::ema }]],
 		peak [[= view_label{
 			.text = "peak",
 			.dimensioned = true,

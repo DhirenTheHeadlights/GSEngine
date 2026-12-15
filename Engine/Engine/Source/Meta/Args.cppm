@@ -4,6 +4,7 @@ import std;
 
 import :annotations;
 import :enums;
+import :fields;
 import :parse;
 import :settings_anno;
 
@@ -24,6 +25,11 @@ export namespace gse {
 	auto parse_args(
 		std::span<const std::string> words
 	) -> parsed_args<Config>;
+
+	template <typename Config>
+	auto write_args(
+		const Config& value
+	) -> std::vector<std::string>;
 }
 
 namespace gse {
@@ -96,6 +102,14 @@ namespace gse {
 		char** argv,
 		int& i
 	) -> arg_match;
+
+	template <typename Config>
+	auto append_arg_words(
+		const Config& value,
+		const Config& defaults,
+		std::string_view prefix,
+		std::vector<std::string>& out
+	) -> void;
 }
 
 auto gse::build_arg_flag(const std::string_view prefix, const std::string_view name) -> std::string {
@@ -382,4 +396,40 @@ auto gse::parse_args(const std::span<const std::string> words) -> parsed_args<Co
 		}
 	}
 	return result;
+}
+
+template <typename Config>
+auto gse::append_arg_words(const Config& value, const Config& defaults, const std::string_view prefix, std::vector<std::string>& out) -> void {
+	template for (constexpr auto m : std::define_static_array(std::meta::nonstatic_data_members_of(^^Config, std::meta::access_context::unchecked()))) {
+		using F = [:std::meta::type_of(m):];
+		const std::string flag = build_arg_flag(prefix, std::meta::identifier_of(m));
+
+		if constexpr (arg_is_flag<F>) {
+			if (value.[:m:] != defaults.[:m:]) {
+				out.push_back((value.[:m:] ? "--" : "--no-") + flag);
+			}
+		}
+		if constexpr (arg_is_valued<F>) {
+			if constexpr (meta::is_list_field<F>) {
+				for (const auto& element : value.[:m:]) {
+					out.push_back("--" + flag);
+					out.push_back(meta::write_field(element));
+				}
+			}
+			else if (!(value.[:m:] == defaults.[:m:])) {
+				out.push_back("--" + flag);
+				out.push_back(meta::write_field(value.[:m:]));
+			}
+		}
+		if constexpr (arg_is_group<F>) {
+			append_arg_words(value.[:m:], defaults.[:m:], flag, out);
+		}
+	}
+}
+
+template <typename Config>
+auto gse::write_args(const Config& value) -> std::vector<std::string> {
+	std::vector<std::string> words;
+	append_arg_words(value, Config{}, {}, words);
+	return words;
 }

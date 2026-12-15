@@ -54,8 +54,7 @@ auto gse::async::manual_event::awaiter::await_suspend(const std::coroutine_handl
 	return true;
 }
 
-auto gse::async::manual_event::awaiter::await_resume() noexcept -> void {
-}
+auto gse::async::manual_event::awaiter::await_resume() noexcept -> void {}
 
 auto gse::async::manual_event::wait() -> awaiter {
 	return awaiter{ this };

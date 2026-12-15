@@ -1,0 +1,63 @@
+{
+ "system": "Sandbox/Assets/Planets/twin_suns.planet",
+ "quantity": "irradiance at normal incidence at the planet from each star, in the order star 0 (the [Star] section) then star 1 (the [Companion] section)",
+ "method": "Worked step by step on a calculator, independently of the engine: Kepler's equation by repeated substitution, positions in the one plane the system lies in, distance by Pythagoras, then the inverse square law. G = 6.67430e-11 m^3/(kg s^2), 1 au = 149597870700 m, mA = 1.6e30 kg, mB = 0.9e30 kg, mP = 5.0e24 kg. The first checkpoint needs no equation solved, because both orbits start at periapsis.",
+ "checkpoints": [
+  {
+   "time_s": 0.0,
+   "irradiance_w_m2": [1089.2558, 330.6404],
+   "working": [
+    "stars: mean motion sqrt(G (mA + mB) / a^3) = 5.3704772231e-06 rad/s, mean anomaly n t mod 2 pi = 0.0000000000 rad",
+    "stars: Kepler's equation by E <- M + e sin E, 1 pass, E = 0.0000000000 rad",
+    "stars: in the orbit, x = a (cos E - e) = 1.615657e+10 m, y = a sqrt(1 - e^2) sin E = 0.000000e+00 m; turned by the periapsis longitude 40 deg, separation = (1.237665e+10, 1.038524e+10) m",
+    "star 0 at -mB / (mA + mB) = -0.36 of the separation = (-4.455594e+09, -3.738687e+09) m; star 1 at mA / (mA + mB) = 0.64 of it = (7.921056e+09, 6.646556e+09) m",
+    "planet: mean motion sqrt(G (mA + mB + mP) / a^3) = 2.6146972988e-07 rad/s, mean anomaly = 0.0000000000 rad, 1 pass, E = 0.0000000000 rad",
+    "planet: periapsis longitude 0, position = (1.279062e+11, 0.000000e+00) m",
+    "distances by Pythagoras: 1.324146e+11 m to star 0, 1.201691e+11 m to star 1",
+    "irradiance L / (4 pi d^2): 2.4e+26 / (4 pi 1.324146e+11^2) = 1089.2558 W/m^2 and 6.0e+25 / (4 pi 1.201691e+11^2) = 330.6404 W/m^2"
+   ]
+  },
+  {
+   "time_s": 604800.0,
+   "irradiance_w_m2": [1278.0025, 248.7755],
+   "working": [
+    "stars: mean anomaly n t mod 2 pi = 3.2480646245 rad",
+    "stars: Kepler's equation by E <- M + e sin E, 13 passes, E = 3.2383990938 rad",
+    "stars: in the orbit, x = a (cos E - e) = -1.966287e+10 m, y = a sqrt(1 - e^2) sin E = -1.726434e+09 m; turned by the periapsis longitude 40 deg, separation = (-1.395290e+10, -1.396157e+10) m",
+    "star 0 at -0.36 of the separation = (5.023044e+09, 5.026166e+09) m; star 1 at 0.64 of it = (-8.929856e+09, -8.935406e+09) m",
+    "planet: mean anomaly = 0.1581368926 rad, 10 passes, E = 0.1664195125 rad",
+    "planet: periapsis longitude 0, position = (1.260460e+11, 2.227523e+10) m",
+    "distances by Pythagoras: 1.222461e+11 m to star 0, 1.385374e+11 m to star 1",
+    "irradiance L / (4 pi d^2): 2.4e+26 / (4 pi 1.222461e+11^2) = 1278.0025 W/m^2 and 6.0e+25 / (4 pi 1.385374e+11^2) = 248.7755 W/m^2"
+   ]
+  },
+  {
+   "time_s": 12009600.0,
+   "irradiance_w_m2": [884.7947, 275.1088],
+   "working": [
+    "stars: mean anomaly n t mod 2 pi = 1.6654301869 rad",
+    "stars: Kepler's equation by E <- M + e sin E, 8 passes, E = 1.7635777019 rad",
+    "stars: in the orbit, x = a (cos E - e) = -5.234540e+09 m, y = a sqrt(1 - e^2) sin E = 1.753087e+10 m; turned by the periapsis longitude 40 deg, separation = (-1.527852e+10, 1.006473e+10) m",
+    "star 0 at -0.36 of the separation = (5.500267e+09, -3.623303e+09) m; star 1 at 0.64 of it = (-9.778252e+09, 6.441428e+09) m",
+    "planet: mean anomaly = 3.1401468680 rad, 8 passes, E = 3.1402157149 rad",
+    "planet: periapsis longitude 0, position = (-1.413699e+11, 1.851564e+08) m",
+    "distances by Pythagoras: 1.469195e+11 m to star 0, 1.317402e+11 m to star 1",
+    "irradiance L / (4 pi d^2): 2.4e+26 / (4 pi 1.469195e+11^2) = 884.7947 W/m^2 and 6.0e+25 / (4 pi 1.317402e+11^2) = 275.1088 W/m^2"
+   ]
+  },
+  {
+   "time_s": 21600000.0,
+   "irradiance_w_m2": [1184.9384, 264.2581],
+   "working": [
+    "stars: mean anomaly n t mod 2 pi = 2.9049724901 rad",
+    "stars: Kepler's equation by E <- M + e sin E, 13 passes, E = 2.9263326354 rad",
+    "stars: in the orbit, x = a (cos E - e) = -1.933261e+10 m, y = a sqrt(1 - e^2) sin E = 3.815298e+09 m; turned by the periapsis longitude 40 deg, separation = (-1.726206e+10, -9.504073e+09) m",
+    "star 0 at -0.36 of the separation = (6.214343e+09, 3.421466e+09) m; star 1 at 0.64 of it = (-1.104772e+10, -6.082607e+09) m",
+    "planet: mean anomaly = 5.6477461655 rad, 10 passes, E = 5.6168403170 rad",
+    "planet: periapsis longitude 0, position = (9.910523e+10, -8.311799e+10) m",
+    "distances by Pythagoras: 1.269559e+11 m to star 0, 1.344177e+11 m to star 1",
+    "irradiance L / (4 pi d^2): 2.4e+26 / (4 pi 1.269559e+11^2) = 1184.9384 W/m^2 and 6.0e+25 / (4 pi 1.344177e+11^2) = 264.2581 W/m^2"
+   ]
+  }
+ ]
+}

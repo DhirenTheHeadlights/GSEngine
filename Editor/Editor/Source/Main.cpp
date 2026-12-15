@@ -6,6 +6,14 @@ import gse.system_manifest;
 import gse.ide;
 
 auto main() -> int {
+	if (std::error_code ec; std::filesystem::equivalent(gse::os::current_executable(), gse::ide::config::editor_executable(), ec)) {
+		if (const std::expected<std::filesystem::path, std::string> staged = gse::ide::staging::stage(gse::ide::config::editor_executable())) {
+			gse::app::relaunch_self_on_exit(*staged, gse::app::relaunch_reason::handover);
+			gse::app::run_pending_relaunch();
+			return 0;
+		}
+	}
+
 	gse::alloc::set_enabled(true);
 	gse::trace::set_enabled(false);
 	gse::ide::config::seed_editor_layout();
@@ -35,8 +43,7 @@ auto main() -> int {
 				: std::string("GSEditor"),
 			.cadence = gse::loop_cadence::reactive,
 			.simulate_world = false,
-			.restart_on_device_lost = true,
-			.restart_on_crash = true,
+			.supervised = true,
 			.project_settings_path = gse::ide::config::project_settings(),
 			.pins = {
 				gse::settings::assign<^^gse::gpu::context::data::dark_background>(true),
@@ -45,6 +52,8 @@ auto main() -> int {
 				gse::settings::assign<^^gse::gui::data::scale_with_resolution>(false),
 				gse::settings::assign<^^gse::gui::data::file_path>(gse::ide::config::editor_layout()),
 				gse::settings::assign<^^gse::window::data::native_frame>(true),
+				gse::settings::assign<^^gse::window::data::app_id>(std::string("GSEngine.Editor")),
+				gse::settings::assign<^^gse::window::data::relaunch_executable>(gse::ide::config::editor_executable()),
 				gse::settings::assign<^^gse::window::data::mouse_visible>(true),
 				gse::settings::assign<^^gse::window::data::launcher_size>(gse::ide::project::opened() ? gse::vec2i{ 0, 0 } : gse::vec2i{ 760, 420 }),
 			},

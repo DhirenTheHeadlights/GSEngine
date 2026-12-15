@@ -89,10 +89,7 @@ auto gse::ide::brand_shape::accent() -> blade {
 		{ 34, 31, 32 },
 		{ 34, 32, 33 },
 	} };
-	return {
-		.outline = outline,
-		.triangles = triangles,
-	};
+	return { .outline = outline, .triangles = triangles };
 }
 
 auto gse::ide::brand_shape::foreground() -> blade {
@@ -158,10 +155,7 @@ auto gse::ide::brand_shape::foreground() -> blade {
 		{ 29, 26, 27 },
 		{ 29, 27, 28 },
 	} };
-	return {
-		.outline = outline,
-		.triangles = triangles,
-	};
+	return { .outline = outline, .triangles = triangles };
 }
 
 auto gse::ide::brand_shape::secondary() -> blade {
@@ -227,8 +221,5 @@ auto gse::ide::brand_shape::secondary() -> blade {
 		{ 29, 26, 27 },
 		{ 29, 27, 28 },
 	} };
-	return {
-		.outline = outline,
-		.triangles = triangles,
-	};
+	return { .outline = outline, .triangles = triangles };
 }

@@ -1,8 +1,7 @@
 export module gse.json:parse;
 
-import std;
-
 import gse.meta;
+import std;
 
 import :value;
 
@@ -12,36 +11,16 @@ export namespace gse::json {
 	};
 
 	enum struct error : std::uint8_t {
-		unexpected_end [[= error_info{
-			.message = "unexpected end of input",
-		}]],
-		unexpected_token [[= error_info{
-			.message = "unexpected token",
-		}]],
-		bad_escape [[= error_info{
-			.message = "invalid escape sequence",
-		}]],
-		bad_number [[= error_info{
-			.message = "invalid number",
-		}]],
-		bad_string [[= error_info{
-			.message = "invalid string",
-		}]],
-		bad_surrogate [[= error_info{
-			.message = "invalid surrogate pair",
-		}]],
-		depth_exceeded [[= error_info{
-			.message = "nesting too deep",
-		}]],
-		trailing_content [[= error_info{
-			.message = "trailing content after value",
-		}]],
-		type_mismatch [[= error_info{
-			.message = "value does not match the target type",
-		}]],
-		missing_field [[= error_info{
-			.message = "a required field is missing",
-		}]]
+		unexpected_end [[= error_info{ .message = "unexpected end of input" }]],
+		unexpected_token [[= error_info{ .message = "unexpected token" }]],
+		bad_escape [[= error_info{ .message = "invalid escape sequence" }]],
+		bad_number [[= error_info{ .message = "invalid number" }]],
+		bad_string [[= error_info{ .message = "invalid string" }]],
+		bad_surrogate [[= error_info{ .message = "invalid surrogate pair" }]],
+		depth_exceeded [[= error_info{ .message = "nesting too deep" }]],
+		trailing_content [[= error_info{ .message = "trailing content after value" }]],
+		type_mismatch [[= error_info{ .message = "value does not match the target type" }]],
+		missing_field [[= error_info{ .message = "a required field is missing" }]],
 	};
 
 	struct parse_error {
@@ -124,9 +103,7 @@ namespace gse::json {
 }
 
 constexpr auto gse::json::error_of(const error code) -> error_info {
-	return annotation_from_enum(code, error_info{
-		.message = "unknown error",
-	});
+	return annotation_from_enum(code, error_info{ .message = "unknown error" });
 }
 
 auto gse::json::message(const error code) -> std::string {
@@ -472,16 +449,11 @@ auto gse::json::parser::read_value(value& out, const int depth) -> bool {
 }
 
 auto gse::json::parse(const std::string_view text) -> std::expected<value, parse_error> {
-	parser state{
-		.source = text,
-	};
+	parser state{ .source = text };
 
 	value root;
 	if (!state.read_value(root, 0)) {
-		return std::unexpected(parse_error{
-			.code = state.code,
-			.offset = state.failed_at,
-		});
+		return std::unexpected(parse_error{ .code = state.code, .offset = state.failed_at });
 	}
 
 	state.skip_whitespace();

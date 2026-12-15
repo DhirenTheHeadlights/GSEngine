@@ -1,10 +1,9 @@
 export module gse.diag:profile_summary;
 
-import std;
-
 import gse.core;
 import gse.math;
 import gse.time;
+import std;
 
 import :profile_aggregator;
 import :trace;
@@ -122,10 +121,7 @@ auto gse::profile::summarize(const report_file& file) -> run_summary {
 	const bool truncated = file.frames > file.recorded.size();
 
 	if (file.recorded.empty()) {
-		return {
-			.frames = frames,
-			.truncated = truncated,
-		};
+		return { .frames = frames, .truncated = truncated };
 	}
 
 	std::vector<sample_time> scratch(file.tags.size());
@@ -144,9 +140,12 @@ auto gse::profile::summarize(const report_file& file) -> run_summary {
 	rows.reserve(file.tags.size());
 	for (std::size_t tag = 0; tag < file.tags.size(); ++tag) {
 		std::vector<sample_time>& samples = by_tag[tag];
-		const auto frames_present = std::ranges::count_if(samples, [](const sample_time value) {
-			return value > sample_time{};
-		});
+		const auto frames_present = std::ranges::count_if(
+			samples,
+			[](const sample_time value) {
+				return value > sample_time{};
+			}
+		);
 		if (frames_present == 0) {
 			continue;
 		}
@@ -276,7 +275,16 @@ auto gse::profile::write_summary(const run_summary& summary, const std::filesyst
 		tag_width = std::max(tag_width, row.id.tag().size());
 	}
 
-	out << std::format("{:<{}}  {:>13}  {:>13}  {:>13}  {:>13}  {:>8}\n", "tag", tag_width, "p50 us", "p95 us", "p99 us", "peak us", "frames");
+	out << std::format(
+		"{:<{}}  {:>13}  {:>13}  {:>13}  {:>13}  {:>8}\n",
+		"tag",
+		tag_width,
+		"p50 us",
+		"p95 us",
+		"p99 us",
+		"peak us",
+		"frames"
+	);
 
 	for (const tag_percentiles& row : summary.rows | std::views::take(summary_row_limit)) {
 		out << std::format(
@@ -292,7 +300,10 @@ auto gse::profile::write_summary(const run_summary& summary, const std::filesyst
 	}
 
 	if (summary.rows.size() > summary_row_limit) {
-		out << std::format("\n({} further tags omitted)\n", summary.rows.size() - summary_row_limit);
+		out << std::format(
+			"\n({} further tags omitted)\n",
+			summary.rows.size() - summary_row_limit
+		);
 	}
 
 	std::vector<row> gpu_rows;
@@ -307,7 +318,14 @@ auto gse::profile::write_summary(const run_summary& summary, const std::filesyst
 			pass_width = std::max(pass_width, r.id.tag().size());
 		}
 
-		out << std::format("{:<{}}  {:>13}  {:>13}  {:>8}\n", "pass", pass_width, "ema us", "peak us", "samples");
+		out << std::format(
+			"{:<{}}  {:>13}  {:>13}  {:>8}\n",
+			"pass",
+			pass_width,
+			"ema us",
+			"peak us",
+			"samples"
+		);
 
 		for (const row& r : gpu_rows) {
 			out << std::format(
@@ -331,7 +349,11 @@ auto gse::profile::write_diff(const run_diff& diff, const std::filesystem::path&
 	}
 
 	out << std::format("=== Bench diff ({}) ===\n", system_clock::timestamp_filename());
-	out << std::format("frames: baseline {}, current {}\n", diff.baseline_frames, diff.current_frames);
+	out << std::format(
+		"frames: baseline {}, current {}\n",
+		diff.baseline_frames,
+		diff.current_frames
+	);
 	out << std::format(
 		"frame p50 {:.3f:ms} -> {:.3f:ms}  ({:.3f}x)\n",
 		diff.baseline_frame_p50,
@@ -357,7 +379,15 @@ auto gse::profile::write_diff(const run_diff& diff, const std::filesystem::path&
 		tag_width = std::max(tag_width, row.id.tag().size());
 	}
 
-	out << std::format("{:<{}}  {:>13}  {:>13}  {:>10}  {:>8}\n", "tag", tag_width, "baseline us", "current us", "ratio", "state");
+	out << std::format(
+		"{:<{}}  {:>13}  {:>13}  {:>10}  {:>8}\n",
+		"tag",
+		tag_width,
+		"baseline us",
+		"current us",
+		"ratio",
+		"state"
+	);
 
 	for (const tag_delta& row : diff.rows | std::views::take(summary_row_limit)) {
 		const std::string_view state = !row.in_baseline ? "added" : !row.in_current ? "removed" : "";

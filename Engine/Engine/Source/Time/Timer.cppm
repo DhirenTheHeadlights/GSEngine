@@ -1,11 +1,10 @@
 export module gse.time:timer;
 
+import gse.log;
+import gse.math;
 import std;
 
 import :clock;
-
-import gse.log;
-import gse.math;
 
 export namespace gse {
 	class scoped_timer : public clock {
@@ -30,14 +29,20 @@ export namespace gse {
 	};
 }
 
-gse::scoped_timer::scoped_timer(std::string name, const bool print) : m_name(std::move(name)), m_print(print) {
-}
+gse::scoped_timer::scoped_timer(std::string name, const bool print)
+	: m_name(std::move(name)), m_print(print) {}
 
 gse::scoped_timer::~scoped_timer() {
 	if (!m_completed) {
 		const auto elapsed_time = elapsed<float>();
 		if (m_print) {
-			log::println(log::level::debug, log::category::runtime, "Timer '{}' took {:.3f:ms}", m_name, elapsed_time);
+			log::println(
+				log::level::debug,
+				log::category::runtime,
+				"Timer '{}' took {:.3f:ms}",
+				m_name,
+				elapsed_time
+			);
 		}
 	}
 }

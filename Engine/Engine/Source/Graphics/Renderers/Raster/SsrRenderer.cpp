@@ -1,5 +1,11 @@
 module gse.graphics:ssr_renderer_impl;
 
+import gse.concurrency;
+import gse.core;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.math;
 import std;
 
 import :camera_latch_renderer;
@@ -10,13 +16,6 @@ import :shared_shaders;
 import :ssr_renderer;
 import :taa_renderer;
 
-import gse.concurrency;
-import gse.core;
-import gse.ecs;
-import gse.gpu;
-import gse.gpu_record;
-import gse.math;
-
 namespace gse::renderer::ssr {
 	struct trace_bindings {
 		shaders::texture2d<vec4f> depth_in;
@@ -25,8 +24,7 @@ namespace gse::renderer::ssr {
 		shaders::storage_image<vec4f> radiance_out;
 	};
 
-	struct [[= shaders::shader_struct]]
-	push_constants {
+	struct [[= shaders::shader_struct]] push_constants {
 		vec2u extent;
 		std::int32_t reflection_quality;
 		length max_distance;

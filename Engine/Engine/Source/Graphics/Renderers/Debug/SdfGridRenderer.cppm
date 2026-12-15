@@ -30,15 +30,19 @@ export namespace gse::renderer::sdf_grid {
 		length minor_spacing = meters(1.f);
 
 		[[
-			= settings::describe<"Spacing of the emphasized gridlines. Widen this along with minor_spacing for a "
-									  "shot that needs the grid to survive out to the horizon.">{},
+			= settings::describe<
+				"Spacing of the emphasized gridlines. Widen this along with minor_spacing for a "
+				"shot that needs the grid to survive out to the horizon."
+			>{},
 			= shared
 		]]
 		length major_spacing = meters(10.f);
 		[[
-			= settings::describe<"Distance at which the world grid fades to nothing. The default suits close-up "
-									  "dev work; a shot that shows the horizon needs this out past it or the grid "
-									  "stops well short of where the ground ends.">{},
+			= settings::describe<
+				"Distance at which the world grid fades to nothing. The default suits close-up "
+				"dev work; a shot that shows the horizon needs this out past it or the grid "
+				"stops well short of where the ground ends."
+			>{},
 			= shared
 		]]
 		length fade_distance = meters(200.f);

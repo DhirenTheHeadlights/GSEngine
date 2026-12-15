@@ -28,6 +28,7 @@ import :lighting_source;
 import :point_light;
 import :shared_shaders;
 import :spot_light;
+import :surface_cover_renderer;
 import :texture;
 
 export namespace gse::renderer::forward {
@@ -61,6 +62,7 @@ export namespace gse::renderer::forward {
 		shaders::sampler_state gi_atlas_sampler;
 		shaders::texture2d<vec4f> cloud_shadow_in;
 		shaders::sampler_state cloud_shadow_sampler;
+		shaders::ssbo_readonly<surface_cover::cover_cell> surface_cover_in;
 	};
 
 	template <typename TechniqueBindings, typename... Tail>
@@ -98,6 +100,10 @@ export namespace gse::renderer::forward {
 		irradiance sun_ambient;
 		irradiance shadow_cutoff;
 		std::uint32_t frame_counter;
+		vec2<position> cover_min;
+		vec2<length> cover_size;
+		vec2u cover_cells;
+		std::uint32_t cover_enabled;
 	};
 
 	struct surface_frame {
@@ -116,6 +122,7 @@ export namespace gse::renderer::forward {
 		gpu::bindless_slot cloud_shadow_ubo;
 		gpu::bindless_slot sky_view;
 		gpu::bindless_slot sky_view_sampler;
+		gpu::bindless_slot surface_cover;
 		gpu::acceleration_structure_arg scene_tlas{};
 		gpu::bindless_slot shadow_cascade_atlas;
 		gpu::bindless_slot shadow_local_atlas;
@@ -230,6 +237,7 @@ export namespace gse::renderer::forward {
 		shared_view<atmosphere::data> atm_state,
 		shared_view<cloud::data> cloud_state,
 		std::optional<shared_view<gi_probe::data>> gi_s,
+		std::optional<shared_view<surface_cover::data>> cover_s,
 		read<directional_light_component> dir_lights,
 		read<spot_light_component> spot_lights,
 		read<point_light_component> point_lights,
@@ -257,6 +265,7 @@ auto gse::renderer::forward::bind_surface(Bindings& bindings, const surface_fram
 	bindings.cloud_shadow_ubo = surface.cloud_shadow_ubo;
 	bindings.sky_view_in = surface.sky_view;
 	bindings.sky_view_sampler = surface.sky_view_sampler;
+	bindings.surface_cover_in = surface.surface_cover;
 	if constexpr (requires { bindings.scene_tlas; }) {
 		bindings.scene_tlas = surface.scene_tlas;
 	}

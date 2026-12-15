@@ -1,12 +1,11 @@
 export module gse.complete.widgets;
 
-import std;
-
 import gse.assets;
 import gse.core;
 import gse.graphics;
 import gse.math;
 import gse.os;
+import std;
 
 export namespace gse::gui {
 	struct completion_item {
@@ -26,7 +25,7 @@ export namespace gse::gui {
 	enum class completion_action : std::uint8_t {
 		none,
 		accept,
-		dismiss
+		dismiss,
 	};
 
 	struct completion_result {
@@ -190,10 +189,7 @@ auto gse::gui::completion_keys(const draw_context& ctx, const completion_popup::
 	}
 	moved();
 	if (ctx.key_pressed_for(key::tab) || ctx.key_pressed_for(key::enter)) {
-		return {
-			.action = completion_action::accept,
-			.index = state.selected,
-		};
+		return { .action = completion_action::accept, .index = state.selected };
 	}
 	return {};
 }
@@ -227,7 +223,10 @@ auto gse::gui::draw_badge(const draw_context& ctx, const font& face, const resou
 	const float scale = ctx.style.font_size;
 	const float pad = ctx.style.padding;
 	const float row_h = row.height();
-	const rectf chip = rectf::from_position_size({ row.left() + pad * 0.5f, row.top() - row_h * 0.15f }, { row_h - pad * 0.5f, row_h * 0.7f });
+	const rectf chip = rectf::from_position_size(
+		{ row.left() + pad * 0.5f, row.top() - row_h * 0.15f },
+		{ row_h - pad * 0.5f, row_h * 0.7f }
+	);
 	ctx.queue_sprite({
 		.rect = chip,
 		.color = { accent.x(), accent.y(), accent.z(), 0.22f },
@@ -296,14 +295,22 @@ auto gse::gui::completion_popup::draw(const draw_context& ctx, const params& p, 
 		detail_w = std::max(detail_w, face->width(item.detail, scale));
 	}
 	const float natural = badge_w + pad + label_w + (detail_w > 0.f ? completion_detail_gap + detail_w : 0.f) + pad * 2.f;
-	const float width = std::clamp(natural, completion_min_width, std::min(completion_max_width, std::max(completion_min_width, p.bounds.width())));
+	const float width = std::clamp(
+		natural,
+		completion_min_width,
+		std::min(completion_max_width, std::max(completion_min_width, p.bounds.width()))
+	);
 
 	const std::size_t visible = std::min(count, p.max_visible);
 	const float height = static_cast<float>(visible) * row_h;
 	const float below_top = p.anchor.y() - row_h;
 	const bool fits_below = below_top - height >= p.bounds.bottom();
 	const float top = fits_below ? below_top : p.anchor.y() + height;
-	const float left = std::clamp(p.anchor.x() - badge_w - pad, p.bounds.left(), std::max(p.bounds.left(), p.bounds.right() - width));
+	const float left = std::clamp(
+		p.anchor.x() - badge_w - pad,
+		p.bounds.left(),
+		std::max(p.bounds.left(), p.bounds.right() - width)
+	);
 	const rectf list = rectf::from_position_size({ left, top }, { width, height });
 
 	ctx.register_hit_region(render_layer::popup, list);
@@ -312,7 +319,10 @@ auto gse::gui::completion_popup::draw(const draw_context& ctx, const params& p, 
 	constexpr float border = 1.f;
 	constexpr float shadow_offset = 4.f;
 	ctx.queue_sprite({
-		.rect = rectf::from_position_size({ list.left() + shadow_offset, list.top() - shadow_offset }, list.size()),
+		.rect = rectf::from_position_size(
+			{ list.left() + shadow_offset, list.top() - shadow_offset },
+			list.size()
+		),
 		.color = ctx.style.modal.shadow.fill,
 		.texture = ctx.blank_texture,
 	});
@@ -352,7 +362,10 @@ auto gse::gui::completion_popup::draw(const draw_context& ctx, const params& p, 
 	const std::size_t last = std::min(count, first + visible + 1);
 	for (std::size_t i = first; i < last; ++i) {
 		const completion_item& item = p.items[i];
-		const rectf row = rectf::from_position_size({ list.left(), list.top() - static_cast<float>(i) * row_h + voff }, { width, row_h });
+		const rectf row = rectf::from_position_size(
+			{ list.left(), list.top() - static_cast<float>(i) * row_h + voff },
+			{ width, row_h }
+		);
 		const bool hovered = ctx.hovers(row) && list.contains(ctx.mouse_position());
 
 		if (i == state.selected || hovered) {
@@ -372,7 +385,10 @@ auto gse::gui::completion_popup::draw(const draw_context& ctx, const params& p, 
 
 		if (!item.detail.empty()) {
 			const float detail_left = label_x + face->width(item.label, scale) + completion_detail_gap;
-			const float detail_x = std::max(detail_left, row.right() - pad - face->width(item.detail, scale));
+			const float detail_x = std::max(
+				detail_left,
+				row.right() - pad - face->width(item.detail, scale)
+			);
 			ctx.queue_text({
 				.font = fnt,
 				.text = item.detail,
@@ -386,10 +402,7 @@ auto gse::gui::completion_popup::draw(const draw_context& ctx, const params& p, 
 		if (hovered && ctx.mouse_pressed_for(row)) {
 			ctx.consume_press();
 			state.selected = i;
-			result = {
-				.action = completion_action::accept,
-				.index = i,
-			};
+			result = { .action = completion_action::accept, .index = i };
 		}
 	}
 
@@ -432,10 +445,17 @@ auto gse::gui::signature_strip::draw(const draw_context& ctx, const params& p, i
 	const float row_h = p.line_height;
 
 	const float counter_w = p.counter.empty() ? 0.f : face->width(p.counter, scale) + pad;
-	const float width = std::min(face->width(p.label, scale) + counter_w + pad * 2.f, std::max(0.f, p.bounds.width()));
+	const float width = std::min(
+		face->width(p.label, scale) + counter_w + pad * 2.f,
+		std::max(0.f, p.bounds.width())
+	);
 	const float above_top = p.anchor.y() + row_h;
 	const float top = above_top <= p.bounds.top() ? above_top : p.anchor.y() - row_h;
-	const float left = std::clamp(p.anchor.x(), p.bounds.left(), std::max(p.bounds.left(), p.bounds.right() - width));
+	const float left = std::clamp(
+		p.anchor.x(),
+		p.bounds.left(),
+		std::max(p.bounds.left(), p.bounds.right() - width)
+	);
 	const rectf strip = rectf::from_position_size({ left, top }, { width, row_h });
 
 	const auto _ = ctx.scoped_layer(render_layer::popup);
@@ -466,7 +486,10 @@ auto gse::gui::signature_strip::draw(const draw_context& ctx, const params& p, i
 	}
 
 	const std::size_t active_start = std::min<std::size_t>(p.active_start, p.label.size());
-	const std::size_t active_end = std::min<std::size_t>(active_start + p.active_length, p.label.size());
+	const std::size_t active_end = std::min<std::size_t>(
+		active_start + p.active_length,
+		p.label.size()
+	);
 	const std::array pieces{
 		std::pair{ p.label.substr(0, active_start), ctx.style.color_text_secondary },
 		std::pair{ p.label.substr(active_start, active_end - active_start), ctx.style.color_accent },
@@ -497,11 +520,18 @@ auto gse::gui::hover_card::draw(const draw_context& ctx, const params& p, id&, i
 	const float badge_w = row_h;
 
 	const float text_w = std::max(face->width(p.title, scale), face->width(p.detail, scale));
-	const float width = std::min(badge_w + pad + text_w + pad * 2.f, std::min(completion_max_width, std::max(0.f, p.bounds.width())));
+	const float width = std::min(
+		badge_w + pad + text_w + pad * 2.f,
+		std::min(completion_max_width, std::max(0.f, p.bounds.width()))
+	);
 	const float height = row_h * (p.detail.empty() ? 1.f : 2.f);
 	const float above_top = p.anchor.y() + height;
 	const float top = above_top <= p.bounds.top() ? above_top : p.anchor.y() - row_h;
-	const float left = std::clamp(p.anchor.x() - badge_w - pad, p.bounds.left(), std::max(p.bounds.left(), p.bounds.right() - width));
+	const float left = std::clamp(
+		p.anchor.x() - badge_w - pad,
+		p.bounds.left(),
+		std::max(p.bounds.left(), p.bounds.right() - width)
+	);
 	const rectf card = rectf::from_position_size({ left, top }, { width, height });
 
 	const auto _ = ctx.scoped_layer(render_layer::popup);
@@ -519,9 +549,20 @@ auto gse::gui::hover_card::draw(const draw_context& ctx, const params& p, id&, i
 
 	const float center = face->vertical_center_offset(scale);
 	const float text_x = card.left() + badge_w + pad;
-	const rectf title_row = rectf::from_position_size({ card.left(), card.top() }, { width, row_h });
+	const rectf title_row = rectf::from_position_size(
+		{ card.left(), card.top() },
+		{ width, row_h }
+	);
 	draw_badge(ctx, *face, fnt, p.badge, p.accent, title_row, card);
-	draw_spanned(ctx, *face, fnt, p.title, p.title_spans, { text_x, title_row.center().y() + center }, card);
+	draw_spanned(
+		ctx,
+		*face,
+		fnt,
+		p.title,
+		p.title_spans,
+		{ text_x, title_row.center().y() + center },
+		card
+	);
 
 	if (p.detail.empty()) {
 		return;

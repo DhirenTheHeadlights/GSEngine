@@ -1,8 +1,8 @@
 export module gse.ecs:shared_view;
 
-import std;
-import gse.meta;
 import gse.assert;
+import gse.meta;
+import std;
 
 export namespace gse {
 	struct shared_tag {};
@@ -17,7 +17,7 @@ namespace gse {
 		stable_pointer,
 		owned_snapshot,
 		nested,
-		live
+		live,
 	};
 
 	template <typename Data>
@@ -99,7 +99,7 @@ namespace gse {
 
 	enum class live_field_form : std::uint8_t {
 		reference,
-		pointer
+		pointer,
 	};
 
 	template <typename Data>
@@ -111,18 +111,16 @@ namespace gse {
 			constexpr auto kind = publish_kind_of<field_t, m>();
 			if constexpr (kind == publish_kind::stable_pointer) {
 				specs.push_back(std::meta::data_member_spec(
-					std::meta::add_pointer(std::meta::dealias(^^typename pointer_like_traits<field_t>::pointee)),
-					{
-						.name = std::meta::identifier_of(m)
-					}
+					std::meta::add_pointer(
+						std::meta::dealias(^^typename pointer_like_traits<field_t>::pointee)
+					),
+					{ .name = std::meta::identifier_of(m) }
 				));
 			}
 			else if constexpr (kind == publish_kind::owned_snapshot || kind == publish_kind::value) {
 				specs.push_back(std::meta::data_member_spec(
 					field_type,
-					{
-						.name = std::meta::identifier_of(m)
-					}
+					{ .name = std::meta::identifier_of(m) }
 				));
 			}
 			else if constexpr (kind == publish_kind::nested) {
@@ -130,20 +128,14 @@ namespace gse {
 				using nested_snapshot_t = typename shared_snapshot_base<field_t>::type;
 				specs.push_back(std::meta::data_member_spec(
 					form == live_field_form::reference ? ^^nested_view_t : ^^nested_snapshot_t,
-					{
-						.name = std::meta::identifier_of(m)
-					}
+					{ .name = std::meta::identifier_of(m) }
 				));
 			}
 			else {
-				const auto live_type = form == live_field_form::reference
-					? std::meta::add_lvalue_reference(std::meta::add_const(field_type))
-					: std::meta::add_pointer(std::meta::add_const(field_type));
+				const auto live_type = form == live_field_form::reference ? std::meta::add_lvalue_reference(std::meta::add_const(field_type)) : std::meta::add_pointer(std::meta::add_const(field_type));
 				specs.push_back(std::meta::data_member_spec(
 					live_type,
-					{
-						.name = std::meta::identifier_of(m)
-					}
+					{ .name = std::meta::identifier_of(m) }
 				));
 			}
 		}
@@ -155,7 +147,10 @@ namespace gse {
 		struct type;
 
 		consteval {
-			std::meta::define_aggregate(^^type, shared_field_specs<Data>(live_field_form::reference));
+			std::meta::define_aggregate(
+				^^type,
+				shared_field_specs<Data>(live_field_form::reference)
+			);
 		}
 	};
 
@@ -301,7 +296,11 @@ auto gse::copy_shared_field(const Data& d, shared_snapshot<Data>& out) -> void {
 	using field_t = typename[:std::meta::dealias(std::meta::type_of(m)):];
 	constexpr auto kind = publish_kind_of<field_t, m>();
 	if constexpr (kind == publish_kind::stable_pointer) {
-		assert(out.[:sm:] == nullptr || out.[:sm:] == d.[:m:].get(), "stable shared field '{}' was reseated", std::meta::identifier_of(m));
+		assert(
+			out.[:sm:] == nullptr || out.[:sm:] == d.[:m:].get(),
+			"stable shared field '{}' was reseated",
+			std::meta::identifier_of(m)
+		);
 		out.[:sm:] = d.[:m:].get();
 	}
 	else if constexpr (kind == publish_kind::owned_snapshot || kind == publish_kind::value) {

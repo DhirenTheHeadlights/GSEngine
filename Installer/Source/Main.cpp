@@ -1,17 +1,20 @@
-import std;
-
 import gse;
 import gse.gpu;
 import gse.system_manifest;
 import installer;
+import std;
 
 auto main(int argc, char** argv) -> int {
 	const auto args = gse::parse_args<installer::arguments>(argc, argv).config;
 	if (args.uninstall) {
-		return installer::report(installer::uninstall(installer::own_executable().parent_path().parent_path()));
+		return installer::report(
+			installer::uninstall(installer::own_executable().parent_path().parent_path())
+		);
 	}
 	if (args.payload.empty()) {
-		return installer::report(std::unexpected(std::string("run the GSEngine setup exe, not the installer inside it")));
+		return installer::report(
+			std::unexpected(std::string("run the GSEngine setup exe, not the installer inside it"))
+		);
 	}
 
 	auto pack = gse::sdk::read_pack(args.payload);

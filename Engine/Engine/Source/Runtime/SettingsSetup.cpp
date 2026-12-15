@@ -60,10 +60,5 @@ auto gse::configure_settings(save::registry& save, const engine_config& options,
 		save.set_pin(category, key, value);
 	}
 
-	if (options.attached) {
-		save.pin<^^window::data::cursor_suppressed>(true);
-		save.pin<^^window::data::attached>(true);
-	}
-
 	save.set_overrides(options.setting);
 }

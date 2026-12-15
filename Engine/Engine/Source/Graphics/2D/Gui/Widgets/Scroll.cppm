@@ -73,7 +73,10 @@ auto gse::gui::auto_scroll_delta(const float distance) -> float {
 	constexpr float distance_scale = 90.f;
 	const inverse_time max_speed = per_second(2600.f);
 	const float magnitude = std::max(0.f, std::abs(distance) - dead_zone);
-	const inverse_time speed = std::min(max_speed, (std::exp(magnitude / distance_scale) - 1.f) * speed_scale);
+	const inverse_time speed = std::min(
+		max_speed,
+		(std::exp(magnitude / distance_scale) - 1.f) * speed_scale
+	);
 	return std::copysign(speed * system_clock::dt<time>(), distance);
 }
 
@@ -92,13 +95,19 @@ auto gse::gui::draw_auto_scroll_anchor(const draw_context& ctx, const vec2f anch
 	constexpr float thickness = 2.f;
 	const vec4f color = ctx.style.color_accent;
 	ctx.queue_sprite({
-		.rect = rectf::from_position_size({ anchor.x() - thickness * 0.5f, anchor.y() + size * 0.5f }, { thickness, size }),
+		.rect = rectf::from_position_size(
+			{ anchor.x() - thickness * 0.5f, anchor.y() + size * 0.5f },
+			{ thickness, size }
+		),
 		.color = color,
 		.texture = ctx.blank_texture,
 		.layer = ctx.current_layer,
 	});
 	ctx.queue_sprite({
-		.rect = rectf::from_position_size({ anchor.x() - size * 0.5f, anchor.y() + thickness * 0.5f }, { size, thickness }),
+		.rect = rectf::from_position_size(
+			{ anchor.x() - size * 0.5f, anchor.y() + thickness * 0.5f },
+			{ size, thickness }
+		),
 		.color = color,
 		.texture = ctx.blank_texture,
 		.layer = ctx.current_layer,
@@ -120,15 +129,14 @@ auto gse::gui::update_scroll_bar(scroll_axis& axis, const scroll_bar_input& inpu
 	axis.offset = std::clamp(axis.offset, 0.f, max_scroll);
 
 	const float track_extent = input.horizontal ? input.track_rect.width() : input.track_rect.height();
-	const float thumb_len = std::max(input.min_thumb, input.visible_extent / input.content_extent * track_extent);
+	const float thumb_len = std::max(
+		input.min_thumb,
+		input.visible_extent / input.content_extent * track_extent
+	);
 	const float travel = std::max(0.f, track_extent - thumb_len);
 	const float ratio = max_scroll > 0.f ? axis.offset / max_scroll : 0.f;
-	const float thumb_pos = input.horizontal
-		? input.track_rect.left() + ratio * travel
-		: input.track_rect.top() - ratio * travel;
-	const rectf thumb_rect = input.horizontal
-		? rectf::from_position_size({ thumb_pos, input.track_rect.top() }, { thumb_len, input.track_rect.height() })
-		: rectf::from_position_size({ input.track_rect.left(), thumb_pos }, { input.track_rect.width(), thumb_len });
+	const float thumb_pos = input.horizontal ? input.track_rect.left() + ratio * travel : input.track_rect.top() - ratio * travel;
+	const rectf thumb_rect = input.horizontal ? rectf::from_position_size({ thumb_pos, input.track_rect.top() }, { thumb_len, input.track_rect.height() }) : rectf::from_position_size({ input.track_rect.left(), thumb_pos }, { input.track_rect.width(), thumb_len });
 
 	const float mouse_axis = input.horizontal ? input.mouse.x() : input.mouse.y();
 	axis.hovered = thumb_rect.contains(input.mouse);
@@ -142,9 +150,7 @@ auto gse::gui::update_scroll_bar(scroll_axis& axis, const scroll_bar_input& inpu
 	if (axis.held) {
 		if (input.mouse_held) {
 			const float new_pos = mouse_axis - axis.grab;
-			const float new_ratio = travel > 0.f
-				? (input.horizontal ? (new_pos - input.track_rect.left()) / travel : (input.track_rect.top() - new_pos) / travel)
-				: 0.f;
+			const float new_ratio = travel > 0.f ? (input.horizontal ? (new_pos - input.track_rect.left()) / travel : (input.track_rect.top() - new_pos) / travel) : 0.f;
 			axis.offset = std::clamp(new_ratio, 0.f, 1.f) * max_scroll;
 			axis.target = axis.offset;
 		}
@@ -153,9 +159,7 @@ auto gse::gui::update_scroll_bar(scroll_axis& axis, const scroll_bar_input& inpu
 		}
 	}
 	if (input.mouse_pressed && !axis.hovered && !axis.held && input.track_rect.contains(input.mouse)) {
-		const float new_ratio = travel > 0.f
-			? (input.horizontal ? (mouse_axis - input.track_rect.left() - thumb_len * 0.5f) / travel : (input.track_rect.top() - mouse_axis - thumb_len * 0.5f) / travel)
-			: 0.f;
+		const float new_ratio = travel > 0.f ? (input.horizontal ? (mouse_axis - input.track_rect.left() - thumb_len * 0.5f) / travel : (input.track_rect.top() - mouse_axis - thumb_len * 0.5f) / travel) : 0.f;
 		axis.target = std::clamp(new_ratio, 0.f, 1.f) * max_scroll;
 		axis.offset = axis.target;
 		used_press = true;
@@ -178,18 +182,16 @@ auto gse::gui::draw_scroll_bar(const draw_context& ctx, const scroll_bar_result&
 
 	const scrollbar_skin& skin = ctx.style.scrollbar;
 
-	const interaction::press state{
-		.hovered = bar.hovered,
-		.held = axis.held,
-	};
+	const interaction::press state{ .hovered = bar.hovered, .held = axis.held };
 
-	draw::fill_surface(ctx, bar.track_rect, skin.track, {
-		.layer = ctx.current_layer,
-	});
+	draw::fill_surface(ctx, bar.track_rect, skin.track, { .layer = ctx.current_layer });
 
-	draw::fill_surface(ctx, bar.thumb_rect, state.select(skin.thumb), {
-		.layer = ctx.current_layer,
-	});
+	draw::fill_surface(
+		ctx,
+		bar.thumb_rect,
+		state.select(skin.thumb),
+		{ .layer = ctx.current_layer }
+	);
 }
 
 auto gse::gui::scroll_region(draw_context& ctx, const scroll_region_info& info) -> scroll_handle {
@@ -197,7 +199,9 @@ auto gse::gui::scroll_region(draw_context& ctx, const scroll_region_info& info) 
 		return {};
 	}
 
-	const rectf content_rect = ctx.current_menu->rect.inset({ ctx.style.padding, ctx.style.padding });
+	const rectf content_rect = ctx.current_menu->rect.inset(
+		{ ctx.style.padding, ctx.style.padding }
+	);
 
 	const float available_width = info.size.x() > 0.f ? info.size.x() : content_rect.right() - ctx.layout_cursor.x();
 
@@ -242,25 +246,26 @@ auto gse::gui::scroll_axis_advance(const draw_context& ctx, const rectf& visible
 
 	const float w = config.scrollbar_width;
 	const vec2f mouse = ctx.mouse_position();
-	const rectf track_rect = horizontal
-		? rectf::from_position_size({ visible_rect.left(), visible_rect.bottom() + w }, { visible_extent, w })
-		: rectf::from_position_size({ visible_rect.right() - w, visible_rect.top() }, { w, visible_extent });
+	const rectf track_rect = horizontal ? rectf::from_position_size({ visible_rect.left(), visible_rect.bottom() + w }, { visible_extent, w }) : rectf::from_position_size({ visible_rect.right() - w, visible_rect.top() }, { w, visible_extent });
 
 	if (ctx.hit_regions) {
 		ctx.hit_regions->register_resize_block(track_rect);
 		ctx.hit_regions->block_text_selection(track_rect);
 	}
 
-	const scroll_bar_result bar = update_scroll_bar(axis, {
-		.track_rect = track_rect,
-		.visible_extent = visible_extent,
-		.content_extent = axis.content,
-		.horizontal = horizontal,
-		.mouse = mouse,
-		.mouse_pressed = ctx.mouse_pressed() && ctx.input_available(),
-		.mouse_held = ctx.mouse_held(),
-		.min_thumb = config.scrollbar_min_height,
-	});
+	const scroll_bar_result bar = update_scroll_bar(
+		axis,
+		{
+			.track_rect = track_rect,
+			.visible_extent = visible_extent,
+			.content_extent = axis.content,
+			.horizontal = horizontal,
+			.mouse = mouse,
+			.mouse_pressed = ctx.mouse_pressed() && ctx.input_available(),
+			.mouse_held = ctx.mouse_held(),
+			.min_thumb = config.scrollbar_min_height,
+		}
+	);
 	if (bar.used_press) {
 		ctx.consume_press(mouse_button::button_1);
 	}
@@ -304,10 +309,18 @@ auto gse::gui::scroll_area(const draw_context& ctx, scroll_state& state, const r
 	if (state.auto_scroll_active) {
 		const vec2f mouse = ctx.mouse_position();
 		if (max_y > 0.f) {
-			apply_auto_scroll(state.y, auto_scroll_delta(state.auto_scroll_anchor.y() - mouse.y()), config.smooth_scrolling);
+			apply_auto_scroll(
+				state.y,
+				auto_scroll_delta(state.auto_scroll_anchor.y() - mouse.y()),
+				config.smooth_scrolling
+			);
 		}
 		if (max_x > 0.f) {
-			apply_auto_scroll(state.x, auto_scroll_delta(mouse.x() - state.auto_scroll_anchor.x()), config.smooth_scrolling);
+			apply_auto_scroll(
+				state.x,
+				auto_scroll_delta(mouse.x() - state.auto_scroll_anchor.x()),
+				config.smooth_scrolling
+			);
 		}
 		set_style(cursor::style::omni_move);
 		draw_auto_scroll_anchor(ctx, state.auto_scroll_anchor);
@@ -316,13 +329,37 @@ auto gse::gui::scroll_area(const draw_context& ctx, scroll_state& state, const r
 	const bool show_y = max_y > 0.f && (!config.auto_hide_scrollbar || in_region || state.y.held || state.y.hovered);
 	const bool show_x = max_x > 0.f && (!config.auto_hide_scrollbar || in_region || state.x.held || state.x.hovered);
 
-	scroll_axis_advance(ctx, visible_rect, config, state.y, visible_h, redirect ? 0.f : wheel.y(), false, show_y);
-	scroll_axis_advance(ctx, visible_rect, config, state.x, visible_w, wheel.x() + (redirect ? wheel.y() : 0.f), true, show_x);
+	scroll_axis_advance(
+		ctx,
+		visible_rect,
+		config,
+		state.y,
+		visible_h,
+		redirect ? 0.f : wheel.y(),
+		false,
+		show_y
+	);
+	scroll_axis_advance(
+		ctx,
+		visible_rect,
+		config,
+		state.x,
+		visible_w,
+		wheel.x() + (redirect ? wheel.y() : 0.f),
+		true,
+		show_x
+	);
 
 	return { state.x.offset, state.y.offset };
 }
 
 auto gse::gui::run_scroll_end(draw_context& ctx, scroll_state& state, const rectf& visible_rect, const float content_start_y, const float content_width, const scroll_config& config) -> void {
 	const float content_height = content_start_y - ctx.layout_cursor.y();
-	scroll_area(ctx, state, visible_rect, { std::max(content_width, visible_rect.width()), content_height }, config);
+	scroll_area(
+		ctx,
+		state,
+		visible_rect,
+		{ std::max(content_width, visible_rect.width()), content_height },
+		config
+	);
 }

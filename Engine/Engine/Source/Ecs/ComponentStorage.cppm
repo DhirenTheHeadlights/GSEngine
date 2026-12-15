@@ -80,7 +80,11 @@ export namespace gse {
 auto gse::access_counters::begin_read(const id type, const void* owner) -> void {
 	m_readers.fetch_add(1, std::memory_order_acq_rel);
 	const bool writer_is_self = m_writer_owner.load(std::memory_order_acquire) == owner;
-	assert(m_writers.load(std::memory_order_acquire) == 0 || writer_is_self, "data race: read access on component {} while another system is writing it (missing scheduler dependency)", type);
+	assert(
+		m_writers.load(std::memory_order_acquire) == 0 || writer_is_self,
+		"data race: read access on component {} while another system is writing it (missing scheduler dependency)",
+		type
+	);
 }
 
 auto gse::access_counters::end_read() -> void {
@@ -93,11 +97,19 @@ auto gse::access_counters::begin_write(const id type, const void* owner) -> void
 
 	if (prev_writers == 0) {
 		m_writer_owner.store(owner, std::memory_order_release);
-		assert(readers == 0, "data race: exclusive access on component {} while another system is reading it (missing scheduler dependency)", type);
+		assert(
+			readers == 0,
+			"data race: exclusive access on component {} while another system is reading it (missing scheduler dependency)",
+			type
+		);
 		return;
 	}
 
-	assert(m_writer_owner.load(std::memory_order_acquire) == owner, "data race: exclusive access on component {} while another system is already accessing it (missing scheduler dependency)", type);
+	assert(
+		m_writer_owner.load(std::memory_order_acquire) == owner,
+		"data race: exclusive access on component {} while another system is already accessing it (missing scheduler dependency)",
+		type
+	);
 }
 
 auto gse::access_counters::end_write() -> void {

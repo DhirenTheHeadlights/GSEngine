@@ -1,17 +1,25 @@
 module gse.ide.app:dock_impl;
 
-import std;
 import gse;
+import std;
 
 import :dock;
 
-gse::ide::dock_tree::dock_tree(const dock_tree& other) = default;
+gse::ide::dock_tree::dock_tree(
+	const dock_tree& other
+) = default;
 
-gse::ide::dock_tree::dock_tree(dock_tree&& other) noexcept = default;
+gse::ide::dock_tree::dock_tree(
+	dock_tree&& other
+) noexcept = default;
 
-auto gse::ide::dock_tree::operator=(const dock_tree& other) -> dock_tree& = default;
+auto gse::ide::dock_tree::operator=(
+	const dock_tree& other
+) -> dock_tree& = default;
 
-auto gse::ide::dock_tree::operator=(dock_tree&& other) noexcept -> dock_tree& = default;
+auto gse::ide::dock_tree::operator=(
+	dock_tree&& other
+) noexcept -> dock_tree& = default;
 
 auto gse::ide::is_leaf(const dock_node& node) -> bool {
 	return !node.first.exists() && !node.second.exists();
@@ -94,9 +102,7 @@ auto gse::ide::anchor_of(const dock_tree& tree, const id panel) -> std::optional
 	collect_nodes(tree, first ? split.second : split.first, sibling_nodes);
 
 	dock_anchor anchor{
-		.location = columns
-			? (first ? gui::dock::location::left : gui::dock::location::right)
-			: (first ? gui::dock::location::top : gui::dock::location::bottom),
+		.location = columns ? (first ? gui::dock::location::left : gui::dock::location::right) : (first ? gui::dock::location::top : gui::dock::location::bottom),
 		.ratio = first ? split.ratio : 1.f - split.ratio,
 	};
 	for (const id node_id : sibling_nodes) {
@@ -243,9 +249,12 @@ auto gse::ide::insert_panel(dock_tree& tree, const dock_insert& what) -> void {
 
 	const bool new_first = what.location == gui::dock::location::left || what.location == gui::dock::location::top;
 	dock_node* split = tree.nodes.try_get(split_id);
-	split->axis = what.location == gui::dock::location::left || what.location == gui::dock::location::right
-		? gui::layout::split_axis::columns
-		: gui::layout::split_axis::rows;
+	if (what.location == gui::dock::location::left || what.location == gui::dock::location::right) {
+		split->axis = gui::layout::split_axis::columns;
+	}
+	else {
+		split->axis = gui::layout::split_axis::rows;
+	}
 	split->first = new_first ? new_leaf : anchor;
 	split->second = new_first ? anchor : new_leaf;
 	split->ratio = std::clamp(new_first ? what.ratio : 1.f - what.ratio, 0.05f, 0.95f);
@@ -268,19 +277,14 @@ auto gse::ide::insert_group(dock_tree& from, dock_tree& to, const id group, cons
 		remove_panel(from, panel);
 	}
 
-	insert_panel(to, {
-		.panel = moved.front(),
-		.target = where.node,
-		.location = where.space.hot,
-	});
+	insert_panel(to, { .panel = moved.front(), .target = where.node, .location = where.space.hot });
 
 	const id landed = find_leaf(to, moved.front());
 	for (const id panel : moved | std::views::drop(1)) {
-		insert_panel(to, {
-			.panel = panel,
-			.target = landed,
-			.location = gui::dock::location::center,
-		});
+		insert_panel(
+			to,
+			{ .panel = panel, .target = landed, .location = gui::dock::location::center }
+		);
 	}
 
 	activate_panel(to, active);
@@ -378,19 +382,14 @@ auto gse::ide::place_node(const dock_tree& tree, const id node, const rectf& are
 	}
 
 	if (is_leaf(*current)) {
-		out.leaves.push_back({
-			.node = node,
-			.rect = area,
-		});
+		out.leaves.push_back({ .node = node, .rect = area });
 		return;
 	}
 
-	const gui::layout::split_result split = gui::layout::resolve_split(split_params_for(tree, *current, area, metrics, panels));
-	out.dividers.push_back({
-		.node = node,
-		.rect = split.divider,
-		.axis = current->axis,
-	});
+	const gui::layout::split_result split = gui::layout::resolve_split(
+		split_params_for(tree, *current, area, metrics, panels)
+	);
+	out.dividers.push_back({ .node = node, .rect = split.divider, .axis = current->axis });
 	place_node(tree, current->first, split.first, metrics, panels, out);
 	place_node(tree, current->second, split.second, metrics, panels, out);
 }
@@ -398,10 +397,7 @@ auto gse::ide::place_node(const dock_tree& tree, const id node, const rectf& are
 auto gse::ide::resolve(const dock_tree& tree, const rectf& frame, const dock_metrics& metrics, const std::span<const panel_desc> panels) -> dock_layout {
 	dock_layout out;
 	if (const id leaf = find_leaf(tree, tree.maximized); leaf.exists()) {
-		out.leaves.push_back({
-			.node = leaf,
-			.rect = frame,
-		});
+		out.leaves.push_back({ .node = leaf, .rect = frame });
 		return out;
 	}
 	place_node(tree, tree.root, frame, metrics, panels, out);
@@ -417,7 +413,11 @@ auto gse::ide::drag_split_ratios(dock_tree& tree, const id node, const rectf& ar
 	gui::layout::split_drag local = drag;
 	local.blocked = drag.blocked || (consumed && !current->divider_drag.dragging);
 
-	const gui::layout::split_result split = gui::layout::update_split(split_params_for(tree, *current, area, metrics, panels), local, current->divider_drag);
+	const gui::layout::split_result split = gui::layout::update_split(
+		split_params_for(tree, *current, area, metrics, panels),
+		local,
+		current->divider_drag
+	);
 	if (current->divider_drag.dragging) {
 		current->ratio = split.ratio;
 	}
@@ -438,9 +438,12 @@ auto gse::ide::update_dividers(dock_tree& tree, const rectf& frame, const dock_m
 }
 
 auto gse::ide::dragging_axis(const dock_tree& tree) -> std::optional<gui::layout::split_axis> {
-	const auto it = std::ranges::find_if(tree.nodes.items(), [](const dock_node& node) {
-		return node.divider_drag.dragging;
-	});
+	const auto it = std::ranges::find_if(
+		tree.nodes.items(),
+		[](const dock_node& node) {
+			return node.divider_drag.dragging;
+		}
+	);
 	if (it == tree.nodes.items().end()) {
 		return std::nullopt;
 	}
@@ -448,16 +451,22 @@ auto gse::ide::dragging_axis(const dock_tree& tree) -> std::optional<gui::layout
 }
 
 auto gse::ide::divider_at(const dock_layout& layout, const vec2f mouse) -> const dock_divider* {
-	const auto it = std::ranges::find_if(layout.dividers, [mouse](const dock_divider& divider) {
-		return divider.rect.contains(mouse);
-	});
+	const auto it = std::ranges::find_if(
+		layout.dividers,
+		[mouse](const dock_divider& divider) {
+			return divider.rect.contains(mouse);
+		}
+	);
 	return it == layout.dividers.end() ? nullptr : &*it;
 }
 
 auto gse::ide::drop_target(const dock_tree& tree, const dock_layout& layout, const dock_metrics& metrics, const dock_drag& drag, const vec2f mouse) -> std::optional<dock_drop> {
-	const auto hit = std::ranges::find_if(layout.leaves, [mouse](const dock_placement& leaf) {
-		return leaf.rect.contains(mouse);
-	});
+	const auto hit = std::ranges::find_if(
+		layout.leaves,
+		[mouse](const dock_placement& leaf) {
+			return leaf.rect.contains(mouse);
+		}
+	);
 	if (hit == layout.leaves.end()) {
 		return std::nullopt;
 	}
@@ -468,10 +477,7 @@ auto gse::ide::drop_target(const dock_tree& tree, const dock_layout& layout, con
 		return std::nullopt;
 	}
 
-	dock_drop drop{
-		.node = hit->node,
-		.space = gui::layout::dock_space(hit->rect, metrics.scale),
-	};
+	dock_drop drop{ .node = hit->node, .space = gui::layout::dock_space(hit->rect, metrics.scale) };
 
 	if (own_leaf) {
 		for (gui::dock::area& area : drop.space.areas) {
@@ -535,7 +541,12 @@ auto gse::ide::serialize_tree(const dock_tree& tree, const std::span<const panel
 	std::string out;
 	out.append(std::format("[{}]\n", where.header));
 	out.append(std::format("root = {}\n", slot_of_node(index_of, tree.root)));
-	out.append(std::format("maximized = {}\n", tree.maximized.exists() ? tree.maximized.tag() : std::string_view()));
+	out.append(
+		std::format(
+			"maximized = {}\n",
+			tree.maximized.exists() ? tree.maximized.tag() : std::string_view()
+		)
+	);
 	if (where.adopt_new_panels) {
 		out.append(std::format("known = {}\n", known));
 	}
@@ -580,7 +591,9 @@ auto gse::ide::deserialize_tree(const std::span<const layout_store::section> sec
 		if (!section.name.starts_with(where.node_prefix)) {
 			continue;
 		}
-		const std::string_view digits = std::string_view(section.name).substr(where.node_prefix.size());
+		const std::string_view digits = std::string_view(section.name).substr(
+			where.node_prefix.size()
+		);
 		std::size_t slot = 0;
 		if (std::from_chars(digits.data(), digits.data() + digits.size(), slot).ec != std::errc{}) {
 			continue;
@@ -625,7 +638,12 @@ auto gse::ide::deserialize_tree(const std::span<const layout_store::section> sec
 				}
 			}
 			if (node.active_panel >= node.panels.size()) {
-				node.active_panel = node.panels.empty() ? 0 : static_cast<std::uint32_t>(node.panels.size() - 1);
+				if (node.panels.empty()) {
+					node.active_panel = 0;
+				}
+				else {
+					node.active_panel = static_cast<std::uint32_t>(node.panels.size() - 1);
+				}
 			}
 			continue;
 		}
@@ -675,11 +693,14 @@ auto gse::ide::deserialize_tree(const std::span<const layout_store::section> sec
 		for (const panel_desc& desc : panels) {
 			const bool was_known = std::ranges::find(known, desc.name) != known.end();
 			if (!contains_panel(tree, desc.id) && !was_known && !desc.start_hidden) {
-				insert_panel(tree, {
-					.panel = desc.id,
-					.target = any_leaf(tree),
-					.location = gui::dock::location::center,
-				});
+				insert_panel(
+					tree,
+					{
+						.panel = desc.id,
+						.target = any_leaf(tree),
+						.location = gui::dock::location::center,
+					}
+				);
 			}
 		}
 	}
@@ -702,7 +723,13 @@ auto gse::ide::serialize_windows(const std::span<const dock_window_layout> windo
 		out.append(std::format("width = {}\n", window.size.x()));
 		out.append(std::format("height = {}\n", window.size.y()));
 		out.push_back('\n');
-		out.append(serialize_tree(window.tree, panels, window_tree_sections(static_cast<std::size_t>(index))));
+		out.append(
+			serialize_tree(
+				window.tree,
+				panels,
+				window_tree_sections(static_cast<std::size_t>(index))
+			)
+		);
 	}
 	return out;
 }
@@ -714,7 +741,9 @@ auto gse::ide::deserialize_windows(const std::span<const layout_store::section> 
 		if (!section.name.starts_with(dock_window_section_prefix)) {
 			continue;
 		}
-		const std::string_view digits = std::string_view(section.name).substr(dock_window_section_prefix.size());
+		const std::string_view digits = std::string_view(section.name).substr(
+			dock_window_section_prefix.size()
+		);
 		std::size_t slot = 0;
 		const auto parsed = std::from_chars(digits.data(), digits.data() + digits.size(), slot);
 		if (parsed.ec != std::errc{} || parsed.ptr != digits.data() + digits.size()) {
@@ -737,7 +766,11 @@ auto gse::ide::deserialize_windows(const std::span<const layout_store::section> 
 
 	std::vector<dock_window_layout> out;
 	for (const auto& [slot, section] : raw) {
-		std::optional<dock_tree> tree = deserialize_tree(sections, panels, window_tree_sections(slot));
+		std::optional<dock_tree> tree = deserialize_tree(
+			sections,
+			panels,
+			window_tree_sections(slot)
+		);
 		if (!tree) {
 			continue;
 		}
@@ -783,7 +816,9 @@ auto gse::ide::deserialize_anchors(const std::span<const layout_store::section> 
 		if (!section.name.starts_with(dock_anchor_section_prefix)) {
 			continue;
 		}
-		const std::string_view name = std::string_view(section.name).substr(dock_anchor_section_prefix.size());
+		const std::string_view name = std::string_view(section.name).substr(
+			dock_anchor_section_prefix.size()
+		);
 		const auto owner = std::ranges::find(panels, name, &panel_desc::name);
 		const auto names = section.values.find("panels");
 		if (owner == panels.end() || names == section.values.end()) {
@@ -823,9 +858,12 @@ auto gse::ide::dock_shelf_bands::occupied(const gui::panel_edge edge) const -> b
 }
 
 auto gse::ide::dock_shelf_bands::contains(const vec2f point) const -> bool {
-	return std::ranges::any_of(bands, [point](const rectf& band) {
-		return band.width() > 0.f && band.height() > 0.f && band.contains(point);
-	});
+	return std::ranges::any_of(
+		bands,
+		[point](const rectf& band) {
+			return band.width() > 0.f && band.height() > 0.f && band.contains(point);
+		}
+	);
 }
 
 auto gse::ide::shelf_band_thickness(const gui::style& sty) -> float {
@@ -847,20 +885,44 @@ auto gse::ide::shelf_bands(const rectf& frame, const std::span<const dock_shelf_
 
 		switch (edge) {
 			case gui::panel_edge::left:
-				out.bands[static_cast<std::size_t>(edge)] = rectf::from_position_size(area.top_left(), { band_extent, area.height() });
-				out.inner = rectf::from_position_size({ area.left() + band_extent, area.top() }, { area.width() - band_extent, area.height() });
+				out.bands[static_cast<std::size_t>(edge)] = rectf::from_position_size(
+					area.top_left(),
+					{ band_extent, area.height() }
+				);
+				out.inner = rectf::from_position_size(
+					{ area.left() + band_extent, area.top() },
+					{ area.width() - band_extent, area.height() }
+				);
 				break;
 			case gui::panel_edge::right:
-				out.bands[static_cast<std::size_t>(edge)] = rectf::from_position_size({ area.right() - band_extent, area.top() }, { band_extent, area.height() });
-				out.inner = rectf::from_position_size(area.top_left(), { area.width() - band_extent, area.height() });
+				out.bands[static_cast<std::size_t>(edge)] = rectf::from_position_size(
+					{ area.right() - band_extent, area.top() },
+					{ band_extent, area.height() }
+				);
+				out.inner = rectf::from_position_size(
+					area.top_left(),
+					{ area.width() - band_extent, area.height() }
+				);
 				break;
 			case gui::panel_edge::top:
-				out.bands[static_cast<std::size_t>(edge)] = rectf::from_position_size(area.top_left(), { area.width(), band_extent });
-				out.inner = rectf::from_position_size({ area.left(), area.top() - band_extent }, { area.width(), area.height() - band_extent });
+				out.bands[static_cast<std::size_t>(edge)] = rectf::from_position_size(
+					area.top_left(),
+					{ area.width(), band_extent }
+				);
+				out.inner = rectf::from_position_size(
+					{ area.left(), area.top() - band_extent },
+					{ area.width(), area.height() - band_extent }
+				);
 				break;
 			case gui::panel_edge::bottom:
-				out.bands[static_cast<std::size_t>(edge)] = rectf::from_position_size({ area.left(), area.bottom() + band_extent }, { area.width(), band_extent });
-				out.inner = rectf::from_position_size(area.top_left(), { area.width(), area.height() - band_extent });
+				out.bands[static_cast<std::size_t>(edge)] = rectf::from_position_size(
+					{ area.left(), area.bottom() + band_extent },
+					{ area.width(), band_extent }
+				);
+				out.inner = rectf::from_position_size(
+					area.top_left(),
+					{ area.width(), area.height() - band_extent }
+				);
 				break;
 		}
 	}
@@ -874,13 +936,25 @@ auto gse::ide::shelf_body(const rectf& inner, const gui::panel_edge edge, const 
 
 	switch (edge) {
 		case gui::panel_edge::left:
-			return rectf::from_position_size(area.top_left(), { area.width() * clamped, area.height() });
+			return rectf::from_position_size(
+				area.top_left(),
+				{ area.width() * clamped, area.height() }
+			);
 		case gui::panel_edge::right:
-			return rectf::from_position_size({ area.right() - area.width() * clamped, area.top() }, { area.width() * clamped, area.height() });
+			return rectf::from_position_size(
+				{ area.right() - area.width() * clamped, area.top() },
+				{ area.width() * clamped, area.height() }
+			);
 		case gui::panel_edge::top:
-			return rectf::from_position_size(area.top_left(), { area.width(), area.height() * clamped });
+			return rectf::from_position_size(
+				area.top_left(),
+				{ area.width(), area.height() * clamped }
+			);
 		case gui::panel_edge::bottom:
-			return rectf::from_position_size({ area.left(), area.bottom() + area.height() * clamped }, { area.width(), area.height() * clamped });
+			return rectf::from_position_size(
+				{ area.left(), area.bottom() + area.height() * clamped },
+				{ area.width(), area.height() * clamped }
+			);
 	}
 	return {};
 }
@@ -915,7 +989,9 @@ auto gse::ide::deserialize_shelf(const std::span<const layout_store::section> se
 		if (!section.name.starts_with(dock_shelf_section_prefix)) {
 			continue;
 		}
-		const std::string_view digits = std::string_view(section.name).substr(dock_shelf_section_prefix.size());
+		const std::string_view digits = std::string_view(section.name).substr(
+			dock_shelf_section_prefix.size()
+		);
 		std::size_t slot = 0;
 		const auto parsed = std::from_chars(digits.data(), digits.data() + digits.size(), slot);
 		if (parsed.ec != std::errc{} || parsed.ptr != digits.data() + digits.size()) {

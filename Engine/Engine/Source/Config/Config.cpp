@@ -478,3 +478,39 @@ auto gse::config::profile_dir() -> const std::filesystem::path& {
 auto gse::config::captures_dir() -> const std::filesystem::path& {
 	return table().captures;
 }
+
+auto gse::config::screenshots_dir() -> std::filesystem::path {
+	return captures_dir() / "screenshots";
+}
+
+auto gse::config::prune_oldest(const std::filesystem::path& dir, const std::size_t keep, const retention_filter& filter) -> void {
+	std::error_code ec;
+	std::vector<std::pair<std::filesystem::file_time_type, std::filesystem::path>> existing;
+	for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
+		if (filter(entry)) {
+			existing.emplace_back(entry.last_write_time(ec), entry.path());
+		}
+	}
+
+	std::ranges::sort(existing, std::ranges::greater{}, [](const auto& row) {
+		return row.first;
+	});
+
+	for (const auto& stale : existing | std::views::drop(keep) | std::views::values) {
+		std::filesystem::remove_all(stale, ec);
+	}
+}
+
+auto gse::config::prune_older_than(const std::filesystem::path& dir, const std::filesystem::file_time_type cutoff, const retention_filter& filter) -> void {
+	std::error_code ec;
+	std::vector<std::filesystem::path> stale;
+	for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
+		if (filter(entry) && entry.last_write_time(ec) < cutoff) {
+			stale.push_back(entry.path());
+		}
+	}
+
+	for (const std::filesystem::path& path : stale) {
+		std::filesystem::remove_all(path, ec);
+	}
+}

@@ -1,5 +1,9 @@
 module gse.graphics:light_packing_impl;
 
+import gse.core;
+import gse.ecs;
+import gse.math;
+import gse.physics;
 import std;
 
 import :atmosphere_renderer;
@@ -9,11 +13,6 @@ import :light_packing;
 import :point_light;
 import :shared_shaders;
 import :spot_light;
-
-import gse.core;
-import gse.ecs;
-import gse.math;
-import gse.physics;
 
 namespace gse::renderer::light_packing {
 	auto reach(

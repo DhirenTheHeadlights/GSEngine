@@ -23,9 +23,15 @@ namespace gse::ide::analysis {
 }
 
 auto gse::ide::analysis::contains_insensitive(const std::string_view haystack, const std::string_view needle) -> bool {
-	return !std::ranges::search(haystack, needle, [](const char lhs, const char rhs) {
-		return std::tolower(static_cast<unsigned char>(lhs)) == std::tolower(static_cast<unsigned char>(rhs));
-	}).empty();
+	return !std::ranges::search(
+		haystack,
+		needle,
+		[](const char lhs, const char rhs) {
+			return std::tolower(static_cast<unsigned char>(lhs)) == std::tolower(
+				static_cast<unsigned char>(rhs)
+			);
+		}
+	).empty();
 }
 
 auto gse::ide::analysis::gcc_diagnostics::is_module_unavailable(const std::string_view message) -> bool {
@@ -40,13 +46,19 @@ auto gse::ide::analysis::gcc_diagnostics::is_module_unavailable(const std::strin
 		"should have been declared inside",
 		"compiled module file is",
 	};
-	return std::ranges::any_of(fragments, [message](const std::string_view fragment) {
-		return contains_insensitive(message, fragment);
-	});
+	return std::ranges::any_of(
+		fragments,
+		[message](const std::string_view fragment) {
+			return contains_insensitive(message, fragment);
+		}
+	);
 }
 
 auto gse::ide::analysis::gcc_diagnostics::is_module_unavailable(const std::span<const gse::analysis::diagnostic> diagnostics) -> bool {
-	return std::ranges::any_of(diagnostics, [](const gse::analysis::diagnostic& diagnostic) {
-		return is_module_unavailable(diagnostic.message);
-	});
+	return std::ranges::any_of(
+		diagnostics,
+		[](const gse::analysis::diagnostic& diagnostic) {
+			return is_module_unavailable(diagnostic.message);
+		}
+	);
 }

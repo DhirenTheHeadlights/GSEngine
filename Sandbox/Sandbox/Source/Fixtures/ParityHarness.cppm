@@ -1,7 +1,7 @@
 export module sandbox:parity_harness;
 
-import std;
 import gse;
+import std;
 
 export namespace sandbox {
 	auto physics_parity_world_setup(
@@ -11,8 +11,7 @@ export namespace sandbox {
 }
 
 export namespace sandbox::physics_parity {
-	struct [[= gse::system_state<"Physics Parity">{}]]
-	data {
+	struct [[= gse::system_state<"Physics Parity">{}]] data {
 		int steps_run = 0;
 		int max_steps = 200;
 		std::uint64_t hash = 1469598103934665603ull;

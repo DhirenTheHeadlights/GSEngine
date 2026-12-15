@@ -1,5 +1,8 @@
 module gse.graphics:hull_mesh_impl;
 
+import gse.assert;
+import gse.math;
+import gse.physics;
 import std;
 
 import :hull_mesh;
@@ -7,13 +10,13 @@ import :material;
 import :mesh;
 import :primitive_specs;
 
-import gse.assert;
-import gse.math;
-import gse.physics;
-
 auto gse::build_hull_meshes(const surface_spec& surface, const std::span<const vec3<length>> points) -> std::vector<mesh_data> {
 	const auto hull = physics::build_convex_hull(points);
-	assert(hull.valid(), "a hull primitive needs a valid convex hull, but {} points produced none", points.size());
+	assert(
+		hull.valid(),
+		"a hull primitive needs a valid convex hull, but {} points produced none",
+		points.size()
+	);
 
 	std::vector<vertex> vertices;
 	vertices.reserve(hull.face_loop.size());

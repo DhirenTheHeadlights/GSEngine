@@ -1,10 +1,10 @@
 export module gse.graphics:interaction;
 
+import gse.core;
+import gse.math;
+import gse.time;
 import std;
 
-import gse.core;
-import gse.time;
-import gse.math;
 import :types;
 import :widget_skin;
 
@@ -114,9 +114,7 @@ auto gse::gui::interaction::register_click(click_state& state, const vec2f pos) 
 	constexpr time multi_click_interval = milliseconds(400.f);
 	constexpr float multi_click_slop = 4.f;
 	const auto elapsed = state.since_last.reset();
-	const bool near_last = elapsed <= multi_click_interval
-		&& std::abs(pos.x() - state.last_pos.x()) <= multi_click_slop
-		&& std::abs(pos.y() - state.last_pos.y()) <= multi_click_slop;
+	const bool near_last = elapsed <= multi_click_interval && std::abs(pos.x() - state.last_pos.x()) <= multi_click_slop && std::abs(pos.y() - state.last_pos.y()) <= multi_click_slop;
 	state.count = near_last ? state.count % 3 + 1 : 1;
 	state.last_pos = pos;
 	return state.count;
@@ -192,14 +190,19 @@ auto gse::gui::interaction::press_from(id& hot, id& active, const id widget, con
 }
 
 auto gse::gui::interaction::press_in_rect(const draw_context& ctx, id& hot, id& active, const id widget, const press_info& info) -> press {
-	return press_from(hot, active, widget, {
-		.hovered = ctx.hovers(info.rect),
-		.pressed_on_widget = ctx.mouse_pressed_for(info.rect),
-		.released = ctx.mouse_released(),
-		.within_slop = ctx.within_click_slop(),
-		.enabled = info.enabled,
-		.selected = info.selected,
-	});
+	return press_from(
+		hot,
+		active,
+		widget,
+		{
+			.hovered = ctx.hovers(info.rect),
+			.pressed_on_widget = ctx.mouse_pressed_for(info.rect),
+			.released = ctx.mouse_released(),
+			.within_slop = ctx.within_click_slop(),
+			.enabled = info.enabled,
+			.selected = info.selected,
+		}
+	);
 }
 
 auto gse::gui::interaction::dismissed_by_outside_press(const draw_context& ctx, const dismiss_info& info) -> bool {
@@ -210,7 +213,10 @@ auto gse::gui::interaction::dismissed_by_outside_press(const draw_context& ctx, 
 	if (info.body.contains(position)) {
 		return false;
 	}
-	return !std::ranges::any_of(info.keep_open, [position](const rectf& rect) {
-		return rect.contains(position);
-	});
+	return !std::ranges::any_of(
+		info.keep_open,
+		[position](const rectf& rect) {
+			return rect.contains(position);
+		}
+	);
 }

@@ -1,12 +1,11 @@
 export module gse.physics:bounding_box;
 
+import gse.math;
+import gse.meta;
 import std;
 
 import :convex_hull;
 import :transform_component;
-
-import gse.math;
-import gse.meta;
 
 export namespace gse::physics {
 	struct box_shape {
@@ -32,14 +31,30 @@ export namespace gse::physics {
 		variant_type value;
 
 		collision_shape();
-		collision_shape(box_shape shape);
-		collision_shape(sphere_shape shape);
-		collision_shape(capsule_shape shape);
-		collision_shape(hull_shape shape);
-		collision_shape(const collision_shape&) = default;
-		collision_shape(collision_shape&&) = default;
-		auto operator=(const collision_shape&) -> collision_shape& = default;
-		auto operator=(collision_shape&&) -> collision_shape& = default;
+		collision_shape(
+			box_shape shape
+		);
+		collision_shape(
+			sphere_shape shape
+		);
+		collision_shape(
+			capsule_shape shape
+		);
+		collision_shape(
+			hull_shape shape
+		);
+		collision_shape(
+			const collision_shape&
+		) = default;
+		collision_shape(
+			collision_shape&&
+		) = default;
+		auto operator=(
+			const collision_shape&
+		) -> collision_shape& = default;
+		auto operator=(
+			collision_shape&&
+		) -> collision_shape& = default;
 		~collision_shape() = default;
 
 		auto index() const -> std::size_t;
@@ -90,9 +105,7 @@ export namespace gse {
 		vec3<position> min;
 
 		auto overlaps(const aabb& other, const length margin = meters(0.f)) const -> bool {
-			return min.x() - margin <= other.max.x() && max.x() + margin >= other.min.x() &&
-				min.y() - margin <= other.max.y() && max.y() + margin >= other.min.y() &&
-				min.z() - margin <= other.max.z() && max.z() + margin >= other.min.z();
+			return min.x() - margin <= other.max.x() && max.x() + margin >= other.min.x() && min.y() - margin <= other.max.y() && max.y() + margin >= other.min.y() && min.z() - margin <= other.max.z() && max.z() + margin >= other.min.z();
 		}
 	};
 
@@ -131,10 +144,18 @@ export namespace gse {
 			const physics::transform_component& tc
 		);
 
-		bounding_box(const bounding_box&);
-		bounding_box(bounding_box&&);
-		auto operator=(const bounding_box&) -> bounding_box&;
-		auto operator=(bounding_box&&) -> bounding_box&;
+		bounding_box(
+			const bounding_box&
+		);
+		bounding_box(
+			bounding_box&&
+		);
+		auto operator=(
+			const bounding_box&
+		) -> bounding_box&;
+		auto operator=(
+			bounding_box&&
+		) -> bounding_box&;
 		~bounding_box();
 
 		auto aabb() const -> aabb;
@@ -167,24 +188,19 @@ export namespace gse {
 }
 
 gse::physics::collision_shape::collision_shape()
-	: value(box_shape{}) {
-}
+	: value(box_shape{}) {}
 
 gse::physics::collision_shape::collision_shape(const box_shape shape)
-	: value(shape) {
-}
+	: value(shape) {}
 
 gse::physics::collision_shape::collision_shape(const sphere_shape shape)
-	: value(shape) {
-}
+	: value(shape) {}
 
 gse::physics::collision_shape::collision_shape(const capsule_shape shape)
-	: value(shape) {
-}
+	: value(shape) {}
 
 gse::physics::collision_shape::collision_shape(const hull_shape shape)
-	: value(shape) {
-}
+	: value(shape) {}
 
 auto gse::physics::collision_shape::index() const -> std::size_t {
 	return value.index();
@@ -211,66 +227,83 @@ auto gse::physics::inverse_diagonal_inertia(const vec3<inertia>& moments) -> mat
 auto gse::physics::mass_properties_of(const collision_shape& shape, const mass m, const convex_hull* hull) -> mass_properties {
 	mass_properties result;
 	match(shape)
-		.if_is([&](const box_shape& s) {
-			const auto x = s.size.x() * s.size.x();
-			const auto y = s.size.y() * s.size.y();
-			const auto z = s.size.z() * s.size.z();
-			const inertia ix = m * (y + z) / 12.f / (rad * rad);
-			const inertia iy = m * (x + z) / 12.f / (rad * rad);
-			const inertia iz = m * (x + y) / 12.f / (rad * rad);
-			result = {
-				.inv_inertia_body = inverse_diagonal_inertia(vec3<inertia>(ix, iy, iz)),
-				.centroid = {}
-			};
-		})
-		.else_if_is([&](const sphere_shape& s) {
-			const inertia i = m * s.radius * s.radius * (2.f / 5.f) / (rad * rad);
-			result = {
-				.inv_inertia_body = inverse_diagonal_inertia(vec3<inertia>(i, i, i)),
-				.centroid = {}
-			};
-		})
-		.else_if_is([&](const capsule_shape& s) {
-			const float pi = std::numbers::pi_v<float>;
-			const auto r_squared = s.radius * s.radius;
-			const auto h_squared = s.half_height * s.half_height;
-			const volume barrel_volume = 2.f * pi * r_squared * s.half_height;
-			const volume cap_volume = 4.f / 3.f * pi * r_squared * s.radius;
-			const volume total_volume = barrel_volume + cap_volume;
-			if (total_volume <= volume{}) {
-				return;
+		.if_is(
+			[&](const box_shape& s) {
+				const auto x = s.size.x() * s.size.x();
+				const auto y = s.size.y() * s.size.y();
+				const auto z = s.size.z() * s.size.z();
+				const inertia ix = m * (y + z) / 12.f / (rad * rad);
+				const inertia iy = m * (x + z) / 12.f / (rad * rad);
+				const inertia iz = m * (x + y) / 12.f / (rad * rad);
+				result = {
+					.inv_inertia_body = inverse_diagonal_inertia(vec3<inertia>(ix, iy, iz)),
+					.centroid = {},
+				};
 			}
-			const mass barrel_mass = m * (barrel_volume / total_volume);
-			const mass cap_mass = m - barrel_mass;
-			const inertia axial = (barrel_mass * r_squared * 0.5f + cap_mass * r_squared * (2.f / 5.f)) / (rad * rad);
-			const inertia transverse = (barrel_mass * (h_squared / 3.f + r_squared * 0.25f) +
-				cap_mass * (h_squared + s.half_height * s.radius * 0.75f + r_squared * (2.f / 5.f))) / (rad * rad);
-			result = {
-				.inv_inertia_body = inverse_diagonal_inertia(vec3<inertia>(transverse, axial, transverse)),
-				.centroid = {}
-			};
-		})
-		.else_if_is([&](const hull_shape&) {
-			if (hull == nullptr || !hull->valid()) {
-				return;
+		)
+		.else_if_is(
+			[&](const sphere_shape& s) {
+				const inertia i = m * s.radius * s.radius * (2.f / 5.f) / (rad * rad);
+				result = {
+					.inv_inertia_body = inverse_diagonal_inertia(vec3<inertia>(i, i, i)),
+					.centroid = {},
+				};
 			}
-			const auto terms = integrate_hull(*hull);
-			if (terms.total_volume <= volume{} || m <= mass{}) {
-				return;
+		)
+		.else_if_is(
+			[&](const capsule_shape& s) {
+				const float pi = std::numbers::pi_v<float>;
+				const auto r_squared = s.radius * s.radius;
+				const auto h_squared = s.half_height * s.half_height;
+				const volume barrel_volume = 2.f * pi * r_squared * s.half_height;
+				const volume cap_volume = 4.f / 3.f * pi * r_squared * s.radius;
+				const volume total_volume = barrel_volume + cap_volume;
+				if (total_volume <= volume{}) {
+					return;
+				}
+				const mass barrel_mass = m * (barrel_volume / total_volume);
+				const mass cap_mass = m - barrel_mass;
+				const inertia axial = (barrel_mass * r_squared * 0.5f + cap_mass * r_squared * (2.f / 5.f)) / (rad * rad);
+				const inertia transverse = (barrel_mass * (h_squared / 3.f + r_squared * 0.25f) + cap_mass * (h_squared + s.half_height * s.radius * 0.75f + r_squared * (2.f / 5.f))) / (rad * rad);
+				result = {
+					.inv_inertia_body = inverse_diagonal_inertia(
+						vec3<inertia>(transverse, axial, transverse)
+					),
+					.centroid = {},
+				};
 			}
-			const auto scale = m / (terms.total_volume * kilograms_per_cubic_meter(1.f));
-			result = {
-				.inv_inertia_body = (terms.unit_density_tensor * scale).inverse(),
-				.centroid = terms.centroid
-			};
-		});
+		)
+		.else_if_is(
+			[&](const hull_shape&) {
+				if (hull == nullptr || !hull->valid()) {
+					return;
+				}
+				const auto terms = integrate_hull(*hull);
+				if (terms.total_volume <= volume{} || m <= mass{}) {
+					return;
+				}
+				const auto scale = m / (terms.total_volume * kilograms_per_cubic_meter(1.f));
+				result = {
+					.inv_inertia_body = (terms.unit_density_tensor * scale).inverse(),
+					.centroid = terms.centroid,
+				};
+			}
+		);
 	return result;
 }
 
-gse::bounding_box::bounding_box(const bounding_box&) = default;
-gse::bounding_box::bounding_box(bounding_box&&) = default;
-auto gse::bounding_box::operator=(const bounding_box&) -> bounding_box& = default;
-auto gse::bounding_box::operator=(bounding_box&&) -> bounding_box& = default;
+gse::bounding_box::bounding_box(
+	const bounding_box&
+) = default;
+gse::bounding_box::bounding_box(
+	bounding_box&&
+) = default;
+auto gse::bounding_box::operator=(
+	const bounding_box&
+) -> bounding_box& = default;
+auto gse::bounding_box::operator=(
+	bounding_box&&
+) -> bounding_box& = default;
 gse::bounding_box::~bounding_box() = default;
 
 auto gse::collision_information::axis() const -> gse::axis {
@@ -284,33 +317,32 @@ auto gse::collision_information::axis() const -> gse::axis {
 }
 
 gse::bounding_box::bounding_box(const physics::transform_component& tc, const physics::box_shape& shape)
-	: m_center(tc.position), m_orientation(tc.orientation), m_half_extents(shape.size.x() * 0.5f, shape.size.y() * 0.5f, shape.size.z() * 0.5f) {
-}
+	: m_center(tc.position)
+	, m_orientation(tc.orientation)
+	, m_half_extents(shape.size.x() * 0.5f, shape.size.y() * 0.5f, shape.size.z() * 0.5f) {}
 
 gse::bounding_box::bounding_box(const physics::transform_component& tc, const physics::sphere_shape& shape)
-	: m_center(tc.position), m_orientation(tc.orientation), m_half_extents(shape.radius, shape.radius, shape.radius) {
-}
+	: m_center(tc.position)
+	, m_orientation(tc.orientation)
+	, m_half_extents(shape.radius, shape.radius, shape.radius) {}
 
 gse::bounding_box::bounding_box(const physics::transform_component& tc, const physics::capsule_shape& shape)
-	: m_center(tc.position), m_orientation(tc.orientation), m_half_extents(shape.radius, shape.half_height + shape.radius, shape.radius) {
-}
+	: m_center(tc.position)
+	, m_orientation(tc.orientation)
+	, m_half_extents(shape.radius, shape.half_height + shape.radius, shape.radius) {}
 
 gse::bounding_box::bounding_box(const physics::transform_component& tc, const physics::convex_hull& hull)
-	: m_center(tc.position), m_orientation(tc.orientation), m_half_extents(physics::hull_half_extents(hull)) {
-}
+	: m_center(tc.position)
+	, m_orientation(tc.orientation)
+	, m_half_extents(physics::hull_half_extents(hull)) {}
 
 gse::bounding_box::bounding_box(const physics::transform_component& tc)
-	: m_center(tc.position), m_orientation(tc.orientation), m_half_extents{} {
-}
+	: m_center(tc.position), m_orientation(tc.orientation), m_half_extents{} {}
 
 auto gse::bounding_box::aabb() const -> gse::aabb {
 	const auto rotation = mat3_cast(m_orientation);
-	const auto extent = abs(rotation[0]) * m_half_extents.x() + abs(rotation[1]) * m_half_extents.y() +
-		abs(rotation[2]) * m_half_extents.z();
-	return {
-		.max = m_center + extent,
-		.min = m_center - extent,
-	};
+	const auto extent = abs(rotation[0]) * m_half_extents.x() + abs(rotation[1]) * m_half_extents.y() + abs(rotation[2]) * m_half_extents.z();
+	return { .max = m_center + extent, .min = m_center - extent };
 }
 
 auto gse::bounding_box::obb() const -> gse::obb {

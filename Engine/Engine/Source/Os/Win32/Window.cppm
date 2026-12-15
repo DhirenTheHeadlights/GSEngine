@@ -218,7 +218,6 @@ export namespace gse::window {
 		int chrome_resize_exclude_y1 = 0;
 		composition_probe last_composition;
 		[[= shared]] gpu::present_mode present_mode = gpu::present_mode::fifo;
-		bool attached = false;
 		[[= shared]] task::concurrent_queue<input::event> input_events;
 	};
 
@@ -263,19 +262,21 @@ export namespace gse::window {
 		]]
 		std::string title;
 
-		gse::display_mode current_display_mode = gse::display_mode::windowed;
-		[[= shared]] gpu::present_mode current_present_mode = gpu::present_mode::fifo;
 		[[
-			= settings::describe<"Hide the cursor because another process hosts the rendered surface.">{},
+			= settings::describe<"Shell application id that groups the app's windows and pins on the taskbar. Empty keeps "
+									  "the id Windows derives from the executable path.">{},
 			= settings::app_scope{}
 		]]
-		bool cursor_suppressed = false;
+		std::string app_id;
 
 		[[
-			= settings::describe<"Render into a surface shared with a host process instead of presenting a swapchain.">{},
+			= settings::describe<"Executable a taskbar pin of this app launches. Empty pins whatever executable is running.">{},
 			= settings::app_scope{}
 		]]
-		bool attached = false;
+		std::filesystem::path relaunch_executable;
+
+		gse::display_mode current_display_mode = gse::display_mode::windowed;
+		[[= shared]] gpu::present_mode current_present_mode = gpu::present_mode::fifo;
 
 		[[= shared]] bool current_cursor_captured = false;
 		bool restore_maximized = false;
@@ -346,4 +347,33 @@ export namespace gse::window {
 	auto show(
 		data& d
 	) -> void;
+
+	[[nodiscard]] auto create_hidden_surface(
+		window_surface& s,
+		vec2i size
+	) -> bool;
+
+	auto destroy_hidden_surface(
+		window_surface& s
+	) -> void;
+
+	auto set_cursor_capture(
+		window_surface& s,
+		bool capture
+	) -> void;
+
+	[[nodiscard]] auto enumerate_resolutions(
+		int monitor_index
+	) -> std::vector<resolution_info>;
+
+	[[nodiscard]] auto display_resolution(
+		int monitor_index
+	) -> std::optional<resolution_info>;
+
+	[[nodiscard]] auto enter_exclusive_mode(
+		int monitor_index,
+		const resolution_info& resolution
+	) -> bool;
+
+	auto leave_exclusive_mode() -> void;
 }

@@ -10,8 +10,8 @@ import :button_widget;
 import :gui;
 import :render_layer;
 import :styles;
-import :types;
 import :symbols;
+import :types;
 
 namespace gse::gui {
 	[[nodiscard]] auto has_side_accent(

@@ -2,7 +2,7 @@
 
 The master record of what GSE verifies, how each check runs, and where the gaps are. Update the status table when a check is added, wired or retired. When a planned item lands, delete its plan text and keep only the row.
 
-What the testing effort is converging on, with status per check, lives in [testing_program_plan.md](testing_program_plan.md). This file is what verifies today; that one is the goal.
+What the testing effort is converging on, with status per check, lives in the testing goal record, [Sandbox/docs/testing_program_goal.md](../Sandbox/docs/testing_program_goal.md). This file is what verifies today; that one is the goal.
 
 ## Status
 
@@ -15,7 +15,7 @@ What the testing effort is converging on, with status per check, lives in [testi
 | Compile | Semantic token contract | `Engine/Tools/TokenPlugin/SemanticContract.cpp`, `Engine/Tools/TokenPlugin/CheckSemanticContract.cmake` | custom command on `gse_tokens_plugin` | build error | yes, every build that calls `gse_token_plugin` |
 | Runtime | Math contracts (`pre`, `contract_assert`) | `gse.math`: vec/mat indexing, inverse, asin/acos, sqrt, fmod, look_at, perspective, orthographic, SIMD spans, rect/circle | Debug and RelWithDebInfo; `ignore` in Release | `assert_fail` exits 3 | only when a run hits one |
 | Runtime | `gse::assert` | everywhere | any run | logs `[Assertion Failure]`, exits 3 | only when a run hits one |
-| Unit | Units, vector/matrix/quaternion math, binary archive, bitstream and packet sequencing, ring buffers and work stealing, settings merge-on-save, SDK feed ordering and round trip | `Math/Tests/Units.cppm`, `Math/Tests/Math.cppm`, `Containers/Tests/Archive.cppm`, `Network/Tests/Net.cppm`, `Concurrency/Tests/Concurrency.cppm`, `Save/Tests/SaveRegistry.cppm`, `Sdk/Tests/Feed.cppm` | `Sandbox.exe --engine-test-all`, `--engine-test-tags units,math,archive,net,concurrency,save_registry,feed` | non-zero exit, `[error]` lines under the `test` category | yes, `ci.yml` on push and pull request |
+| Unit | Units, vector/matrix/quaternion math, binary archive, bitstream and packet sequencing, ring buffers and work stealing, settings merge-on-save, SDK feed ordering and round trip, command-line argument round trip, test report text | `Math/Tests/Units.cppm`, `Math/Tests/Math.cppm`, `Containers/Tests/Archive.cppm`, `Network/Tests/Net.cppm`, `Concurrency/Tests/Concurrency.cppm`, `Save/Tests/SaveRegistry.cppm`, `Sdk/Tests/Feed.cppm`, `Meta/Tests/Args.cppm`, `Test/Tests/Report.cppm` | `Sandbox.exe --engine-test-all`, `--engine-test-tags units,math,archive,net,concurrency,save_registry,feed,args,report`; from an agent chat, `gse_run` with `tests: {}` | non-zero exit, `[error]` lines under the `test` category; `gse_run` also returns the counts and the failing names | yes, `ci.yml` on push and pull request |
 | Violation | Math `pre` / `contract_assert` reporting | `Math/Tests/Contracts.cppm` | the same run re-launches the exe with `--engine-test-only <name>` per test | passes only when the child exits 3 and its report names the predicate | runs in CI but reports skipped: the preset is Release, where contracts are `ignore` |
 | Scenario | 61 annotated scenarios | `Sandbox/Source/Sandbox/Scenarios.cppm` | `Sandbox.exe --engine-bench-scenario <name>` | logs p50/p95/p99 and a world-state hash; exits 1 on any recorded failure | `pyramid_cpu` and `rollback_reference` in `ci.yml` |
 | Scenario | Scenario expectations | `gse::scenario::context`, the `expect` family inherited from `test::check_sink`; first user is `expect_bodies_sane` in `Scenarios.cpp` | any scenario run | logs the failure at the frame it happens, and `bench: FAILED` with every reason at the end; exit 1 | yes, for the scenarios CI runs |
@@ -40,7 +40,7 @@ What the testing effort is converging on, with status per check, lives in [testi
 - **Only two scenarios are gated in CI.** `pyramid_cpu` and `rollback_reference` are headless, so they need no window. Whether the rest of the headless set runs usefully on a hosted runner is untested, and the renderer ones cannot: see `release.yml`'s `verify_game`.
 - **Rollback pairs are never compared.** For each `rollback_reference` / `rollback_replay` pair, a matching hash is the pass condition, but nothing checks it. This is priority A item 1.
 - **Most math contracts still have no violation test.** `Contracts.cppm` covers eight predicates. `acos`, `orthographic`, `epsilon_equal_index`, `rotate`, the sixteen SIMD span contracts and `Circle.cppm` are untested. `rect_t`'s unconditionally-true `contract_assert` was deleted rather than tested.
-- **Stale docs.** `scenario_authoring.md:143,208` says a tripped assert hangs. It now exits 3.
+- **Stale docs.** `SCENARIO_AUTHORING.md:143,208` says a tripped assert hangs. It now exits 3.
 
 ## Framework: `gse.test`
 
@@ -50,7 +50,7 @@ Built. `Engine/Engine/Source/Test/Test.cppm` plus `Runner.cpp`. It reuses what t
 - Checks return `bool` so a test can stop early with `if (!ctx.expect(...)) return;`: `expect`, `expect_eq`, `expect_near`, `expect_value`, `expect_error`. Each is constrained on `std::formattable`, so quantities, vectors and matrices print through their own formatters and `expect_near` never strips units.
 - The checks live on `test::check_sink`, which `test::context` and `scenario::context` both derive from, so a scenario expectation reads the same as a unit one. A sink constructed with a `test::report_fn` reports each failure as it is recorded rather than only through its `failures()` span; the runner uses the span, and a scenario run logs live because its body can run for thousands of frames after a failure.
 - `test::registry<^^Ns>()` sweeps a namespace tree with `members_of`. There is no static-init registration, and the sweep must happen in the executable's own TU.
-- `test::run({ .tables, .options, .flag_prefix })` returns 0 on a pass and 1 on any failure. `test::config` is reflected into flags by `parse_args`: `filter`, `tags`, `only`, `list`, `repeat`.
+- `test::run({ .tables, .options, .flag_prefix })` returns 0 on a pass and 1 on any failure. `test::config` is reflected into flags by `parse_args`: `filter`, `tags`, `only`, `list`, `repeat`, `report_out`. `report_out` names a file the runner writes its tally to (`test::report_text`): the three counts, then one `failed_test` or `skipped_test` line per name. It is how a caller that cannot read the log gets the verdict.
 - A violation test and an `.isolated` test run out of process: the runner re-launches its own executable with `<prefix>-only <name>` through `gse::process::run_capture` and reads the child's captured output. A violation passes when the child exits 3 and that output names the predicate. In Release, where contracts are `ignore`, violation tests report as skipped.
 - A `.needs_gpu` test reports as skipped; nothing hands the runner a device yet.
 
@@ -61,6 +61,8 @@ Built. `Engine/Engine/Source/Test/Test.cppm` plus `Runner.cpp`. It reuses what t
 `test::config` is a nested member of `engine_config`, so every executable that parses it gets `--engine-test-*` for free. `main` calls `test::run` and returns its code before the engine starts a window whenever `test::requested(config)` is true. Engine test modules are gathered by the `gse.tests` umbrella, so a consumer imports one module and sweeps `^^gse::tests`.
 
 `GSETests` exists for the same sweep with no game attached, but the editor's build row only ever builds the game target, so nothing an agent can invoke compiles it. Until the build row can name it, `Sandbox.exe --engine-test-all` is the way the suite actually runs.
+
+The editor runs it for agents. `gse_run` with `tests: { filter, tags, repeat }` goes through the same queue and launch path as every other game run (`build_runner::test_run` in `Editor/Source/BuildRunner/Profiles.cppm`): the game executable is started with no window and never attached, `--engine-test-report-out` points at a temporary file, and the tool returns `passed`, `failed`, `skipped`, `failed_tests` and `skipped_tests` beside the exit code. With `snapshot` it runs a pinned build's tests instead of the live one's. An agent never starts the executable from a shell to run the suite.
 
 | Executable | Sweeps | Invoked as | State |
 |---|---|---|---|

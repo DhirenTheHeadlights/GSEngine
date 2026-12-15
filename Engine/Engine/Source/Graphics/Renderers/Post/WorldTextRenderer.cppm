@@ -1,21 +1,21 @@
 export module gse.graphics:world_text_renderer;
 
-import std;
-
-import gse.gpu;
-import gse.core;
-import gse.containers;
 import gse.concurrency;
+import gse.containers;
+import gse.core;
 import gse.ecs;
-import gse.math;
+import gse.gpu;
 import gse.gpu_record;
+import gse.math;
+import std;
 
 import :camera_latch_renderer;
 import :gui;
 import :sdf_grid_renderer;
 
 export namespace gse::renderer::world_text {
-	struct [[= system_state<"WorldText">{}, = gpu::requires_capability<^^gpu::backend_capabilities::bindless_texture_table>{}]] data {
+	struct [[= system_state<"WorldText">{}, = gpu::requires_capability<^^gpu::backend_capabilities::bindless_texture_table>{}]]
+	data {
 		gpu::shader_program pipeline;
 		gpu::bindless_handle text_sampler;
 		per_frame_resource<gpu::buffer> vertex_buffers;

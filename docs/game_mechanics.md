@@ -44,7 +44,7 @@ Read it with `gse::actions::pressed(d.binds.fire, state, as)` or `held(...)`. On
 
 ## Where each role runs
 
-`Sandbox/Sandbox/Source/GameSystems.cpp` holds three lists: `shared_systems` run on both client and server, `client_systems` on clients only, `server_systems` on the server only. Adding a mechanic is one line in the right list. Inside a shared system, branch with `is_server(world_d)`, `is_client(world_d)` or `is_offline(world_d)` from `sandbox:role` instead of re-deriving it.
+`Sandbox/Sandbox/Source/Game/GameSystems.cpp` holds three lists: `shared_systems` run on both client and server, `client_systems` on clients only, `server_systems` on the server only. Adding a mechanic is one line in the right list. Inside a shared system, branch with `is_server(world_d)`, `is_client(world_d)` or `is_offline(world_d)` from `sandbox:role` instead of re-deriving it.
 
 The server has no window, camera focus, or local actions state. A shared system must therefore get its inputs from `player_input` when it is acting for a remote character, and from the local actions state only for a possessed one. `character_controller::run` shows the pattern.
 
@@ -52,7 +52,7 @@ Registration order inside a list does not decide run order, and must not be made
 
 ## Networking
 
-Component types that replicate are listed in `NetSetup.cppm`. The engine's pack covers transforms, motion, collision, motors, kinematic targets, render and primitive specs, skeletons, clip players and controllers; game types go in `sandbox_networked_components`, and only fields marked `[[= networked]]` cross the wire.
+Component types that replicate are listed in `Sandbox/Sandbox/Source/Game/NetSetup.cppm`. The engine's pack covers transforms, motion, collision, motors, kinematic targets, render and primitive specs, skeletons, clip players and controllers; game types go in `sandbox_networked_components`, and only fields marked `[[= networked]]` cross the wire.
 
 Messages are plain structs tagged `[[= gse::network::network_message{}]]`, added to `network_messages` in the same file. A system sends with `send_request<T>{ .message, .to, .reliable }`; no address means broadcast on the server and "to the server" on a client. It receives `received<T>` with `.from` and `.controller`, the sender's `player_controller` id, which maps to their character through `controllers.find(controller)->controlled_entity_id`.
 
@@ -90,7 +90,7 @@ Every system that matters prints one summary line every two seconds. Follow that
 
 ## Checklist for a new mechanic
 
-1. Component and system in `Sandbox/Sandbox/Source/Shared/`, with its bindings if it takes input.
+1. Component and system in `Sandbox/Sandbox/Source/Game/`, with its bindings if it takes input.
 2. Register it in `GameSystems.cpp` under shared, client or server.
 3. Add the partition to `Sandbox/Sandbox/Import/Sandbox.cppm`.
 4. If it spawns entities the server owns, spawn them with `predicted_entity_name` on both sides.

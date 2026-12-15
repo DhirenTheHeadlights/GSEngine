@@ -1,9 +1,8 @@
 export module gse.complete:hover;
 
-import std;
-
 import gse.meta;
 import gse.syntax;
+import std;
 
 import :context;
 import :model;
@@ -54,7 +53,10 @@ auto gse::complete::owner_of(const environment& env, const target& owner, const 
 		return std::format(" in {}", *owner.name_space);
 	}
 	if (owner.type) {
-		return std::format(" of {}", via == access_op::arrow ? dereference(env, *owner.type).key : owner.type->key);
+		return std::format(
+			" of {}",
+			via == access_op::arrow ? dereference(env, *owner.type).key : owner.type->key
+		);
 	}
 	return {};
 }
@@ -83,10 +85,7 @@ auto gse::complete::describe_at(const sources& from, const position at) -> std::
 	const name_lookup resolved = lookup_last(env, links);
 	const target& found = resolved.found;
 
-	hover_info out{
-		.from = where.replace_from,
-		.to = caret,
-	};
+	hover_info out{ .from = where.replace_from, .to = caret };
 
 	if (found.name_space) {
 		out.kind = entity_kind::name_space;
@@ -100,7 +99,11 @@ auto gse::complete::describe_at(const sources& from, const position at) -> std::
 		}
 		out.kind = entity_kind::type;
 		out.title = found.type->display;
-		out.detail = std::format("{}{}", entity_kind::type, owner_of(env, resolved.owner, where.op));
+		out.detail = std::format(
+			"{}{}",
+			entity_kind::type,
+			owner_of(env, resolved.owner, where.op)
+		);
 		return out;
 	}
 

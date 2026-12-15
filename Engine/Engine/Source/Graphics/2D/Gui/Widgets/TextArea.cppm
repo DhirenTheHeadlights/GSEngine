@@ -1,32 +1,31 @@
 export module gse.graphics:text_area_widget;
 
-import std;
-
-import gse.os;
+import gse.assert;
 import gse.assets;
-import gse.gpu;
-import gse.core;
-import gse.containers;
-import gse.time;
 import gse.concurrency;
+import gse.containers;
+import gse.core;
 import gse.diag;
 import gse.ecs;
+import gse.gpu;
 import gse.math;
 import gse.meta;
-import gse.assert;
+import gse.os;
+import gse.time;
+import std;
 
-import :types;
+import :builder;
+import :font;
 import :ids;
 import :image_attachments;
-import :styles;
-import :builder;
-import :text_buffer;
-import :font;
 import :input_layers;
 import :interaction;
+import :styles;
 import :surface_paint;
 import :symbols;
+import :text_buffer;
 import :text_select;
+import :types;
 import :widget_skin;
 
 export namespace gse::gui {
@@ -194,7 +193,12 @@ export namespace gse::gui {
 				.active_widget_id = active,
 				.focus_widget_id = focus,
 			};
-			return draw::follow_tail_button(b, p.area, p.state, p.widget_id.exists() ? p.widget_id : ids::make(p.name));
+			return draw::follow_tail_button(
+				b,
+				p.area,
+				p.state,
+				p.widget_id.exists() ? p.widget_id : ids::make(p.name)
+			);
 		}
 	};
 }
@@ -330,7 +334,10 @@ auto gse::gui::block_at_line(const std::span<const text_block> blocks, const std
 	}
 
 	const auto found = std::prev(above);
-	return line <= found->last_line ? static_cast<std::size_t>(std::distance(blocks.begin(), found)) : blocks.size();
+	if (line <= found->last_line) {
+		return static_cast<std::size_t>(std::distance(blocks.begin(), found));
+	}
+	return blocks.size();
 }
 
 auto gse::gui::spans_for_line(const std::span<const text_span> spans, const std::uint32_t line) -> std::span<const text_span> {
@@ -382,7 +389,11 @@ auto gse::gui::layout_line(const std::string_view line, const std::span<const st
 	out.display.assign(line.size() + 1, 0);
 
 	auto stop_x = [line_stops](const std::size_t column) -> std::optional<float> {
-		const auto found = std::ranges::find(line_stops, static_cast<std::uint32_t>(column), &text_stop::column);
+		const auto found = std::ranges::find(
+			line_stops,
+			static_cast<std::uint32_t>(column),
+			&text_stop::column
+		);
 		return found == line_stops.end() ? std::nullopt : std::optional(found->x);
 	};
 
@@ -391,10 +402,7 @@ auto gse::gui::layout_line(const std::string_view line, const std::span<const st
 
 	for (std::size_t first = 0; first < runs.size();) {
 		std::size_t last = first + 1;
-		while (last < runs.size()
-			&& runs[last].view == runs[first].view
-			&& runs[last].scale == runs[first].scale
-			&& !stop_x(runs[last].start)) {
+		while (last < runs.size() && runs[last].view == runs[first].view && runs[last].scale == runs[first].scale && !stop_x(runs[last].start)) {
 			++last;
 		}
 
@@ -421,7 +429,10 @@ auto gse::gui::layout_line(const std::string_view line, const std::span<const st
 		}
 		out.to_expanded[to - from] = out.expanded.size();
 
-		const std::vector<float> caret = runs[first].view->caret_offsets(out.expanded, runs[first].scale);
+		const std::vector<float> caret = runs[first].view->caret_offsets(
+			out.expanded,
+			runs[first].scale
+		);
 		for (std::size_t i = from; i <= to; ++i) {
 			const std::size_t at = out.to_expanded[i - from];
 			out.offsets[i] = x + caret[at];
@@ -435,26 +446,47 @@ auto gse::gui::layout_line(const std::string_view line, const std::span<const st
 }
 
 auto gse::gui::line_scale_of(const std::span<const text_span> line_spans) -> float {
-	return std::ranges::fold_left(line_spans | std::views::transform(&text_span::scale), 1.f, [](const float a, const float b) {
-		return std::max(a, b);
-	});
+	return std::ranges::fold_left(
+		line_spans | std::views::transform(&text_span::scale),
+		1.f,
+		[](const float a, const float b) {
+			return std::max(a, b);
+		}
+	);
 }
 
 auto gse::gui::styled_spans(const std::span<const text_span> spans) -> bool {
-	return std::ranges::any_of(spans, [](const text_span& sp) {
-		return sp.face != text_face::inherit || sp.scale != 1.f;
-	});
+	return std::ranges::any_of(
+		spans,
+		[](const text_span& sp) {
+			return sp.face != text_face::inherit || sp.scale != 1.f;
+		}
+	);
 }
 
 auto gse::gui::metrics_signature(const text_buffer& buffer, const std::span<const text_span> spans, const std::span<const text_stop> stops, const std::size_t tab_width, const float scale) -> std::uint64_t {
-	const auto line_sizes = std::views::iota(std::size_t{ 0 }, buffer.line_count()) | std::views::transform([&buffer](const std::size_t i) {
-		return buffer.line(i).size();
-	});
-	return hash_of(tab_width, spans.size(), stops | std::views::transform(&text_stop::x), scale, line_sizes);
+	const auto line_sizes = std::views::iota(std::size_t{ 0 }, buffer.line_count()) | std::views::transform(
+		[&buffer](const std::size_t i) {
+			return buffer.line(i).size();
+		}
+	);
+	return hash_of(
+		tab_width,
+		spans.size(),
+		stops | std::views::transform(&text_stop::x),
+		scale,
+		line_sizes
+	);
 }
 
 auto gse::gui::refresh_metrics(const text_buffer& buffer, text_area_state& state, const std::span<const text_span> spans, const std::span<const text_stop> stops, const run_context& style, const float base_height) -> void {
-	const std::uint64_t signature = metrics_signature(buffer, spans, stops, style.tab_width, style.base_scale);
+	const std::uint64_t signature = metrics_signature(
+		buffer,
+		spans,
+		stops,
+		style.tab_width,
+		style.base_scale
+	);
 	if (signature == state.metrics_sig) {
 		return;
 	}
@@ -477,7 +509,12 @@ auto gse::gui::refresh_metrics(const text_buffer& buffer, text_area_state& state
 				widest_line = row;
 			}
 		}
-		state.widest_line_px = expanded_width(*style.base_view, widest_line, style.base_scale, style.tab_width);
+		state.widest_line_px = expanded_width(
+			*style.base_view,
+			widest_line,
+			style.base_scale,
+			style.tab_width
+		);
 		return;
 	}
 
@@ -553,7 +590,10 @@ auto gse::gui::text_area_layout::line_at(const float offset) const -> std::uint3
 	if (above == line_tops.begin()) {
 		return 0;
 	}
-	return std::min(static_cast<std::uint32_t>(std::distance(line_tops.begin(), std::prev(above))), last);
+	return std::min(
+		static_cast<std::uint32_t>(std::distance(line_tops.begin(), std::prev(above))),
+		last
+	);
 }
 
 auto gse::gui::text_area::draw(const draw_context& ctx, const params& p, id& hot, id& active, id& focus) -> bool {
@@ -561,7 +601,14 @@ auto gse::gui::text_area::draw(const draw_context& ctx, const params& p, id& hot
 	if (!resolved.rect) {
 		resolved.rect = ctx.next_row(ctx.fonts.face_or(p.font, text_face::code), 8.f);
 	}
-	return draw::text_area_in_rect(ctx, p.widget_id.exists() ? p.widget_id : ids::make(p.name), resolved, hot, active, focus);
+	return draw::text_area_in_rect(
+		ctx,
+		p.widget_id.exists() ? p.widget_id : ids::make(p.name),
+		resolved,
+		hot,
+		active,
+		focus
+	);
 }
 
 auto gse::gui::text_area_line_height(const draw_context& ctx, const resource::handle<font> font) -> float {
@@ -576,7 +623,10 @@ auto gse::gui::text_area_layout_of(const draw_context& ctx, const text_area_geom
 	const float scale = ctx.style.font_size;
 	const float pad = ctx.style.padding;
 	const float line_h = text_area_line_height(ctx, fnt);
-	const std::size_t line_digits = std::max<std::size_t>(2, std::to_string(std::max<std::size_t>(1, buffer.line_count())).size());
+	const std::size_t line_digits = std::max<std::size_t>(
+		2,
+		std::to_string(std::max<std::size_t>(1, buffer.line_count())).size()
+	);
 	const float gutter_width = geometry.show_line_numbers ? fnt_view->width(std::string(line_digits, '0'), scale) + pad * 2.f : 0.f;
 	const float left_inset = geometry.show_line_numbers ? gutter_width : pad;
 	const scroll_config scroll_cfg{};
@@ -592,7 +642,10 @@ auto gse::gui::text_area_layout_of(const draw_context& ctx, const text_area_geom
 		.line_height = line_h,
 		.top = geometry.rect.top() - pad + geometry.state.scroll.y.offset,
 		.text_left = geometry.rect.left() + left_inset - geometry.state.scroll.x.offset,
-		.view_width = std::max(0.f, geometry.rect.width() - left_inset - pad - (scrollable ? scroll_cfg.scrollbar_width : 0.f)),
+		.view_width = std::max(
+			0.f,
+			geometry.rect.width() - left_inset - pad - (scrollable ? scroll_cfg.scrollbar_width : 0.f)
+		),
 		.line_count = extent.line_count,
 		.line_tops = extent.line_tops,
 	};
@@ -615,9 +668,7 @@ auto gse::gui::text_area_position_at(const draw_context& ctx, const text_area_ge
 	const std::string_view line = buffer.line(picked_line);
 
 	const std::size_t block = block_at_line(geometry.blocks, picked_line);
-	const float block_x = block < geometry.blocks.size()
-		? measure_block(buffer, geometry.blocks[block], geometry.spans, geometry.stops, style, placement.view_width).offset
-		: 0.f;
+	const float block_x = block < geometry.blocks.size() ? measure_block(buffer, geometry.blocks[block], geometry.spans, geometry.stops, style, placement.view_width).offset : 0.f;
 
 	std::vector<styled_run> runs;
 	line_layout columns;
@@ -633,10 +684,7 @@ auto gse::gui::text_area_position_at(const draw_context& ctx, const text_area_ge
 			picked_col = k;
 		}
 	}
-	return buffer.clamp({
-		.line = picked_line,
-		.column = static_cast<std::uint32_t>(picked_col),
-	});
+	return buffer.clamp({ .line = picked_line, .column = static_cast<std::uint32_t>(picked_col) });
 }
 
 auto gse::gui::text_area_point_of(const draw_context& ctx, const text_area_geometry& geometry, const buffer_position position) -> vec2f {
@@ -656,9 +704,7 @@ auto gse::gui::text_area_point_of(const draw_context& ctx, const text_area_geome
 	const std::string_view line = buffer.line(at.line);
 
 	const std::size_t block = block_at_line(geometry.blocks, at.line);
-	const float block_x = block < geometry.blocks.size()
-		? measure_block(buffer, geometry.blocks[block], geometry.spans, geometry.stops, style, placement.view_width).offset
-		: 0.f;
+	const float block_x = block < geometry.blocks.size() ? measure_block(buffer, geometry.blocks[block], geometry.spans, geometry.stops, style, placement.view_width).offset : 0.f;
 
 	std::vector<styled_run> runs;
 	line_layout columns;
@@ -747,7 +793,10 @@ auto gse::gui::draw::text_area_in_rect(const draw_context& ctx, const id widget_
 	const bool scrollable = placement.content_extent() + pad * 2.f > rect.height();
 	const float scrollbar_gutter = scrollable ? scroll_cfg.scrollbar_width : 0.f;
 
-	const std::size_t line_digits = std::max<std::size_t>(2, std::to_string(std::max<std::size_t>(1, buffer.line_count())).size());
+	const std::size_t line_digits = std::max<std::size_t>(
+		2,
+		std::to_string(std::max<std::size_t>(1, buffer.line_count())).size()
+	);
 	const float gutter_width = show_line_numbers ? fnt_view->width(std::string(line_digits, '0'), scale) + pad * 2.f : 0.f;
 
 	const float left_inset = show_line_numbers ? gutter_width : pad;
@@ -761,7 +810,14 @@ auto gse::gui::draw::text_area_in_rect(const draw_context& ctx, const id widget_
 
 	auto layout_of = [&](const std::size_t index) -> const block_layout& {
 		if (!block_layouts[index]) {
-			block_layouts[index] = measure_block(buffer, blocks[index], spans, stops, style, view_width);
+			block_layouts[index] = measure_block(
+				buffer,
+				blocks[index],
+				spans,
+				stops,
+				style,
+				view_width
+			);
 		}
 		return *block_layouts[index];
 	};
@@ -796,7 +852,13 @@ auto gse::gui::draw::text_area_in_rect(const draw_context& ctx, const id widget_
 
 	auto place_line = [&](const std::uint32_t line_no, const std::string_view line) -> const line_layout& {
 		build_runs(line, spans_for_line(spans, line_no), style, scratch_runs);
-		layout_line(line, scratch_runs, stops_for_line(stops, line_no), display_tab_width, scratch_columns);
+		layout_line(
+			line,
+			scratch_runs,
+			stops_for_line(stops, line_no),
+			display_tab_width,
+			scratch_columns
+		);
 		return scratch_columns;
 	};
 
@@ -906,7 +968,11 @@ auto gse::gui::draw::text_area_in_rect(const draw_context& ctx, const id widget_
 				const float rows = std::clamp(std::abs(overshoot) / line_h, 1.f, 8.f);
 				const float span = placement.content_extent() + pad * 2.f;
 				const float limit = std::max(0.f, span - rect.height());
-				const float next = std::clamp(state.scroll.y.offset + std::copysign(rows * line_h, overshoot), 0.f, limit);
+				const float next = std::clamp(
+					state.scroll.y.offset + std::copysign(rows * line_h, overshoot),
+					0.f,
+					limit
+				);
 				state.scroll.y.offset = next;
 				state.scroll.y.target = next;
 				state.tail_pinned = false;
@@ -917,8 +983,14 @@ auto gse::gui::draw::text_area_in_rect(const draw_context& ctx, const id widget_
 				state.caret = current;
 			}
 			else {
-				const auto [anchor_lo, anchor_hi] = granular_range(state.select_granularity, state.select_origin);
-				const auto [current_lo, current_hi] = granular_range(state.select_granularity, current);
+				const auto [anchor_lo, anchor_hi] = granular_range(
+					state.select_granularity,
+					state.select_origin
+				);
+				const auto [current_lo, current_hi] = granular_range(
+					state.select_granularity,
+					current
+				);
 				if (current < state.select_origin) {
 					state.anchor = anchor_hi;
 					state.caret = current_lo;
@@ -1518,14 +1590,18 @@ auto gse::gui::draw::text_area_in_rect(const draw_context& ctx, const id widget_
 		);
 	}
 
-	const rectf content_clip = gutter_width > 0.f
-		? rectf::from_position_size({ rect.left() + gutter_width, rect.top() }, { std::max(0.f, rect.width() - gutter_width), rect.height() })
-		: rect;
+	const rectf content_clip = gutter_width > 0.f ? rectf::from_position_size({ rect.left() + gutter_width, rect.top() }, { std::max(0.f, rect.width() - gutter_width), rect.height() }) : rect;
 
 	const float view_height = std::max(0.f, rect.height() - pad * 2.f);
 	const int line_total = static_cast<int>(buffer.line_count());
-	const int first_line = std::max(0, static_cast<int>(placement.line_at(state.scroll.y.offset)) - 1);
-	const int last_line = std::min(line_total, static_cast<int>(placement.line_at(state.scroll.y.offset + view_height)) + 2);
+	const int first_line = std::max(
+		0,
+		static_cast<int>(placement.line_at(state.scroll.y.offset)) - 1
+	);
+	const int last_line = std::min(
+		line_total,
+		static_cast<int>(placement.line_at(state.scroll.y.offset + view_height)) + 2
+	);
 	const float block_pad_x = pad * 0.5f;
 	const float block_pad_y = pad * 0.25f;
 	const float block_border = ctx.style.separator_thickness;
@@ -1537,7 +1613,9 @@ auto gse::gui::draw::text_area_in_rect(const draw_context& ctx, const id widget_
 
 		const block_layout& layout = layout_of(bi);
 		const float block_top = placement.line_top(block.first_line);
-		const float block_bottom = placement.line_top(block.last_line) + placement.line_extent(block.last_line);
+		const float block_bottom = placement.line_top(block.last_line) + placement.line_extent(
+			block.last_line
+		);
 		const rectf bubble = rectf::from_position_size(
 			{ text_x + layout.offset - block_pad_x, top_y - block_top + block_pad_y },
 			{ layout.width + block_pad_x * 2.f, block_bottom - block_top + block_pad_y * 2.f }
@@ -1581,7 +1659,10 @@ auto gse::gui::draw::text_area_in_rect(const draw_context& ctx, const id widget_
 			const float row_height = placement.line_extent(static_cast<std::uint32_t>(i));
 			const float row_top = top_y - placement.line_top(static_cast<std::uint32_t>(i));
 			ctx.queue_sprite({
-				.rect = rectf::from_position_size({ x_a, row_top }, { x_b - x_a + extra, row_height }),
+				.rect = rectf::from_position_size(
+					{ x_a, row_top },
+					{ x_b - x_a + extra, row_height }
+				),
 				.color = ctx.style.input.selection.fill,
 				.texture = ctx.blank_texture,
 				.clip_rect = content_clip,
@@ -1630,7 +1711,11 @@ auto gse::gui::draw::text_area_in_rect(const draw_context& ctx, const id widget_
 				return alpha;
 			};
 			auto emit_run = [&](const styled_run& run, const std::size_t a, const std::size_t b, const vec4f& color) {
-				const std::string_view seg = expand_from(line.substr(a, b - a), columns.display[a], run_scratch);
+				const std::string_view seg = expand_from(
+					line.substr(a, b - a),
+					columns.display[a],
+					run_scratch
+				);
 				ctx.queue_text({
 					.font = run.handle,
 					.text = seg,
@@ -1665,11 +1750,17 @@ auto gse::gui::draw::text_area_in_rect(const draw_context& ctx, const id widget_
 				continue;
 			}
 			const std::size_t a = std::min<std::size_t>(u.start_col, line.size());
-			const std::size_t b = std::min<std::size_t>(std::max<std::size_t>(a + 1, u.end_col), line.size());
+			const std::size_t b = std::min<std::size_t>(
+				std::max<std::size_t>(a + 1, u.end_col),
+				line.size()
+			);
 			const float x0 = origin + columns.offsets[a];
 			const float x1 = origin + columns.offsets[b];
 			ctx.queue_sprite({
-				.rect = rectf::from_position_size({ x0, line_center - row_height * 0.35f }, { std::max(x1 - x0, 3.f), 2.f }),
+				.rect = rectf::from_position_size(
+					{ x0, line_center - row_height * 0.35f },
+					{ std::max(x1 - x0, 3.f), 2.f }
+				),
 				.color = u.color,
 				.texture = ctx.blank_texture,
 				.clip_rect = content_clip,
@@ -1704,7 +1795,10 @@ auto gse::gui::draw::text_area_in_rect(const draw_context& ctx, const id widget_
 		const float ink_top = fnt_view->max_glyph_top(scale);
 		const float ink_bottom = fnt_view->min_glyph_bottom(scale);
 		ctx.queue_sprite({
-			.rect = rectf::from_position_size({ caret_x, baseline + ink_top }, { 2.f, ink_top - ink_bottom }),
+			.rect = rectf::from_position_size(
+				{ caret_x, baseline + ink_top },
+				{ 2.f, ink_top - ink_bottom }
+			),
 			.color = ctx.style.input.caret.fill,
 			.texture = ctx.blank_texture,
 			.clip_rect = content_clip,
@@ -1746,7 +1840,13 @@ auto gse::gui::draw::text_area_in_rect(const draw_context& ctx, const id widget_
 		state.scroll.y.target = tail_scroll;
 	}
 
-	scroll_area(ctx, state.scroll, rect, { left_inset + state.widest_line_px + pad, content_height }, scroll_cfg);
+	scroll_area(
+		ctx,
+		state.scroll,
+		rect,
+		{ left_inset + state.widest_line_px + pad, content_height },
+		scroll_cfg
+	);
 
 	if (follow_tail) {
 		state.tail_pinned = state.scroll.y.target >= tail_scroll - 1.f;
@@ -1775,7 +1875,13 @@ auto gse::gui::draw::follow_tail_button(builder& b, const rectf& area, text_area
 		{ extent, extent }
 	);
 
-	const interaction::press btn = interaction::press_in_rect(ctx, b.hot_widget_id, b.active_widget_id, widget_id, { .rect = rect });
+	const interaction::press btn = interaction::press_in_rect(
+		ctx,
+		b.hot_widget_id,
+		b.active_widget_id,
+		widget_id,
+		{ .rect = rect }
+	);
 	const std::uint32_t z = ctx.current_z_order + 1;
 
 	ctx.queue_sprite({
@@ -1792,11 +1898,12 @@ auto gse::gui::draw::follow_tail_button(builder& b, const rectf& area, text_area
 		.z_order = z,
 		.corner_radius = extent * 0.5f - inset,
 	});
-	symbol::draw(ctx, symbol::chevron_down(), rect, {
-		.color = ctx.style.color_text,
-		.extent = ctx.style.icon_extent,
-		.z_order = z,
-	});
+	symbol::draw(
+		ctx,
+		symbol::chevron_down(),
+		rect,
+		{ .color = ctx.style.color_text, .extent = ctx.style.icon_extent, .z_order = z }
+	);
 
 	if (btn.activated) {
 		state.tail_pinned = true;

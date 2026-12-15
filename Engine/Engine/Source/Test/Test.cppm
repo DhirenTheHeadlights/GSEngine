@@ -106,6 +106,7 @@ export namespace gse::test {
 		std::string filter;
 		std::string tags;
 		std::string only;
+		std::string report_out;
 		bool all = false;
 		bool list = false;
 
@@ -118,6 +119,16 @@ export namespace gse::test {
 		const config& options;
 		std::string_view flag_prefix = "--test";
 	};
+
+	struct tally {
+		int passed = 0;
+		std::vector<std::string_view> failed;
+		std::vector<std::string_view> skipped;
+	};
+
+	auto report_text(
+		const tally& counts
+	) -> std::string;
 
 	auto requested(
 		const config& options

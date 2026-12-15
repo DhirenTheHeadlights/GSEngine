@@ -1,12 +1,11 @@
 module gse.runtime:state_dump_impl;
 
+import gse.containers;
+import gse.core;
+import gse.math;
 import std;
 
 import :state_dump;
-
-import gse.core;
-import gse.math;
-import gse.containers;
 
 auto gse::read_state_dump(const std::filesystem::path& path) -> std::expected<std::vector<state_dump_record>, archive_mismatch> {
 	std::ifstream stream(path, std::ios::binary);

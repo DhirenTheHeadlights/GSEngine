@@ -1,12 +1,11 @@
 export module gse.audio:material;
 
-import std;
-
 import gse.assets;
 import gse.concurrency;
 import gse.containers;
 import gse.core;
 import gse.math;
+import std;
 
 import :mixer;
 

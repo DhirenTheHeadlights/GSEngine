@@ -1,10 +1,9 @@
 export module gse.physics:ray_query;
 
-import std;
-
 import gse.core;
 import gse.ecs;
 import gse.math;
+import std;
 
 import :bounding_box;
 import :collision_component;

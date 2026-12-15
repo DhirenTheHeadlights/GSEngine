@@ -1,12 +1,12 @@
 export module gse.ide.agent:model;
 
-import std;
 import gse;
-
 import gse.ide.build;
 import gse.ide.config;
 import gse.ide.git;
+import gse.ide.navigation;
 import gse.ide.net;
+import std;
 
 import :canvas;
 
@@ -20,50 +20,17 @@ export namespace gse::ide::agent {
 
 	enum class row_kind : std::uint8_t {
 		note,
-		user [[= row_style{
-			.prefix = "",
-			.color = &gui::style::color_text,
-		}]],
-		text [[= row_style{
-			.prefix = "",
-			.color = &gui::style::color_accent,
-		}]],
-		tool [[= row_style{
-			.prefix = "- ",
-			.color = &gui::style::color_accent_dim,
-		}]],
-		phase [[= row_style{
-			.prefix = "# ",
-			.color = &gui::style::color_folder,
-		}]],
-		denial [[= row_style{
-			.prefix = "x ",
-			.color = &gui::style::color_warning,
-		}]],
-		failure [[= row_style{
-			.prefix = "! ",
-			.color = &gui::style::color_error,
-		}]],
-		retry [[= row_style{
-			.prefix = "~ ",
-			.color = &gui::style::color_warning,
-		}]],
-		gap [[= row_style{
-			.prefix = "? ",
-			.color = &gui::style::color_warning,
-		}]],
-		question [[= row_style{
-			.prefix = "> ",
-			.color = &gui::style::color_folder,
-		}]],
-		canvas [[= row_style{
-			.prefix = "* ",
-			.color = &gui::style::color_accent_dim,
-		}]],
-		answer [[= row_style{
-			.prefix = "",
-			.color = &gui::style::color_text,
-		}]],
+		user [[= row_style{ .prefix = "", .color = &gui::style::color_text }]],
+		text [[= row_style{ .prefix = "", .color = &gui::style::color_accent }]],
+		tool [[= row_style{ .prefix = "- ", .color = &gui::style::color_accent_dim }]],
+		phase [[= row_style{ .prefix = "# ", .color = &gui::style::color_folder }]],
+		denial [[= row_style{ .prefix = "x ", .color = &gui::style::color_warning }]],
+		failure [[= row_style{ .prefix = "! ", .color = &gui::style::color_error }]],
+		retry [[= row_style{ .prefix = "~ ", .color = &gui::style::color_warning }]],
+		gap [[= row_style{ .prefix = "? ", .color = &gui::style::color_warning }]],
+		question [[= row_style{ .prefix = "> ", .color = &gui::style::color_folder }]],
+		canvas [[= row_style{ .prefix = "* ", .color = &gui::style::color_accent_dim }]],
+		answer [[= row_style{ .prefix = "", .color = &gui::style::color_text }]],
 	};
 
 	struct phase_policy {
@@ -130,10 +97,7 @@ export namespace gse::ide::agent {
 			= returns_to({ scope })
 		]],
 		settled [[
-			= phase_policy{
-				.label = "settled",
-				.color = &gui::style::color_text_disabled,
-			},
+			= phase_policy{ .label = "settled", .color = &gui::style::color_text_disabled },
 			= entered_from({ summarize }),
 			= returns_to({ scope })
 		]],
@@ -160,14 +124,8 @@ export namespace gse::ide::agent {
 	};
 
 	enum class goal_verdict : std::uint8_t {
-		task [[= verdict_policy{
-			.next = task_phase::scope,
-			.color = &gui::style::color_accent,
-		}]],
-		met [[= verdict_policy{
-			.next = task_phase::settled,
-			.color = &gui::style::color_added,
-		}]],
+		task [[= verdict_policy{ .next = task_phase::scope, .color = &gui::style::color_accent }]],
+		met [[= verdict_policy{ .next = task_phase::settled, .color = &gui::style::color_added }]],
 		escalate [[= verdict_policy{
 			.next = task_phase::steer,
 			.gated = true,
@@ -210,7 +168,9 @@ export namespace gse::ide::agent {
 		std::uintmax_t size = 0;
 		std::int64_t written = 0;
 
-		auto operator==(const file_stamp&) const -> bool = default;
+		auto operator==(
+			const file_stamp&
+		) const -> bool = default;
 	};
 
 	struct awaited_process {
@@ -230,6 +190,21 @@ export namespace gse::ide::agent {
 		std::optional<awaited_file> file;
 		std::int64_t deadline = 0;
 		bool capped = false;
+	};
+
+	struct inbox_scan {
+		std::vector<build_inbox::request> requests;
+		std::vector<build_inbox::hibernate_request> hibernations;
+		std::vector<build_inbox::phase_report> phase_reports;
+		std::vector<build_inbox::await_request> awaits;
+		std::vector<build_inbox::ask_request> asks;
+		std::vector<build_inbox::gap_report> gaps;
+		std::vector<build_inbox::step_request> steps;
+		std::vector<build_inbox::draw_request> draws;
+		std::vector<build_inbox::presence> presence;
+		std::optional<build_inbox::lease_record> foreign_lease;
+		std::vector<std::pair<std::filesystem::path, file_stamp>> stamps;
+		std::unordered_map<id, std::int64_t> built;
 	};
 
 	struct chat_look {
@@ -302,6 +277,15 @@ export namespace gse::ide::agent {
 		std::vector<sync_file> files;
 	};
 
+	struct sync_held {
+		std::filesystem::path root;
+		std::vector<std::string> waiting_on;
+	};
+
+	struct sync_release {
+		std::filesystem::path root;
+	};
+
 	struct sync_finished {
 		std::filesystem::path root;
 		std::string summary;
@@ -331,7 +315,7 @@ export namespace gse::ide::agent {
 		double cost = 0.0;
 		std::int64_t context_used = 0;
 		std::int64_t context_base = 0;
-		std::string failure;
+		std::optional<std::string> failure;
 		[[= archive_skip{}]] byte_count tool_bytes;
 		[[= archive_skip{}]] byte_count tool_peak;
 		[[= archive_skip{}]] std::string tool_peak_name;
@@ -382,6 +366,12 @@ export namespace gse::ide::agent {
 		changes,
 	};
 
+	struct hover_link_memo {
+		std::string token;
+		std::filesystem::path base;
+		std::optional<link_hit> hit;
+	};
+
 	struct transcript_view {
 		row_filter filter = row_filter::all;
 		gui::text_buffer buffer;
@@ -398,6 +388,7 @@ export namespace gse::ide::agent {
 		std::vector<diff_view> diffs;
 		std::vector<canvas_view> canvases;
 		std::optional<std::uint32_t> viewing_canvas;
+		std::optional<hover_link_memo> hover_link;
 		std::size_t flushed_rows = 0;
 		std::size_t first_row = 0;
 		float wrap_width = 0.f;
@@ -488,6 +479,26 @@ export namespace gse::ide::agent {
 			.brief = "behind",
 			.names_blocker = true,
 		}]],
+		draining [[= hold_style{
+			.label = "waiting for the machine to go quiet",
+			.brief = "until the machine is quiet",
+		}]],
+		quiet_lease [[= hold_style{
+			.label = "a benchmark holds the quiet-machine lease",
+			.brief = "behind a benchmark",
+			.names_blocker = true,
+		}]],
+	};
+
+	constexpr std::ptrdiff_t max_exclusive_per_chat = 3;
+
+	struct quiet_lease {
+		std::string id;
+		std::string agent;
+		std::vector<std::uint32_t> pids;
+		time expires{};
+		time settled{};
+		bool launched = false;
 	};
 
 	struct build_hold_state {
@@ -495,10 +506,20 @@ export namespace gse::ide::agent {
 		std::string blocker;
 	};
 
+	struct formatted_source {
+		std::filesystem::path path;
+		std::string agent;
+		build_inbox::format_outcome outcome = build_inbox::format_outcome::unchanged;
+	};
+
 	enum class build_dispatch_stage : std::uint8_t {
 		idle,
-		dispatched [[
+		formatting [[
 			= entered_from({ idle }),
+			= returns_to({ idle })
+		]],
+		dispatched [[
+			= entered_from({ idle, formatting }),
 			= returns_to({ idle })
 		]],
 		building [[
@@ -530,23 +551,14 @@ export namespace gse::ide::agent {
 	};
 
 	enum class agent_state : std::uint8_t {
-		ready [[= state_style{
-			.label = "ready",
-			.color = &gui::style::color_text_secondary,
-		}]],
-		failed [[= state_style{
-			.label = "stopped",
-			.color = &gui::style::color_error,
-		}]],
+		ready [[= state_style{ .label = "ready", .color = &gui::style::color_text_secondary }]],
+		failed [[= state_style{ .label = "stopped", .color = &gui::style::color_error }]],
 		advancing [[= state_style{
 			.label = "moving on to",
 			.color = &gui::style::color_folder,
 			.waits = true,
 		}]],
-		working [[= state_style{
-			.label = "working",
-			.color = &gui::style::color_accent,
-		}]],
+		working [[= state_style{ .label = "working", .color = &gui::style::color_accent }]],
 		editing [[= state_style{
 			.label = "editing files",
 			.color = &gui::style::color_added,
@@ -659,15 +671,30 @@ export namespace gse::ide::agent {
 		shell [[= tool_flavor{ .match = "Bash", .verb = "at the shell:" }]],
 		shell_ps [[= tool_flavor{ .match = "PowerShell", .verb = "at the shell:" }]],
 		build [[= tool_flavor{ .match = "mcp__gse__gse_build", .verb = "feeding the compiler" }]],
-		build_status [[= tool_flavor{ .match = "mcp__gse__gse_build_status", .verb = "checking on the build" }]],
+		build_status [[= tool_flavor{
+			.match = "mcp__gse__gse_build_status",
+			.verb = "checking on the build",
+		}]],
 		run [[= tool_flavor{ .match = "mcp__gse__gse_run", .verb = "taking it for a spin" }]],
 		log [[= tool_flavor{ .match = "mcp__gse__gse_log_query", .verb = "reading the logs" }]],
 		symbol [[= tool_flavor{ .match = "mcp__gse__gse_symbol_query", .verb = "chasing down" }]],
-		trace [[= tool_flavor{ .match = "mcp__gse__gse_trace_query", .verb = "squinting at a trace" }]],
+		trace [[= tool_flavor{
+			.match = "mcp__gse__gse_trace_query",
+			.verb = "squinting at a trace",
+		}]],
 		hibernate [[= tool_flavor{ .match = "mcp__gse__gse_hibernate", .verb = "dozing off" }]],
-		phase_done [[= tool_flavor{ .match = "mcp__gse__gse_phase_done", .verb = "handing in the work" }]],
-		report_gap [[= tool_flavor{ .match = "mcp__gse__gse_report_gap", .verb = "filing a complaint" }]],
-		remove [[= tool_flavor{ .match = "mcp__gse__gse_delete_file", .verb = "taking out the trash" }]],
+		phase_done [[= tool_flavor{
+			.match = "mcp__gse__gse_phase_done",
+			.verb = "handing in the work",
+		}]],
+		report_gap [[= tool_flavor{
+			.match = "mcp__gse__gse_report_gap",
+			.verb = "filing a complaint",
+		}]],
+		remove [[= tool_flavor{
+			.match = "mcp__gse__gse_delete_file",
+			.verb = "taking out the trash",
+		}]],
 		format [[= tool_flavor{ .match = "mcp__gse__gse_format", .verb = "tidying up" }]],
 		task [[= tool_flavor{ .match = "Task", .verb = "delegating" }]],
 		agent [[= tool_flavor{ .match = "Agent", .verb = "delegating" }]],
@@ -678,8 +705,12 @@ export namespace gse::ide::agent {
 		await [[= tool_flavor{ .match = "mcp__gse__gse_await", .verb = "settling in to wait" }]],
 		draw [[= tool_flavor{ .match = "mcp__gse__gse_draw", .verb = "sketching" }]],
 		step [[= tool_flavor{ .match = "mcp__gse__gse_step", .verb = "ticking off a step" }]],
-		symbolize [[= tool_flavor{ .match = "mcp__gse__gse_symbolize", .verb = "decoding the wreckage" }]],
+		symbolize [[= tool_flavor{
+			.match = "mcp__gse__gse_symbolize",
+			.verb = "decoding the wreckage",
+		}]],
 		git [[= tool_flavor{ .match = "mcp__gse__gse_git", .verb = "digging through history" }]],
+		snapshot [[= tool_flavor{ .match = "mcp__gse__gse_snapshot", .verb = "pinning a build" }]],
 	};
 
 	struct step_style {
@@ -690,9 +721,17 @@ export namespace gse::ide::agent {
 
 	enum class step_state : std::uint8_t {
 		remaining [[= step_style{ .label = "remaining", .glyph = "[ ]" }]],
-		current [[= step_style{ .label = "current", .glyph = "[>]", .color = &gui::style::color_accent }]],
+		current [[= step_style{
+			.label = "current",
+			.glyph = "[>]",
+			.color = &gui::style::color_accent,
+		}]],
 		done [[= step_style{ .label = "done", .glyph = "[x]", .color = &gui::style::color_added }]],
-		unreported [[= step_style{ .label = "unreported", .glyph = "[-]", .color = &gui::style::color_text_disabled }]],
+		unreported [[= step_style{
+			.label = "unreported",
+			.glyph = "[-]",
+			.color = &gui::style::color_text_disabled,
+		}]],
 	};
 
 	struct split_style {
@@ -702,7 +741,11 @@ export namespace gse::ide::agent {
 	};
 
 	enum class split_kind : std::uint8_t {
-		plan_followup [[= split_style{ .label = "plan_followup", .ratio = 0.62f, .minimum = 14.f }]],
+		plan_followup [[= split_style{
+			.label = "plan_followup",
+			.ratio = 0.62f,
+			.minimum = 14.f,
+		}]],
 		plan_files [[= split_style{ .label = "plan_files", .ratio = 0.58f }]],
 		apply_diffs [[= split_style{ .label = "apply_diffs", .ratio = 0.36f }]],
 		goal_ledger [[= split_style{ .label = "goal_ledger", .ratio = 0.48f }]],
@@ -761,8 +804,7 @@ export namespace gse::ide::agent {
 		std::string context;
 		std::vector<question_option> options;
 		bool multi = false;
-		bool answered = false;
-		std::string note;
+		std::optional<std::string> answer;
 	};
 
 	struct handoff_capture {
@@ -771,12 +813,11 @@ export namespace gse::ide::agent {
 		std::filesystem::path touched;
 		std::filesystem::path diff;
 		std::filesystem::path log;
-		std::vector<std::filesystem::path> roots;
-		std::filesystem::path root;
 		std::filesystem::path gaps;
 		std::string heading;
 		std::string summary;
 		std::vector<std::filesystem::path> written;
+		std::vector<std::filesystem::path> bases;
 		std::vector<transcript_row> edits;
 		std::vector<transcript_row> shortfalls;
 		bool replace_record = false;
@@ -789,13 +830,8 @@ export namespace gse::ide::agent {
 		std::string config;
 		std::filesystem::path cwd;
 		std::filesystem::path project;
-		std::vector<std::string> settings;
-		std::string scenario;
-		time exit_after{};
 		build_runner::build_target target = build_runner::build_target::game;
-		bool run = false;
-		bool run_only = false;
-		bool standalone = false;
+		build_runner::job work;
 		bool forced = false;
 		const config::worktree* tree = nullptr;
 		time requested;
@@ -824,6 +860,7 @@ export namespace gse::ide::agent {
 		std::optional<hibernation> sleep_after;
 		[[= archive_skip{}]] clock started;
 		[[= archive_skip{}]] bool wrote = false;
+		[[= archive_skip{}]] tool_kind active_tool = tool_kind::other;
 		[[= archive_skip{}]] std::string action;
 		[[= archive_skip{}]] std::string woke_by;
 	};
@@ -857,22 +894,45 @@ export namespace gse::ide::agent {
 		std::filesystem::path path;
 		std::string summary;
 		std::int64_t modified = 0;
-		bool summarized = false;
 	};
 
-	struct phase_fork {
-		bool open = false;
+	struct fork_composing {
 		std::string question;
 		gui::text_input_state input;
+	};
+
+	struct fork_asked {
 		std::string about;
-		std::optional<inquiry_fork> process;
+		inquiry_fork process;
 		transcript_view answer;
 	};
+
+	using phase_fork = std::variant<std::monostate, fork_composing, fork_asked>;
 
 	struct restored_history {
 		std::vector<transcript_row> rows;
 		session_info info;
 		bool found = false;
+	};
+
+	struct cold_history {};
+
+	struct loading_history {
+		task::pending<restored_history> pending;
+		std::uint32_t rows = 0;
+		std::uint32_t runs = 0;
+		std::optional<phase_gate> gate;
+	};
+
+	struct loaded_history {};
+
+	using history_stage = std::variant<cold_history, loading_history, loaded_history>;
+
+	struct chat_visit {
+		std::int64_t entered = 0;
+		std::optional<std::int64_t> unseen_since;
+		bool placing = true;
+		bool send_switched = false;
 	};
 
 	struct session {
@@ -886,18 +946,13 @@ export namespace gse::ide::agent {
 		[[= archive_skip{}]] std::vector<transcript_row> rows;
 		[[= archive_skip{}]] std::int64_t message_chars = 0;
 		[[= archive_skip{}]] std::size_t counted_rows = 0;
-		[[= archive_skip{}]] bool hydrated = false;
-		[[= archive_skip{}]]
-		task::pending<restored_history> history;
-		[[= archive_skip{}]] std::uint32_t history_at = 0;
-		[[= archive_skip{}]] std::uint32_t history_runs = 0;
-		[[= archive_skip{}]] std::optional<phase_gate> history_gate;
+		[[= archive_skip{}]] history_stage history;
 		[[= archive_skip{}]] transcript_view full;
 		[[= archive_skip{}]] transcript_view changes;
 		[[= archive_skip{}]] transcript_view everything;
 		[[= archive_skip{}]] transcript_view followup;
 		[[= archive_skip{}]] transcript_view live_run;
-		[[= archive_skip{}]] transcript_mode mode = transcript_mode::summary;
+		[[= archive_skip{}]] transcript_mode chosen_view = transcript_mode::summary;
 		bool changes_open = false;
 		float changes_ratio = 0.55f;
 		[[= archive_skip{}]] gui::layout::split_drag_state changes_drag;
@@ -908,8 +963,7 @@ export namespace gse::ide::agent {
 		[[= archive_skip{}]] gui::text_input_state name_state;
 		[[= archive_skip{}]] std::vector<std::uint32_t> expanded_groups;
 		std::optional<sync_request> sync;
-		std::optional<std::string> sync_report;
-		bool sync_announced = false;
+		std::optional<std::string> sync_announcement;
 		std::vector<phase_run> runs;
 		std::optional<phase_gate> gate;
 		std::optional<goal_state> goal;
@@ -919,11 +973,7 @@ export namespace gse::ide::agent {
 		[[= archive_skip{}]] std::optional<std::uint32_t> lifecycle_cycle;
 		[[= archive_skip{}]] std::string wait_shown;
 		std::int64_t seen = 0;
-		[[= archive_skip{}]] bool visiting = false;
-		[[= archive_skip{}]] bool arriving = false;
-		[[= archive_skip{}]] bool sent_transcript = false;
-		[[= archive_skip{}]] std::int64_t arrived = 0;
-		[[= archive_skip{}]] std::int64_t entered = 0;
+		[[= archive_skip{}]] std::optional<chat_visit> visit;
 		[[= archive_skip{}]] phase_fork fork;
 		[[= archive_skip{}]] transcript_view plan_summary;
 		[[= archive_skip{}]] transcript_view step_diffs;
@@ -937,6 +987,7 @@ export namespace gse::ide::agent {
 		[[= archive_skip{}]] agent_effort launched_effort = agent_effort::inherit;
 		[[= archive_skip{}]] gui::dropdown_state model_dropdown;
 		std::unordered_map<gse::id, std::int64_t> unbuilt;
+		std::unordered_map<gse::id, std::int64_t> attempted;
 		std::unordered_map<gse::id, touched_source> touched;
 		std::vector<blamed_error> blame;
 		gse::id blame_build;
@@ -950,15 +1001,28 @@ export namespace gse::ide::agent {
 		[[= archive_skip{}]] std::uint32_t next_control = 0;
 	};
 
+	auto awaiting_answer(
+		const session& s
+	) -> bool;
+
+	struct token_entry {
+		std::string draft;
+		std::string error;
+		gui::text_input_state input;
+	};
+
+	struct token_cancelled {};
+
+	using token_prompt_stage = std::variant<std::monostate, token_entry, token_cancelled>;
+
 	struct [[= system_state<"Agent">{}, = settings::category<"Agent">{}]] data {
 		[[= shared]] std::vector<session> sessions;
 		[[= archive_skip{}]] std::vector<start_request> token_pending_starts;
 		[[= archive_skip{}]] std::vector<sync_request> token_pending_syncs;
-		[[= archive_skip{}]] bool token_prompt_open = false;
-		[[= archive_skip{}]] bool token_requests_cancelled = false;
-		[[= archive_skip{}]] std::string token_draft;
-		[[= archive_skip{}]] std::string token_error;
-		[[= archive_skip{}]] gui::text_input_state token_input;
+		[[= archive_skip{}]] std::optional<sync_request> held_sync;
+		[[= archive_skip{}]] std::vector<std::string> held_on;
+		[[= archive_skip{}]] token_prompt_stage token_prompt;
+		[[= archive_skip{}]] bool authenticated = false;
 		std::uint32_t next_id = 0;
 		[[= shared]] std::uint32_t active = 0;
 		[[= shared, = archive_skip{}]] gui::motion_stats motion;
@@ -996,6 +1060,7 @@ export namespace gse::ide::agent {
 		[[= archive_skip{}]] rectf history_anchor;
 		[[= archive_skip{}]] bool history_open = false;
 		[[= archive_skip{}]] std::vector<past_chat> history;
+		[[= archive_skip{}]] task::pending<std::vector<std::string>> history_summaries;
 		[[= shared]] std::uint32_t sync_open = 0;
 		[[= archive_skip{}]] rectf sync_history_anchor;
 		[[= archive_skip{}]] bool sync_history_open = false;
@@ -1007,7 +1072,6 @@ export namespace gse::ide::agent {
 		std::string unclaimed_tree;
 		[[= archive_skip{}]] std::optional<unclaimed_inquiry> inquiry;
 		[[= archive_skip{}]] std::unordered_map<id, std::int64_t> built;
-		[[= archive_skip{}]] time next_built_poll;
 		[[= archive_skip{}]] std::unique_ptr<http::client> usage_client;
 		[[= archive_skip{}]] id usage_ticket;
 		[[= archive_skip{}]] account_usage usage;
@@ -1015,11 +1079,21 @@ export namespace gse::ide::agent {
 		[[= archive_skip{}]] std::optional<clock> link_clock;
 		[[= archive_skip{}]] std::uint32_t link_misses = 0;
 		[[= archive_skip{}]] time next_inbox_poll;
+		[[= archive_skip{}]] task::pending<inbox_scan> inbox_job;
+		[[= archive_skip{}]] id project_identity;
 		[[= archive_skip{}]] std::vector<build_inbox::presence> presence;
 		[[= archive_skip{}]] time next_presence_write;
 		[[= archive_skip{}]] std::vector<queued_build> inbox_queue;
 		[[= archive_skip{}]] std::vector<queued_build> inbox_active;
 		[[= archive_skip{}]] time inbox_dispatch_deadline;
+		[[= archive_skip{}]] std::uint32_t format_batch = 0;
+		[[= archive_skip{}]] std::vector<formatted_source> formatted;
+		[[= archive_skip{}]] std::optional<quiet_lease> lease;
+		[[= archive_skip{}]] std::optional<build_inbox::lease_record> foreign_lease;
+		[[= archive_skip{}]] time next_lease_write;
+		[[= archive_skip{}]] std::shared_ptr<build_inbox::lease_answer> lease_claim;
+		[[= archive_skip{}]] std::optional<quiet_lease> claimed_lease;
+		[[= archive_skip{}]] std::shared_ptr<build_inbox::lease_answer> lease_heartbeat;
 		[[= archive_skip{}]]
 		gse::lifecycle<build_dispatch_stage> build_dispatch{ "build_dispatch", log::category::task };
 	};

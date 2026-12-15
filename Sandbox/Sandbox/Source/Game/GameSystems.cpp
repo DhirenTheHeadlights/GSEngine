@@ -9,6 +9,7 @@ import :character_controller;
 import :crosshair_system;
 import :dev_spawn_menu;
 import :dev_spawn_system;
+import :fluid_crate_spawner;
 import :game_systems;
 import :grass_probe;
 import :grass_renderer;
@@ -54,6 +55,8 @@ namespace sandbox {
 		^^player_reconcile::run,
 		^^dev_spawn::data,
 		^^dev_spawn::run,
+		^^fluid_crate_spawner::data,
+		^^fluid_crate_spawner::run,
 		^^camera_listener::data,
 		^^camera_listener::run,
 		^^ambient_sound::data,

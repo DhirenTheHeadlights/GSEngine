@@ -2,6 +2,7 @@ export module gse.dx12:conversions;
 
 import std;
 
+import gse.assert;
 import gse.gpu_backend;
 import gse.directx;
 
@@ -37,6 +38,42 @@ export namespace gse::dx12 {
 		gpu::build_acceleration_structure_flags flags,
 		gpu::build_acceleration_structure_mode mode
 	) -> std::uint32_t;
+
+	[[nodiscard]] auto blas_vertex_format_of(
+		gpu::vertex_format fmt
+	) -> directx::DXGI_FORMAT;
+
+	[[nodiscard]] auto index_format_of(
+		gpu::index_type type
+	) -> directx::DXGI_FORMAT;
+}
+
+auto gse::dx12::blas_vertex_format_of(const gpu::vertex_format fmt) -> directx::DXGI_FORMAT {
+	switch (fmt) {
+		case gpu::vertex_format::r32g32_sfloat: return directx::format_r32g32_float;
+		case gpu::vertex_format::r32g32b32_sfloat: return directx::format_r32g32b32_float;
+		case gpu::vertex_format::r32_sfloat:
+		case gpu::vertex_format::r32g32b32a32_sfloat:
+		case gpu::vertex_format::r32_sint:
+		case gpu::vertex_format::r32g32_sint:
+		case gpu::vertex_format::r32g32b32_sint:
+		case gpu::vertex_format::r32g32b32a32_sint:
+		case gpu::vertex_format::r32_uint:
+		case gpu::vertex_format::r32g32_uint:
+		case gpu::vertex_format::r32g32b32_uint:
+		case gpu::vertex_format::r32g32b32a32_uint:
+			assert(false, "dx12: vertex format {} is not a valid BLAS position format", std::to_underlying(fmt));
+			break;
+	}
+	std::unreachable();
+}
+
+auto gse::dx12::index_format_of(const gpu::index_type type) -> directx::DXGI_FORMAT {
+	switch (type) {
+		case gpu::index_type::uint16: return directx::format_r16_uint;
+		case gpu::index_type::uint32: return directx::format_r32_uint;
+	}
+	std::unreachable();
 }
 
 auto gse::dx12::dxgi_format_of(const gpu::image_format fmt) -> directx::DXGI_FORMAT {
@@ -55,8 +92,8 @@ auto gse::dx12::dxgi_format_of(const gpu::image_format fmt) -> directx::DXGI_FOR
 		case gpu::image_format::r16g16_sfloat: return directx::format_r16g16_float;
 		case gpu::image_format::d32_sfloat: return directx::format_d32_float;
 		case gpu::image_format::undefined: return directx::format_unknown;
-		default: return directx::format_b8g8r8a8_unorm;
 	}
+	std::unreachable();
 }
 
 auto gse::dx12::resource_format_of(const gpu::image_format fmt) -> directx::DXGI_FORMAT {
@@ -215,8 +252,9 @@ auto gse::dx12::primitive_topology_of(const gpu::topology t) -> directx::D3D12_P
 	switch (t) {
 		case gpu::topology::line_list: return directx::topology_line_list;
 		case gpu::topology::point_list: return directx::topology_point_list;
-		default: return directx::topology_triangle_list;
+		case gpu::topology::triangle_list: return directx::topology_triangle_list;
 	}
+	std::unreachable();
 }
 
 auto gse::dx12::acceleration_structure_build_flags_of(const gpu::build_acceleration_structure_flags flags, const gpu::build_acceleration_structure_mode mode) -> std::uint32_t {

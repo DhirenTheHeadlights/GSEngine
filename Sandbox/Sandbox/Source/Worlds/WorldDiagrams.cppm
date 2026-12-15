@@ -1,7 +1,7 @@
 export module sandbox:world_diagrams;
 
-import std;
 import gse;
+import std;
 
 export namespace sandbox::diagram {
 	auto playground() -> std::span<const gse::gui::symbol::stroke>;
@@ -294,7 +294,12 @@ auto sandbox::diagram::mound() -> std::span<const stroke> {
 		constexpr float unit = 0.15f;
 		std::array<stroke, 18> out{};
 		out[0] = ground();
-		out[1] = arc({ 0.50f, ground_y }, 0.34f, gse::degrees(0.f), gse::degrees(half_turn_degrees));
+		out[1] = arc(
+			{ 0.50f, ground_y },
+			0.34f,
+			gse::degrees(0.f),
+			gse::degrees(half_turn_degrees)
+		);
 		std::ranges::copy(box({ 0.25f, ground_y }, unit), out.begin() + 2);
 		std::ranges::copy(box({ 0.42f, ground_y }, unit), out.begin() + 6);
 		std::ranges::copy(box({ 0.59f, ground_y }, unit), out.begin() + 10);

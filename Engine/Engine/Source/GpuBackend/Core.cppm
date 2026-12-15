@@ -45,6 +45,25 @@ export namespace gse::gpu {
 	using device_handle = handle<device_tag>;
 	using surface = handle<surface_tag>;
 
+	struct resource_owner {
+		std::atomic<void*> device = nullptr;
+		void (*retire_buffer)(void* device, std::uint64_t buffer) = nullptr;
+		void (*retire_image)(void* device, std::uint64_t image, std::uint64_t view) = nullptr;
+
+		auto buffer(
+			std::uint64_t value
+		) const -> void;
+
+		auto image(
+			std::uint64_t value,
+			std::uint64_t view
+		) const -> void;
+
+		auto detach() -> void;
+	};
+
+	using resource_owner_ref = std::shared_ptr<resource_owner>;
+
 	struct bindless_slot {
 		static constexpr std::uint32_t invalid_index = std::numeric_limits<std::uint32_t>::max();
 		std::uint32_t index = invalid_index;
@@ -146,4 +165,20 @@ auto gse::gpu::must(expected<T> value, const std::source_location loc) -> T {
 		fatal_exit(3);
 	}
 	return std::move(*value);
+}
+
+auto gse::gpu::resource_owner::buffer(const std::uint64_t value) const -> void {
+	if (auto* dev = device.load(std::memory_order_acquire)) {
+		retire_buffer(dev, value);
+	}
+}
+
+auto gse::gpu::resource_owner::image(const std::uint64_t value, const std::uint64_t view) const -> void {
+	if (auto* dev = device.load(std::memory_order_acquire)) {
+		retire_image(dev, value, view);
+	}
+}
+
+auto gse::gpu::resource_owner::detach() -> void {
+	device.store(nullptr, std::memory_order_release);
 }

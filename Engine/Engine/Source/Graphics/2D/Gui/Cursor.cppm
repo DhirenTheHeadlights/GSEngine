@@ -1,16 +1,15 @@
 export module gse.graphics:cursor;
 
-import std;
-
-import gse.os;
 import gse.assets;
+import gse.ecs;
 import gse.gpu;
 import gse.math;
-import gse.ecs;
+import gse.os;
+import std;
 
-import :ui_renderer;
-import :texture;
 import :render_layer;
+import :texture;
+import :ui_renderer;
 
 export namespace gse::cursor {
 	enum class style {
@@ -25,7 +24,7 @@ export namespace gse::cursor {
 		resize_w,
 		resize_nw,
 		resize_ew,
-		omni_move
+		omni_move,
 	};
 
 	auto set_style(
@@ -92,7 +91,7 @@ auto gse::cursor::render_to(const shared_view<asset::data> assets, std::vector<r
 					.line = { { mouse_pos.x() - half_len, mouse_pos.y() }, { mouse_pos.x() + half_len, mouse_pos.y() } },
 					.thickness = thickness,
 					.color = color,
-					.texture = blank_texture
+					.texture = blank_texture,
 				}
 			);
 			draw_line(
@@ -101,7 +100,7 @@ auto gse::cursor::render_to(const shared_view<asset::data> assets, std::vector<r
 					.line = { { mouse_pos.x(), mouse_pos.y() - half_len }, { mouse_pos.x(), mouse_pos.y() + half_len } },
 					.thickness = thickness,
 					.color = color,
-					.texture = blank_texture
+					.texture = blank_texture,
 				}
 			);
 			break;
@@ -111,7 +110,7 @@ auto gse::cursor::render_to(const shared_view<asset::data> assets, std::vector<r
 				.commands = commands,
 				.tip_position = mouse_pos,
 				.direction = { 0.f, 1.f },
-				.texture = blank_texture
+				.texture = blank_texture,
 			});
 			break;
 		}
@@ -120,7 +119,7 @@ auto gse::cursor::render_to(const shared_view<asset::data> assets, std::vector<r
 				.commands = commands,
 				.tip_position = mouse_pos,
 				.direction = { 0.f, -1.f },
-				.texture = blank_texture
+				.texture = blank_texture,
 			});
 			break;
 		}
@@ -129,7 +128,7 @@ auto gse::cursor::render_to(const shared_view<asset::data> assets, std::vector<r
 				.commands = commands,
 				.tip_position = mouse_pos,
 				.direction = { 1.f, 0.f },
-				.texture = blank_texture
+				.texture = blank_texture,
 			});
 			break;
 		}
@@ -138,7 +137,7 @@ auto gse::cursor::render_to(const shared_view<asset::data> assets, std::vector<r
 				.commands = commands,
 				.tip_position = mouse_pos,
 				.direction = { -1.f, 0.f },
-				.texture = blank_texture
+				.texture = blank_texture,
 			});
 			break;
 		}
@@ -148,7 +147,7 @@ auto gse::cursor::render_to(const shared_view<asset::data> assets, std::vector<r
 				.commands = commands,
 				.tip_position = mouse_pos,
 				.direction = { inv_sqrt2, inv_sqrt2 },
-				.texture = blank_texture
+				.texture = blank_texture,
 			});
 			break;
 		}
@@ -158,7 +157,7 @@ auto gse::cursor::render_to(const shared_view<asset::data> assets, std::vector<r
 				.commands = commands,
 				.tip_position = mouse_pos,
 				.direction = { -inv_sqrt2, inv_sqrt2 },
-				.texture = blank_texture
+				.texture = blank_texture,
 			});
 			break;
 		}
@@ -168,7 +167,7 @@ auto gse::cursor::render_to(const shared_view<asset::data> assets, std::vector<r
 				.commands = commands,
 				.tip_position = mouse_pos,
 				.direction = { inv_sqrt2, -inv_sqrt2 },
-				.texture = blank_texture
+				.texture = blank_texture,
 			});
 			break;
 		}
@@ -178,7 +177,7 @@ auto gse::cursor::render_to(const shared_view<asset::data> assets, std::vector<r
 				.commands = commands,
 				.tip_position = mouse_pos,
 				.direction = { -inv_sqrt2, -inv_sqrt2 },
-				.texture = blank_texture
+				.texture = blank_texture,
 			});
 			break;
 		}
@@ -188,13 +187,13 @@ auto gse::cursor::render_to(const shared_view<asset::data> assets, std::vector<r
 				.commands = commands,
 				.tip_position = mouse_pos + vec2f{ -offset, 0.f },
 				.direction = { -1.f, 0.f },
-				.texture = blank_texture
+				.texture = blank_texture,
 			});
 			draw_arrow_head({
 				.commands = commands,
 				.tip_position = mouse_pos + vec2f{ offset, 0.f },
 				.direction = { 1.f, 0.f },
-				.texture = blank_texture
+				.texture = blank_texture,
 			});
 			break;
 		}
@@ -204,25 +203,25 @@ auto gse::cursor::render_to(const shared_view<asset::data> assets, std::vector<r
 				.commands = commands,
 				.tip_position = mouse_pos + vec2f{ 0.f, offset },
 				.direction = { 0.f, 1.f },
-				.texture = blank_texture
+				.texture = blank_texture,
 			});
 			draw_arrow_head({
 				.commands = commands,
 				.tip_position = mouse_pos + vec2f{ 0.f, -offset },
 				.direction = { 0.f, -1.f },
-				.texture = blank_texture
+				.texture = blank_texture,
 			});
 			draw_arrow_head({
 				.commands = commands,
 				.tip_position = mouse_pos + vec2f{ offset, 0.f },
 				.direction = { 1.f, 0.f },
-				.texture = blank_texture
+				.texture = blank_texture,
 			});
 			draw_arrow_head({
 				.commands = commands,
 				.tip_position = mouse_pos + vec2f{ -offset, 0.f },
 				.direction = { -1.f, 0.f },
-				.texture = blank_texture
+				.texture = blank_texture,
 			});
 			break;
 		}
@@ -238,14 +237,11 @@ auto gse::cursor::draw_line(std::vector<renderer::sprite_command>& commands, con
 	const vec2f half_size = size / 2.f;
 
 	commands.push_back({
-		.rect = rect_t<vec2f>({
-			.min = mid - half_size,
-			.max = mid + half_size
-		}),
+		.rect = rect_t<vec2f>({ .min = mid - half_size, .max = mid + half_size }),
 		.color = params.color,
 		.texture = params.texture,
 		.rotation = params.line.angle(),
-		.layer = render_layer::cursor
+		.layer = render_layer::cursor,
 	});
 }
 
@@ -265,7 +261,7 @@ auto gse::cursor::draw_arrow_head(const arrow_head_params& params) -> void {
 			.line = { params.tip_position, params.tip_position + dir1 * head_length },
 			.thickness = thickness,
 			.color = white,
-			.texture = params.texture
+			.texture = params.texture,
 		}
 	);
 
@@ -275,7 +271,7 @@ auto gse::cursor::draw_arrow_head(const arrow_head_params& params) -> void {
 			.line = { params.tip_position, params.tip_position + dir2 * head_length },
 			.thickness = thickness,
 			.color = white,
-			.texture = params.texture
+			.texture = params.texture,
 		}
 	);
 }

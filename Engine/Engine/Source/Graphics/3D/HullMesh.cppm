@@ -1,11 +1,10 @@
 export module gse.graphics:hull_mesh;
 
+import gse.math;
 import std;
 
 import :mesh;
 import :primitive_specs;
-
-import gse.math;
 
 export namespace gse {
 	auto build_hull_meshes(

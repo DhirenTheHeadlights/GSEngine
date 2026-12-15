@@ -5,6 +5,7 @@ import std;
 import :core;
 import :enums;
 
+import gse.assert;
 import gse.core;
 import gse.math;
 import gse.meta;
@@ -154,7 +155,7 @@ export namespace gse::gpu {
 	class image final : public non_copyable {
 	public:
 		image() {}
-		~image() = default;
+		~image();
 
 		image(
 			handle<image> image,
@@ -167,12 +168,12 @@ export namespace gse::gpu {
 		);
 
 		image(
-			image&&
-		) noexcept = default;
+			image&& other
+		) noexcept;
 
 		auto operator=(
-			image&&
-		) noexcept -> image& = default;
+			image&& other
+		) noexcept -> image&;
 
 		[[nodiscard]] auto handle() const -> gpu::handle<image>;
 
@@ -190,7 +191,15 @@ export namespace gse::gpu {
 
 		[[nodiscard]] auto valid() const -> bool;
 
+		[[nodiscard]] auto release() -> gpu::handle<image>;
+
+		auto adopt(
+			resource_owner_ref owner
+		) -> void;
+
 	private:
+		auto retire() -> void;
+
 		gpu::handle<image> m_image;
 		gpu::handle<image_view> m_view;
 		image_format m_format = image_format::undefined;
@@ -198,6 +207,7 @@ export namespace gse::gpu {
 		image_view_create_info m_view_info;
 		bindless_slot m_storage_slot;
 		bindless_slot m_sampled_slot;
+		resource_owner_ref m_owner;
 	};
 
 	struct swap_chain_info {
@@ -285,6 +295,51 @@ auto gse::gpu::is_bgra(const image_format f) -> bool {
 
 gse::gpu::image::image(const gpu::handle<image> image, const gpu::handle<image_view> view, const image_format format, const vec3u extent, image_view_create_info view_info, const bindless_slot storage_slot, const bindless_slot sampled_slot)
 	: m_image(image), m_view(view), m_format(format), m_extent(extent), m_view_info(view_info), m_storage_slot(storage_slot), m_sampled_slot(sampled_slot) {
+}
+
+gse::gpu::image::~image() {
+	retire();
+}
+
+gse::gpu::image::image(image&& other) noexcept
+	: m_image(std::exchange(other.m_image, {})), m_view(std::exchange(other.m_view, {})), m_format(other.m_format), m_extent(other.m_extent), m_view_info(other.m_view_info), m_storage_slot(std::exchange(other.m_storage_slot, {})), m_sampled_slot(std::exchange(other.m_sampled_slot, {})), m_owner(std::move(other.m_owner)) {
+}
+
+auto gse::gpu::image::operator=(image&& other) noexcept -> image& {
+	if (this != &other) {
+		retire();
+		m_image = std::exchange(other.m_image, {});
+		m_view = std::exchange(other.m_view, {});
+		m_format = other.m_format;
+		m_extent = other.m_extent;
+		m_view_info = other.m_view_info;
+		m_storage_slot = std::exchange(other.m_storage_slot, {});
+		m_sampled_slot = std::exchange(other.m_sampled_slot, {});
+		m_owner = std::move(other.m_owner);
+	}
+	return *this;
+}
+
+auto gse::gpu::image::release() -> gpu::handle<image> {
+	m_owner.reset();
+	m_view = {};
+	return std::exchange(m_image, {});
+}
+
+auto gse::gpu::image::adopt(resource_owner_ref owner) -> void {
+	assert(!m_owner, "image already has an owner");
+	if (m_image) {
+		m_owner = std::move(owner);
+	}
+}
+
+auto gse::gpu::image::retire() -> void {
+	if (m_owner && m_image) {
+		m_owner->image(m_image.value, m_view.value);
+	}
+	m_owner.reset();
+	m_image = {};
+	m_view = {};
 }
 
 inline auto gse::gpu::image::handle() const -> gpu::handle<image> {

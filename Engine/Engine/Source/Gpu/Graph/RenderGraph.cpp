@@ -107,6 +107,7 @@ auto gse::gpu::render_graph::screen_allocated(const image* img) const -> bool {
 	if (img == std::addressof(m_depth)) {
 		return true;
 	}
+	std::shared_lock lock(m_framebuffer_images_mutex);
 	return std::ranges::any_of(
 		std::views::values(m_framebuffer_images),
 		[img](const auto& slot) {
@@ -131,15 +132,25 @@ auto gse::gpu::render_graph::resize_surface() -> void {
 	}
 	const auto depth_done = system_clock::now<time_t<double, seconds>>();
 	std::size_t recreated = 0;
-	for (auto& [name, slot] : m_framebuffer_images) {
-		if (slot->img.handle() && slot->img.extent() == target_extent) {
-			continue;
+	std::size_t registered = 0;
+	{
+		std::unique_lock lock(m_framebuffer_images_mutex);
+		for (auto& [name, slot] : m_framebuffer_images) {
+			if (slot->img.handle() && slot->img.extent() == target_extent) {
+				continue;
+			}
+			slot->img = create_framebuffer_image(slot->desc, name.tag());
+			++recreated;
 		}
-		slot->img = create_framebuffer_image(slot->desc, name.tag());
-		++recreated;
+		registered = m_framebuffer_images.size();
 	}
 	const auto images_done = system_clock::now<time_t<double, seconds>>();
-	for (const auto& callback : m_resize_callbacks) {
+	std::vector<resize_callback> callbacks;
+	{
+		std::scoped_lock lock(m_resize_callbacks_mutex);
+		callbacks = m_resize_callbacks;
+	}
+	for (const auto& callback : callbacks) {
 		callback();
 	}
 	const auto callbacks_done = system_clock::now<time_t<double, seconds>>();
@@ -152,9 +163,9 @@ auto gse::gpu::render_graph::resize_surface() -> void {
 		target.y(),
 		depth_done - begin,
 		recreated,
-		m_framebuffer_images.size(),
+		registered,
 		images_done - depth_done,
-		m_resize_callbacks.size(),
+		callbacks.size(),
 		callbacks_done - images_done
 	);
 }
@@ -243,10 +254,18 @@ auto gse::gpu::render_graph::exported_output() const -> std::optional<gpu::expor
 }
 
 auto gse::gpu::render_graph::on_resize(resize_callback callback) -> void {
+	std::scoped_lock lock(m_resize_callbacks_mutex);
 	m_resize_callbacks.push_back(std::move(callback));
 }
 
 auto gse::gpu::render_graph::register_framebuffer_image(const id name, const framebuffer_image_desc& desc) -> const image& {
+	{
+		std::shared_lock lock(m_framebuffer_images_mutex);
+		if (const auto it = m_framebuffer_images.find(name); it != m_framebuffer_images.end()) {
+			return it->second->img;
+		}
+	}
+	std::unique_lock lock(m_framebuffer_images_mutex);
 	auto& slot = m_framebuffer_images[name];
 	if (!slot) {
 		slot = std::make_unique<registered_image>(registered_image{
@@ -265,32 +284,36 @@ auto gse::gpu::render_graph::create_upload_channel(const buffer_desc& desc, cons
 	return upload_channel(*m_device, *m_frame, desc, tag);
 }
 
+auto gse::gpu::render_graph::reset_pending_submits() -> void {
+	m_pending = {};
+}
+
 auto gse::gpu::render_graph::take_aux_submissions() -> std::vector<queue_submission> {
-	return std::move(m_pending_aux_submissions);
+	return std::move(m_pending.aux_submissions);
 }
 
 auto gse::gpu::render_graph::take_graphics_extra_waits() -> std::vector<semaphore_submit_info> {
-	return std::move(m_pending_graphics_extra_waits);
+	return std::move(m_pending.graphics_extra_waits);
 }
 
 auto gse::gpu::render_graph::add_graphics_signal(semaphore_submit_info signal) -> void {
-	m_pending_graphics_extra_signals.push_back(signal);
+	m_pending.graphics_extra_signals.push_back(signal);
 }
 
 auto gse::gpu::render_graph::add_graphics_wait(semaphore_submit_info wait) -> void {
-	m_pending_graphics_extra_waits.push_back(wait);
+	m_pending.graphics_extra_waits.push_back(wait);
 }
 
 auto gse::gpu::render_graph::take_graphics_extra_signals() -> std::vector<semaphore_submit_info> {
-	return std::move(m_pending_graphics_extra_signals);
+	return std::move(m_pending.graphics_extra_signals);
 }
 
 auto gse::gpu::render_graph::take_graphics_buffers() -> std::vector<command_buffer_handle> {
-	return std::move(m_pending_graphics_buffers);
+	return std::move(m_pending.graphics_buffers);
 }
 
 auto gse::gpu::render_graph::take_graphics_leading_buffers() -> std::vector<command_buffer_handle> {
-	return std::move(m_pending_graphics_leading_buffers);
+	return std::move(m_pending.graphics_leading_buffers);
 }
 
 auto gse::gpu::render_graph::set_gpu_timestamps_enabled(const bool enabled) -> void {
@@ -724,9 +747,12 @@ auto gse::gpu::render_graph::log_pass_graph(const std::span<const render_pass_da
 	}
 
 	std::unordered_map<std::uint64_t, id> target_of;
-	for (const auto& [name, reg] : m_framebuffer_images) {
-		if (reg->img.handle()) {
-			target_of.emplace(std::bit_cast<std::uint64_t>(reg->img.handle()), name);
+	{
+		std::shared_lock lock(m_framebuffer_images_mutex);
+		for (const auto& [name, reg] : m_framebuffer_images) {
+			if (reg->img.handle()) {
+				target_of.emplace(std::bit_cast<std::uint64_t>(reg->img.handle()), name);
+			}
 		}
 	}
 
@@ -820,11 +846,6 @@ auto gse::gpu::render_graph::log_pass_graph(const std::span<const render_pass_da
 }
 
 auto gse::gpu::render_graph::execute(frame_request_drain drain) -> void {
-	m_pending_aux_submissions.clear();
-	m_pending_graphics_extra_waits.clear();
-	m_pending_graphics_buffers.clear();
-	m_pending_graphics_leading_buffers.clear();
-
 	if (!m_frame->frame_in_progress()) {
 		return;
 	}
@@ -853,13 +874,13 @@ auto gse::gpu::render_graph::execute(frame_request_drain drain) -> void {
 		const std::uint64_t number = offscreen->frame_number();
 		const std::uint64_t slots = offscreen->images.size();
 		if (number > slots) {
-			m_pending_graphics_extra_waits.push_back({
+			m_pending.graphics_extra_waits.push_back({
 				.semaphore = offscreen->timelines.consumed,
 				.value = number - slots,
 				.stages = pipeline_stage_flag::all_commands,
 			});
 		}
-		m_pending_graphics_extra_signals.push_back({
+		m_pending.graphics_extra_signals.push_back({
 			.semaphore = offscreen->timelines.produced,
 			.value = number,
 			.stages = pipeline_stage_flag::all_commands,
@@ -913,6 +934,7 @@ auto gse::gpu::render_graph::execute(frame_request_drain drain) -> void {
 
 	auto swapchain_of = [&](const color_output_info& info) -> const present_target* {
 		const present_target* t = info.window.exists() ? m_frame->target(info.window) : std::addressof(m_frame->targets().front());
+		assert(t == nullptr || t->swapchain != nullptr, "a pass with no explicit color target needs a swapchain; give it a target on a headless frame");
 		return t && t->acquired ? t : nullptr;
 	};
 
@@ -929,10 +951,6 @@ auto gse::gpu::render_graph::execute(frame_request_drain drain) -> void {
 		return output_target;
 	};
 
-	auto writes_output = [](const color_output_info& info) {
-		return !info.transient_target && info.custom_target == nullptr;
-	};
-
 	auto resolve_depth_target = [&](const depth_output_info& info) -> const image* {
 		if (info.transient_target) {
 			return m_transient_pool.resolve_image(info.transient_target);
@@ -944,6 +962,29 @@ auto gse::gpu::render_graph::execute(frame_request_drain drain) -> void {
 	};
 
 	auto passes = drain.drain_passes();
+	const auto keep_usage_lists = make_scope_exit([&] {
+		for (auto& pass : passes) {
+			for (auto* list : { std::addressof(pass.reads), std::addressof(pass.writes) }) {
+				list->clear();
+				m_usage_lists.push_back(std::move(*list));
+			}
+		}
+	});
+	std::size_t widest_usage_list = 0;
+	for (const auto& kept : m_usage_lists) {
+		widest_usage_list = std::max(widest_usage_list, kept.capacity());
+	}
+	auto lend_usage_lists = [&](const std::size_t first) {
+		for (auto& pass : passes | std::views::drop(first)) {
+			for (auto* list : { std::addressof(pass.reads), std::addressof(pass.writes) }) {
+				if (!m_usage_lists.empty()) {
+					*list = std::move(m_usage_lists.back());
+					m_usage_lists.pop_back();
+				}
+				list->reserve(widest_usage_list);
+			}
+		}
+	};
 	resolve_extensions(passes);
 	auto transient_images = drain.drain_images();
 	auto transient_buffers = drain.drain_buffers();
@@ -1097,7 +1138,7 @@ auto gse::gpu::render_graph::execute(frame_request_drain drain) -> void {
 					);
 				}
 
-				auto& rec_init = *static_cast<recording_context_init*>(pass.record_ctx_slot);
+				auto& rec_init = *pass.record_ctx_slot;
 				rec_init.recorder = m_device->recorder(body);
 				rec_init.pass = std::addressof(pass);
 				rec_init.transient_pool = std::addressof(m_transient_pool);
@@ -1198,6 +1239,7 @@ auto gse::gpu::render_graph::execute(frame_request_drain drain) -> void {
 		std::size_t round_start = 0;
 		while (true) {
 			pass_bodies.resize(passes.size());
+			lend_usage_lists(round_start);
 			record_range(round_start, passes.size(), record_round_trace_id(round_index));
 			++round_index;
 
@@ -1576,7 +1618,7 @@ auto gse::gpu::render_graph::execute(frame_request_drain drain) -> void {
 	{
 		for (const auto pi : sorted) {
 			for (auto& info : passes[pi].color_outputs) {
-				if (!writes_output(info)) {
+				if (!info.is_swapchain) {
 					continue;
 				}
 				if (output_cleared) {
@@ -1590,10 +1632,6 @@ auto gse::gpu::render_graph::execute(frame_request_drain drain) -> void {
 			}
 		}
 	}
-
-	auto queue_label = [](const std::size_t qi) -> std::string_view {
-		return enum_to_string(static_cast<queue_type>(qi));
-	};
 
 	std::vector<std::size_t> sorted_pos(passes.size());
 	for (std::size_t si = 0; si < sorted.size(); ++si) {
@@ -1653,8 +1691,8 @@ auto gse::gpu::render_graph::execute(frame_request_drain drain) -> void {
 					log::level::error,
 					log::category::render,
 					"render_graph: cyclic cross-queue dependency between '{}' and '{}'; frame-granular sync cannot express this -- one direction is dropped (races) and the device may hang. Break the cycle with pass ordering or move one side onto the other queue",
-					queue_label(a),
-					queue_label(b)
+					static_cast<queue_type>(a),
+					static_cast<queue_type>(b)
 				);
 			}
 		}
@@ -1967,8 +2005,8 @@ auto gse::gpu::render_graph::execute(frame_request_drain drain) -> void {
 							log::level::error,
 							log::category::render,
 							"render_graph: cross-queue wait '{}' -> '{}' dropped (producer emits no timeline signal this frame); consumer reads producer output unsynchronized",
-							queue_label(qi),
-							queue_label(producer)
+							static_cast<queue_type>(qi),
+							static_cast<queue_type>(producer)
 						);
 					}
 				}
@@ -1982,7 +2020,7 @@ auto gse::gpu::render_graph::execute(frame_request_drain drain) -> void {
 				.last_pass_position = segment.last_pass_position,
 				.value = signal_value,
 			});
-			m_pending_aux_submissions.push_back(std::move(sub));
+			m_pending.aux_submissions.push_back(std::move(sub));
 			buffer_begin = segment.buffer_end;
 		}
 		if (!queue_segment_signals[qi].empty()) {
@@ -2031,9 +2069,9 @@ auto gse::gpu::render_graph::execute(frame_request_drain drain) -> void {
 		queue_submit_order[graphics_qi].insert(queue_submit_order[graphics_qi].begin() + static_cast<std::ptrdiff_t>(graphics_leading_end), clear_cmd);
 	}
 	const auto leading_split = queue_submit_order[graphics_qi].begin() + static_cast<std::ptrdiff_t>(graphics_leading_end);
-	m_pending_graphics_leading_buffers.assign(queue_submit_order[graphics_qi].begin(), leading_split);
+	m_pending.graphics_leading_buffers.assign(queue_submit_order[graphics_qi].begin(), leading_split);
 	queue_submit_order[graphics_qi].erase(queue_submit_order[graphics_qi].begin(), leading_split);
-	m_pending_graphics_buffers = std::move(queue_submit_order[graphics_qi]);
+	m_pending.graphics_buffers = std::move(queue_submit_order[graphics_qi]);
 	for (std::size_t producer = 0; producer < queue_type_count; ++producer) {
 		if (producer == graphics_qi) {
 			continue;
@@ -2046,7 +2084,7 @@ auto gse::gpu::render_graph::execute(frame_request_drain drain) -> void {
 					break;
 				}
 			}
-			m_pending_graphics_extra_waits.push_back({
+			m_pending.graphics_extra_waits.push_back({
 				.semaphore = m_queue_states[producer].timeline.handle(),
 				.value = wait_value,
 				.stages = pipeline_stage_flag::all_commands,
@@ -2057,8 +2095,8 @@ auto gse::gpu::render_graph::execute(frame_request_drain drain) -> void {
 				log::level::error,
 				log::category::render,
 				"render_graph: cross-queue wait '{}' -> '{}' dropped (producer emits no timeline signal this frame); consumer reads producer output unsynchronized",
-				queue_label(graphics_qi),
-				queue_label(producer)
+				static_cast<queue_type>(graphics_qi),
+				static_cast<queue_type>(producer)
 			);
 		}
 	}

@@ -9,13 +9,13 @@ import :settings_anno;
 export namespace gse::actions {
 	enum struct binding_source : std::uint8_t {
 		key,
-		mouse_button
+		mouse_button,
 	};
 
 	enum struct axis_source : std::uint8_t {
 		digital,
 		mouse_delta,
-		scroll
+		scroll,
 	};
 
 	template <fixed_string Label, auto Key, auto... Mods>
@@ -32,7 +32,14 @@ export namespace gse::actions {
 		static constexpr std::uint8_t mod_bits = (std::uint8_t{ 0 } | ... | static_cast<std::uint8_t>(Mods));
 	};
 
-	template <fixed_string Label, fixed_string Left, fixed_string Right, fixed_string Back, fixed_string Fwd, float Scale = 1.f>
+	template <
+		fixed_string Label,
+		fixed_string Left,
+		fixed_string Right,
+		fixed_string Back,
+		fixed_string Fwd,
+		float Scale = 1.f
+	>
 	struct axis2 {
 		static constexpr std::string_view label = Label;
 		static constexpr std::string_view left = Left;

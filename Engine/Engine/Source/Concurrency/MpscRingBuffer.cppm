@@ -40,7 +40,9 @@ export namespace gse {
 		static constexpr std::size_t cache_line_size = 64;
 
 		std::array<slot, Capacity> m_slots;
-		alignas(cache_line_size) std::atomic<std::size_t> m_head{ 0 };
+		alignas(cache_line_size) std::atomic<std::size_t> m_head{
+			0
+		};
 		alignas(cache_line_size) std::size_t m_tail = 0;
 	};
 }

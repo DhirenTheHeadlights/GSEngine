@@ -1,11 +1,10 @@
 module gse.os:image_loader_shared;
 
+import gse.core;
+import gse.math;
 import std;
 
 import :image_loader;
-
-import gse.math;
-import gse.core;
 
 auto gse::image::data::size_bytes() const -> std::size_t {
 	return size.x() * size.y() * channels;
@@ -25,9 +24,5 @@ auto gse::image::load(const vec4f color, const vec2u size) -> data {
 		memcpy(pixels.data() + i * 4, pixel_data);
 	}
 
-	return {
-		.size = vec2u(size),
-		.channels = 4,
-		.pixels = std::move(pixels),
-	};
+	return { .size = vec2u(size), .channels = 4, .pixels = std::move(pixels) };
 }

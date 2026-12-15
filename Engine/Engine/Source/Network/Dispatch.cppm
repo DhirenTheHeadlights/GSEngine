@@ -1,14 +1,13 @@
 export module gse.network:dispatch;
 
-import std;
-
 import gse.containers;
 import gse.ecs;
+import std;
 
-import :socket;
-import :message;
 import :bitstream;
 import :endpoint;
+import :message;
+import :socket;
 
 export namespace gse::network {
 	template <is_network_message T>

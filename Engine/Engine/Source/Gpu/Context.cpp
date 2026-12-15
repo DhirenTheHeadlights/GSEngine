@@ -173,6 +173,7 @@ auto gse::gpu::context::apply_pending_resizes(data& d) -> void {
 }
 
 auto gse::gpu::context::begin_frame(data& d, window::window_surface* window_s) -> std::expected<frame_token, frame_status> {
+	d.render_graph->reset_pending_submits();
 	advance_shared_output(d);
 	d.device->collect_garbage();
 	d.frame->set_present_target(window_s);

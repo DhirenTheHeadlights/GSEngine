@@ -1,9 +1,8 @@
 module gse.diag:watchdog_platform;
 
-import std;
-
-import gse.win32;
 import gse.cxxabi;
+import gse.win32;
+import std;
 
 import :watchdog;
 
@@ -71,7 +70,16 @@ auto gse::watchdog::walk_thread(void* thread, std::array<std::uint64_t, max_fram
 
 			PVOID handler_data = nullptr;
 			DWORD64 establisher_frame = 0;
-			RtlVirtualUnwind(unw_flag_nhandler, image_base, context.Rip, function_entry, &context, &handler_data, &establisher_frame, nullptr);
+			RtlVirtualUnwind(
+				unw_flag_nhandler,
+				image_base,
+				context.Rip,
+				function_entry,
+				&context,
+				&handler_data,
+				&establisher_frame,
+				nullptr
+			);
 		}
 	}
 
@@ -132,7 +140,13 @@ auto gse::watchdog::symbolize_frames(const std::array<std::uint64_t, max_frames>
 			out += std::format("      #{:<2} {} +0x{:x}\n", i, module_name, module_offset);
 		}
 		else {
-			out += std::format("      #{:<2} {} +0x{:x}  {}\n", i, module_name, module_offset, symbol_text);
+			out += std::format(
+				"      #{:<2} {} +0x{:x}  {}\n",
+				i,
+				module_name,
+				module_offset,
+				symbol_text
+			);
 		}
 	}
 
@@ -168,12 +182,19 @@ auto gse::watchdog::capture_all_thread_stacks() -> std::string {
 				continue;
 			}
 
-			const auto thread = OpenThread(thread_suspend_resume | thread_get_context | thread_query_information, 0, entry.th32ThreadID);
+			const auto thread = OpenThread(
+				thread_suspend_resume | thread_get_context | thread_query_information,
+				0,
+				entry.th32ThreadID
+			);
 			if (thread == nullptr) {
 				continue;
 			}
 
-			thread_capture capture{ .tid = entry.th32ThreadID, .is_loop = entry.th32ThreadID == loop_tid };
+			thread_capture capture{
+				.tid = entry.th32ThreadID,
+				.is_loop = entry.th32ThreadID == loop_tid,
+			};
 			capture.count = walk_thread(thread, capture.program_counters);
 			CloseHandle(thread);
 			captures.push_back(std::move(capture));

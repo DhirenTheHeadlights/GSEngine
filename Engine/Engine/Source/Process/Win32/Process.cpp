@@ -1,12 +1,11 @@
 module gse.process;
 
-import std;
-
 import gse.core;
 import gse.log;
 import gse.math;
 import gse.win32;
 import gse.win32.environment;
+import std;
 
 namespace gse::process {
 	class unique_handle : non_copyable {
@@ -58,7 +57,14 @@ auto gse::process::to_wide(const std::string_view text) -> std::wstring {
 	if (text.empty()) {
 		return {};
 	}
-	const int length = win32::MultiByteToWideChar(win32::cp_utf8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
+	const int length = win32::MultiByteToWideChar(
+		win32::cp_utf8,
+		0,
+		text.data(),
+		static_cast<int>(text.size()),
+		nullptr,
+		0
+	);
 	if (length <= 0) {
 		return {};
 	}
@@ -77,16 +83,20 @@ auto gse::process::command_directory(const std::wstring_view command_line) -> st
 	const bool quoted = command_line[begin] == L'"';
 	const std::size_t start = quoted ? begin + 1 : begin;
 	const std::size_t stop = command_line.find(quoted ? L'"' : L' ', start);
-	const std::wstring_view executable = command_line.substr(start, stop == std::wstring_view::npos ? std::wstring_view::npos : stop - start);
+	const std::wstring_view executable = command_line.substr(
+		start,
+		stop == std::wstring_view::npos ? std::wstring_view::npos : stop - start
+	);
 	const std::size_t separator = executable.find_last_of(L"\\/");
-	return separator == std::wstring_view::npos ? std::wstring_view{} : executable.substr(0, separator);
+	if (separator == std::wstring_view::npos) {
+		return std::wstring_view{};
+	}
+	return executable.substr(0, separator);
 }
 
 auto gse::process::open_url(const std::string_view url) -> void {
 	std::wstring command = L"explorer \"" + to_wide(url) + L"\"";
-	win32::STARTUPINFOW startup{
-		.cb = sizeof(win32::STARTUPINFOW),
-	};
+	win32::STARTUPINFOW startup{ .cb = sizeof(win32::STARTUPINFOW) };
 	win32::PROCESS_INFORMATION info{};
 	if (win32::CreateProcessW(nullptr, command.data(), nullptr, nullptr, 0, 0, nullptr, nullptr, &startup, &info)) {
 		const unique_handle _(info.hProcess);
@@ -96,7 +106,12 @@ auto gse::process::open_url(const std::string_view url) -> void {
 
 auto gse::process::run_capture(const capture_request& request) -> run_outcome {
 	if (log::current_thread_role() == log::thread_role::main && loop_thread_capture.tick()) {
-		log::println(log::level::warning, log::category::general, "process::run_capture waits for '{}' to exit and it was called on the loop thread - the frame is stalled for as long as the child runs", request.command_line);
+		log::println(
+			log::level::warning,
+			log::category::general,
+			"process::run_capture waits for '{}' to exit and it was called on the loop thread - the frame is stalled for as long as the child runs",
+			request.command_line
+		);
 	}
 
 	std::wstring command = to_wide(request.command_line);
@@ -107,17 +122,41 @@ auto gse::process::run_capture(const capture_request& request) -> run_outcome {
 	const std::wstring directory = request.working_dir.wstring();
 	const std::wstring output = request.output_path.wstring();
 	const std::wstring prefix = request.path_prefix.wstring();
-	std::vector<wchar_t> environment = win32::environment_with_path_prefix(prefix.empty() ? command_directory(command) : prefix);
+	std::vector<wchar_t> environment = win32::environment_with_path_prefix(
+		prefix.empty() ? command_directory(command) : prefix
+	);
 
 	win32::SECURITY_ATTRIBUTES inheritable{
 		.nLength = sizeof(win32::SECURITY_ATTRIBUTES),
 		.bInheritHandle = 1,
 	};
 
-	const unique_handle capture(win32::CreateFileW(output.c_str(), win32::generic_write, win32::file_share_read, &inheritable, win32::create_always, win32::file_attribute_normal, nullptr));
+	const unique_handle capture(
+		win32::CreateFileW(
+			output.c_str(),
+			win32::generic_write,
+			win32::file_share_read,
+			&inheritable,
+			win32::create_always,
+			win32::file_attribute_normal,
+			nullptr
+		)
+	);
 	const std::wstring input = request.input_path ? request.input_path->wstring() : std::wstring(L"NUL");
-	const unique_handle stdin_source(win32::CreateFileW(input.c_str(), win32::generic_read, win32::file_share_read | win32::file_share_write, &inheritable, win32::open_existing, 0, nullptr));
-	const unique_handle error_capture(request.error_path ? win32::CreateFileW(request.error_path->wstring().c_str(), win32::generic_write, win32::file_share_read, &inheritable, win32::create_always, win32::file_attribute_normal, nullptr) : nullptr);
+	const unique_handle stdin_source(
+		win32::CreateFileW(
+			input.c_str(),
+			win32::generic_read,
+			win32::file_share_read | win32::file_share_write,
+			&inheritable,
+			win32::open_existing,
+			0,
+			nullptr
+		)
+	);
+	const unique_handle error_capture(
+		request.error_path ? win32::CreateFileW(request.error_path->wstring().c_str(), win32::generic_write, win32::file_share_read, &inheritable, win32::create_always, win32::file_attribute_normal, nullptr) : nullptr
+	);
 	if (!capture.valid() || !stdin_source.valid() || (request.error_path && !error_capture.valid())) {
 		return std::unexpected(run_error::launch_failed);
 	}
@@ -133,13 +172,17 @@ auto gse::process::run_capture(const capture_request& request) -> run_outcome {
 		return std::unexpected(run_error::launch_failed);
 	}
 	std::vector<std::byte> attribute_memory(attribute_size);
-	const win32::LPPROC_THREAD_ATTRIBUTE_LIST attributes = reinterpret_cast<win32::LPPROC_THREAD_ATTRIBUTE_LIST>(attribute_memory.data());
+	const win32::LPPROC_THREAD_ATTRIBUTE_LIST attributes = reinterpret_cast<win32::LPPROC_THREAD_ATTRIBUTE_LIST>(
+		attribute_memory.data()
+	);
 	if (!win32::InitializeProcThreadAttributeList(attributes, 1, 0, &attribute_size)) {
 		return std::unexpected(run_error::launch_failed);
 	}
-	const auto _ = make_scope_exit([attributes] {
-		win32::DeleteProcThreadAttributeList(attributes);
-	});
+	const auto _ = make_scope_exit(
+		[attributes] {
+			win32::DeleteProcThreadAttributeList(attributes);
+		}
+	);
 	if (!win32::UpdateProcThreadAttribute(attributes, 0, win32::proc_thread_attribute_handle_list, inherited.data(), inherited.size() * sizeof(win32::HANDLE), nullptr, nullptr)) {
 		return std::unexpected(run_error::launch_failed);
 	}

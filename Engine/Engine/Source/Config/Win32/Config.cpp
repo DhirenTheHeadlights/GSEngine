@@ -32,7 +32,12 @@ auto gse::config::executable_path() -> std::filesystem::path {
 
 auto gse::config::known_folder(const known_directory folder) -> std::filesystem::path {
 	wchar_t* buffer = nullptr;
-	const auto status = win32::SHGetKnownFolderPath(folder_id(folder), win32::kf_flag_default, nullptr, &buffer);
+	const auto status = win32::SHGetKnownFolderPath(
+		folder_id(folder),
+		win32::kf_flag_default,
+		nullptr,
+		&buffer
+	);
 	std::filesystem::path result;
 	if (status == 0) {
 		result = std::filesystem::path(std::wstring_view(buffer));

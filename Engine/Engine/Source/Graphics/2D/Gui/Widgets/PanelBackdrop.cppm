@@ -73,19 +73,37 @@ auto gse::gui::draw::panel_backdrop(const draw_context& ctx, const panel_backdro
 	switch (accent.edge) {
 		case panel_edge::left:
 			bar = rectf::from_position_size({ body.left(), body.top() }, { width, body.height() });
-			content = rectf(rectf::min_max_params{ .min = { body.left() + width, body.bottom() }, .max = body.max() });
+			content = rectf(rectf::min_max_params{
+				.min = { body.left() + width, body.bottom() },
+				.max = body.max(),
+			});
 			break;
 		case panel_edge::right:
-			bar = rectf::from_position_size({ body.right() - width, body.top() }, { width, body.height() });
-			content = rectf(rectf::min_max_params{ .min = body.min(), .max = { body.right() - width, body.top() } });
+			bar = rectf::from_position_size(
+				{ body.right() - width, body.top() },
+				{ width, body.height() }
+			);
+			content = rectf(rectf::min_max_params{
+				.min = body.min(),
+				.max = { body.right() - width, body.top() },
+			});
 			break;
 		case panel_edge::top:
 			bar = rectf::from_position_size({ body.left(), body.top() }, { body.width(), width });
-			content = rectf(rectf::min_max_params{ .min = body.min(), .max = { body.right(), body.top() - width } });
+			content = rectf(rectf::min_max_params{
+				.min = body.min(),
+				.max = { body.right(), body.top() - width },
+			});
 			break;
 		case panel_edge::bottom:
-			bar = rectf::from_position_size({ body.left(), body.bottom() + width }, { body.width(), width });
-			content = rectf(rectf::min_max_params{ .min = { body.left(), body.bottom() + width }, .max = body.max() });
+			bar = rectf::from_position_size(
+				{ body.left(), body.bottom() + width },
+				{ body.width(), width }
+			);
+			content = rectf(rectf::min_max_params{
+				.min = { body.left(), body.bottom() + width },
+				.max = body.max(),
+			});
 			break;
 	}
 

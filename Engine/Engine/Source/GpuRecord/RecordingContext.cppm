@@ -214,12 +214,6 @@ export namespace gse::gpu {
 	private:
 		friend class request_pass_awaitable;
 
-		struct touched_resource {
-			resource_ref ref;
-			pipeline_stage_flags stages = {};
-			access_flags access = {};
-		};
-
 		struct access_track {
 			pipeline_stage_flags stages = {};
 			access_flags access = {};
@@ -227,13 +221,23 @@ export namespace gse::gpu {
 			bool covered = false;
 		};
 
+		struct touched_resource {
+			resource_ref ref;
+			pipeline_stage_flags stages = {};
+			access_flags access = {};
+			access_track last_access;
+		};
+
+		struct scratch {
+			std::vector<touched_resource> touched;
+			std::vector<memory_barrier> pending_memory_barriers;
+		};
+
 		pass_recorder m_recorder;
 		render_pass_data* m_pass = nullptr;
 		const transient_pool* m_transient_pool = nullptr;
 		device* m_device = nullptr;
-		std::vector<touched_resource> m_touched;
-		std::unordered_map<std::uint64_t, access_track> m_last_access;
-		std::vector<memory_barrier> m_pending_memory_barriers;
+		scratch* m_scratch = nullptr;
 		std::uint64_t m_access_generation = 0;
 		bool m_repeat_barrier_pending = false;
 		std::thread::id m_origin_thread;
@@ -262,6 +266,8 @@ export namespace gse::gpu {
 			recording_context_init&& init
 		);
 
+		static auto thread_scratch() -> scratch&;
+
 		auto check_active() const -> void;
 
 		auto ensure_descriptor_heaps() -> void;
@@ -273,7 +279,7 @@ export namespace gse::gpu {
 		) -> void;
 
 		auto emit_intra_pass_barrier(
-			const resource_ref& ref,
+			access_track& prev,
 			pipeline_stage_flags stages,
 			access_flags access
 		) -> bool;

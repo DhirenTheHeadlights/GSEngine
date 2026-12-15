@@ -1,9 +1,8 @@
 export module gse.ecs:system_anno;
 
-import std;
-
 import gse.core;
 import gse.meta;
+import std;
 
 export namespace gse {
 	enum class system_hook : std::uint8_t {
@@ -310,7 +309,9 @@ consteval auto gse::meta::may_write(const std::meta::info component, const std::
 		return true;
 	}
 	const auto anno = find_class_template_annotation(std::meta::dealias(component), ^^written_by);
-	const auto owner = std::meta::extract<std::meta::info>(std::meta::template_arguments_of(anno)[0]);
+	const auto owner = std::meta::extract<std::meta::info>(
+		std::meta::template_arguments_of(anno)[0]
+	);
 	return std::meta::parent_of(std::meta::dealias(writer_state)) == owner;
 }
 
@@ -332,9 +333,7 @@ consteval auto gse::meta::system_state_name() -> std::string_view {
 }
 
 consteval auto gse::meta::qualified_name_of(const std::meta::info entity) -> std::string_view {
-	std::string self = std::meta::has_identifier(entity)
-		? std::string(std::meta::identifier_of(entity))
-		: std::string("data");
+	std::string self = std::meta::has_identifier(entity) ? std::string(std::meta::identifier_of(entity)) : std::string("data");
 	std::string prefix;
 	auto parent = std::meta::parent_of(entity);
 	while (std::meta::has_identifier(parent)) {

@@ -1,16 +1,15 @@
 export module gse.gpu_backend:transient;
 
+import gse.core;
 import std;
 
 import :core;
 import :enums;
-import :sync;
-import :queue_timeline;
-import :wait_station;
 import :frame_recorder;
 import :frame_resource_bin;
-
-import gse.core;
+import :queue_timeline;
+import :sync;
+import :wait_station;
 
 export namespace gse::gpu {
 	struct transient_pool_handle {
@@ -172,8 +171,7 @@ export namespace gse::gpu {
 }
 
 gse::gpu::transient_command_buffer::transient_command_buffer(const command_buffer_handle cmd, const std::size_t worker_index)
-	: m_cmd(cmd), m_worker_index(worker_index) {
-}
+	: m_cmd(cmd), m_worker_index(worker_index) {}
 
 auto gse::gpu::transient_command_buffer::handle() const -> command_buffer_handle {
 	return m_cmd;
@@ -197,13 +195,17 @@ auto gse::gpu::transient_command_buffer::valid() const -> bool {
 
 template <typename Device>
 gse::gpu::transient_queue<Device>::transient_queue(queue_id id, queue_timeline<Device>&& timeline, std::vector<transient_pool_handle>&& pools, Device& dev)
-	: m_id(id), m_timeline(std::move(timeline)), m_pool_handles(std::move(pools)), m_device(&dev) {
-}
+	: m_id(id), m_timeline(std::move(timeline)), m_pool_handles(std::move(pools)), m_device(&dev) {}
 
 template <typename Device>
 gse::gpu::transient_queue<Device>::transient_queue(transient_queue&& other) noexcept
-	: m_id(other.m_id), m_timeline(std::move(other.m_timeline)), m_pool_handles(std::move(other.m_pool_handles)), m_device(other.m_device), m_next_value(other.m_next_value), m_station(std::move(other.m_station)), m_mutex(std::move(other.m_mutex)) {
-}
+	: m_id(other.m_id)
+	, m_timeline(std::move(other.m_timeline))
+	, m_pool_handles(std::move(other.m_pool_handles))
+	, m_device(other.m_device)
+	, m_next_value(other.m_next_value)
+	, m_station(std::move(other.m_station))
+	, m_mutex(std::move(other.m_mutex)) {}
 
 template <typename Device>
 auto gse::gpu::transient_queue<Device>::operator=(transient_queue&& other) noexcept -> transient_queue& {
@@ -238,10 +240,7 @@ template <typename Device>
 auto gse::gpu::transient_queue<Device>::reserve_for_submit() -> submit_ticket {
 	std::unique_lock lock(*m_mutex);
 	const auto value = ++m_next_value;
-	return submit_ticket{
-		.lock = std::move(lock),
-		.value = value
-	};
+	return submit_ticket{ .lock = std::move(lock), .value = value };
 }
 
 template <typename Device>
@@ -273,7 +272,10 @@ auto gse::gpu::transient_queue<Device>::station() -> wait_station& {
 template <typename Device>
 auto gse::gpu::transient_queue<Device>::allocate_primary(const std::size_t worker_idx) -> transient_command_buffer {
 	m_device->transient_pool_try_reset(m_pool_handles[worker_idx], m_station.progress());
-	return transient_command_buffer(m_device->allocate_transient_primary(m_pool_handles[worker_idx]), worker_idx);
+	return transient_command_buffer(
+		m_device->allocate_transient_primary(m_pool_handles[worker_idx]),
+		worker_idx
+	);
 }
 
 template <typename Device>
@@ -321,14 +323,25 @@ auto gse::gpu::transient_queue<Device>::wait_idle() -> void {
 
 template <typename Device>
 gse::gpu::transient_executor<Device>::transient_executor(transient_queue<Device>&& graphics, transient_queue<Device>&& compute)
-	: m_graphics(std::move(graphics)), m_compute(std::move(compute)) {
-}
+	: m_graphics(std::move(graphics)), m_compute(std::move(compute)) {}
 
 template <typename Device>
 auto gse::gpu::transient_executor<Device>::create(Device& dev, const std::uint32_t graphics_family, const std::uint32_t compute_family, const std::size_t worker_count) -> std::unique_ptr<transient_executor> {
-	auto graphics = transient_queue<Device>::create(dev, queue_id::graphics, graphics_family, worker_count);
-	auto compute = transient_queue<Device>::create(dev, queue_id::compute, compute_family, worker_count);
-	return std::unique_ptr<transient_executor>(new transient_executor(std::move(graphics), std::move(compute)));
+	auto graphics = transient_queue<Device>::create(
+		dev,
+		queue_id::graphics,
+		graphics_family,
+		worker_count
+	);
+	auto compute = transient_queue<Device>::create(
+		dev,
+		queue_id::compute,
+		compute_family,
+		worker_count
+	);
+	return std::unique_ptr<transient_executor>(
+		new transient_executor(std::move(graphics), std::move(compute))
+	);
 }
 
 template <typename Device>
@@ -360,14 +373,8 @@ auto gse::gpu::transient_executor<Device>::begin_frame() -> void {
 	const auto compute_progress = m_compute.poll();
 
 	const std::array<queue_progress, queue_id_count> progress{
-		queue_progress{
-			.queue = queue_id::graphics,
-			.reached_value = graphics_progress,
-		},
-		queue_progress{
-			.queue = queue_id::compute,
-			.reached_value = compute_progress,
-		},
+		queue_progress{ .queue = queue_id::graphics, .reached_value = graphics_progress },
+		queue_progress{ .queue = queue_id::compute, .reached_value = compute_progress },
 	};
 
 	m_bin.drain(progress);

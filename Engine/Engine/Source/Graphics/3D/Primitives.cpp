@@ -1,16 +1,14 @@
 module gse.graphics:primitives_impl;
 
-import std;
-
-import :primitives;
-import :material;
-import :mesh;
-import :model;
-
-
 import gse.assets;
 import gse.core;
 import gse.math;
+import std;
+
+import :material;
+import :mesh;
+import :model;
+import :primitives;
 
 auto gse::primitives::build_box_meshes() -> std::vector<mesh_data> {
 	const auto h = meters(0.5f);
@@ -88,11 +86,7 @@ auto gse::primitives::build_box_meshes() -> std::vector<mesh_data> {
 	}
 
 	std::vector<mesh_data> meshes;
-	meshes.push_back({
-		.vertices = std::move(v),
-		.indices = std::move(idx),
-		.material = {},
-	});
+	meshes.push_back({ .vertices = std::move(v), .indices = std::move(idx), .material = {} });
 	return meshes;
 }
 
@@ -259,17 +253,31 @@ auto gse::primitives::build_cylinder_meshes(const std::uint32_t segments) -> std
 	meshes.push_back({
 		.vertices = std::move(vertices),
 		.indices = std::move(indices),
-		.material = {
-			.roughness = 0.85f,
-		},
+		.material = { .roughness = 0.85f },
 	});
 	return meshes;
 }
 
 auto gse::primitives::initialize(data& d, asset::data& assets) -> void {
 	d.unit_box = asset::queue<model>(assets, "Primitives/unit_box", build_box_meshes());
-	d.sphere_lo = asset::queue<model>(assets, "Primitives/sphere_lo", build_sphere_meshes(sphere_lo_resolution.sectors, sphere_lo_resolution.stacks));
-	d.sphere_mid = asset::queue<model>(assets, "Primitives/sphere_mid", build_sphere_meshes(sphere_mid_resolution.sectors, sphere_mid_resolution.stacks));
-	d.sphere_hi = asset::queue<model>(assets, "Primitives/sphere_hi", build_sphere_meshes(sphere_hi_resolution.sectors, sphere_hi_resolution.stacks));
-	d.unit_cylinder = asset::queue<model>(assets, "Primitives/unit_cylinder", build_cylinder_meshes(unit_cylinder_segments));
+	d.sphere_lo = asset::queue<model>(
+		assets,
+		"Primitives/sphere_lo",
+		build_sphere_meshes(sphere_lo_resolution.sectors, sphere_lo_resolution.stacks)
+	);
+	d.sphere_mid = asset::queue<model>(
+		assets,
+		"Primitives/sphere_mid",
+		build_sphere_meshes(sphere_mid_resolution.sectors, sphere_mid_resolution.stacks)
+	);
+	d.sphere_hi = asset::queue<model>(
+		assets,
+		"Primitives/sphere_hi",
+		build_sphere_meshes(sphere_hi_resolution.sectors, sphere_hi_resolution.stacks)
+	);
+	d.unit_cylinder = asset::queue<model>(
+		assets,
+		"Primitives/unit_cylinder",
+		build_cylinder_meshes(unit_cylinder_segments)
+	);
 }

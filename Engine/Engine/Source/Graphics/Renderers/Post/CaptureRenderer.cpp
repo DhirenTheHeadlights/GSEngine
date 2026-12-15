@@ -38,44 +38,15 @@ namespace gse::renderer::capture {
 }
 
 auto gse::renderer::capture::init(context& ctx, const shared_view<gpu::context::data> gpu_s, data& d) -> async::task<> {
-	const auto ext = gpu_s.render_graph->extent();
-	auto encoder = gpu_s.device->make_video_encoder({
-		.extent = ext,
-		.average_bitrate = d.capture_bitrate,
-		.frame_interval = d.capture_interval
-	});
 	if (!gpu_s.device->video_encode_enabled()) {
 		log::println(log::category::render, "Video encode not available, capture limited to screenshots");
 	}
-	else if (!encoder) {
+	else if (!build_encoder(gpu_s, d, gpu_s.render_graph->extent())) {
 		log::println(log::category::render, "Video encode probe failed, capture limited to screenshots");
 	}
 	else {
 		d.convert_pipeline = gpu::build_compute_program(*gpu_s.device, entry::pod);
-
 		d.sampler = gpu_s.device->register_sampler(gpu::linear_clamp_sampler);
-
-		constexpr gpu::sampler_desc capture_sampler_desc{
-			.min = gpu::sampler_filter::nearest,
-			.mag = gpu::sampler_filter::nearest,
-			.address_u = gpu::sampler_address_mode::clamp_to_edge,
-			.address_v = gpu::sampler_address_mode::clamp_to_edge,
-			.address_w = gpu::sampler_address_mode::clamp_to_edge,
-		};
-
-		for (std::size_t i = 0; i < per_frame_resource<gpu::image>::frames_in_flight; ++i) {
-			d.rgba_captures[i] = gpu_s.device->create_image(
-				{
-					.size = ext,
-					.format = gpu_s.render_graph->current_target().format,
-					.usage = { gpu::image_flag::sampled, gpu::image_flag::transfer_dst },
-				}
-			);
-
-			d.rgba_slots[i] = gpu_s.device->register_texture(d.rgba_captures[i], capture_sampler_desc);
-		}
-
-		d.encoder = std::move(*encoder);
 
 		d.clip_ring.set_budget(d.ring_budget);
 		d.applied_ring_budget = d.ring_budget;
@@ -87,7 +58,69 @@ auto gse::renderer::capture::init(context& ctx, const shared_view<gpu::context::
 	return {};
 }
 
-auto gse::renderer::capture::run(context& ctx, const shared_view<gpu::context::data> gpu_s, const shared_view<asset::data> assets_s, const shared_view<actions::data> sys, data& d, const channel_write<save_clip_request, toggle_recording_request> capture_out, const channel_read<screenshot_request> screenshot_in) -> async::task<> {
+auto gse::renderer::capture::build_encoder(const shared_view<gpu::context::data> gpu_s, data& d, const vec2u extent) -> bool {
+	auto encoder = gpu_s.device->make_video_encoder({
+		.extent = extent,
+		.average_bitrate = d.capture_bitrate,
+		.frame_interval = d.capture_interval
+	});
+	if (!encoder) {
+		return false;
+	}
+
+	constexpr gpu::sampler_desc capture_sampler_desc{
+		.min = gpu::sampler_filter::nearest,
+		.mag = gpu::sampler_filter::nearest,
+		.address_u = gpu::sampler_address_mode::clamp_to_edge,
+		.address_v = gpu::sampler_address_mode::clamp_to_edge,
+		.address_w = gpu::sampler_address_mode::clamp_to_edge,
+	};
+
+	for (std::size_t i = 0; i < per_frame_resource<gpu::image>::frames_in_flight; ++i) {
+		d.rgba_captures[i] = gpu_s.device->create_image(
+			{
+				.size = extent,
+				.format = gpu_s.render_graph->current_target().format,
+				.usage = { gpu::image_flag::sampled, gpu::image_flag::transfer_dst },
+			}
+		);
+
+		d.rgba_slots[i] = gpu_s.device->register_texture(d.rgba_captures[i], capture_sampler_desc);
+	}
+
+	d.encoder = std::move(*encoder);
+	return true;
+}
+
+auto gse::renderer::capture::rebuild_on_resize(const shared_view<gpu::context::data> gpu_s, data& d) -> void {
+	const auto from = d.encoder.extent();
+	const auto to = gpu_s.render_graph->extent();
+	if (from == to) {
+		return;
+	}
+
+	if (d.recording->active.load()) {
+		log::println(log::level::warning, log::category::render, "Recording ended: output resized {}x{} -> {}x{}", from.x(), from.y(), to.x(), to.y());
+		end_recording(d);
+	}
+	if (d.pending_start) {
+		log::println(log::level::warning, log::category::render, "Pending recording dropped: output resized {}x{} -> {}x{}", from.x(), from.y(), to.x(), to.y());
+		d.pending_start.reset();
+	}
+
+	d.clip_ring.clear();
+	d.captured_once = false;
+	d.encoder = {};
+
+	if (!build_encoder(gpu_s, d, to)) {
+		d.encode_active = false;
+		log::println(log::category::render, "Video encode probe failed, capture limited to screenshots");
+		return;
+	}
+	log::println(log::category::render, "Capture encoder rebuilt at {}x{}", to.x(), to.y());
+}
+
+auto gse::renderer::capture::run(context& ctx, const shared_view<gpu::context::data> gpu_s, const shared_view<asset::data> assets_s, const shared_view<actions::data> sys, data& d, const channel_write<save_clip_request, start_recording_request, stop_recording_request> capture_out, const channel_read<screenshot_request> screenshot_in) -> async::task<> {
 	const auto& action_state = actions::current_state(sys);
 
 	if (actions::pressed(action_state, sys, d.screenshot_action)) {
@@ -100,14 +133,25 @@ auto gse::renderer::capture::run(context& ctx, const shared_view<gpu::context::d
 		capture_out.push<save_clip_request>({});
 	}
 	if (actions::pressed(action_state, sys, d.toggle_recording_action)) {
-		log::println(log::category::render, "toggle_recording_action edge detected in run()");
-		capture_out.push<toggle_recording_request>({});
+		const time now = system_clock::now<time>();
+		if (d.recording->last_toggle && now - *d.recording->last_toggle < milliseconds(300.f)) {
+			log::println(log::category::render, "Toggle Recording: debounced (within 300ms of last toggle)");
+		}
+		else {
+			d.recording->last_toggle = now;
+			if (d.recording->active.load() || d.pending_start) {
+				capture_out.push<stop_recording_request>({});
+			}
+			else {
+				capture_out.push<start_recording_request>({});
+			}
+		}
 	}
 
 	return {};
 }
 
-auto gse::renderer::capture::frame(const context& ctx, shared_view<gpu::context::data> gpu_s, data& d, const channel_write<gpu::render_pass_request> pass_out, const channel_read<toggle_recording_request, start_recording_request, stop_recording_request, save_clip_request> capture_in) -> async::task<> {
+auto gse::renderer::capture::frame(const context& ctx, shared_view<gpu::context::data> gpu_s, data& d, const channel_write<gpu::render_pass_request> pass_out, const channel_read<start_recording_request, stop_recording_request, save_clip_request> capture_in) -> async::task<> {
 	const auto frame_index = gpu_s.render_graph->current_frame();
 
 	auto& shot = d.screenshots[frame_index];
@@ -134,7 +178,7 @@ auto gse::renderer::capture::frame(const context& ctx, shared_view<gpu::context:
 				w,
 				h,
 				needs_swizzle,
-				path = config::captures_dir() / "screenshots" / name] mutable {
+				path = config::screenshots_dir() / name] mutable {
 				for (std::size_t i = 0; i < pixels.size(); i += 4) {
 					if (needs_swizzle) {
 						std::swap(pixels[i], pixels[i + 2]);
@@ -166,6 +210,10 @@ auto gse::renderer::capture::frame(const context& ctx, shared_view<gpu::context:
 			d.encoder.set_bitrate(d.capture_bitrate);
 			log::println(log::category::render, "Capture bitrate set to {:.1f:Mb/s}", d.capture_bitrate);
 		}
+	}
+
+	if (d.encode_active && d.encoder.valid() && gpu_s.render_graph->frame_in_progress()) {
+		rebuild_on_resize(gpu_s, d);
 	}
 
 	const auto capture_pts = system_clock::content_now<time>();
@@ -215,30 +263,6 @@ auto gse::renderer::capture::frame(const context& ctx, shared_view<gpu::context:
 
 	if (d.recording->active.load() && d.recording->stop_at && capture_pts >= *d.recording->stop_at) {
 		end_recording(d);
-	}
-
-	const auto toggle_requests = capture_in.of<toggle_recording_request>();
-	if (!toggle_requests.empty()) {
-		const auto now = std::chrono::steady_clock::now();
-		const auto since_last = now - d.recording->last_toggle;
-		log::println(
-			log::category::render,
-			"Toggle Recording: received {} request(s), {}ms since last toggle",
-			toggle_requests.size(),
-			std::chrono::duration_cast<std::chrono::milliseconds>(since_last).count()
-		);
-		if (since_last < std::chrono::milliseconds(300)) {
-			log::println(log::category::render, "Toggle Recording: debounced (within 300ms of last toggle)");
-		}
-		else {
-			d.recording->last_toggle = now;
-			if (d.recording->active.load()) {
-				end_recording(d);
-			}
-			else {
-				d.pending_start = start_recording_request{};
-			}
-		}
 	}
 
 	for (const auto& request : capture_in.of<start_recording_request>()) {
@@ -456,7 +480,9 @@ auto gse::renderer::capture::try_begin_recording(data& d, const time now) -> voi
 
 	const auto path = request.path.empty()
 		? config::captures_dir() / "recordings" / std::format("recording_{}.mp4", system_clock::timestamp_filename())
-		: request.path;
+		: request.path.is_absolute()
+			? request.path
+			: config::captures_dir() / "recordings" / request.path;
 	if (path.has_parent_path()) {
 		std::filesystem::create_directories(path.parent_path());
 	}

@@ -9,6 +9,7 @@ import gse.gpu_backend;
 import gse.dx12;
 import gse.os;
 import gse.ecs;
+import gse.concurrency;
 import gse.math;
 
 export namespace gse::gpu {
@@ -258,6 +259,15 @@ export namespace gse::gpu {
 
 		auto retire_query_pool(
 			gpu::handle<query_pool> pool
+		) -> void;
+
+		auto retire_buffer(
+			gpu::handle<buffer> buffer
+		) -> void;
+
+		auto retire_image(
+			gpu::handle<image> image,
+			gpu::handle<image_view> view
 		) -> void;
 
 		[[nodiscard]] auto semaphore_counter_value(
@@ -560,8 +570,8 @@ auto gse::gpu::dx12_device_backend::present(const present_info& info) -> result 
 	return swapchain.present(info);
 }
 
-auto gse::gpu::dx12_device_backend::wait_for_fence(const gpu::handle<fence> f, std::uint64_t) const -> result {
-	return queue.wait_for_fence(f);
+auto gse::gpu::dx12_device_backend::wait_for_fence(const gpu::handle<fence> f, const std::uint64_t timeout_ns) const -> result {
+	return queue.wait_for_fence(f, timeout_ns);
 }
 
 auto gse::gpu::dx12_device_backend::reset_fence(const gpu::handle<fence> f) const -> void {
@@ -694,6 +704,14 @@ auto gse::gpu::dx12_device_backend::retire_fence(const gpu::handle<fence> fence)
 
 auto gse::gpu::dx12_device_backend::retire_query_pool(const gpu::handle<query_pool> pool) -> void {
 	device->retire_query_pool(pool);
+}
+
+auto gse::gpu::dx12_device_backend::retire_buffer(const gpu::handle<buffer> buffer) -> void {
+	device->retire(buffer);
+}
+
+auto gse::gpu::dx12_device_backend::retire_image(const gpu::handle<image> image, const gpu::handle<image_view> view) -> void {
+	device->retire(image, view);
 }
 
 auto gse::gpu::dx12_device_backend::semaphore_counter_value(const gpu::handle<semaphore> semaphore) const -> std::uint64_t {
@@ -884,23 +902,20 @@ auto gse::gpu::dx12_device_backend::collect_garbage() -> void {
 	device->collect_garbage();
 }
 
-auto gse::gpu::dx12_device_backend::make_video_encoder_backend(const encode_desc&) -> std::unique_ptr<video_encoder_backend> {
-	return nullptr;
-}
-
 auto gse::gpu::create_dx12_device_backend(const std::optional<shared_view<window::data>> win, const bool validation_layers_enabled, device_settings& cfg) -> expected<dx12_backend_creation> {
 	auto created = dx12::device::create(win, validation_layers_enabled, cfg);
 	if (!created) {
 		return std::unexpected{ created.error() };
 	}
 	auto backend = std::make_unique<dx12_device_backend>(std::move(*created));
-	backend->pools.bind(backend->device.get());
+	backend->pools.bind(backend->device.get(), task::thread_count());
 	backend->queue.bind(backend->device.get());
 	backend->swapchain.bind(backend->device.get());
+	const bool video_encode_enabled = backend->device->video_encode_queue() != nullptr;
 	return dx12_backend_creation{
 		.backend = std::move(backend),
 		.commands = command_dispatch_for<dx12::commands>(),
 		.surface_format = image_format::b8g8r8a8_unorm,
-		.video_encode_enabled = false,
+		.video_encode_enabled = video_encode_enabled,
 	};
 }

@@ -1,11 +1,10 @@
 export module gse.network:socket;
 
-import std;
-
 import gse.assert;
 import gse.core;
 import gse.log;
 import gse.math;
+import std;
 
 export namespace gse::network {
 	struct packet {
@@ -27,7 +26,7 @@ export namespace gse::network {
 		missing_host,
 		malformed_port,
 		port_out_of_range,
-		port_required
+		port_required,
 	};
 
 	auto parse_address(
@@ -44,13 +43,13 @@ export namespace gse::network {
 		sending,
 		receiving,
 		error,
-		empty
+		empty,
 	};
 
 	enum struct wait_result : std::uint8_t {
 		ready,
 		timeout,
-		error
+		error,
 	};
 
 	class udp_socket : public non_copyable {
@@ -134,8 +133,5 @@ auto gse::network::parse_address(const std::string_view text, const std::uint16_
 		return std::unexpected(address_error::port_required);
 	}
 
-	return address{
-		.ip = std::string(host),
-		.port = port,
-	};
+	return address{ .ip = std::string(host), .port = port };
 }

@@ -138,13 +138,15 @@ auto gse::file_watcher::rescan_entry(watch_entry& entry) -> std::size_t {
 auto gse::file_watcher::watch(const std::filesystem::path& path, callback on_change) -> void {
 	std::lock_guard _(m_mutex);
 
-	if (!std::filesystem::exists(path)) {
+	std::error_code ec;
+	const std::filesystem::file_time_type stamp = std::filesystem::last_write_time(path, ec);
+	if (ec) {
 		return;
 	}
 
 	m_watches.push_back({
 		.path = path,
-		.last_modified = std::filesystem::last_write_time(path),
+		.last_modified = stamp,
 		.on_change = std::move(on_change),
 		.is_directory = false,
 		.recursive = false,
@@ -156,7 +158,7 @@ auto gse::file_watcher::watch(const std::filesystem::path& path, callback on_cha
 auto gse::file_watcher::watch_directory(const std::filesystem::path& directory, callback on_change, const std::span<const std::string> extensions, const bool recursive, directory_filter recurse_into) -> void {
 	std::lock_guard _(m_mutex);
 
-	if (!std::filesystem::exists(directory) || !std::filesystem::is_directory(directory)) {
+	if (std::error_code ec; !std::filesystem::is_directory(directory, ec)) {
 		return;
 	}
 
@@ -195,7 +197,7 @@ auto gse::file_watcher::unwatch(const std::filesystem::path& path) -> void {
 		}
 	);
 
-	if (std::filesystem::is_directory(path)) {
+	if (std::error_code ec; std::filesystem::is_directory(path, ec)) {
 		std::erase_if(
 			m_directory_files,
 			[&](const auto& pair) {
@@ -207,24 +209,32 @@ auto gse::file_watcher::unwatch(const std::filesystem::path& path) -> void {
 }
 
 auto gse::file_watcher::poll() -> std::size_t {
-	std::lock_guard _(m_mutex);
+	std::unique_lock lock(m_mutex);
 
 	if (!m_poll_timer.tick()) {
 		return 0;
 	}
 
-	return poll_locked();
+	return poll_locked(lock);
 }
 
 auto gse::file_watcher::poll_now() -> std::size_t {
-	std::lock_guard _(m_mutex);
+	std::unique_lock lock(m_mutex);
 	m_poll_timer.reset();
-	return poll_locked();
+	return poll_locked(lock);
 }
 
-auto gse::file_watcher::poll_locked() -> std::size_t {
+auto gse::file_watcher::poll_locked(std::unique_lock<std::mutex>& lock) -> std::size_t {
+	struct file_probe {
+		std::filesystem::path path;
+		std::filesystem::file_time_type known;
+		std::filesystem::file_time_type current{};
+		bool stamped = false;
+	};
+
 	std::size_t changes = drain_completions();
 
+	std::vector<file_probe> probes;
 	for (watch_entry& entry : m_watches) {
 		if (entry.is_directory) {
 			if (!entry.stream) {
@@ -232,14 +242,30 @@ auto gse::file_watcher::poll_locked() -> std::size_t {
 			}
 			continue;
 		}
-		if (!std::filesystem::exists(entry.path)) {
+		probes.push_back({ .path = entry.path, .known = entry.last_modified });
+	}
+
+	lock.unlock();
+	for (file_probe& probe : probes) {
+		std::error_code ec;
+		probe.current = std::filesystem::last_write_time(probe.path, ec);
+		probe.stamped = !ec;
+	}
+	lock.lock();
+
+	for (const file_probe& probe : probes) {
+		if (!probe.stamped || probe.current == probe.known) {
 			continue;
 		}
-		if (const auto current_time = std::filesystem::last_write_time(entry.path); entry.last_modified != current_time) {
-			entry.last_modified = current_time;
-			entry.on_change(entry.path);
-			++changes;
+		const auto entry = std::ranges::find_if(m_watches, [&](const watch_entry& candidate) {
+			return !candidate.is_directory && candidate.path == probe.path && candidate.last_modified == probe.known;
+		});
+		if (entry == m_watches.end()) {
+			continue;
 		}
+		entry->last_modified = probe.current;
+		entry->on_change(entry->path);
+		++changes;
 	}
 
 	return changes;
