@@ -120,17 +120,17 @@ auto gse::ide::agent::user_message(const std::string_view prompt, const std::spa
 	return out;
 }
 
-auto gse::ide::agent::string_at(const analysis::json::value& parent, const std::string_view key) -> std::string_view {
-	const analysis::json::value* found = parent.find(key);
-	return found ? found->as_string() : std::string_view{};
+auto gse::ide::agent::string_at(const json::value& parent, const std::string_view key) -> std::string_view {
+	const json::value* found = parent.find(key);
+	return found ? found->text() : std::string_view{};
 }
 
-auto gse::ide::agent::collect_denials(const analysis::json::value& event, std::vector<transcript_row>& out) -> void {
-	const analysis::json::value* denials = event.find("permission_denials");
+auto gse::ide::agent::collect_denials(const json::value& event, std::vector<transcript_row>& out) -> void {
+	const json::value* denials = event.find("permission_denials");
 	if (!denials || !denials->is_array()) {
 		return;
 	}
-	for (const analysis::json::value& denial : denials->children) {
+	for (const json::value& denial : denials->elements()) {
 		const std::string_view tool = string_at(denial, "tool_name");
 		out.push_back({
 			.kind = row_kind::denial,
@@ -184,14 +184,14 @@ auto gse::ide::agent::locate_lines(const std::span<const std::string> haystack, 
 	return std::nullopt;
 }
 
-auto gse::ide::agent::tool_row(const analysis::json::value& block) -> transcript_row {
+auto gse::ide::agent::tool_row(const json::value& block) -> transcript_row {
 	const std::string_view name = string_at(block, "name");
 	transcript_row row = {
 		.kind = row_kind::tool,
 		.text = std::string(name),
 	};
 
-	const analysis::json::value* input = block.find("input");
+	const json::value* input = block.find("input");
 	if (!input) {
 		return row;
 	}
@@ -230,13 +230,13 @@ auto gse::ide::agent::jump_line_for(const transcript_row& row) -> std::uint32_t 
 	return row.start_line ? *row.start_line - 1 : 0;
 }
 
-auto gse::ide::agent::int_at(const analysis::json::value& parent, const std::string_view key) -> std::int64_t {
-	const analysis::json::value* found = parent.find(key);
-	return found ? found->as_int() : 0;
+auto gse::ide::agent::int_at(const json::value& parent, const std::string_view key) -> std::int64_t {
+	const json::value* found = parent.find(key);
+	return found ? found->integer() : 0;
 }
 
-auto gse::ide::agent::record_usage(const analysis::json::value& message, session_info& info) -> void {
-	const analysis::json::value* usage = message.find("usage");
+auto gse::ide::agent::record_usage(const json::value& message, session_info& info) -> void {
+	const json::value* usage = message.find("usage");
 	if (!usage) {
 		return;
 	}
@@ -254,7 +254,7 @@ auto gse::ide::agent::record_usage(const analysis::json::value& message, session
 	}
 }
 
-auto gse::ide::agent::remember_tool_name(const analysis::json::value& block, session_info& info) -> void {
+auto gse::ide::agent::remember_tool_name(const json::value& block, session_info& info) -> void {
 	constexpr std::size_t max_pending_results = 512;
 	if (info.tool_names.size() > max_pending_results) {
 		info.tool_names.clear();
@@ -262,24 +262,24 @@ auto gse::ide::agent::remember_tool_name(const analysis::json::value& block, ses
 	info.tool_names.insert_or_assign(std::string(string_at(block, "id")), std::string(string_at(block, "name")));
 }
 
-auto gse::ide::agent::record_tool_output(const analysis::json::value& message, session_info& info) -> void {
-	const analysis::json::value* content = message.find("content");
+auto gse::ide::agent::record_tool_output(const json::value& message, session_info& info) -> void {
+	const json::value* content = message.find("content");
 	if (!content || !content->is_array()) {
 		return;
 	}
 
-	for (const analysis::json::value& block : content->children) {
+	for (const json::value& block : content->elements()) {
 		if (string_at(block, "type") != "tool_result") {
 			continue;
 		}
 
-		const analysis::json::value* body = block.find("content");
+		const json::value* body = block.find("content");
 		byte_count size;
-		if (body && body->type == analysis::json::value::kind::string) {
-			size = byte_count::from<bytes>(body->as_string().size());
+		if (body && body->is_string()) {
+			size = byte_count::from<bytes>(body->text().size());
 		}
 		else if (body && body->is_array()) {
-			for (const analysis::json::value& part : body->children) {
+			for (const json::value& part : body->elements()) {
 				size += byte_count::from<bytes>(string_at(part, "text").size());
 			}
 		}
@@ -302,7 +302,7 @@ auto gse::ide::agent::record_tool_output(const analysis::json::value& message, s
 	}
 }
 
-auto gse::ide::agent::summarize(const analysis::json::value& event, session_info& info) -> std::vector<transcript_row> {
+auto gse::ide::agent::summarize(const json::value& event, session_info& info) -> std::vector<transcript_row> {
 	std::vector<transcript_row> out;
 	const std::string_view kind = string_at(event, "type");
 
@@ -312,8 +312,8 @@ auto gse::ide::agent::summarize(const analysis::json::value& event, session_info
 			return out;
 		}
 		if (subtype == "hook_response") {
-			const analysis::json::value* code = event.find("exit_code");
-			if (code && code->as_int() != 0) {
+			const json::value* code = event.find("exit_code");
+			if (code && code->integer() != 0) {
 				out.push_back({
 					.kind = row_kind::failure,
 					.text = std::format("hook {} failed", string_at(event, "hook_name")),
@@ -328,8 +328,8 @@ auto gse::ide::agent::summarize(const analysis::json::value& event, session_info
 			return out;
 		}
 		if (subtype == "api_retry") {
-			const analysis::json::value* status = event.find("error_status");
-			const std::int64_t code = status ? status->as_int() : 0;
+			const json::value* status = event.find("error_status");
+			const std::int64_t code = status ? status->integer() : 0;
 			const std::string_view reason = string_at(event, "error");
 			out.push_back({
 				.kind = row_kind::retry,
@@ -344,24 +344,24 @@ auto gse::ide::agent::summarize(const analysis::json::value& event, session_info
 	}
 
 	if (kind == "rate_limit_event") {
-		const analysis::json::value* info = event.find("rate_limit_info");
+		const json::value* info = event.find("rate_limit_info");
 		if (!info) {
 			return out;
 		}
-		const analysis::json::value* overage = info->find("isUsingOverage");
+		const json::value* overage = info->find("isUsingOverage");
 		const std::string_view status = string_at(*info, "status");
-		if (status.starts_with("allowed") && !(overage && overage->boolean)) {
+		if (status.starts_with("allowed") && !(overage && overage->boolean())) {
 			return out;
 		}
 		out.push_back({
 			.kind = row_kind::failure,
-			.text = std::format("{} limit: {}{}", string_at(*info, "rateLimitType"), status, overage && overage->boolean ? " (overage)" : ""),
+			.text = std::format("{} limit: {}{}", string_at(*info, "rateLimitType"), status, overage && overage->boolean() ? " (overage)" : ""),
 		});
 		return out;
 	}
 
 	if (kind == "control_request") {
-		const analysis::json::value* request = event.find("request");
+		const json::value* request = event.find("request");
 		out.push_back({
 			.kind = row_kind::note,
 			.text = std::format("control request: {}", request ? string_at(*request, "subtype") : std::string_view{}),
@@ -370,7 +370,7 @@ auto gse::ide::agent::summarize(const analysis::json::value& event, session_info
 	}
 
 	if (kind == "user") {
-		const analysis::json::value* message = event.find("message");
+		const json::value* message = event.find("message");
 		if (message) {
 			record_tool_output(*message, info);
 		}
@@ -378,16 +378,16 @@ auto gse::ide::agent::summarize(const analysis::json::value& event, session_info
 	}
 
 	if (kind == "assistant") {
-		const analysis::json::value* message = event.find("message");
+		const json::value* message = event.find("message");
 		if (message) {
 			record_usage(*message, info);
 		}
 
-		const analysis::json::value* content = message ? message->find("content") : nullptr;
+		const json::value* content = message ? message->find("content") : nullptr;
 		if (!content || !content->is_array()) {
 			return out;
 		}
-		for (const analysis::json::value& block : content->children) {
+		for (const json::value& block : content->elements()) {
 			const std::string_view block_kind = string_at(block, "type");
 			if (block_kind == "text") {
 				out.push_back({
@@ -406,14 +406,14 @@ auto gse::ide::agent::summarize(const analysis::json::value& event, session_info
 	if (kind == "result") {
 		collect_denials(event, out);
 
-		const analysis::json::value* error = event.find("is_error");
-		if (error && error->boolean) {
-			const analysis::json::value* status = event.find("api_error_status");
+		const json::value* error = event.find("is_error");
+		if (error && error->boolean()) {
+			const json::value* status = event.find("api_error_status");
 			const std::string_view result = string_at(event, "result");
-			std::string headline = status && status->as_int() == 401
+			std::string headline = status && status->integer() == 401
 				? "authentication failed - set CLAUDE_CODE_OAUTH_TOKEN"
 				: status
-				? std::format("error {}", status->as_int())
+				? std::format("error {}", status->integer())
 				: result.empty()
 				? "the agent failed"
 				: std::string(result.substr(0, result.find('\n')));
@@ -426,19 +426,19 @@ auto gse::ide::agent::summarize(const analysis::json::value& event, session_info
 			return out;
 		}
 
-		info.failure.clear();
+		info.failure.reset();
 
-		const analysis::json::value* turns = event.find("num_turns");
-		const analysis::json::value* duration = event.find("duration_api_ms");
-		const analysis::json::value* cost = event.find("total_cost_usd");
+		const json::value* turns = event.find("num_turns");
+		const json::value* duration = event.find("duration_api_ms");
+		const json::value* cost = event.find("total_cost_usd");
 		if (turns) {
-			info.turns = turns->as_int();
+			info.turns = turns->integer();
 		}
 		if (duration) {
-			info.api_time += milliseconds(static_cast<float>(duration->as_int()));
+			info.api_time += milliseconds(static_cast<float>(duration->integer()));
 		}
 		if (cost) {
-			info.cost += cost->number;
+			info.cost += cost->number();
 		}
 		return out;
 	}
@@ -446,28 +446,28 @@ auto gse::ide::agent::summarize(const analysis::json::value& event, session_info
 	return out;
 }
 
-auto gse::ide::agent::turn_failed(const analysis::json::value& event) -> bool {
-	const analysis::json::value* error = event.find("is_error");
-	return error && error->boolean;
+auto gse::ide::agent::turn_failed(const json::value& event) -> bool {
+	const json::value* error = event.find("is_error");
+	return error && error->boolean();
 }
 
-auto gse::ide::agent::limit_reset_at(const analysis::json::value& event) -> std::int64_t {
+auto gse::ide::agent::limit_reset_at(const json::value& event) -> std::int64_t {
 	if (string_at(event, "type") != "rate_limit_event") {
 		return 0;
 	}
 
-	const analysis::json::value* info = event.find("rate_limit_info");
+	const json::value* info = event.find("rate_limit_info");
 	if (!info || string_at(*info, "status") != "rejected") {
 		return 0;
 	}
 
-	const analysis::json::value* resets = info->find("resetsAt");
-	return resets ? resets->as_int() : 0;
+	const json::value* resets = info->find("resetsAt");
+	return resets ? resets->integer() : 0;
 }
 
-auto gse::ide::agent::usage_limited(const analysis::json::value& event) -> bool {
-	const analysis::json::value* status = event.find("api_error_status");
-	if (!status || status->as_int() != 429) {
+auto gse::ide::agent::usage_limited(const json::value& event) -> bool {
+	const json::value* status = event.find("api_error_status");
+	if (!status || status->integer() != 429) {
 		return false;
 	}
 
@@ -503,13 +503,13 @@ auto gse::ide::agent::parse_timestamp(const std::string_view iso) -> std::int64_
 		+ fields[3] * 3600 + fields[4] * 60 + fields[5];
 }
 
-auto gse::ide::agent::retryable_failure(const analysis::json::value& event) -> bool {
+auto gse::ide::agent::retryable_failure(const json::value& event) -> bool {
 	if (!turn_failed(event)) {
 		return false;
 	}
 
-	if (const analysis::json::value* status = event.find("api_error_status")) {
-		const std::int64_t code = status->as_int();
+	if (const json::value* status = event.find("api_error_status")) {
+		const std::int64_t code = status->integer();
 		if (code == 408 || code == 429 || code >= 500) {
 			return true;
 		}
@@ -544,32 +544,32 @@ auto gse::ide::agent::retryable_failure(const analysis::json::value& event) -> b
 	});
 }
 
-auto gse::ide::agent::anchorable(const analysis::json::value& event) -> bool {
+auto gse::ide::agent::anchorable(const json::value& event) -> bool {
 	if (string_at(event, "type") != "assistant") {
 		return false;
 	}
 
-	const analysis::json::value* message = event.find("message");
-	const analysis::json::value* content = message ? message->find("content") : nullptr;
+	const json::value* message = event.find("message");
+	const json::value* content = message ? message->find("content") : nullptr;
 	if (!content || !content->is_array()) {
 		return false;
 	}
 
-	return std::ranges::none_of(content->children, [](const analysis::json::value& block) {
+	return std::ranges::none_of(content->elements(), [](const json::value& block) {
 		return string_at(block, "type") == "tool_use";
 	});
 }
 
-auto gse::ide::agent::user_rows(const analysis::json::value& event) -> std::vector<transcript_row> {
+auto gse::ide::agent::user_rows(const json::value& event) -> std::vector<transcript_row> {
 	std::vector<transcript_row> out;
 
-	const analysis::json::value* message = event.find("message");
-	const analysis::json::value* content = message ? message->find("content") : nullptr;
+	const json::value* message = event.find("message");
+	const json::value* content = message ? message->find("content") : nullptr;
 	if (!content || !content->is_array()) {
 		return out;
 	}
 
-	for (const analysis::json::value& block : content->children) {
+	for (const json::value& block : content->elements()) {
 		if (string_at(block, "type") != "text") {
 			continue;
 		}

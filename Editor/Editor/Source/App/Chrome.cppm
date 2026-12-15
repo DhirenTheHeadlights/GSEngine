@@ -137,17 +137,18 @@ namespace gse::ide {
 }
 
 gse::ide::editor_screen::editor_screen(channel_write<build_runner::build_request, jump_to_request, toggle_project_switcher_request, toggle_settings_request, open_panels_menu_request, shelf_toggle_request> channels, const search::index_state* index, const shelf_view* shelf, const std::span<const panel_desc> panels, const id window)
-	: m_channels(std::move(channels)), m_index(index), m_shelf(shelf), m_panels(panels), m_window(window) {
-}
+	: m_channels(std::move(channels))
+	, m_index(index)
+	, m_shelf(shelf)
+	, m_panels(panels)
+	, m_window(window) {}
 
 auto gse::ide::editor_screen::is_popout() const -> bool {
 	return m_window.exists();
 }
 
 auto gse::ide::editor_screen::title() const -> std::string_view {
-	static const std::string value = project::current().valid
-		? std::format("{} \xC2\xB7 GSEditor", project::current().name)
-		: std::string("GSEditor");
+	static const std::string value = project::current().valid ? std::format("{} \xC2\xB7 GSEditor", project::current().name) : std::string("GSEditor");
 	return value;
 }
 
@@ -159,8 +160,7 @@ auto gse::ide::editor_screen::captures_input() const -> bool {
 	return false;
 }
 
-auto gse::ide::editor_screen::draw_backdrop(gui::draw_context&, vec2f) const -> void {
-}
+auto gse::ide::editor_screen::draw_backdrop(gui::draw_context&, vec2f) const -> void {}
 
 auto gse::ide::editor_screen::wants_chrome() const -> bool {
 	return true;
@@ -171,7 +171,10 @@ auto gse::ide::editor_screen::caption_exclusion_range(const gui::draw_context& c
 		return {};
 	}
 
-	const auto span = ctx.hit_regions->right_edge_block_span(full_rect.right(), 2.f * ctx.style.scale_factor);
+	const auto span = ctx.hit_regions->right_edge_block_span(
+		full_rect.right(),
+		2.f * ctx.style.scale_factor
+	);
 	if (!span) {
 		return {};
 	}
@@ -209,14 +212,25 @@ auto gse::ide::append_loc_row(std::string& text, const std::string_view label, c
 }
 
 auto gse::ide::describe_loc(const search::loc_counts& counts) -> std::string {
-	std::string text = std::format("{} indexed source lines", format_loc(search::loc_total(counts)));
+	std::string text = std::format(
+		"{} indexed source lines",
+		format_loc(search::loc_total(counts))
+	);
 	append_loc_row(text, "Engine", counts.engine);
 	append_loc_row(text, "Editor", counts.editor);
-	append_loc_row(text, project::current().valid ? std::string_view(project::current().name) : std::string_view("Game"), counts.project);
-	append_loc_row(text, "Total", {
-		.cpp = counts.engine.cpp + counts.editor.cpp + counts.project.cpp,
-		.slang = counts.engine.slang + counts.editor.slang + counts.project.slang,
-	});
+	append_loc_row(
+		text,
+		project::current().valid ? std::string_view(project::current().name) : std::string_view("Game"),
+		counts.project
+	);
+	append_loc_row(
+		text,
+		"Total",
+		{
+			.cpp = counts.engine.cpp + counts.editor.cpp + counts.project.cpp,
+			.slang = counts.engine.slang + counts.editor.slang + counts.project.slang,
+		}
+	);
 	return text;
 }
 
@@ -293,7 +307,10 @@ auto gse::ide::draw_shelf_strips(gui::builder& ui, const rectf& frame, const she
 				: rectf::from_position_size(
 					{ cursor, band.top() - inset },
 					{
-						sty.padding * 2.f + (desc->glyph ? band.height() : 0.f) + text_view->width(label, sty.font_size),
+						sty.padding * 2.f + (desc->glyph ? band.height() : 0.f) + text_view->width(
+							label,
+							sty.font_size
+						),
 						band.height() - inset * 2.f,
 					}
 				);
@@ -327,10 +344,13 @@ auto gse::ide::editor_screen::draw_caption(gui::builder& ui, const rectf& area) 
 	const auto text_view = ctx.fonts.text.resolve();
 
 	const float logo_extent = std::min(area.height() - sty.padding, sty.font_size * 1.5f);
-	brand::draw(ctx, rectf::from_position_size(
-		{ area.left() + sty.padding, area.center().y() + logo_extent * 0.5f },
-		{ logo_extent, logo_extent }
-	));
+	brand::draw(
+		ctx,
+		rectf::from_position_size(
+			{ area.left() + sty.padding, area.center().y() + logo_extent * 0.5f },
+			{ logo_extent, logo_extent }
+		)
+	);
 	const float swatch_x = area.left() + sty.padding + logo_extent + sty.padding * 0.5f;
 	const float swatch_width = sty.accent_bar_width;
 	const float swatch_height = sty.font_size;
@@ -359,7 +379,10 @@ auto gse::ide::editor_screen::draw_caption(gui::builder& ui, const rectf& area) 
 	const float controls_width = button_w * (app_controls ? 4.f : 1.f);
 
 	auto slot = [&area, button_w](const float index) {
-		return rectf::from_position_size({ area.right() - button_w * index, area.top() }, { button_w, area.height() });
+		return rectf::from_position_size(
+			{ area.right() - button_w * index, area.top() },
+			{ button_w, area.height() }
+		);
 	};
 
 	if (app_controls) {
@@ -429,23 +452,25 @@ auto gse::ide::editor_screen::draw_caption(gui::builder& ui, const rectf& area) 
 	vec4f pill_fg = sty.color_text_secondary;
 	const search::index_phase phase = m_index->phase.load(std::memory_order_acquire);
 	if (search::index_busy(phase)) {
-		const search::index_phase_info info = annotation_from_enum<search::index_phase_info>(phase, {
-			.label = "Unknown indexing stage",
-			.detail = "No explanation was recorded for this indexing stage.",
-		});
+		const search::index_phase_info info = annotation_from_enum<search::index_phase_info>(
+			phase,
+			{
+				.label = "Unknown indexing stage",
+				.detail = "No explanation was recorded for this indexing stage.",
+			}
+		);
 		const std::size_t total = m_index->progress_total.load(std::memory_order_acquire);
-		const std::size_t done = std::min(m_index->progress_done.load(std::memory_order_acquire), total);
+		const std::size_t done = std::min(
+			m_index->progress_done.load(std::memory_order_acquire),
+			total
+		);
 		const time_t<double> started = m_index->phase_started.load(std::memory_order_acquire);
-		const time_t<double> elapsed = started == time_t<double>{}
-			? time_t<double>{}
-			: system_clock::now<time_t<double>>() - started;
+		const time_t<double> elapsed = started == time_t<double>{} ? time_t<double>{} : system_clock::now<time_t<double>>() - started;
 		status = std::string(info.label);
 		if (total > 0) {
 			status += std::format(" {}/{}", done, total);
 		}
-		status += elapsed < seconds(10.0)
-			? std::format(" \xC2\xB7 {:.1f:s}", elapsed)
-			: std::format(" \xC2\xB7 {:.0f:s}", elapsed);
+		status += elapsed < seconds(10.0) ? std::format(" \xC2\xB7 {:.1f:s}", elapsed) : std::format(" \xC2\xB7 {:.0f:s}", elapsed);
 		status_tooltip = std::format(
 			"{} — {} Progress: {} of {} items. Time in this stage: {:.1f:s}.",
 			info.label,
@@ -459,8 +484,16 @@ auto gse::ide::editor_screen::draw_caption(gui::builder& ui, const rectf& area) 
 		pill_fg = sty.color_accent;
 	}
 	else if (const std::size_t syms = m_index->symbol_count.load(std::memory_order_acquire); syms > 0) {
-		status = syms >= 1000 ? std::format("{}k symbols", (syms + 500) / 1000) : std::format("{} symbols", syms);
-		status_tooltip = std::format("Semantic index ready. {} symbols are available for highlighting, hover, and navigation.", syms);
+		if (syms >= 1000) {
+			status = std::format("{}k symbols", (syms + 500) / 1000);
+		}
+		else {
+			status = std::format("{} symbols", syms);
+		}
+		status_tooltip = std::format(
+			"Semantic index ready. {} symbols are available for highlighting, hover, and navigation.",
+			syms
+		);
 	}
 
 	if (status.empty()) {
@@ -484,12 +517,15 @@ auto gse::ide::editor_screen::draw_caption(gui::builder& ui, const rectf& area) 
 	});
 	float sx = status_rect.left() + pad;
 	if (spinning) {
-		const rectf spin_rect = rectf::from_position_size({ sx, status_rect.center().y() + spin_w * 0.5f }, { spin_w, spin_w });
-		gui::symbol::spinner(ctx, spin_rect, {
-			.color = pill_fg,
-			.extent = sty.icon_extent,
-			.clip_rect = status_rect,
-		});
+		const rectf spin_rect = rectf::from_position_size(
+			{ sx, status_rect.center().y() + spin_w * 0.5f },
+			{ spin_w, spin_w }
+		);
+		gui::symbol::spinner(
+			ctx,
+			spin_rect,
+			{ .color = pill_fg, .extent = sty.icon_extent, .clip_rect = status_rect }
+		);
 		sx += spin_w;
 	}
 	ctx.queue_text({
@@ -545,9 +581,7 @@ auto gse::ide::draw_search_bar(gui::builder& ui, quick_search_state& state, cons
 		});
 	}
 
-	state.driver.update(index, search::options{
-		.max_results = 8,
-	});
+	state.driver.update(index, search::options{ .max_results = 8 });
 
 	if ((!was_focused && !focused) || state.driver.results.empty()) {
 		return;
@@ -555,7 +589,10 @@ auto gse::ide::draw_search_bar(gui::builder& ui, quick_search_state& state, cons
 
 	if (was_focused && !state.driver.query.empty()) {
 		if (ctx.key_pressed(key::down)) {
-			state.driver.selected = std::min<int>(state.driver.selected + 1, static_cast<int>(state.driver.results.size()) - 1);
+			state.driver.selected = std::min<int>(
+				state.driver.selected + 1,
+				static_cast<int>(state.driver.results.size()) - 1
+			);
 		}
 		if (ctx.key_pressed(key::up)) {
 			state.driver.selected = std::max(state.driver.selected - 1, 0);
@@ -815,11 +852,12 @@ auto gse::ide::draw_explorer_panel(gui::builder& ui, workspace::data& ws, quick_
 		);
 		std::string scoped_label;
 		if (git_rootless.size() > 1) {
-			scoped_label = std::format("Initialize Git in {}", rootless.filename().generic_display_string());
+			scoped_label = std::format(
+				"Initialize Git in {}",
+				rootless.filename().generic_display_string()
+			);
 		}
-		const std::string_view label = scoped_label.empty()
-			? std::string_view("Initialize Git Repository")
-			: std::string_view(scoped_label);
+		const std::string_view label = scoped_label.empty() ? std::string_view("Initialize Git Repository") : std::string_view(scoped_label);
 		const std::string init_key = "##git_init_" + rootless.generic_display_string();
 		if (ui.draw<gui::button>({ .text = label, .rect = init_rect, .key = init_key })) {
 			channels.push<git_system::action_request>({
@@ -947,7 +985,10 @@ auto gse::ide::draw_explorer_panel(gui::builder& ui, workspace::data& ws, quick_
 				return base;
 			}
 			if (n.is_dir) {
-				return git_status->dir_has_changes(n.path) ? lerp(git::status_color(git::file_status::modified), base, 0.5f) : base;
+				if (git_status->dir_has_changes(n.path)) {
+					return lerp(git::status_color(git::file_status::modified), base, 0.5f);
+				}
+				return base;
 			}
 			if (const git::file_status status = git_status->status_of(n.path); status != git::file_status::none) {
 				return git::status_color(status);
@@ -975,20 +1016,21 @@ auto gse::ide::draw_explorer_panel(gui::builder& ui, workspace::data& ws, quick_
 
 	const float tree_top = ctx.layout_cursor.y();
 
-	ui.scroll_region({
-		.id = "explorer_tree",
-	}, [&](gui::builder& b) {
-		b.draw<gui::tree<fs_node>>({
-			.roots = ws.fs_root.children,
-			.ops = ops,
-			.options = {
-				.open_keys = reveal_expand,
-				.reveal_key = reveal_key,
-				.reveal_offset = reveal_key != 0 ? &reveal_offset : nullptr,
-			},
-			.selection = &ws.explorer_selection,
-		});
-	});
+	ui.scroll_region(
+		{ .id = "explorer_tree" },
+		[&](gui::builder& b) {
+			b.draw<gui::tree<fs_node>>({
+				.roots = ws.fs_root.children,
+				.ops = ops,
+				.options = {
+					.open_keys = reveal_expand,
+					.reveal_key = reveal_key,
+					.reveal_offset = reveal_key != 0 ? &reveal_offset : nullptr,
+				},
+				.selection = &ws.explorer_selection,
+			});
+		}
+	);
 
 	if (reveal_offset >= 0.f) {
 		const float row_height = text_view->line_height(ctx.style.font_size) + ctx.style.padding * 0.5f;

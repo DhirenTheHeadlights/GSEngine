@@ -81,9 +81,26 @@ export namespace gse::gui {
 		};
 		static auto draw(const draw_context& ctx, const params& p, id& hot, id&, id& focus) -> text_input_result {
 			if (p.rect) {
-				return draw::text_input_in_rect(ctx, p.widget_id.exists() ? p.widget_id : ids::make(p.name), p.buffer, p.state, *p.rect, hot, focus, p.font);
+				return draw::text_input_in_rect(
+					ctx,
+					p.widget_id.exists() ? p.widget_id : ids::make(p.name),
+					p.buffer,
+					p.state,
+					*p.rect,
+					hot,
+					focus,
+					p.font
+				);
 			}
-			return draw::text_input(ctx, std::string(p.name), p.buffer, p.state, hot, focus, p.font);
+			return draw::text_input(
+				ctx,
+				std::string(p.name),
+				p.buffer,
+				p.state,
+				hot,
+				focus,
+				p.font
+			);
 		}
 	};
 }
@@ -121,7 +138,9 @@ auto gse::gui::draw::text_input(const draw_context& ctx, const std::string& name
 
 	const auto text_view = ctx.fonts.text.resolve();
 	const float widget_height = text_view->line_height(ctx.style.font_size) + ctx.style.padding * 0.5f;
-	const rectf content_rect = ctx.current_menu->rect.inset({ ctx.style.padding, ctx.style.padding });
+	const rectf content_rect = ctx.current_menu->rect.inset(
+		{ ctx.style.padding, ctx.style.padding }
+	);
 
 	const rectf row_rect = rectf::from_position_size(
 		{ content_rect.left(), ctx.layout_cursor.y() },
@@ -140,13 +159,24 @@ auto gse::gui::draw::text_input(const draw_context& ctx, const std::string& name
 		{ content_rect.width() - label_width, widget_height }
 	);
 
-	draw::label(ctx, label_rect, name, ctx.style.input.label, {
-		.color = ctx.style.input.label_color,
-		.font = font,
-		.clip_rect = label_rect,
-	});
+	draw::label(
+		ctx,
+		label_rect,
+		name,
+		ctx.style.input.label,
+		{ .color = ctx.style.input.label_color, .font = font, .clip_rect = label_rect }
+	);
 
-	const text_input_result result = text_input_in_rect(ctx, widget_id, buffer, state, box_rect, hot_widget_id, focus_widget_id, font);
+	const text_input_result result = text_input_in_rect(
+		ctx,
+		widget_id,
+		buffer,
+		state,
+		box_rect,
+		hot_widget_id,
+		focus_widget_id,
+		font
+	);
 
 	ctx.layout_cursor.y() -= widget_height + ctx.style.padding;
 	return result;
@@ -186,7 +216,10 @@ auto gse::gui::draw::text_input_in_rect(const draw_context& ctx, const id widget
 
 	auto pick_index_from_x = [&](const float x_local) -> int {
 		const int n = static_cast<int>(buffer.size());
-		const std::vector<float> offsets = fnt_view->caret_offsets(state.password ? std::string(buffer.size(), '*') : buffer, ctx.style.font_size);
+		const std::vector<float> offsets = fnt_view->caret_offsets(
+			state.password ? std::string(buffer.size(), '*') : buffer,
+			ctx.style.font_size
+		);
 		float best_dx = std::numeric_limits<float>::max();
 		int best_k = 0;
 
@@ -263,7 +296,11 @@ auto gse::gui::draw::text_input_in_rect(const draw_context& ctx, const id widget
 	if (state.selecting) {
 		if (ctx.mouse_held()) {
 			const float x_local = ctx.mouse_position().x() - box_rect.left();
-			const int current = std::clamp(pick_index_from_x(x_local), 0, static_cast<int>(buffer.size()));
+			const int current = std::clamp(
+				pick_index_from_x(x_local),
+				0,
+				static_cast<int>(buffer.size())
+			);
 			if (state.select_granularity == 1) {
 				const auto [anchor_lo, anchor_hi] = word_bounds(buffer, state.select_origin);
 				const auto [current_lo, current_hi] = word_bounds(buffer, current);
@@ -521,7 +558,10 @@ auto gse::gui::draw::text_input_in_rect(const draw_context& ctx, const id widget
 			state.repeat.disarm();
 		}
 
-		const float caret_x = fnt_view->width((state.password ? std::string(buffer.size(), '*') : buffer).substr(0, state.caret), ctx.style.font_size);
+		const float caret_x = fnt_view->width(
+			(state.password ? std::string(buffer.size(), '*') : buffer).substr(0, state.caret),
+			ctx.style.font_size
+		);
 
 		if (const float inner_r = std::max(0.f, box_rect.width() - text_padding * 2.f - caret_extent); caret_x - state.scroll_x > inner_r) {
 			state.scroll_x = caret_x - inner_r;
@@ -570,9 +610,7 @@ auto gse::gui::draw::text_input_in_rect(const draw_context& ctx, const id widget
 				ctx.style.font_size }
 		);
 
-		draw::fill_surface(ctx, sel_rect, skin.selection, {
-			.clip_rect = clip_rect,
-		});
+		draw::fill_surface(ctx, sel_rect, skin.selection, { .clip_rect = clip_rect });
 	}
 
 	ctx.queue_text({
@@ -581,7 +619,7 @@ auto gse::gui::draw::text_input_in_rect(const draw_context& ctx, const id widget
 		.position = { text_pos.x() - state.scroll_x, text_pos.y() },
 		.scale = ctx.style.font_size,
 		.color = skin.text_color,
-		.clip_rect = clip_rect
+		.clip_rect = clip_rect,
 	});
 
 	if (focused && state.blink_on) {
@@ -591,9 +629,7 @@ auto gse::gui::draw::text_input_in_rect(const draw_context& ctx, const id widget
 			{ caret_extent, ctx.style.font_size }
 		);
 
-		draw::fill_surface(ctx, cursor_rect, skin.caret, {
-			.clip_rect = clip_rect,
-		});
+		draw::fill_surface(ctx, cursor_rect, skin.caret, { .clip_rect = clip_rect });
 	}
 
 	return result;

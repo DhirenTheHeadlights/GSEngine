@@ -1,13 +1,12 @@
 export module gse.vulkan:physical_device;
 
+import gse.assert;
+import gse.core;
+import gse.gpu_backend;
 import std;
 import vulkan;
 
-import gse.gpu_backend;
 import :types;
-
-import gse.core;
-import gse.assert;
 
 export namespace gse::vulkan {
 	class physical_device : public non_copyable {
@@ -55,8 +54,7 @@ export namespace gse::vulkan {
 }
 
 gse::vulkan::physical_device::physical_device(vk::raii::PhysicalDevice&& device)
-	: m_physical_device(std::move(device)) {
-}
+	: m_physical_device(std::move(device)) {}
 
 auto gse::vulkan::physical_device::handle() const -> gpu::handle<gpu::physical_device> {
 	return std::bit_cast<gpu::handle<gpu::physical_device>>(*m_physical_device);
@@ -89,8 +87,7 @@ auto gse::vulkan::physical_device::memory_properties() const -> vk::PhysicalDevi
 }
 
 auto gse::vulkan::physical_device::scratch_offset_alignment() const -> gpu::device_size {
-	const auto props =
-		m_physical_device
+	const auto props = m_physical_device
 		.getProperties2<vk::PhysicalDeviceProperties2, vk::PhysicalDeviceAccelerationStructurePropertiesKHR>();
 	const auto& as_props = props.get<vk::PhysicalDeviceAccelerationStructurePropertiesKHR>();
 	return std::max<gpu::device_size>(as_props.minAccelerationStructureScratchOffsetAlignment, 1);
@@ -98,6 +95,10 @@ auto gse::vulkan::physical_device::scratch_offset_alignment() const -> gpu::devi
 
 auto gse::vulkan::physical_device::create_device(const vk::DeviceCreateInfo& create_info) const -> vk::raii::Device {
 	auto [result, device] = m_physical_device.createDevice(create_info);
-	assert(result == vk::Result::eSuccess, "failed to create logical device: {}", vk::to_string(result));
+	assert(
+		result == vk::Result::eSuccess,
+		"failed to create logical device: {}",
+		vk::to_string(result)
+	);
 	return std::move(device);
 }

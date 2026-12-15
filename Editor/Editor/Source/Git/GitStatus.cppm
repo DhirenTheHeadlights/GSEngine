@@ -13,30 +13,12 @@ export namespace gse::ide::git {
 
 	enum class file_status {
 		none,
-		modified [[= file_status_info{
-			.color = { 0.86f, 0.66f, 0.32f, 1.0f },
-			.code = 'M',
-		}]],
-		added [[= file_status_info{
-			.color = { 0.46f, 0.80f, 0.48f, 1.0f },
-			.code = 'A',
-		}]],
-		untracked [[= file_status_info{
-			.color = { 0.40f, 0.72f, 0.55f, 1.0f },
-			.code = '?',
-		}]],
-		deleted [[= file_status_info{
-			.color = { 0.86f, 0.40f, 0.40f, 1.0f },
-			.code = 'D',
-		}]],
-		renamed [[= file_status_info{
-			.color = { 0.46f, 0.68f, 0.90f, 1.0f },
-			.code = 'R',
-		}]],
-		conflicted [[= file_status_info{
-			.color = { 0.92f, 0.48f, 0.30f, 1.0f },
-			.code = 'u',
-		}]],
+		modified [[= file_status_info{ .color = { 0.86f, 0.66f, 0.32f, 1.0f }, .code = 'M' }]],
+		added [[= file_status_info{ .color = { 0.46f, 0.80f, 0.48f, 1.0f }, .code = 'A' }]],
+		untracked [[= file_status_info{ .color = { 0.40f, 0.72f, 0.55f, 1.0f }, .code = '?' }]],
+		deleted [[= file_status_info{ .color = { 0.86f, 0.40f, 0.40f, 1.0f }, .code = 'D' }]],
+		renamed [[= file_status_info{ .color = { 0.46f, 0.68f, 0.90f, 1.0f }, .code = 'R' }]],
+		conflicted [[= file_status_info{ .color = { 0.92f, 0.48f, 0.30f, 1.0f }, .code = 'u' }]],
 	};
 
 	struct line_delta {
@@ -241,7 +223,10 @@ constexpr gse::ide::git::file_status_info::operator char() const {
 }
 
 auto gse::ide::git::classify(const char index, const char work) -> file_status {
-	return enum_from_annotation<file_status_info, char>(work != '.' ? work : index, file_status::modified);
+	return enum_from_annotation<file_status_info, char>(
+		work != '.' ? work : index,
+		file_status::modified
+	);
 }
 
 auto gse::ide::git::after_fields(const std::string_view record, const std::size_t count) -> std::string_view {
@@ -313,9 +298,7 @@ auto gse::ide::git::mark_ancestors(repository_status& status, const std::filesys
 }
 
 auto gse::ide::git::parse_status(const std::string_view text, const std::filesystem::path& repo_root) -> std::expected<repository_status, std::string> {
-	repository_status status{
-		.root = repo_root,
-	};
+	repository_status status{ .root = repo_root };
 	std::size_t i = 0;
 	while (i < text.size()) {
 		const std::size_t nul = text.find('\0', i);
@@ -388,7 +371,9 @@ auto gse::ide::git::read_file_text(const std::filesystem::path& path) -> std::ex
 	std::ostringstream stream;
 	stream << in.rdbuf();
 	if (in.bad()) {
-		return std::unexpected(std::format("could not finish reading {}", path.generic_display_string()));
+		return std::unexpected(
+			std::format("could not finish reading {}", path.generic_display_string())
+		);
 	}
 	return stream.str();
 }
@@ -396,11 +381,13 @@ auto gse::ide::git::read_file_text(const std::filesystem::path& path) -> std::ex
 auto gse::ide::git::capture(const std::string_view command_line, const std::filesystem::path& repo_root) -> std::expected<std::string, std::string> {
 	const std::filesystem::path out_path = process::temporary_path("git_capture", "txt");
 	const std::filesystem::path error_path = process::temporary_path("git_capture_err", "txt");
-	const auto _ = make_scope_exit([&out_path, &error_path] {
-		std::error_code ec;
-		std::filesystem::remove(out_path, ec);
-		std::filesystem::remove(error_path, ec);
-	});
+	const auto _ = make_scope_exit(
+		[&out_path, &error_path] {
+			std::error_code ec;
+			std::filesystem::remove(out_path, ec);
+			std::filesystem::remove(error_path, ec);
+		}
+	);
 	const time git_limit = seconds(60.f);
 	const process::run_outcome run = process::run_capture({
 		.command_line = command_line,
@@ -412,15 +399,15 @@ auto gse::ide::git::capture(const std::string_view command_line, const std::file
 	std::expected<std::string, std::string> output = read_file_text(out_path);
 
 	if (!run) {
-		return std::unexpected(run.error() == process::run_error::timed_out
-			? std::format("{} timed out", command_line)
-			: std::format("{} could not be launched", command_line));
+		return std::unexpected(
+			run.error() == process::run_error::timed_out ? std::format("{} timed out", command_line) : std::format("{} could not be launched", command_line)
+		);
 	}
 	if (*run != 0) {
 		const std::expected<std::string, std::string> errors = read_file_text(error_path);
-		return std::unexpected(errors && !errors->empty()
-			? std::format("{} exited with code {}: {}", command_line, *run, errors->substr(0, 2000))
-			: std::format("{} exited with code {}", command_line, *run));
+		return std::unexpected(
+			errors && !errors->empty() ? std::format("{} exited with code {}: {}", command_line, *run, errors->substr(0, 2000)) : std::format("{} exited with code {}", command_line, *run)
+		);
 	}
 	return output;
 }
@@ -461,13 +448,14 @@ auto gse::ide::git::apply_numstat(repository_status& status, const std::string_v
 			i = new_nul + 1;
 		}
 
-		const auto found = by_path.find(generate_temp_id(status.root / std::filesystem::path(path)));
+		const auto found = by_path.find(
+			generate_temp_id(status.root / std::filesystem::path(path))
+		);
 		if (found == by_path.end()) {
 			continue;
 		}
 		line_delta lines;
-		const bool counted = std::from_chars(added.data(), added.data() + added.size(), lines.added).ec == std::errc{}
-			&& std::from_chars(deleted.data(), deleted.data() + deleted.size(), lines.deleted).ec == std::errc{};
+		const bool counted = std::from_chars(added.data(), added.data() + added.size(), lines.added).ec == std::errc{} && std::from_chars(deleted.data(), deleted.data() + deleted.size(), lines.deleted).ec == std::errc{};
 		if (counted) {
 			found->second->lines = lines;
 		}
@@ -501,12 +489,12 @@ auto gse::ide::git::count_untracked_lines(repository_status& status) -> void {
 }
 
 auto gse::ide::git::query_status(const std::filesystem::path& repo_root) -> repository_result {
-	const std::expected<std::string, std::string> output = capture("git --no-optional-locks status --porcelain=v2 --branch -z -uall", repo_root);
+	const std::expected<std::string, std::string> output = capture(
+		"git --no-optional-locks status --porcelain=v2 --branch -z -uall",
+		repo_root
+	);
 	if (!output) {
-		return std::unexpected(status_failure{
-			.root = repo_root,
-			.message = output.error(),
-		});
+		return std::unexpected(status_failure{ .root = repo_root, .message = output.error() });
 	}
 	std::expected<repository_status, std::string> parsed = parse_status(*output, repo_root);
 	if (!parsed) {
@@ -516,7 +504,10 @@ auto gse::ide::git::query_status(const std::filesystem::path& repo_root) -> repo
 		});
 	}
 	if (!parsed->changes.empty()) {
-		const std::expected<std::string, std::string> numstat = capture("git --no-optional-locks diff HEAD --numstat -z", repo_root);
+		const std::expected<std::string, std::string> numstat = capture(
+			"git --no-optional-locks diff HEAD --numstat -z",
+			repo_root
+		);
 		if (numstat) {
 			apply_numstat(*parsed, *numstat);
 		}
@@ -527,13 +518,15 @@ auto gse::ide::git::query_status(const std::filesystem::path& repo_root) -> repo
 
 auto gse::ide::git::run_steps(const command& request) -> std::expected<void, std::string> {
 	const std::filesystem::path out_path = process::temporary_path("git_command", "txt");
-	const auto _ = make_scope_exit([&request, &out_path] {
-		std::error_code ec;
-		std::filesystem::remove(out_path, ec);
-		for (const std::filesystem::path& scratch : request.scratch) {
-			std::filesystem::remove(scratch, ec);
+	const auto _ = make_scope_exit(
+		[&request, &out_path] {
+			std::error_code ec;
+			std::filesystem::remove(out_path, ec);
+			for (const std::filesystem::path& scratch : request.scratch) {
+				std::filesystem::remove(scratch, ec);
+			}
 		}
-	});
+	);
 
 	const time git_limit = seconds(60.f);
 	for (const std::string& step : request.steps) {
@@ -544,15 +537,15 @@ auto gse::ide::git::run_steps(const command& request) -> std::expected<void, std
 			.limit = git_limit,
 		});
 		if (!run) {
-			return std::unexpected(run.error() == process::run_error::timed_out
-				? std::format("{} timed out", step)
-				: std::format("{} could not be launched, is git on PATH?", step));
+			return std::unexpected(
+				run.error() == process::run_error::timed_out ? std::format("{} timed out", step) : std::format("{} could not be launched, is git on PATH?", step)
+			);
 		}
 		if (*run != 0) {
 			const std::expected<std::string, std::string> output = read_file_text(out_path);
-			return std::unexpected(output && !output->empty()
-				? std::format("{} exited with code {}: {}", step, *run, output->substr(0, 2000))
-				: std::format("{} exited with code {}", step, *run));
+			return std::unexpected(
+				output && !output->empty() ? std::format("{} exited with code {}: {}", step, *run, output->substr(0, 2000)) : std::format("{} exited with code {}", step, *run)
+			);
 		}
 	}
 	return {};
@@ -577,10 +570,7 @@ auto gse::ide::git::add_worktree(const worktree_request& request) -> std::expect
 }
 
 auto gse::ide::git::run_command(command request) -> command_result {
-	return {
-		.root = request.root,
-		.outcome = run_steps(request),
-	};
+	return { .root = request.root, .outcome = run_steps(request) };
 }
 
 auto gse::ide::git::status_map::status_of(const std::filesystem::path& path) const -> file_status {
@@ -595,16 +585,22 @@ auto gse::ide::git::status_map::status_of(const std::filesystem::path& path) con
 
 auto gse::ide::git::status_map::dir_has_changes(const std::filesystem::path& path) const -> bool {
 	const id path_id = generate_temp_id(path);
-	return std::ranges::any_of(m_repositories, [path_id](const repository_snapshot& repository) {
-		return repository->dirty_dirs.contains(path_id);
-	});
+	return std::ranges::any_of(
+		m_repositories,
+		[path_id](const repository_snapshot& repository) {
+			return repository->dirty_dirs.contains(path_id);
+		}
+	);
 }
 
 auto gse::ide::git::status_map::find(const std::filesystem::path& root) const -> repository_snapshot {
 	const id root_id = generate_temp_id(root);
-	const auto found = std::ranges::find_if(m_repositories, [root_id](const repository_snapshot& repository) {
-		return generate_temp_id(repository->root) == root_id;
-	});
+	const auto found = std::ranges::find_if(
+		m_repositories,
+		[root_id](const repository_snapshot& repository) {
+			return generate_temp_id(repository->root) == root_id;
+		}
+	);
 	return found == m_repositories.end() ? repository_snapshot{} : *found;
 }
 
@@ -614,9 +610,12 @@ auto gse::ide::git::status_map::repositories() const -> std::span<const reposito
 
 auto gse::ide::git::status_map::replace(repository_status status) -> void {
 	const id root_id = generate_temp_id(status.root);
-	const auto existing = std::ranges::find_if(m_repositories, [root_id](const repository_snapshot& repository) {
-		return generate_temp_id(repository->root) == root_id;
-	});
+	const auto existing = std::ranges::find_if(
+		m_repositories,
+		[root_id](const repository_snapshot& repository) {
+			return generate_temp_id(repository->root) == root_id;
+		}
+	);
 	repository_snapshot replacement = std::make_shared<const repository_status>(std::move(status));
 	if (existing == m_repositories.end()) {
 		m_repositories.push_back(std::move(replacement));
@@ -632,9 +631,12 @@ auto gse::ide::git::status_map::retain(const std::span<const std::filesystem::pa
 	for (const std::filesystem::path& root : roots) {
 		retained.insert(generate_temp_id(root));
 	}
-	std::erase_if(m_repositories, [&retained](const repository_snapshot& repository) {
-		return !retained.contains(generate_temp_id(repository->root));
-	});
+	std::erase_if(
+		m_repositories,
+		[&retained](const repository_snapshot& repository) {
+			return !retained.contains(generate_temp_id(repository->root));
+		}
+	);
 }
 
 auto gse::ide::git::status_map::repository_count() const -> std::size_t {
@@ -656,7 +658,13 @@ auto gse::ide::git::find_repo_root(const std::filesystem::path& start) -> repo_d
 		std::error_code exists_ec;
 		const bool marker_exists = std::filesystem::exists(path / ".git", exists_ec);
 		if (exists_ec) {
-			return std::unexpected(std::format("could not inspect {}: {}", path.generic_display_string(), exists_ec.message()));
+			return std::unexpected(
+				std::format(
+					"could not inspect {}: {}",
+					path.generic_display_string(),
+					exists_ec.message()
+				)
+			);
 		}
 		if (marker_exists) {
 			return std::optional<std::filesystem::path>(path);

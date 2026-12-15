@@ -6,9 +6,9 @@ import gse.math;
 import gse.time;
 import std;
 
-import :types;
-import :index;
 import :engine;
+import :index;
+import :types;
 
 export namespace gse::ide::search {
 	class query_driver : public non_copyable {
@@ -61,10 +61,7 @@ namespace gse::ide::search {
 }
 
 auto gse::ide::search::same_options(const options& lhs, const options& rhs) -> bool {
-	return lhs.max_results == rhs.max_results
-		&& lhs.include_content == rhs.include_content
-		&& lhs.include_symbols == rhs.include_symbols
-		&& lhs.include_files == rhs.include_files;
+	return lhs.max_results == rhs.max_results && lhs.include_content == rhs.include_content && lhs.include_symbols == rhs.include_symbols && lhs.include_files == rhs.include_files;
 }
 
 auto gse::ide::search::generation_of(const search_snapshot& snapshot, const options& opts) -> std::uint64_t {
@@ -109,12 +106,16 @@ auto gse::ide::search::query_driver::update(const index_state* index, const opti
 	if (m_dirty && (!m_debounce.armed() || m_debounce.due())) {
 		m_dirty = false;
 		m_debounce.disarm();
-		m_pending.start([snapshot, text = query, opts, index_generation](const std::stop_token& stop) {
-			return query_result{
-				.index_generation = index_generation,
-				.results = engine::rank(*snapshot, text, opts, stop),
-			};
-		}, trace_id<"search::query">(), task::lane::worker);
+		m_pending.start(
+			[snapshot, text = query, opts, index_generation](const std::stop_token& stop) {
+				return query_result{
+					.index_generation = index_generation,
+					.results = engine::rank(*snapshot, text, opts, stop),
+				};
+			},
+			trace_id<"search::query">(),
+			task::lane::worker
+		);
 	}
 
 	std::optional<query_result> completed = m_pending.take();

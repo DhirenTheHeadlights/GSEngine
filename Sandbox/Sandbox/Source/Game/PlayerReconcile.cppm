@@ -1,7 +1,7 @@
 export module sandbox:player_reconcile;
 
-import std;
 import gse;
+import std;
 
 import :character_controller;
 import :player_state;
@@ -41,7 +41,11 @@ export namespace sandbox::player_reconcile {
 		gse::context& ctx,
 		data& d,
 		gse::channel_read<gse::network::received<player_state>> states_in,
-		gse::channel_write<gse::physics::rollback_request, gse::physics::set_request<^^gse::physics::transform_component::position>, gse::physics::set_request<^^gse::physics::transform_component::orientation>, gse::physics::set_request<^^gse::physics::motion_component::current_velocity>, gse::physics::set_request<^^gse::physics::motion_component::angular_velocity>, gse::physics::set_request<^^gse::physics::motion_component::body>> physics_out,
+		gse::channel_write<gse::physics::rollback_request, gse::physics::set_request<^^gse::physics::transform_component::position>,
+		gse::physics::set_request<^^gse::physics::transform_component::orientation>,
+		gse::physics::set_request<^^gse::physics::motion_component::current_velocity>,
+		gse::physics::set_request<^^gse::physics::motion_component::angular_velocity>,
+		gse::physics::set_request<^^gse::physics::motion_component::body>> physics_out,
 		gse::shared_view<gse::world_system::data> world_d,
 		gse::shared_view<gse::physics::data> phys_d,
 		gse::shared_view<character_controller::data> controller_d,
@@ -111,7 +115,12 @@ auto sandbox::player_reconcile::run(gse::context& ctx, data& d, const gse::chann
 		);
 		if (const auto hash = std::hash<std::string_view>{}(identity); hash != d.last_identity_hash) {
 			d.last_identity_hash = hash;
-			gse::log::println(gse::log::category::network, "{} controller {}", identity, controller_d.sequence);
+			gse::log::println(
+				gse::log::category::network,
+				"{} controller {}",
+				identity,
+				controller_d.sequence
+			);
 		}
 	}
 
@@ -132,7 +141,9 @@ auto sandbox::player_reconcile::run(gse::context& ctx, data& d, const gse::chann
 		return entry.step == step ? &entry : nullptr;
 	};
 
-	const auto controller_offset = static_cast<std::int64_t>(phys_d.step_index) - static_cast<std::int64_t>(controller_d.sequence);
+	const auto controller_offset = static_cast<std::int64_t>(phys_d.step_index) - static_cast<std::int64_t>(
+		controller_d.sequence
+	);
 
 	std::vector<gse::physics::body_override> overrides;
 	std::uint64_t oldest = phys_d.step_index;
@@ -164,7 +175,12 @@ auto sandbox::player_reconcile::run(gse::context& ctx, data& d, const gse::chann
 		d.stats.last_shape = cc ? static_cast<int>(cc->shape.index()) : -1;
 		d.stats.last_resolve = cc && cc->resolve_collisions;
 		d.stats.last_body_kind = static_cast<int>(mc->body.index());
-		d.stats.last_mass = gse::physics::is_dynamic(*mc) ? gse::physics::mass_of(*mc) : gse::kilograms(0.f);
+		if (gse::physics::is_dynamic(*mc)) {
+			d.stats.last_mass = gse::physics::mass_of(*mc);
+		}
+		else {
+			d.stats.last_mass = gse::kilograms(0.f);
+		}
 		const auto* cr = results.find(state.entity);
 		d.stats.last_colliding = cr && cr->colliding;
 		d.stats.last_penetration = cr ? cr->penetration : gse::penetration{};
@@ -172,7 +188,11 @@ auto sandbox::player_reconcile::run(gse::context& ctx, data& d, const gse::chann
 		const auto* entry = ring_entry(step);
 		const gse::physics::body_snapshot* body = nullptr;
 		if (entry) {
-			const auto it = std::ranges::find(entry->bodies, state.entity, &gse::physics::body_snapshot::owner);
+			const auto it = std::ranges::find(
+				entry->bodies,
+				state.entity,
+				&gse::physics::body_snapshot::owner
+			);
 			body = it == entry->bodies.end() ? nullptr : &*it;
 		}
 		if (!body) {
@@ -241,7 +261,10 @@ auto sandbox::player_reconcile::run(gse::context& ctx, data& d, const gse::chann
 		return {};
 	}
 
-	d.stats.max_replay_steps = std::max<std::uint32_t>(d.stats.max_replay_steps, static_cast<std::uint32_t>(steps));
+	d.stats.max_replay_steps = std::max<std::uint32_t>(
+		d.stats.max_replay_steps,
+		static_cast<std::uint32_t>(steps)
+	);
 	physics_out.push<gse::physics::rollback_request>({
 		.steps = static_cast<std::uint32_t>(steps),
 		.body_overrides = std::move(overrides),

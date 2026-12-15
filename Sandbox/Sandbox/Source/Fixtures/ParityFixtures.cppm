@@ -1,7 +1,7 @@
 export module sandbox:parity_fixtures;
 
-import std;
 import gse;
+import std;
 
 import :archetypes;
 import :stacks;
@@ -69,7 +69,10 @@ auto sandbox::parity_unit_cube() -> gse::vec3<gse::length> {
 
 auto sandbox::parity_grid_fixture(const parity_grid_spec& spec) -> gse::scene::setup_fn {
 	return [spec](gse::scene& s) -> void {
-		parity_floor(s, gse::vec3<gse::length>(spec.floor_extent, gse::meters(1.f), spec.floor_extent));
+		parity_floor(
+			s,
+			gse::vec3<gse::length>(spec.floor_extent, gse::meters(1.f), spec.floor_extent)
+		);
 
 		const auto size = parity_unit_cube();
 		for (int x = 0; x < spec.side; ++x) {
@@ -78,7 +81,11 @@ auto sandbox::parity_grid_fixture(const parity_grid_spec& spec) -> gse::scene::s
 					const float px = (static_cast<float>(x) - static_cast<float>(spec.side - 1) * 0.5f) * spec.spacing;
 					const float pz = (static_cast<float>(z) - static_cast<float>(spec.side - 1) * 0.5f) * spec.spacing;
 					const float py = 0.5f + static_cast<float>(y) * spec.spacing;
-					const auto position = gse::vec3<gse::position>(gse::meters(px), gse::meters(py), gse::meters(pz));
+					const auto position = gse::vec3<gse::position>(
+						gse::meters(px),
+						gse::meters(py),
+						gse::meters(pz)
+					);
 					const auto name = std::format("{}_{}_{}_{}", spec.prefix, x, y, z);
 
 					if (spec.hulls) {
@@ -132,7 +139,11 @@ auto sandbox::parity_stack_scene_setup(gse::scene& s) -> void {
 		s.spawn(
 			std::format("ParityStack_{}", i),
 			box(
-				gse::vec3<gse::position>(gse::meters(0.f), gse::meters(0.5f + static_cast<float>(i) * 1.02f), gse::meters(0.f)),
+				gse::vec3<gse::position>(
+					gse::meters(0.f),
+					gse::meters(0.5f + static_cast<float>(i) * 1.02f),
+					gse::meters(0.f)
+				),
 				parity_unit_cube()
 			)
 		);
@@ -145,36 +156,58 @@ auto sandbox::parity_shapes_scene_setup(gse::scene& s) -> void {
 	const auto axis_along_z = gse::quat(gse::axis_x, gse::degrees(90.f));
 	const auto axis_along_x = gse::quat(gse::axis_z, gse::degrees(90.f));
 
-	const auto unit_box = gse::vec3<gse::length>(gse::meters(1.f), gse::meters(1.f), gse::meters(1.f));
+	const auto unit_box = gse::vec3<gse::length>(
+		gse::meters(1.f),
+		gse::meters(1.f),
+		gse::meters(1.f)
+	);
 	const auto sphere_radius = gse::meters(0.5f);
 	const auto capsule_radius = gse::meters(0.35f);
 	const auto capsule_half_height = gse::meters(0.5f);
 
 	s.spawn(
 		"ParityShapesBoxBox_support",
-		static_box(gse::vec3<gse::position>(gse::meters(-15.f), gse::meters(0.5f), gse::meters(0.f)), unit_box)
+		static_box(
+			gse::vec3<gse::position>(gse::meters(-15.f), gse::meters(0.5f), gse::meters(0.f)),
+			unit_box
+		)
 	);
 	s.spawn(
 		"ParityShapesBoxBox_body",
-		box(gse::vec3<gse::position>(gse::meters(-15.f), gse::meters(1.55f), gse::meters(0.f)), unit_box)
+		box(
+			gse::vec3<gse::position>(gse::meters(-15.f), gse::meters(1.55f), gse::meters(0.f)),
+			unit_box
+		)
 	);
 
 	s.spawn(
 		"ParityShapesHullBox_support",
-		static_box(gse::vec3<gse::position>(gse::meters(-21.f), gse::meters(0.5f), gse::meters(0.f)), unit_box)
+		static_box(
+			gse::vec3<gse::position>(gse::meters(-21.f), gse::meters(0.5f), gse::meters(0.f)),
+			unit_box
+		)
 	);
 	s.spawn(
 		"ParityShapesHullBox_body",
-		box_as_hull(gse::vec3<gse::position>(gse::meters(-21.f), gse::meters(1.55f), gse::meters(0.f)), unit_box)
+		box_as_hull(
+			gse::vec3<gse::position>(gse::meters(-21.f), gse::meters(1.55f), gse::meters(0.f)),
+			unit_box
+		)
 	);
 
 	s.spawn(
 		"ParityShapesBoxSphere_support",
-		static_box(gse::vec3<gse::position>(gse::meters(-9.f), gse::meters(0.5f), gse::meters(0.f)), unit_box)
+		static_box(
+			gse::vec3<gse::position>(gse::meters(-9.f), gse::meters(0.5f), gse::meters(0.f)),
+			unit_box
+		)
 	);
 	s.spawn(
 		"ParityShapesBoxSphere_body",
-		sphere(gse::vec3<gse::position>(gse::meters(-9.f), gse::meters(1.55f), gse::meters(0.f)), sphere_radius)
+		sphere(
+			gse::vec3<gse::position>(gse::meters(-9.f), gse::meters(1.55f), gse::meters(0.f)),
+			sphere_radius
+		)
 	);
 
 	s.spawn(
@@ -197,15 +230,24 @@ auto sandbox::parity_shapes_scene_setup(gse::scene& s) -> void {
 
 	s.spawn(
 		"ParityShapesSphereSphere_support_a",
-		static_sphere(gse::vec3<gse::position>(gse::meters(2.45f), gse::meters(0.5f), gse::meters(0.f)), sphere_radius)
+		static_sphere(
+			gse::vec3<gse::position>(gse::meters(2.45f), gse::meters(0.5f), gse::meters(0.f)),
+			sphere_radius
+		)
 	);
 	s.spawn(
 		"ParityShapesSphereSphere_support_b",
-		static_sphere(gse::vec3<gse::position>(gse::meters(3.55f), gse::meters(0.5f), gse::meters(0.f)), sphere_radius)
+		static_sphere(
+			gse::vec3<gse::position>(gse::meters(3.55f), gse::meters(0.5f), gse::meters(0.f)),
+			sphere_radius
+		)
 	);
 	s.spawn(
 		"ParityShapesSphereSphere_body",
-		sphere(gse::vec3<gse::position>(gse::meters(3.f), gse::meters(1.4f), gse::meters(0.f)), sphere_radius)
+		sphere(
+			gse::vec3<gse::position>(gse::meters(3.f), gse::meters(1.4f), gse::meters(0.f)),
+			sphere_radius
+		)
 	);
 
 	s.spawn(
@@ -228,7 +270,10 @@ auto sandbox::parity_shapes_scene_setup(gse::scene& s) -> void {
 	);
 	s.spawn(
 		"ParityShapesSphereCapsule_body",
-		sphere(gse::vec3<gse::position>(gse::meters(9.f), gse::meters(1.28f), gse::meters(0.f)), sphere_radius)
+		sphere(
+			gse::vec3<gse::position>(gse::meters(9.f), gse::meters(1.28f), gse::meters(0.f)),
+			sphere_radius
+		)
 	);
 
 	s.spawn(
@@ -273,7 +318,11 @@ auto sandbox::parity_textured_scene_setup(gse::scene& s) -> void {
 	const auto size = gse::vec3<gse::length>(gse::meters(2.f), gse::meters(2.f), gse::meters(2.f));
 	for (int i = 0; i < 3; ++i) {
 		auto block = static_box(
-			gse::vec3<gse::position>(gse::meters(static_cast<float>(i - 1) * 3.f), gse::meters(1.f), gse::meters(0.f)),
+			gse::vec3<gse::position>(
+				gse::meters(static_cast<float>(i - 1) * 3.f),
+				gse::meters(1.f),
+				gse::meters(0.f)
+			),
 			size,
 			gse::quat(gse::axis_y, gse::degrees(static_cast<float>(i) * 25.f)),
 			gse::vec3f(1.f)

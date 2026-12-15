@@ -426,13 +426,13 @@ export namespace gse::ide::search {
 		~index_state();
 
 		auto definition_at(
-			const std::filesystem::path& file,
+			const file_key& file,
 			std::uint32_t line,
 			std::uint32_t column
 		) const -> std::expected<location, lookup_error>;
 
 		auto symbol_at(
-			const std::filesystem::path& file,
+			const file_key& file,
 			std::uint32_t line,
 			std::uint32_t column
 		) const -> std::expected<hover_hit, lookup_error>;
@@ -440,12 +440,12 @@ export namespace gse::ide::search {
 		auto symbol_definition(
 			std::string_view name,
 			std::string_view qualifier,
-			const std::filesystem::path& click_file
+			std::optional<file_id> click_file
 		) const -> std::expected<location, lookup_error>;
 
 		auto module_definition(
 			std::string_view name,
-			const std::filesystem::path& click_file
+			file_id click_file
 		) const -> std::expected<location, lookup_error>;
 
 		auto declaration_of(
@@ -458,13 +458,13 @@ export namespace gse::ide::search {
 		) const -> std::expected<gse::analysis::semantic_kind, lookup_error>;
 
 		auto semantic_tokens_in(
-			const std::filesystem::path& file,
+			file_id file,
 			std::uint32_t line_begin,
 			std::uint32_t line_end
 		) const -> std::vector<positioned_kind>;
 
 		auto merge_file_symbols(
-			const std::filesystem::path& file,
+			const file_key& file,
 			std::span<const analysis::symbol_token> syms,
 			std::span<const analysis::symbol_ref> refs,
 			std::span<const analysis::param_token> params,
@@ -475,7 +475,7 @@ export namespace gse::ide::search {
 	};
 
 	struct index_merge_request {
-		std::filesystem::path path;
+		file_key file;
 		std::vector<analysis::symbol_token> symbols;
 		std::vector<analysis::symbol_ref> refs;
 		std::vector<analysis::param_token> params;
@@ -487,7 +487,7 @@ export namespace gse::ide::search {
 	};
 
 	struct lookup_probe {
-		std::filesystem::path file;
+		file_key file;
 		std::uint32_t line = 0;
 		std::uint32_t column = 0;
 		std::uint32_t length = 0;
@@ -512,6 +512,12 @@ namespace gse::ide::search {
 	struct symbol_selection {
 		const symbol_entry* value = nullptr;
 		bool ambiguous = false;
+	};
+
+	struct symbol_site {
+		file_id file{};
+		std::uint32_t line = 0;
+		std::uint32_t column = 0;
 	};
 
 	struct symbol_batch_request {
@@ -551,10 +557,30 @@ namespace gse::ide::search {
 		index_state& index
 	) -> void;
 
+	struct file_update {
+		file_id file;
+		bool symbols_changed = false;
+	};
+
+	auto apply_file_update(
+		index_state& index,
+		const std::filesystem::path& path
+	) -> std::optional<file_update>;
+
+	auto finish_file_updates(
+		index_state& index,
+		bool symbols_changed
+	) -> void;
+
 	auto update_file(
 		index_state& index,
 		const std::filesystem::path& path
 	) -> void;
+
+	auto update_files(
+		index_state& index,
+		std::span<const std::filesystem::path> paths
+	) -> std::vector<std::optional<file_id>>;
 
 	auto is_indexed_path(
 		const std::filesystem::path& root,
@@ -759,7 +785,7 @@ namespace gse::ide::search {
 		file_id from_file,
 		std::uint32_t from_line,
 		std::uint32_t from_column
-	) -> std::optional<location>;
+	) -> std::optional<symbol_site>;
 
 	auto promoted_definition(
 		const symbol_index& index,
@@ -768,6 +794,11 @@ namespace gse::ide::search {
 		std::uint32_t column,
 		std::string_view identity,
 		std::string_view qualified
+	) -> symbol_site;
+
+	auto site_location(
+		const symbol_index& index,
+		const symbol_site& site
 	) -> location;
 
 	auto log_index_phase_completion(

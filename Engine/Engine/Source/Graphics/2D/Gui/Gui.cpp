@@ -39,6 +39,13 @@ auto gse::gui::is_popout(const viewport_state& vp) -> bool {
 	return vp.window.exists();
 }
 
+auto gse::gui::primary_frame_size(const std::optional<shared_view<window::data>>& window_s, const shared_view<gpu::context::data>& gpu_s) -> vec2f {
+	if (window_s) {
+		return vec2f(window::viewport(window_s->primary.handle));
+	}
+	return vec2f(gpu_s.render_graph->extent());
+}
+
 auto gse::gui::widget_context_init(data& d, viewport_state& vp, const render_layer layer, const std::uint32_t z_order, const widget_context_info& info) -> draw_context_init {
 	return {
 		.current_menu = &info.current_menu,
@@ -68,7 +75,7 @@ auto gse::gui::widget_context_init(data& d, viewport_state& vp, const render_lay
 	};
 }
 
-auto gse::gui::init(context& ctx, const shared_view<window::data> window_s, const shared_view<asset::data> assets_s, data& d) -> async::task<> {
+auto gse::gui::init(context& ctx, const std::optional<shared_view<window::data>> window_s, const shared_view<gpu::context::data> gpu_s, const shared_view<asset::data> assets_s, data& d) -> async::task<> {
 	std::vector<std::string> font_names;
 	for (const std::string& tag : asset::enumerate_resources<font>()) {
 		if (exists(tag)) {
@@ -124,13 +131,15 @@ auto gse::gui::init(context& ctx, const shared_view<window::data> window_s, cons
 		co_return;
 	}
 
-	d.primary.display_scale = window_s.primary.content_scale;
 	if (d.restore_layout) {
 		d.ui_scale_by_monitor = load_ui_scales(d.file_path);
 	}
-	sync_monitor_scale(d, d.primary, window_s.primary.monitor_key);
+	if (window_s) {
+		d.primary.display_scale = window_s->primary.content_scale;
+		sync_monitor_scale(d, d.primary, window_s->primary.monitor_key);
+	}
 
-	const auto viewport_size = vec2f(window::viewport(window_s.primary.handle));
+	const vec2f viewport_size = primary_frame_size(window_s, gpu_s);
 	d.primary.frame_rect = rectf::from_position_size({ 0.f, viewport_size.y() }, viewport_size);
 	if (d.restore_layout) {
 		d.primary.menus = load(d.file_path, d.primary.menus, viewport_size, scale_factor_for(d, d.primary, viewport_size.y()));
@@ -215,13 +224,13 @@ auto gse::gui::init(context& ctx, const shared_view<window::data> window_s, cons
 		d.primary.visible_menu_ids_last_frame.push_back(m.id());
 	}
 
-	d.primary.previous_viewport_size = vec2f(window::viewport(window_s.primary.handle));
+	d.primary.previous_viewport_size = viewport_size;
 	d.primary.previous_scale_factor = scale_factor_for(d, d.primary, d.primary.previous_viewport_size.y());
 }
 
-auto gse::gui::run(context& ctx, const shared_view<window::data> window_s, const shared_view<gpu::context::data> gpu_s, const shared_view<asset::data> assets_s, const shared_view<input::data> input_state, const channel_read<push_screen_request, pop_screen_request, clear_screens_request, set_manual_cursor_request, menu_content, hud_content, popout_closed, menu_migrate_request, window_opened, window_closed, window_resized> requests_in, const channel_write<ui_focus_request, popout_toggle, set_cursor_shape_request, renderer::sprite_command, renderer::text_command, context_menu_result, window_close_request, window_minimize_request, window_toggle_maximize_request, window_chrome_metrics_request, window_icon_request> ui_out, data& d) -> async::task<> {
+auto gse::gui::run(context& ctx, const std::optional<shared_view<window::data>> window_s, const shared_view<gpu::context::data> gpu_s, const shared_view<asset::data> assets_s, const shared_view<input::data> input_state, const channel_read<push_screen_request, pop_screen_request, clear_screens_request, set_manual_cursor_request, menu_content, hud_content, popout_closed, menu_migrate_request, window_opened, window_closed, window_resized> requests_in, const channel_write<ui_focus_request, popout_toggle, set_cursor_shape_request, renderer::sprite_command, renderer::text_command, context_menu_result, window_close_request, window_minimize_request, window_toggle_maximize_request, window_chrome_metrics_request, window_icon_request> ui_out, data& d) -> async::task<> {
 	const auto current_viewport_size = vec2f(gpu_s.render_graph->extent());
-	const auto window_size = vec2f(window::viewport(window_s.primary.handle));
+	const vec2f window_size = primary_frame_size(window_s, gpu_s);
 
 	d.primary.frame_rect = rectf::from_position_size({ 0.f, window_size.y() }, window_size);
 	for (const auto& req : requests_in.of<window_opened>()) {
@@ -258,7 +267,7 @@ auto gse::gui::run(context& ctx, const shared_view<window::data> window_s, const
 		}
 	}
 
-	route_cursor(d, input::current_state(input_state).mouse_position(), window_s.focused_window, window_s.cursor_window);
+	route_cursor(d, input::current_state(input_state).mouse_position(), window_s ? window_s->focused_window : id{}, window_s ? window_s->cursor_window : id{});
 
 	d.sprite_commands.clear();
 	d.text_commands.clear();
@@ -284,9 +293,9 @@ auto gse::gui::run(context& ctx, const shared_view<window::data> window_s, const
 		co_return;
 	}
 
-	update_viewport_interaction(d, d.primary, window_s, input_state);
+	update_viewport_interaction(d, d.primary, input_state);
 	for (const auto& vp : d.secondaries) {
-		update_viewport_interaction(d, *vp, window_s, input_state);
+		update_viewport_interaction(d, *vp, input_state);
 	}
 
 	resolve_image_paste(d.primary.image_paste, assets_s);
@@ -360,10 +369,10 @@ auto gse::gui::run(context& ctx, const shared_view<window::data> window_s, const
 		stamp_viewport(sprite_start, text_start, vp.window, vp.frame_rect);
 	}
 
-	if (window_s.primary.ui_focus && !window_s.mouse_visible) {
+	if (window_s && window_s->primary.ui_focus && !window_s->mouse_visible) {
 		cursor::render_to(assets_s, d.sprite_commands, input_st.mouse_position());
 	}
-	else if (window_s.mouse_visible) {
+	else if (window_s && window_s->mouse_visible) {
 		cursor_shape os_cursor = cursor_shape::arrow;
 		switch (cursor::current()) {
 			case cursor::style::resize_e:

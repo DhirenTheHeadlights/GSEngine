@@ -1,11 +1,10 @@
 export module gse.system_manifest;
 
-import std;
-
-import gse.core;
-import gse.meta;
 import gse.concurrency;
+import gse.core;
 import gse.ecs;
+import gse.meta;
+import std;
 
 export namespace gse {
 	template <typename R>
@@ -386,12 +385,19 @@ consteval auto gse::is_run_phase_fn(const std::meta::info fn) -> bool {
 }
 
 consteval auto gse::run_phase_fns(std::vector<std::meta::info> fns) -> std::vector<std::meta::info> {
-	std::erase_if(fns, [](const std::meta::info fn) {
-		return !is_run_phase_fn(fn);
-	});
-	std::ranges::sort(fns, {}, [](const std::meta::info fn) {
-		return meta::run_order_of(meta::find_system_hook_anno(fn));
-	});
+	std::erase_if(
+		fns,
+		[](const std::meta::info fn) {
+			return !is_run_phase_fn(fn);
+		}
+	);
+	std::ranges::sort(
+		fns,
+		{},
+		[](const std::meta::info fn) {
+			return meta::run_order_of(meta::find_system_hook_anno(fn));
+		}
+	);
 	return fns;
 }
 
@@ -430,9 +436,12 @@ auto gse::make_annotated_system_node(settings::draw_page_thunk page_thunk) -> sy
 		}(std::make_index_sequence<run_phases::value.size()>{});
 	}
 
-	std::ranges::sort(node.shared_view_reads, [](const id a, const id b) {
-		return a.number() < b.number();
-	});
+	std::ranges::sort(
+		node.shared_view_reads,
+		[](const id a, const id b) {
+			return a.number() < b.number();
+		}
+	);
 	const auto shared_dup = std::ranges::unique(node.shared_view_reads);
 	node.shared_view_reads.erase(shared_dup.begin(), shared_dup.end());
 
@@ -450,7 +459,9 @@ auto gse::make_annotated_system_node(settings::draw_page_thunk page_thunk) -> sy
 	node.trace_id = trace_id<state_t>();
 	if constexpr (stateless_traits<state_t>::is_stateless) {
 		constexpr auto ns_name = meta::qualified_name_of(stateless_traits<state_t>::ns);
-		constexpr auto ns_display = std::define_static_string(std::meta::identifier_of(stateless_traits<state_t>::ns));
+		constexpr auto ns_display = std::define_static_string(
+			std::meta::identifier_of(stateless_traits<state_t>::ns)
+		);
 		node.system_name = std::string(ns_name);
 		node.display_name = std::string(ns_display);
 	}
@@ -476,16 +487,22 @@ auto gse::make_annotated_system_node(settings::draw_page_thunk page_thunk) -> sy
 		node.activation_gates.push_back(activation_gate_for<typename [:gate:]>());
 	}
 
-	constexpr std::string_view settings_category = settings::category_of<state_t>().empty()
-		? meta::system_state_name<state_t>()
-		: settings::category_of<state_t>();
+	constexpr std::string_view settings_category = settings::category_of<state_t>().empty() ? meta::system_state_name<state_t>() : settings::category_of<state_t>();
 
 	if constexpr (has_describe_fields<state_t>()) {
 		node.invoke_apply_settings_fn = &invoke_annotated_apply_settings<state_t>;
-		node.settings_record = settings::build_annotated_settings_record<state_t>(d->state, settings_category, page_thunk);
+		node.settings_record = settings::build_annotated_settings_record<state_t>(
+			d->state,
+			settings_category,
+			page_thunk
+		);
 	}
 	else if (page_thunk) {
-		node.settings_record = settings::build_annotated_settings_record<state_t>(d->state, settings_category, page_thunk);
+		node.settings_record = settings::build_annotated_settings_record<state_t>(
+			d->state,
+			settings_category,
+			page_thunk
+		);
 	}
 
 	if constexpr (has_bind_fields<state_t>()) {
@@ -585,10 +602,16 @@ auto gse::settings::make_annotated_field(std::string key) -> settings_field {
 			constexpr std::string_view identifier = std::meta::identifier_of(e);
 			if constexpr (constexpr auto ann = first_annotation_of_type(e, ^^option_label); ann != std::meta::info{}) {
 				static constexpr option_label labelled = [:std::meta::constant_of(ann):];
-				field.options.push_back({ .value = std::string(identifier), .label = labelled.text });
+				field.options.push_back({
+					.value = std::string(identifier),
+					.label = labelled.text,
+				});
 			}
 			else {
-				field.options.push_back({ .value = std::string(identifier), .label = pretty_label(identifier) });
+				field.options.push_back({
+					.value = std::string(identifier),
+					.label = pretty_label(identifier),
+				});
 			}
 		}
 	}
@@ -611,7 +634,12 @@ auto gse::settings::make_annotated_field(std::string key) -> settings_field {
 	return field;
 }
 
-template <typename State, typename Cur, gse::settings::scope_kind Inherited, std::meta::info... Prefix>
+template <
+	typename State,
+	typename Cur,
+	gse::settings::scope_kind Inherited,
+	std::meta::info... Prefix
+>
 auto gse::settings::collect_annotated_fields_into(std::vector<settings_field>& out, const std::string_view prefix) -> void {
 	template for (constexpr auto m : std::define_static_array(std::meta::nonstatic_data_members_of(^^Cur, std::meta::access_context::unchecked()))) {
 		if constexpr (meta::find_describe(m) != std::meta::info{}) {
@@ -717,7 +745,11 @@ auto gse::actions::collect_actions_into(Cur& obj, const std::string_view prefix,
 			registration entry{
 				.key = std::format("{}::{}", prefix, meta::member_name(m)),
 				.label = std::string(bind_t::label),
-				.bindings = { binding_spec{ .kind = binding_source::key, .code = bind_t::code, .mods = bind_t::mod_bits } },
+				.bindings = { binding_spec{
+					.kind = binding_source::key,
+					.code = bind_t::code,
+					.mods = bind_t::mod_bits,
+				} },
 				.hidden = has_annotation<hidden>(m),
 				.handle_ptr = &obj.[:m:],
 			};
@@ -732,7 +764,11 @@ auto gse::actions::collect_actions_into(Cur& obj, const std::string_view prefix,
 			registration entry{
 				.key = std::format("{}::{}", prefix, meta::member_name(m)),
 				.label = std::string(bind_t::label),
-				.bindings = { binding_spec{ .kind = binding_source::mouse_button, .code = bind_t::code, .mods = bind_t::mod_bits } },
+				.bindings = { binding_spec{
+					.kind = binding_source::mouse_button,
+					.code = bind_t::code,
+					.mods = bind_t::mod_bits,
+				} },
 				.hidden = has_annotation<hidden>(m),
 				.handle_ptr = &obj.[:m:],
 			};
@@ -1019,7 +1055,10 @@ auto gse::system_manifest<Entries...>::register_gated_with(R& registrar) const -
 	);
 
 	template for (constexpr auto sys_ns : std::define_static_array(system_namespaces(std::vector<std::meta::info>{ Entries... }))) {
-		constexpr auto state_entry = state_entry_for_namespace(sys_ns, std::vector<std::meta::info>{ Entries... });
+		constexpr auto state_entry = state_entry_for_namespace(
+			sys_ns,
+			std::vector<std::meta::info>{ Entries... }
+		);
 		using fns = namespace_hook_fns<sys_ns, Entries...>;
 		constexpr auto state_info = state_entry != std::meta::info{} ? state_entry : ^^stateless_system<sys_ns>;
 
@@ -1030,7 +1069,10 @@ auto gse::system_manifest<Entries...>::register_gated_with(R& registrar) const -
 
 		settings::draw_page_thunk page = nullptr;
 		if constexpr (state_entry != std::meta::info{}) {
-			constexpr auto page_info = page_fn_for_state(state_entry, std::vector<std::meta::info>{ Entries... });
+			constexpr auto page_info = page_fn_for_state(
+				state_entry,
+				std::vector<std::meta::info>{ Entries... }
+			);
 			if constexpr (page_info != std::meta::info{}) {
 				page = &page_thunk_for<page_info>;
 			}

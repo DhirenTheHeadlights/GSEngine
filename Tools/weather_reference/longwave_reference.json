@@ -1,0 +1,3358 @@
+{
+ "about": "Clear-sky longwave fluxes by the line-by-line model LBLRTM for the five clear cases of CIRC Phase I, with the columns they were computed on, reduced for weather_probe.py longwave-reference. The weather module never reads this file; it is a validation reference for its longwave scheme, as earth_sun.json is for its star positions.",
+ "source": "CIRC, the Continual Intercomparison of Radiation Codes, Phase I (L. Oreopoulos and others, The Continual Intercomparison of Radiation Codes: Results from Phase I, Journal of Geophysical Research 117, D06118, 2012); the case pages and files of NASA Goddard's Climate and Radiation Laboratory",
+ "pages": {
+  "results": "https://earth.gsfc.nasa.gov/climate/models/circ/results",
+  "cases": "https://earth.gsfc.nasa.gov/climate/models/circ/cases",
+  "input": "https://earth.gsfc.nasa.gov/climate/models/circ/input",
+  "output": "https://earth.gsfc.nasa.gov/climate/models/circ/output"
+ },
+ "model": "LBLRTM v11.1 with the line file AER_V_2.0 and the water vapour continuum MT_CKD_2.0, 3 streams, surface emissivity 1, no aerosol in the longwave (the output page)",
+ "gases": "H2O, CO2, O3, N2O, CO, CH4, O2, CCl4, CFC-11 and CFC-12 by layer; the gases other than H2O, CO2 and O3 from the US Standard Atmosphere (the input page). CO2 is 360 ppmv in cases 1 to 3, 375 in case 4 and 750 in case 5 (the case page)",
+ "columns": "ARM radiosonde columns below about 20 km and climatological profiles above (the case page)",
+ "units": "pressures in hPa, temperatures in K, volume mixing ratios per the input files, fluxes in W/m^2; lblrtm_bands are sums of the 1 cm^-1 spectral output over 10 cm^-1 bands starting at 10 cm^-1, upward at the top and downward at the surface",
+ "band_width_cm": 10.0,
+ "lowest_cm": 10.0,
+ "dry_air_molar_mass": 28.964,
+ "water_molar_mass": 18.0154,
+ "retrieved_utc": "2026-12-09T07:31:09Z",
+ "cases": [
+  {
+   "case": 1,
+   "description": "ARM Southern Great Plains, 25 September 2000, low precipitable water",
+   "input_url": "https://earth.gsfc.nasa.gov/sites/default/files/lab_climate/case1_input.zip",
+   "output_url": "https://earth.gsfc.nasa.gov/sites/default/files/lab_climate/case1_output.zip",
+   "retrieved_utc": "2026-12-09T07:31:10Z",
+   "surface_temperature_k": 297.67,
+   "levels": [
+    {
+     "pressure_hpa": 987.02,
+     "temperature_k": 289.14
+    },
+    {
+     "pressure_hpa": 980.72,
+     "temperature_k": 288.11
+    },
+    {
+     "pressure_hpa": 966.25,
+     "temperature_k": 287.2
+    },
+    {
+     "pressure_hpa": 937.73,
+     "temperature_k": 284.57
+    },
+    {
+     "pressure_hpa": 910.05,
+     "temperature_k": 282.2
+    },
+    {
+     "pressure_hpa": 856.29,
+     "temperature_k": 277.25
+    },
+    {
+     "pressure_hpa": 805.2,
+     "temperature_k": 277.95
+    },
+    {
+     "pressure_hpa": 757.5,
+     "temperature_k": 280.0
+    },
+    {
+     "pressure_hpa": 712.67,
+     "temperature_k": 279.73
+    },
+    {
+     "pressure_hpa": 670.4,
+     "temperature_k": 277.15
+    },
+    {
+     "pressure_hpa": 630.05,
+     "temperature_k": 272.92
+    },
+    {
+     "pressure_hpa": 591.65,
+     "temperature_k": 270.15
+    },
+    {
+     "pressure_hpa": 555.25,
+     "temperature_k": 267.65
+    },
+    {
+     "pressure_hpa": 520.73,
+     "temperature_k": 264.45
+    },
+    {
+     "pressure_hpa": 488.01,
+     "temperature_k": 261.11
+    },
+    {
+     "pressure_hpa": 456.88,
+     "temperature_k": 257.35
+    },
+    {
+     "pressure_hpa": 427.36,
+     "temperature_k": 253.85
+    },
+    {
+     "pressure_hpa": 399.36,
+     "temperature_k": 250.96
+    },
+    {
+     "pressure_hpa": 372.9,
+     "temperature_k": 247.75
+    },
+    {
+     "pressure_hpa": 347.93,
+     "temperature_k": 243.79
+    },
+    {
+     "pressure_hpa": 324.18,
+     "temperature_k": 239.89
+    },
+    {
+     "pressure_hpa": 301.74,
+     "temperature_k": 236.75
+    },
+    {
+     "pressure_hpa": 280.56,
+     "temperature_k": 233.15
+    },
+    {
+     "pressure_hpa": 242.04,
+     "temperature_k": 228.76
+    },
+    {
+     "pressure_hpa": 208.09,
+     "temperature_k": 222.81
+    },
+    {
+     "pressure_hpa": 178.03,
+     "temperature_k": 215.89
+    },
+    {
+     "pressure_hpa": 151.52,
+     "temperature_k": 208.66
+    },
+    {
+     "pressure_hpa": 128.51,
+     "temperature_k": 204.61
+    },
+    {
+     "pressure_hpa": 99.89,
+     "temperature_k": 203.61
+    },
+    {
+     "pressure_hpa": 77.49,
+     "temperature_k": 205.23
+    },
+    {
+     "pressure_hpa": 59.79,
+     "temperature_k": 216.64
+    },
+    {
+     "pressure_hpa": 47.29,
+     "temperature_k": 217.6
+    },
+    {
+     "pressure_hpa": 37.45,
+     "temperature_k": 219.1
+    },
+    {
+     "pressure_hpa": 29.72,
+     "temperature_k": 220.6
+    },
+    {
+     "pressure_hpa": 23.61,
+     "temperature_k": 222.09
+    },
+    {
+     "pressure_hpa": 18.8,
+     "temperature_k": 223.52
+    },
+    {
+     "pressure_hpa": 15.02,
+     "temperature_k": 224.94
+    },
+    {
+     "pressure_hpa": 11.97,
+     "temperature_k": 226.5
+    },
+    {
+     "pressure_hpa": 8.66,
+     "temperature_k": 229.12
+    },
+    {
+     "pressure_hpa": 6.53,
+     "temperature_k": 233.74
+    },
+    {
+     "pressure_hpa": 5.05,
+     "temperature_k": 239.0
+    },
+    {
+     "pressure_hpa": 3.86,
+     "temperature_k": 244.37
+    },
+    {
+     "pressure_hpa": 2.87,
+     "temperature_k": 250.4
+    },
+    {
+     "pressure_hpa": 2.2,
+     "temperature_k": 255.94
+    },
+    {
+     "pressure_hpa": 1.69,
+     "temperature_k": 261.47
+    },
+    {
+     "pressure_hpa": 1.31,
+     "temperature_k": 267.14
+    },
+    {
+     "pressure_hpa": 1.02,
+     "temperature_k": 271.05
+    },
+    {
+     "pressure_hpa": 0.8,
+     "temperature_k": 270.7
+    },
+    {
+     "pressure_hpa": 0.62,
+     "temperature_k": 267.94
+    },
+    {
+     "pressure_hpa": 0.48,
+     "temperature_k": 263.46
+    },
+    {
+     "pressure_hpa": 0.37,
+     "temperature_k": 258.22
+    },
+    {
+     "pressure_hpa": 0.29,
+     "temperature_k": 252.73
+    },
+    {
+     "pressure_hpa": 0.22,
+     "temperature_k": 247.0
+    },
+    {
+     "pressure_hpa": 0.13,
+     "temperature_k": 236.04
+    },
+    {
+     "pressure_hpa": 0.07,
+     "temperature_k": 224.92
+    }
+   ],
+   "layers": [
+    {
+     "pressure_hpa": 983.88,
+     "temperature_k": 288.99,
+     "water_vapour_vmr": 0.006637074,
+     "carbon_dioxide_vmr": 0.0003599889,
+     "ozone_vmr": 6.859128e-08
+    },
+    {
+     "pressure_hpa": 973.46,
+     "temperature_k": 287.63,
+     "water_vapour_vmr": 0.006663487,
+     "carbon_dioxide_vmr": 0.0003599958,
+     "ozone_vmr": 6.858946e-08
+    },
+    {
+     "pressure_hpa": 952.02,
+     "temperature_k": 285.67,
+     "water_vapour_vmr": 0.006624121,
+     "carbon_dioxide_vmr": 0.0003600013,
+     "ozone_vmr": 6.85901e-08
+    },
+    {
+     "pressure_hpa": 923.94,
+     "temperature_k": 283.38,
+     "water_vapour_vmr": 0.006675422,
+     "carbon_dioxide_vmr": 0.000359999,
+     "ozone_vmr": 6.85895e-08
+    },
+    {
+     "pressure_hpa": 883.14,
+     "temperature_k": 279.67,
+     "water_vapour_vmr": 0.006655816,
+     "carbon_dioxide_vmr": 0.0003600011,
+     "ozone_vmr": 6.75333e-08
+    },
+    {
+     "pressure_hpa": 830.68,
+     "temperature_k": 276.87,
+     "water_vapour_vmr": 0.006409117,
+     "carbon_dioxide_vmr": 0.0003600007,
+     "ozone_vmr": 6.519988e-08
+    },
+    {
+     "pressure_hpa": 781.3,
+     "temperature_k": 279.39,
+     "water_vapour_vmr": 0.006327984,
+     "carbon_dioxide_vmr": 0.0003600003,
+     "ozone_vmr": 6.230515e-08
+    },
+    {
+     "pressure_hpa": 735.07,
+     "temperature_k": 279.78,
+     "water_vapour_vmr": 0.00343401,
+     "carbon_dioxide_vmr": 0.0003600028,
+     "ozone_vmr": 5.970607e-08
+    },
+    {
+     "pressure_hpa": 691.56,
+     "temperature_k": 279.12,
+     "water_vapour_vmr": 0.001402168,
+     "carbon_dioxide_vmr": 0.0003600041,
+     "ozone_vmr": 5.794829e-08
+    },
+    {
+     "pressure_hpa": 650.22,
+     "temperature_k": 275.15,
+     "water_vapour_vmr": 0.001481234,
+     "carbon_dioxide_vmr": 0.0003600016,
+     "ozone_vmr": 5.734396e-08
+    },
+    {
+     "pressure_hpa": 610.87,
+     "temperature_k": 271.44,
+     "water_vapour_vmr": 0.000983858,
+     "carbon_dioxide_vmr": 0.0003600125,
+     "ozone_vmr": 5.723026e-08
+    },
+    {
+     "pressure_hpa": 573.46,
+     "temperature_k": 269.08,
+     "water_vapour_vmr": 0.0004136093,
+     "carbon_dioxide_vmr": 0.0003600015,
+     "ozone_vmr": 5.721384e-08
+    },
+    {
+     "pressure_hpa": 538.02,
+     "temperature_k": 266.2,
+     "water_vapour_vmr": 0.0002954729,
+     "carbon_dioxide_vmr": 0.0003600015,
+     "ozone_vmr": 5.725467e-08
+    },
+    {
+     "pressure_hpa": 504.37,
+     "temperature_k": 262.74,
+     "water_vapour_vmr": 0.0001782709,
+     "carbon_dioxide_vmr": 0.0003599952,
+     "ozone_vmr": 5.73759e-08
+    },
+    {
+     "pressure_hpa": 472.44,
+     "temperature_k": 259.19,
+     "water_vapour_vmr": 0.0001119362,
+     "carbon_dioxide_vmr": 0.0003600025,
+     "ozone_vmr": 5.767006e-08
+    },
+    {
+     "pressure_hpa": 442.1,
+     "temperature_k": 255.5,
+     "water_vapour_vmr": 9.681771e-05,
+     "carbon_dioxide_vmr": 0.0003600006,
+     "ozone_vmr": 5.807102e-08
+    },
+    {
+     "pressure_hpa": 413.35,
+     "temperature_k": 252.36,
+     "water_vapour_vmr": 6.403732e-05,
+     "carbon_dioxide_vmr": 0.0003599958,
+     "ozone_vmr": 5.868903e-08
+    },
+    {
+     "pressure_hpa": 386.15,
+     "temperature_k": 249.38,
+     "water_vapour_vmr": 7.30602e-05,
+     "carbon_dioxide_vmr": 0.0003599975,
+     "ozone_vmr": 5.972404e-08
+    },
+    {
+     "pressure_hpa": 360.42,
+     "temperature_k": 245.87,
+     "water_vapour_vmr": 6.904994e-05,
+     "carbon_dioxide_vmr": 0.000359999,
+     "ozone_vmr": 6.132262e-08
+    },
+    {
+     "pressure_hpa": 336.05,
+     "temperature_k": 241.93,
+     "water_vapour_vmr": 3.487414e-05,
+     "carbon_dioxide_vmr": 0.0003599965,
+     "ozone_vmr": 6.341119e-08
+    },
+    {
+     "pressure_hpa": 312.97,
+     "temperature_k": 238.14,
+     "water_vapour_vmr": 3.451475e-05,
+     "carbon_dioxide_vmr": 0.0003600015,
+     "ozone_vmr": 6.616195e-08
+    },
+    {
+     "pressure_hpa": 291.17,
+     "temperature_k": 234.76,
+     "water_vapour_vmr": 4.459692e-05,
+     "carbon_dioxide_vmr": 0.0003600013,
+     "ozone_vmr": 7.008099e-08
+    },
+    {
+     "pressure_hpa": 261.31,
+     "temperature_k": 231.22,
+     "water_vapour_vmr": 2.791551e-05,
+     "carbon_dioxide_vmr": 0.0003599995,
+     "ozone_vmr": 7.769398e-08
+    },
+    {
+     "pressure_hpa": 225.06,
+     "temperature_k": 226.02,
+     "water_vapour_vmr": 1.110487e-05,
+     "carbon_dioxide_vmr": 0.0003600068,
+     "ozone_vmr": 9.431788e-08
+    },
+    {
+     "pressure_hpa": 193.06,
+     "temperature_k": 219.17,
+     "water_vapour_vmr": 6.089176e-06,
+     "carbon_dioxide_vmr": 0.0003599992,
+     "ozone_vmr": 1.165959e-07
+    },
+    {
+     "pressure_hpa": 164.79,
+     "temperature_k": 211.99,
+     "water_vapour_vmr": 4.024059e-06,
+     "carbon_dioxide_vmr": 0.0003599997,
+     "ozone_vmr": 1.42191e-07
+    },
+    {
+     "pressure_hpa": 140.02,
+     "temperature_k": 207.2,
+     "water_vapour_vmr": 3.900016e-06,
+     "carbon_dioxide_vmr": 0.0003599998,
+     "ozone_vmr": 1.769158e-07
+    },
+    {
+     "pressure_hpa": 114.19,
+     "temperature_k": 203.37,
+     "water_vapour_vmr": 3.039952e-06,
+     "carbon_dioxide_vmr": 0.0003600002,
+     "ozone_vmr": 2.60951e-07
+    },
+    {
+     "pressure_hpa": 88.75,
+     "temperature_k": 203.6,
+     "water_vapour_vmr": 4.139779e-06,
+     "carbon_dioxide_vmr": 0.0003600119,
+     "ozone_vmr": 4.981646e-07
+    },
+    {
+     "pressure_hpa": 68.72,
+     "temperature_k": 210.59,
+     "water_vapour_vmr": 3.593508e-06,
+     "carbon_dioxide_vmr": 0.0003600594,
+     "ozone_vmr": 1.008705e-06
+    },
+    {
+     "pressure_hpa": 53.55,
+     "temperature_k": 217.1,
+     "water_vapour_vmr": 3.921161e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 1.845459e-06
+    },
+    {
+     "pressure_hpa": 42.38,
+     "temperature_k": 218.32,
+     "water_vapour_vmr": 4.049797e-06,
+     "carbon_dioxide_vmr": 0.0003600001,
+     "ozone_vmr": 2.837253e-06
+    },
+    {
+     "pressure_hpa": 33.59,
+     "temperature_k": 219.82,
+     "water_vapour_vmr": 4.212046e-06,
+     "carbon_dioxide_vmr": 0.0003599999,
+     "ozone_vmr": 3.914224e-06
+    },
+    {
+     "pressure_hpa": 26.67,
+     "temperature_k": 221.31,
+     "water_vapour_vmr": 4.380594e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 5.052914e-06
+    },
+    {
+     "pressure_hpa": 21.21,
+     "temperature_k": 222.78,
+     "water_vapour_vmr": 4.509806e-06,
+     "carbon_dioxide_vmr": 0.0003599999,
+     "ozone_vmr": 6.124684e-06
+    },
+    {
+     "pressure_hpa": 16.91,
+     "temperature_k": 224.2,
+     "water_vapour_vmr": 4.594309e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 6.918663e-06
+    },
+    {
+     "pressure_hpa": 13.49,
+     "temperature_k": 225.69,
+     "water_vapour_vmr": 4.67957e-06,
+     "carbon_dioxide_vmr": 0.0003600001,
+     "ozone_vmr": 7.302225e-06
+    },
+    {
+     "pressure_hpa": 10.32,
+     "temperature_k": 227.74,
+     "water_vapour_vmr": 4.763972e-06,
+     "carbon_dioxide_vmr": 0.0003600001,
+     "ozone_vmr": 7.415223e-06
+    },
+    {
+     "pressure_hpa": 7.6,
+     "temperature_k": 231.31,
+     "water_vapour_vmr": 4.838691e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 7.4409e-06
+    },
+    {
+     "pressure_hpa": 5.8,
+     "temperature_k": 236.24,
+     "water_vapour_vmr": 4.895466e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 7.365466e-06
+    },
+    {
+     "pressure_hpa": 4.46,
+     "temperature_k": 241.55,
+     "water_vapour_vmr": 4.94015e-06,
+     "carbon_dioxide_vmr": 0.0003600001,
+     "ozone_vmr": 7.05774e-06
+    },
+    {
+     "pressure_hpa": 3.37,
+     "temperature_k": 247.21,
+     "water_vapour_vmr": 4.991861e-06,
+     "carbon_dioxide_vmr": 0.0003599999,
+     "ozone_vmr": 6.375874e-06
+    },
+    {
+     "pressure_hpa": 2.54,
+     "temperature_k": 253.03,
+     "water_vapour_vmr": 5.072809e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 5.399819e-06
+    },
+    {
+     "pressure_hpa": 1.95,
+     "temperature_k": 258.57,
+     "water_vapour_vmr": 5.161549e-06,
+     "carbon_dioxide_vmr": 0.0003599999,
+     "ozone_vmr": 4.422059e-06
+    },
+    {
+     "pressure_hpa": 1.51,
+     "temperature_k": 264.17,
+     "water_vapour_vmr": 5.220057e-06,
+     "carbon_dioxide_vmr": 0.0003600001,
+     "ozone_vmr": 3.594794e-06
+    },
+    {
+     "pressure_hpa": 1.17,
+     "temperature_k": 269.01,
+     "water_vapour_vmr": 5.244536e-06,
+     "carbon_dioxide_vmr": 0.0003600001,
+     "ozone_vmr": 2.936688e-06
+    },
+    {
+     "pressure_hpa": 0.91,
+     "temperature_k": 270.88,
+     "water_vapour_vmr": 5.237176e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 2.411571e-06
+    },
+    {
+     "pressure_hpa": 0.71,
+     "temperature_k": 269.37,
+     "water_vapour_vmr": 5.209333e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 1.99215e-06
+    },
+    {
+     "pressure_hpa": 0.55,
+     "temperature_k": 265.78,
+     "water_vapour_vmr": 5.166315e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 1.662967e-06
+    },
+    {
+     "pressure_hpa": 0.43,
+     "temperature_k": 260.94,
+     "water_vapour_vmr": 5.094363e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 1.406448e-06
+    },
+    {
+     "pressure_hpa": 0.33,
+     "temperature_k": 255.58,
+     "water_vapour_vmr": 4.983669e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 1.209434e-06
+    },
+    {
+     "pressure_hpa": 0.25,
+     "temperature_k": 249.97,
+     "water_vapour_vmr": 4.835621e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 1.058533e-06
+    },
+    {
+     "pressure_hpa": 0.17,
+     "temperature_k": 241.94,
+     "water_vapour_vmr": 4.551507e-06,
+     "carbon_dioxide_vmr": 0.0003599999,
+     "ozone_vmr": 8.965152e-07
+    },
+    {
+     "pressure_hpa": 0.1,
+     "temperature_k": 230.92,
+     "water_vapour_vmr": 4.072945e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 7.614433e-07
+    }
+   ],
+   "lblrtm": {
+    "outgoing_w_m2": 304.27,
+    "surface_down_w_m2": 288.22,
+    "surface_up_w_m2": 445.12
+   },
+   "lblrtm_bands": {
+    "outgoing_w_m2": [0.014808, 0.039057, 0.067699, 0.110227, 0.150894, 0.206468, 0.256089, 0.320375, 0.381891, 0.452683, 0.544415, 0.596184, 0.679675, 0.773204, 0.827833, 0.96363, 0.985092, 1.138049, 1.244595, 1.213533, 1.417322, 1.364975, 1.698387, 1.618767, 1.725229, 1.979996, 1.91393, 1.929569, 2.251282, 2.166956, 2.468355, 2.248828, 2.537465, 2.573735, 2.419291, 2.977179, 2.785162, 2.995747, 2.874722, 3.308183, 3.122414, 3.218994, 3.409971, 3.342536, 3.283544, 3.571868, 3.468044, 3.584124, 3.708297, 3.522809, 3.54121, 3.687463, 3.832256, 3.636577, 3.827559, 3.650638, 3.575422, 3.221282, 2.817302, 2.642272, 2.33886, 2.094443, 1.571678, 1.546224, 1.568158, 1.758406, 1.533063, 1.441972, 1.359759, 1.530721, 1.862054, 2.273896, 2.274569, 2.562939, 3.198928, 3.643938, 3.698582, 3.791045, 3.44734, 3.685053, 3.753506, 3.734862, 3.717975, 3.590119, 3.508013, 3.591676, 3.509434, 3.43331, 3.450126, 3.361806, 3.310121, 3.20129, 3.220332, 3.113282, 3.091334, 3.063571, 2.921702, 2.905747, 2.704577, 2.324353, 1.851233, 1.552576, 1.370037, 1.593398, 1.144122, 1.800884, 2.299974, 2.307495, 2.269376, 2.206534, 2.197225, 2.133217, 2.005485, 2.035207, 1.932473, 1.900713, 1.770333, 1.756328, 1.760538, 1.809262, 1.510242, 1.478109, 1.513418, 1.199131, 1.074342, 0.731432, 0.6972, 0.735294, 0.624804, 0.45415, 0.695521, 0.783465, 0.650024, 0.594953, 0.633259, 0.557857, 0.565707, 0.602934, 0.456988, 0.560734, 0.456475, 0.445163, 0.384201, 0.453329, 0.286087, 0.351235, 0.278555, 0.30031, 0.237147, 0.188872, 0.206886, 0.161754, 0.168775, 0.159511, 0.142373, 0.166476, 0.175439, 0.272583, 0.249017, 0.211766, 0.176829, 0.15232, 0.144399, 0.12911, 0.119152, 0.132729, 0.121118, 0.098256, 0.10104, 0.09966, 0.096343, 0.154548, 0.089736, 0.095466, 0.124509, 0.124112, 0.100467, 0.134552, 0.092707, 0.134074, 0.145022, 0.112739, 0.12462, 0.102127, 0.146787, 0.107016, 0.137316, 0.124987, 0.12283, 0.116998, 0.100652, 0.113451, 0.129475, 0.095247, 0.130036, 0.107187, 0.154194, 0.128206, 0.099425, 0.133803, 0.108609, 0.120485, 0.130413, 0.094659, 0.103295, 0.076519, 0.073979, 0.088135, 0.084276, 0.086349, 0.082403, 0.075544, 0.088326, 0.097399, 0.088282, 0.078462, 0.069479, 0.047879, 0.032472, 0.021513, 0.015766, 0.020057, 0.007216, 0.006288, 0.00402, 0.002351, 0.002105, 0.002431, 0.002507, 0.002728, 0.003383, 0.004094, 0.004747, 0.004031, 0.004056, 0.003874, 0.002298, 0.003058, 0.018252, 0.02443, 0.026564, 0.027351, 0.027556, 0.027381, 0.027899, 0.028663, 0.027852, 0.028744, 0.029082, 0.029109, 0.02829, 0.027457, 0.02569, 0.02334, 0.022126, 0.022492, 0.019674, 0.020087, 0.021154, 0.020481, 0.020772, 0.018853, 0.018372, 0.017947, 0.017066, 0.016619, 0.015845, 0.015727, 0.014834, 0.014833, 0.012999, 0.011534, 0.013105, 0.012502, 0.011517, 0.011244, 0.010537, 0.009662, 0.009202, 0.009192, 0.008672, 0.007899, 0.008563, 0.008388, 0.008022, 0.007406, 0.006915, 0.006796, 0.006125, 0.005765, 0.005336, 0.005327, 0.003796, 0.004618, 0.003842, 0.003539, 0.003043, 0.002882, 0.003043, 0.002458, 0.00056, 0.002052, 0.001735, 0.002734, 0.001788, 0.00147, 0.001925, 0.001441, 0.001354, 0.000989, 0.000831, 0.001054, 0.0015, 0.001865, 0.002034, 0.001692, 0.001319, 0.001367, 0.001154, 0.001302, 0.000745, 0.000831, 0.000771, 0.000783],
+    "surface_down_w_m2": [0.016735, 0.044552, 0.084765, 0.136264, 0.198141, 0.269433, 0.349283, 0.436788, 0.53112, 0.631529, 0.737206, 0.847375, 0.961543, 1.078811, 1.198855, 1.320579, 1.44402, 1.568329, 1.692903, 1.817384, 1.941121, 2.064904, 2.185592, 2.306977, 2.425452, 2.541016, 2.655388, 2.766422, 2.873454, 2.978326, 3.076989, 3.178681, 3.269771, 3.360859, 3.449128, 3.513869, 3.604486, 3.665615, 3.744424, 3.772028, 3.847261, 3.912583, 3.941142, 3.999073, 4.056065, 4.051812, 4.073604, 4.085771, 4.016435, 4.175589, 4.170336, 4.111502, 3.858487, 4.088787, 3.799612, 3.944735, 3.987332, 3.964835, 4.12434, 4.003594, 4.101756, 4.125174, 4.198474, 4.201638, 4.188728, 4.164162, 4.136379, 4.103875, 4.056881, 3.977481, 3.81615, 3.497956, 3.487396, 3.242058, 2.464534, 1.608736, 1.594164, 1.201235, 1.935988, 1.230571, 0.888815, 0.802085, 0.669313, 0.778579, 0.945061, 0.562274, 0.625848, 0.672087, 0.448322, 0.538885, 0.44705, 0.555837, 0.380583, 0.517338, 0.431368, 0.343233, 0.508411, 0.312305, 0.337777, 0.495224, 0.782551, 0.863381, 0.868727, 0.727281, 1.047423, 0.6774, 0.435694, 0.303057, 0.332441, 0.384927, 0.286152, 0.300689, 0.495254, 0.294112, 0.363821, 0.389843, 0.571875, 0.50572, 0.44486, 0.265491, 0.769992, 0.685433, 0.450921, 0.831241, 0.876293, 1.203175, 1.065401, 1.090969, 1.028207, 1.096645, 1.161534, 1.026794, 1.055428, 1.044279, 1.022565, 1.04414, 1.019691, 0.979508, 0.975176, 0.935473, 0.915596, 0.893527, 0.871739, 0.838157, 0.824497, 0.798836, 0.7771, 0.753316, 0.733769, 0.713149, 0.69208, 0.671838, 0.651673, 0.631985, 0.613474, 0.594359, 0.575961, 0.551012, 0.535043, 0.521293, 0.507315, 0.493026, 0.477494, 0.463257, 0.44896, 0.434484, 0.421455, 0.408577, 0.395363, 0.382872, 0.370593, 0.356286, 0.347512, 0.336251, 0.323921, 0.312944, 0.303688, 0.290827, 0.284484, 0.270777, 0.255032, 0.253647, 0.243053, 0.237701, 0.212881, 0.216479, 0.195345, 0.188887, 0.183892, 0.173502, 0.177308, 0.155773, 0.127891, 0.156487, 0.114557, 0.129315, 0.066112, 0.089183, 0.111247, 0.065547, 0.085822, 0.064737, 0.041476, 0.071992, 0.042094, 0.068742, 0.055237, 0.041107, 0.037102, 0.02756, 0.030591, 0.026405, 0.02921, 0.018576, 0.019315, 0.022955, 0.02403, 0.035898, 0.042294, 0.047931, 0.048218, 0.042988, 0.051885, 0.052196, 0.052579, 0.052199, 0.051105, 0.04957, 0.04915, 0.047709, 0.046089, 0.044449, 0.042844, 0.041291, 0.03979, 0.038349, 0.036926, 0.033411, 0.016467, 0.012046, 0.009975, 0.008629, 0.007625, 0.006794, 0.005687, 0.004611, 0.004139, 0.003152, 0.002372, 0.001769, 0.001532, 0.001345, 0.001609, 0.002109, 0.002001, 0.001563, 0.002379, 0.001898, 0.001242, 0.001394, 0.000593, 0.001571, 0.001275, 0.001116, 0.00126, 0.001071, 0.001142, 0.000703, 0.000844, 0.00051, 0.001421, 0.002168, 0.000568, 0.000383, 0.000861, 0.00078, 0.000793, 0.00114, 0.000924, 0.000857, 0.000982, 0.001022, 0.000568, 0.000489, 0.000417, 0.000509, 0.000617, 0.000476, 0.00081, 0.000783, 0.000844, 0.000734, 0.001748, 0.000886, 0.001357, 0.001507, 0.001767, 0.00179, 0.001524, 0.001626, 0.002604, 0.001697, 0.001984, 0.001022, 0.001577, 0.001801, 0.001242, 0.001514, 0.001563, 0.001749, 0.001799, 0.001541, 0.001037, 0.00064, 0.000496, 0.000686, 0.000903, 0.000791, 0.000896, 0.0007, 0.001076, 0.000944, 0.000924, 0.00085]
+   }
+  },
+  {
+   "case": 2,
+   "description": "ARM Southern Great Plains, 19 July 2000, high precipitable water",
+   "input_url": "https://earth.gsfc.nasa.gov/sites/default/files/lab_climate/case2_input.zip",
+   "output_url": "https://earth.gsfc.nasa.gov/sites/default/files/lab_climate/case2_output.zip",
+   "retrieved_utc": "2026-12-09T07:31:11Z",
+   "surface_temperature_k": 308.71,
+   "levels": [
+    {
+     "pressure_hpa": 975.77,
+     "temperature_k": 307.74
+    },
+    {
+     "pressure_hpa": 970.03,
+     "temperature_k": 307.48
+    },
+    {
+     "pressure_hpa": 956.64,
+     "temperature_k": 306.49
+    },
+    {
+     "pressure_hpa": 930.4,
+     "temperature_k": 303.9
+    },
+    {
+     "pressure_hpa": 904.8,
+     "temperature_k": 302.04
+    },
+    {
+     "pressure_hpa": 855.1,
+     "temperature_k": 297.61
+    },
+    {
+     "pressure_hpa": 807.43,
+     "temperature_k": 293.75
+    },
+    {
+     "pressure_hpa": 761.89,
+     "temperature_k": 289.78
+    },
+    {
+     "pressure_hpa": 718.42,
+     "temperature_k": 287.15
+    },
+    {
+     "pressure_hpa": 676.88,
+     "temperature_k": 283.55
+    },
+    {
+     "pressure_hpa": 637.2,
+     "temperature_k": 280.05
+    },
+    {
+     "pressure_hpa": 599.27,
+     "temperature_k": 275.83
+    },
+    {
+     "pressure_hpa": 563.19,
+     "temperature_k": 272.19
+    },
+    {
+     "pressure_hpa": 528.77,
+     "temperature_k": 268.47
+    },
+    {
+     "pressure_hpa": 496.05,
+     "temperature_k": 265.19
+    },
+    {
+     "pressure_hpa": 464.9,
+     "temperature_k": 261.75
+    },
+    {
+     "pressure_hpa": 435.47,
+     "temperature_k": 259.45
+    },
+    {
+     "pressure_hpa": 407.59,
+     "temperature_k": 256.52
+    },
+    {
+     "pressure_hpa": 381.1,
+     "temperature_k": 252.25
+    },
+    {
+     "pressure_hpa": 356.0,
+     "temperature_k": 248.55
+    },
+    {
+     "pressure_hpa": 332.34,
+     "temperature_k": 246.05
+    },
+    {
+     "pressure_hpa": 309.82,
+     "temperature_k": 241.91
+    },
+    {
+     "pressure_hpa": 288.55,
+     "temperature_k": 237.96
+    },
+    {
+     "pressure_hpa": 249.34,
+     "temperature_k": 230.15
+    },
+    {
+     "pressure_hpa": 214.43,
+     "temperature_k": 222.16
+    },
+    {
+     "pressure_hpa": 183.4,
+     "temperature_k": 215.05
+    },
+    {
+     "pressure_hpa": 156.1,
+     "temperature_k": 209.65
+    },
+    {
+     "pressure_hpa": 132.43,
+     "temperature_k": 204.85
+    },
+    {
+     "pressure_hpa": 102.68,
+     "temperature_k": 201.46
+    },
+    {
+     "pressure_hpa": 79.86,
+     "temperature_k": 205.41
+    },
+    {
+     "pressure_hpa": 62.62,
+     "temperature_k": 212.97
+    },
+    {
+     "pressure_hpa": 49.23,
+     "temperature_k": 213.88
+    },
+    {
+     "pressure_hpa": 38.75,
+     "temperature_k": 216.15
+    },
+    {
+     "pressure_hpa": 30.67,
+     "temperature_k": 219.98
+    },
+    {
+     "pressure_hpa": 24.32,
+     "temperature_k": 224.33
+    },
+    {
+     "pressure_hpa": 19.28,
+     "temperature_k": 226.17
+    },
+    {
+     "pressure_hpa": 15.02,
+     "temperature_k": 224.94
+    },
+    {
+     "pressure_hpa": 11.97,
+     "temperature_k": 226.5
+    },
+    {
+     "pressure_hpa": 8.66,
+     "temperature_k": 229.12
+    },
+    {
+     "pressure_hpa": 6.53,
+     "temperature_k": 233.74
+    },
+    {
+     "pressure_hpa": 5.05,
+     "temperature_k": 239.0
+    },
+    {
+     "pressure_hpa": 3.86,
+     "temperature_k": 244.37
+    },
+    {
+     "pressure_hpa": 2.87,
+     "temperature_k": 250.4
+    },
+    {
+     "pressure_hpa": 2.2,
+     "temperature_k": 255.94
+    },
+    {
+     "pressure_hpa": 1.69,
+     "temperature_k": 261.47
+    },
+    {
+     "pressure_hpa": 1.31,
+     "temperature_k": 267.14
+    },
+    {
+     "pressure_hpa": 1.02,
+     "temperature_k": 271.05
+    },
+    {
+     "pressure_hpa": 0.8,
+     "temperature_k": 270.7
+    },
+    {
+     "pressure_hpa": 0.62,
+     "temperature_k": 267.94
+    },
+    {
+     "pressure_hpa": 0.48,
+     "temperature_k": 263.46
+    },
+    {
+     "pressure_hpa": 0.37,
+     "temperature_k": 258.22
+    },
+    {
+     "pressure_hpa": 0.29,
+     "temperature_k": 252.73
+    },
+    {
+     "pressure_hpa": 0.22,
+     "temperature_k": 247.0
+    },
+    {
+     "pressure_hpa": 0.13,
+     "temperature_k": 236.04
+    },
+    {
+     "pressure_hpa": 0.07,
+     "temperature_k": 224.92
+    }
+   ],
+   "layers": [
+    {
+     "pressure_hpa": 972.9,
+     "temperature_k": 307.87,
+     "water_vapour_vmr": 0.02384675,
+     "carbon_dioxide_vmr": 0.0003600067,
+     "ozone_vmr": 8.399248e-08
+    },
+    {
+     "pressure_hpa": 963.33,
+     "temperature_k": 306.9,
+     "water_vapour_vmr": 0.02408599,
+     "carbon_dioxide_vmr": 0.0003600002,
+     "ozone_vmr": 8.398989e-08
+    },
+    {
+     "pressure_hpa": 943.53,
+     "temperature_k": 305.22,
+     "water_vapour_vmr": 0.02406762,
+     "carbon_dioxide_vmr": 0.0003600011,
+     "ozone_vmr": 8.399068e-08
+    },
+    {
+     "pressure_hpa": 917.62,
+     "temperature_k": 302.9,
+     "water_vapour_vmr": 0.02395336,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 8.396251e-08
+    },
+    {
+     "pressure_hpa": 879.95,
+     "temperature_k": 299.73,
+     "water_vapour_vmr": 0.02339675,
+     "carbon_dioxide_vmr": 0.0003599972,
+     "ozone_vmr": 8.115156e-08
+    },
+    {
+     "pressure_hpa": 831.26,
+     "temperature_k": 295.74,
+     "water_vapour_vmr": 0.02180301,
+     "carbon_dioxide_vmr": 0.0003599966,
+     "ozone_vmr": 7.626264e-08
+    },
+    {
+     "pressure_hpa": 784.67,
+     "temperature_k": 291.89,
+     "water_vapour_vmr": 0.02065694,
+     "carbon_dioxide_vmr": 0.0003600012,
+     "ozone_vmr": 7.280424e-08
+    },
+    {
+     "pressure_hpa": 740.14,
+     "temperature_k": 288.79,
+     "water_vapour_vmr": 0.01609466,
+     "carbon_dioxide_vmr": 0.0003600004,
+     "ozone_vmr": 7.024471e-08
+    },
+    {
+     "pressure_hpa": 697.61,
+     "temperature_k": 285.34,
+     "water_vapour_vmr": 0.01371876,
+     "carbon_dioxide_vmr": 0.0003600054,
+     "ozone_vmr": 6.913695e-08
+    },
+    {
+     "pressure_hpa": 657.0,
+     "temperature_k": 282.06,
+     "water_vapour_vmr": 0.009231933,
+     "carbon_dioxide_vmr": 0.0003600021,
+     "ozone_vmr": 6.893227e-08
+    },
+    {
+     "pressure_hpa": 618.26,
+     "temperature_k": 277.85,
+     "water_vapour_vmr": 0.009329428,
+     "carbon_dioxide_vmr": 0.0003599991,
+     "ozone_vmr": 6.927266e-08
+    },
+    {
+     "pressure_hpa": 581.25,
+     "temperature_k": 273.88,
+     "water_vapour_vmr": 0.008566299,
+     "carbon_dioxide_vmr": 0.0003600022,
+     "ozone_vmr": 6.948088e-08
+    },
+    {
+     "pressure_hpa": 546.0,
+     "temperature_k": 270.53,
+     "water_vapour_vmr": 0.006018997,
+     "carbon_dioxide_vmr": 0.0003600005,
+     "ozone_vmr": 6.959362e-08
+    },
+    {
+     "pressure_hpa": 512.43,
+     "temperature_k": 266.74,
+     "water_vapour_vmr": 0.004333137,
+     "carbon_dioxide_vmr": 0.0003599967,
+     "ozone_vmr": 6.973329e-08
+    },
+    {
+     "pressure_hpa": 480.49,
+     "temperature_k": 263.32,
+     "water_vapour_vmr": 0.001612707,
+     "carbon_dioxide_vmr": 0.0003599994,
+     "ozone_vmr": 7.068844e-08
+    },
+    {
+     "pressure_hpa": 450.18,
+     "temperature_k": 260.5,
+     "water_vapour_vmr": 0.001303087,
+     "carbon_dioxide_vmr": 0.0003600011,
+     "ozone_vmr": 7.194923e-08
+    },
+    {
+     "pressure_hpa": 421.49,
+     "temperature_k": 258.11,
+     "water_vapour_vmr": 0.001476662,
+     "carbon_dioxide_vmr": 0.0003600016,
+     "ozone_vmr": 7.348748e-08
+    },
+    {
+     "pressure_hpa": 394.34,
+     "temperature_k": 254.46,
+     "water_vapour_vmr": 0.001205135,
+     "carbon_dioxide_vmr": 0.0003599997,
+     "ozone_vmr": 7.569162e-08
+    },
+    {
+     "pressure_hpa": 368.57,
+     "temperature_k": 250.57,
+     "water_vapour_vmr": 0.001300371,
+     "carbon_dioxide_vmr": 0.0003599965,
+     "ozone_vmr": 7.788062e-08
+    },
+    {
+     "pressure_hpa": 344.16,
+     "temperature_k": 247.74,
+     "water_vapour_vmr": 0.0005452064,
+     "carbon_dioxide_vmr": 0.0003600005,
+     "ozone_vmr": 7.992671e-08
+    },
+    {
+     "pressure_hpa": 321.07,
+     "temperature_k": 243.89,
+     "water_vapour_vmr": 0.0002882129,
+     "carbon_dioxide_vmr": 0.0003600041,
+     "ozone_vmr": 8.179219e-08
+    },
+    {
+     "pressure_hpa": 299.19,
+     "temperature_k": 240.08,
+     "water_vapour_vmr": 0.0001676691,
+     "carbon_dioxide_vmr": 0.0003599979,
+     "ozone_vmr": 8.346232e-08
+    },
+    {
+     "pressure_hpa": 268.97,
+     "temperature_k": 234.26,
+     "water_vapour_vmr": 0.0001613217,
+     "carbon_dioxide_vmr": 0.0003599994,
+     "ozone_vmr": 8.609072e-08
+    },
+    {
+     "pressure_hpa": 231.88,
+     "temperature_k": 225.89,
+     "water_vapour_vmr": 0.0001148545,
+     "carbon_dioxide_vmr": 0.0003600049,
+     "ozone_vmr": 9.326186e-08
+    },
+    {
+     "pressure_hpa": 198.9,
+     "temperature_k": 219.0,
+     "water_vapour_vmr": 5.110384e-05,
+     "carbon_dioxide_vmr": 0.0003600017,
+     "ozone_vmr": 1.04037e-07
+    },
+    {
+     "pressure_hpa": 169.78,
+     "temperature_k": 212.3,
+     "water_vapour_vmr": 2.2125e-05,
+     "carbon_dioxide_vmr": 0.0003600008,
+     "ozone_vmr": 1.135836e-07
+    },
+    {
+     "pressure_hpa": 144.3,
+     "temperature_k": 207.68,
+     "water_vapour_vmr": 1.197292e-05,
+     "carbon_dioxide_vmr": 0.0003600018,
+     "ozone_vmr": 1.272238e-07
+    },
+    {
+     "pressure_hpa": 117.55,
+     "temperature_k": 200.95,
+     "water_vapour_vmr": 5.216404e-06,
+     "carbon_dioxide_vmr": 0.0003600004,
+     "ozone_vmr": 1.779941e-07
+    },
+    {
+     "pressure_hpa": 91.26,
+     "temperature_k": 204.34,
+     "water_vapour_vmr": 1.057436e-05,
+     "carbon_dioxide_vmr": 0.0003599997,
+     "ozone_vmr": 3.356064e-07
+    },
+    {
+     "pressure_hpa": 71.25,
+     "temperature_k": 210.16,
+     "water_vapour_vmr": 1.261548e-05,
+     "carbon_dioxide_vmr": 0.0003599997,
+     "ozone_vmr": 7.103321e-07
+    },
+    {
+     "pressure_hpa": 55.92,
+     "temperature_k": 213.27,
+     "water_vapour_vmr": 5.229069e-06,
+     "carbon_dioxide_vmr": 0.0003600002,
+     "ozone_vmr": 1.448699e-06
+    },
+    {
+     "pressure_hpa": 43.99,
+     "temperature_k": 214.41,
+     "water_vapour_vmr": 5.480512e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 2.779513e-06
+    },
+    {
+     "pressure_hpa": 34.71,
+     "temperature_k": 218.76,
+     "water_vapour_vmr": 1.211032e-05,
+     "carbon_dioxide_vmr": 0.0003600003,
+     "ozone_vmr": 4.225532e-06
+    },
+    {
+     "pressure_hpa": 27.49,
+     "temperature_k": 221.41,
+     "water_vapour_vmr": 2.089438e-05,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 5.941512e-06
+    },
+    {
+     "pressure_hpa": 21.84,
+     "temperature_k": 226.4,
+     "water_vapour_vmr": 4.320475e-05,
+     "carbon_dioxide_vmr": 0.0003599999,
+     "ozone_vmr": 7.419094e-06
+    },
+    {
+     "pressure_hpa": 17.15,
+     "temperature_k": 225.58,
+     "water_vapour_vmr": 1.451423e-05,
+     "carbon_dioxide_vmr": 0.0003599974,
+     "ozone_vmr": 8.414446e-06
+    },
+    {
+     "pressure_hpa": 13.49,
+     "temperature_k": 225.69,
+     "water_vapour_vmr": 4.67957e-06,
+     "carbon_dioxide_vmr": 0.0003600001,
+     "ozone_vmr": 9.00427e-06
+    },
+    {
+     "pressure_hpa": 10.32,
+     "temperature_k": 227.74,
+     "water_vapour_vmr": 4.763972e-06,
+     "carbon_dioxide_vmr": 0.0003600001,
+     "ozone_vmr": 9.128248e-06
+    },
+    {
+     "pressure_hpa": 7.6,
+     "temperature_k": 231.31,
+     "water_vapour_vmr": 4.838691e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 8.935558e-06
+    },
+    {
+     "pressure_hpa": 5.8,
+     "temperature_k": 236.24,
+     "water_vapour_vmr": 4.895467e-06,
+     "carbon_dioxide_vmr": 0.0003600001,
+     "ozone_vmr": 8.419562e-06
+    },
+    {
+     "pressure_hpa": 4.46,
+     "temperature_k": 241.55,
+     "water_vapour_vmr": 4.94015e-06,
+     "carbon_dioxide_vmr": 0.0003600001,
+     "ozone_vmr": 7.563359e-06
+    },
+    {
+     "pressure_hpa": 3.37,
+     "temperature_k": 247.21,
+     "water_vapour_vmr": 4.991861e-06,
+     "carbon_dioxide_vmr": 0.0003599999,
+     "ozone_vmr": 6.340499e-06
+    },
+    {
+     "pressure_hpa": 2.54,
+     "temperature_k": 253.03,
+     "water_vapour_vmr": 5.072809e-06,
+     "carbon_dioxide_vmr": 0.0003599999,
+     "ozone_vmr": 5.065837e-06
+    },
+    {
+     "pressure_hpa": 1.95,
+     "temperature_k": 258.57,
+     "water_vapour_vmr": 5.161548e-06,
+     "carbon_dioxide_vmr": 0.0003599999,
+     "ozone_vmr": 4.051634e-06
+    },
+    {
+     "pressure_hpa": 1.51,
+     "temperature_k": 264.17,
+     "water_vapour_vmr": 5.220057e-06,
+     "carbon_dioxide_vmr": 0.0003600001,
+     "ozone_vmr": 3.280505e-06
+    },
+    {
+     "pressure_hpa": 1.17,
+     "temperature_k": 269.01,
+     "water_vapour_vmr": 5.244536e-06,
+     "carbon_dioxide_vmr": 0.0003600001,
+     "ozone_vmr": 2.69723e-06
+    },
+    {
+     "pressure_hpa": 0.91,
+     "temperature_k": 270.88,
+     "water_vapour_vmr": 5.237176e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 2.25398e-06
+    },
+    {
+     "pressure_hpa": 0.71,
+     "temperature_k": 269.37,
+     "water_vapour_vmr": 5.209333e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 1.901377e-06
+    },
+    {
+     "pressure_hpa": 0.55,
+     "temperature_k": 265.78,
+     "water_vapour_vmr": 5.166315e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 1.600905e-06
+    },
+    {
+     "pressure_hpa": 0.43,
+     "temperature_k": 260.94,
+     "water_vapour_vmr": 5.094363e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 1.348812e-06
+    },
+    {
+     "pressure_hpa": 0.33,
+     "temperature_k": 255.58,
+     "water_vapour_vmr": 4.983669e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 1.150322e-06
+    },
+    {
+     "pressure_hpa": 0.25,
+     "temperature_k": 249.97,
+     "water_vapour_vmr": 4.835621e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 1.000809e-06
+    },
+    {
+     "pressure_hpa": 0.17,
+     "temperature_k": 241.94,
+     "water_vapour_vmr": 4.551507e-06,
+     "carbon_dioxide_vmr": 0.0003599999,
+     "ozone_vmr": 8.408675e-07
+    },
+    {
+     "pressure_hpa": 0.1,
+     "temperature_k": 230.92,
+     "water_vapour_vmr": 4.072945e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 7.038259e-07
+    }
+   ],
+   "lblrtm": {
+    "outgoing_w_m2": 292.65,
+    "surface_down_w_m2": 439.25,
+    "surface_up_w_m2": 514.94
+   },
+   "lblrtm_bands": {
+    "outgoing_w_m2": [0.014039, 0.036924, 0.064565, 0.104687, 0.14504, 0.196737, 0.246973, 0.307417, 0.36661, 0.434737, 0.514246, 0.569505, 0.647189, 0.727157, 0.788256, 0.890679, 0.928009, 1.045583, 1.137992, 1.132305, 1.287415, 1.266365, 1.524455, 1.474203, 1.557345, 1.766442, 1.721249, 1.73749, 1.995217, 1.932351, 2.180762, 1.996668, 2.227666, 2.265616, 2.135491, 2.622001, 2.445015, 2.628484, 2.52614, 2.956004, 2.762078, 2.818729, 3.026603, 2.951388, 2.870178, 3.189198, 3.083803, 3.197796, 3.381337, 3.097332, 3.132874, 3.320804, 3.534186, 3.259987, 3.528979, 3.30954, 3.325404, 3.059746, 2.711584, 2.651917, 2.34079, 2.103556, 1.569733, 1.534919, 1.559385, 1.754109, 1.526386, 1.432456, 1.351945, 1.54907, 1.912464, 2.340004, 2.353662, 2.59413, 3.204384, 3.627478, 3.615786, 3.737416, 3.33955, 3.640977, 3.756927, 3.743723, 3.757493, 3.62635, 3.508828, 3.66361, 3.574458, 3.485698, 3.563887, 3.461944, 3.444667, 3.31998, 3.403703, 3.266283, 3.258358, 3.263414, 3.07927, 3.118576, 2.899142, 2.484364, 1.962498, 1.663406, 1.466914, 1.724924, 1.225354, 1.929116, 2.509968, 2.550537, 2.47106, 2.370915, 2.391418, 2.327154, 2.118429, 2.233784, 2.105711, 2.042084, 1.838152, 1.842161, 1.847396, 1.949803, 1.480583, 1.475713, 1.61394, 1.202726, 1.072033, 0.683771, 0.695373, 0.684137, 0.622264, 0.441841, 0.54731, 0.666407, 0.53724, 0.489302, 0.515636, 0.403882, 0.391807, 0.428401, 0.296844, 0.378162, 0.302375, 0.28383, 0.24043, 0.294536, 0.178272, 0.213858, 0.172883, 0.18526, 0.143038, 0.114767, 0.125357, 0.099036, 0.102162, 0.098616, 0.087425, 0.098522, 0.101768, 0.169181, 0.15374, 0.127226, 0.102586, 0.086376, 0.082624, 0.072997, 0.067989, 0.074208, 0.067074, 0.054903, 0.055954, 0.055371, 0.053765, 0.086758, 0.049509, 0.05211, 0.070221, 0.069322, 0.055244, 0.077483, 0.050724, 0.078946, 0.093912, 0.065626, 0.073878, 0.059439, 0.103296, 0.069112, 0.099496, 0.090337, 0.087349, 0.086692, 0.069218, 0.086913, 0.110975, 0.066019, 0.109976, 0.084861, 0.14779, 0.114255, 0.080162, 0.12792, 0.09618, 0.11537, 0.138627, 0.092473, 0.122231, 0.077045, 0.081814, 0.098627, 0.09444, 0.103223, 0.099374, 0.091057, 0.104049, 0.117152, 0.112004, 0.100458, 0.093648, 0.063447, 0.04544, 0.029236, 0.021587, 0.027653, 0.009138, 0.007587, 0.004572, 0.002477, 0.002127, 0.002495, 0.002491, 0.002719, 0.003396, 0.004128, 0.00478, 0.004063, 0.004085, 0.003904, 0.00231, 0.003688, 0.028853, 0.038677, 0.041873, 0.042985, 0.043221, 0.042915, 0.043668, 0.04471, 0.04344, 0.044647, 0.045104, 0.04506, 0.043671, 0.042504, 0.0395, 0.035845, 0.034341, 0.034079, 0.029973, 0.030302, 0.031427, 0.029379, 0.031488, 0.026254, 0.026646, 0.025854, 0.024214, 0.024042, 0.022586, 0.023431, 0.021732, 0.022071, 0.017249, 0.014752, 0.019306, 0.019446, 0.016665, 0.016375, 0.015631, 0.013385, 0.013413, 0.013383, 0.012048, 0.011215, 0.012582, 0.01228, 0.012115, 0.011261, 0.010394, 0.010668, 0.009125, 0.008609, 0.008131, 0.008196, 0.004629, 0.006787, 0.005182, 0.004189, 0.003328, 0.002998, 0.003449, 0.002738, 0.00053, 0.001941, 0.001558, 0.003205, 0.001651, 0.001197, 0.002099, 0.001329, 0.001172, 0.000677, 0.000502, 0.000769, 0.001479, 0.002206, 0.002489, 0.001836, 0.001217, 0.001303, 0.001051, 0.00125, 0.000505, 0.000637, 0.000559, 0.000609],
+    "surface_down_w_m2": [0.017962, 0.047701, 0.090744, 0.146083, 0.212755, 0.289772, 0.376247, 0.471293, 0.574082, 0.683788, 0.799588, 0.920783, 1.046721, 1.176576, 1.309807, 1.445847, 1.583802, 1.72356, 1.864061, 2.005159, 2.146333, 2.287333, 2.42717, 2.565659, 2.703745, 2.838865, 2.972984, 3.103355, 3.231944, 3.357275, 3.478783, 3.59799, 3.712518, 3.8241, 3.931167, 4.034323, 4.134085, 4.227956, 4.318741, 4.403274, 4.484525, 4.563463, 4.633612, 4.702893, 4.767628, 4.82191, 4.875613, 4.922814, 4.960297, 5.013854, 5.047878, 5.072924, 5.079094, 5.12005, 5.11646, 5.141793, 5.157269, 5.153735, 5.172074, 5.13661, 5.154068, 5.157622, 5.17262, 5.168009, 5.158102, 5.137982, 5.119728, 5.094524, 5.062864, 5.012221, 4.912686, 4.754379, 4.716947, 4.688384, 4.390819, 4.034442, 4.07431, 3.78454, 4.140111, 3.717681, 3.380385, 3.265971, 3.082521, 3.106835, 3.249436, 2.809184, 2.806341, 2.8384, 2.503082, 2.556048, 2.375725, 2.433648, 2.090762, 2.235913, 2.10245, 1.903673, 2.109231, 1.726064, 1.698853, 1.792379, 2.05698, 1.961544, 1.910851, 1.745412, 2.00372, 1.778959, 1.518574, 1.2871, 1.392714, 1.51135, 1.318681, 1.271992, 1.587709, 1.231562, 1.318509, 1.361584, 1.648328, 1.552534, 1.482473, 1.247663, 1.853408, 1.750748, 1.378678, 1.774519, 1.796727, 1.986391, 1.839801, 1.871791, 1.789665, 1.771495, 1.812577, 1.740925, 1.714157, 1.676451, 1.639417, 1.611685, 1.573185, 1.531996, 1.49718, 1.458574, 1.422262, 1.386748, 1.351664, 1.316602, 1.282643, 1.250061, 1.216893, 1.185394, 1.153994, 1.123188, 1.093596, 1.064072, 1.035797, 1.007834, 0.980422, 0.954086, 0.92789, 0.903021, 0.877981, 0.853674, 0.830072, 0.806601, 0.784241, 0.762025, 0.740519, 0.719742, 0.699057, 0.679245, 0.659794, 0.640835, 0.622444, 0.604628, 0.586952, 0.569805, 0.553349, 0.537258, 0.521251, 0.506022, 0.490975, 0.476185, 0.460312, 0.448038, 0.434591, 0.421685, 0.404059, 0.395138, 0.378261, 0.366567, 0.356235, 0.343539, 0.336857, 0.319977, 0.300825, 0.305146, 0.27868, 0.279474, 0.225973, 0.240755, 0.25005, 0.207337, 0.219165, 0.195938, 0.158307, 0.185795, 0.129697, 0.173987, 0.147261, 0.128768, 0.123116, 0.092919, 0.0955, 0.088321, 0.092248, 0.078171, 0.06677, 0.070508, 0.060637, 0.082344, 0.085615, 0.097427, 0.097325, 0.086971, 0.10497, 0.106268, 0.106742, 0.105297, 0.10338, 0.100833, 0.098891, 0.095836, 0.092607, 0.08952, 0.086517, 0.083636, 0.080844, 0.07812, 0.075543, 0.070398, 0.030301, 0.021046, 0.017495, 0.0153, 0.013619, 0.012132, 0.010182, 0.008425, 0.007548, 0.006014, 0.004621, 0.003648, 0.003419, 0.002931, 0.003952, 0.005004, 0.004262, 0.004672, 0.006151, 0.005604, 0.005039, 0.006663, 0.002819, 0.007844, 0.005749, 0.005602, 0.006271, 0.005199, 0.005667, 0.003477, 0.00417, 0.003093, 0.007561, 0.009052, 0.003301, 0.001612, 0.004156, 0.003805, 0.003511, 0.005332, 0.003986, 0.003814, 0.004788, 0.004455, 0.003066, 0.002871, 0.002195, 0.002365, 0.002651, 0.001807, 0.003254, 0.00321, 0.003054, 0.00268, 0.006389, 0.003499, 0.005025, 0.005955, 0.006466, 0.006574, 0.005688, 0.00576, 0.007147, 0.006022, 0.006143, 0.004283, 0.005521, 0.005766, 0.004469, 0.005027, 0.005027, 0.005242, 0.005192, 0.004813, 0.003865, 0.002885, 0.002508, 0.00299, 0.003433, 0.00318, 0.003258, 0.002919, 0.003449, 0.003209, 0.00313, 0.002965]
+   }
+  },
+  {
+   "case": 3,
+   "description": "ARM Southern Great Plains, 4 May 2000, moderate precipitable water",
+   "input_url": "https://earth.gsfc.nasa.gov/sites/default/files/lab_climate/case3_input.zip",
+   "output_url": "https://earth.gsfc.nasa.gov/sites/default/files/lab_climate/case3_output.zip",
+   "retrieved_utc": "2026-12-09T07:31:12Z",
+   "surface_temperature_k": 299.86,
+   "levels": [
+    {
+     "pressure_hpa": 977.78,
+     "temperature_k": 293.85
+    },
+    {
+     "pressure_hpa": 971.44,
+     "temperature_k": 293.04
+    },
+    {
+     "pressure_hpa": 957.25,
+     "temperature_k": 291.64
+    },
+    {
+     "pressure_hpa": 929.53,
+     "temperature_k": 289.23
+    },
+    {
+     "pressure_hpa": 902.42,
+     "temperature_k": 286.97
+    },
+    {
+     "pressure_hpa": 849.97,
+     "temperature_k": 283.0
+    },
+    {
+     "pressure_hpa": 799.92,
+     "temperature_k": 280.22
+    },
+    {
+     "pressure_hpa": 752.7,
+     "temperature_k": 279.01
+    },
+    {
+     "pressure_hpa": 707.86,
+     "temperature_k": 278.0
+    },
+    {
+     "pressure_hpa": 665.54,
+     "temperature_k": 275.6
+    },
+    {
+     "pressure_hpa": 625.55,
+     "temperature_k": 272.58
+    },
+    {
+     "pressure_hpa": 587.46,
+     "temperature_k": 269.47
+    },
+    {
+     "pressure_hpa": 551.23,
+     "temperature_k": 266.25
+    },
+    {
+     "pressure_hpa": 516.59,
+     "temperature_k": 262.88
+    },
+    {
+     "pressure_hpa": 484.02,
+     "temperature_k": 259.34
+    },
+    {
+     "pressure_hpa": 452.81,
+     "temperature_k": 255.63
+    },
+    {
+     "pressure_hpa": 423.54,
+     "temperature_k": 251.93
+    },
+    {
+     "pressure_hpa": 395.52,
+     "temperature_k": 248.13
+    },
+    {
+     "pressure_hpa": 369.11,
+     "temperature_k": 244.16
+    },
+    {
+     "pressure_hpa": 343.96,
+     "temperature_k": 240.05
+    },
+    {
+     "pressure_hpa": 320.17,
+     "temperature_k": 235.84
+    },
+    {
+     "pressure_hpa": 297.88,
+     "temperature_k": 231.59
+    },
+    {
+     "pressure_hpa": 276.41,
+     "temperature_k": 227.42
+    },
+    {
+     "pressure_hpa": 237.24,
+     "temperature_k": 219.9
+    },
+    {
+     "pressure_hpa": 202.68,
+     "temperature_k": 215.14
+    },
+    {
+     "pressure_hpa": 173.12,
+     "temperature_k": 213.28
+    },
+    {
+     "pressure_hpa": 147.22,
+     "temperature_k": 211.97
+    },
+    {
+     "pressure_hpa": 125.55,
+     "temperature_k": 210.19
+    },
+    {
+     "pressure_hpa": 98.07,
+     "temperature_k": 207.62
+    },
+    {
+     "pressure_hpa": 76.6,
+     "temperature_k": 208.16
+    },
+    {
+     "pressure_hpa": 60.23,
+     "temperature_k": 209.18
+    },
+    {
+     "pressure_hpa": 47.29,
+     "temperature_k": 217.6
+    },
+    {
+     "pressure_hpa": 37.45,
+     "temperature_k": 219.1
+    },
+    {
+     "pressure_hpa": 29.72,
+     "temperature_k": 220.6
+    },
+    {
+     "pressure_hpa": 23.61,
+     "temperature_k": 222.09
+    },
+    {
+     "pressure_hpa": 18.8,
+     "temperature_k": 223.52
+    },
+    {
+     "pressure_hpa": 15.02,
+     "temperature_k": 224.94
+    },
+    {
+     "pressure_hpa": 11.97,
+     "temperature_k": 226.5
+    },
+    {
+     "pressure_hpa": 8.66,
+     "temperature_k": 229.12
+    },
+    {
+     "pressure_hpa": 6.53,
+     "temperature_k": 233.74
+    },
+    {
+     "pressure_hpa": 5.05,
+     "temperature_k": 239.0
+    },
+    {
+     "pressure_hpa": 3.86,
+     "temperature_k": 244.37
+    },
+    {
+     "pressure_hpa": 2.87,
+     "temperature_k": 250.4
+    },
+    {
+     "pressure_hpa": 2.2,
+     "temperature_k": 255.94
+    },
+    {
+     "pressure_hpa": 1.69,
+     "temperature_k": 261.47
+    },
+    {
+     "pressure_hpa": 1.31,
+     "temperature_k": 267.14
+    },
+    {
+     "pressure_hpa": 1.02,
+     "temperature_k": 271.05
+    },
+    {
+     "pressure_hpa": 0.8,
+     "temperature_k": 270.7
+    },
+    {
+     "pressure_hpa": 0.62,
+     "temperature_k": 267.94
+    },
+    {
+     "pressure_hpa": 0.48,
+     "temperature_k": 263.46
+    },
+    {
+     "pressure_hpa": 0.37,
+     "temperature_k": 258.22
+    },
+    {
+     "pressure_hpa": 0.29,
+     "temperature_k": 252.73
+    },
+    {
+     "pressure_hpa": 0.22,
+     "temperature_k": 247.0
+    },
+    {
+     "pressure_hpa": 0.13,
+     "temperature_k": 236.04
+    },
+    {
+     "pressure_hpa": 0.07,
+     "temperature_k": 224.92
+    }
+   ],
+   "layers": [
+    {
+     "pressure_hpa": 974.59,
+     "temperature_k": 293.5,
+     "water_vapour_vmr": 0.01676034,
+     "carbon_dioxide_vmr": 0.0003600068,
+     "ozone_vmr": 7.115035e-08
+    },
+    {
+     "pressure_hpa": 964.34,
+     "temperature_k": 292.31,
+     "water_vapour_vmr": 0.01492289,
+     "carbon_dioxide_vmr": 0.0003600025,
+     "ozone_vmr": 7.115015e-08
+    },
+    {
+     "pressure_hpa": 943.41,
+     "temperature_k": 290.41,
+     "water_vapour_vmr": 0.01460786,
+     "carbon_dioxide_vmr": 0.0003600022,
+     "ozone_vmr": 7.114981e-08
+    },
+    {
+     "pressure_hpa": 915.97,
+     "temperature_k": 288.1,
+     "water_vapour_vmr": 0.01400362,
+     "carbon_dioxide_vmr": 0.000359999,
+     "ozone_vmr": 7.11234e-08
+    },
+    {
+     "pressure_hpa": 876.19,
+     "temperature_k": 284.94,
+     "water_vapour_vmr": 0.01286109,
+     "carbon_dioxide_vmr": 0.0003600007,
+     "ozone_vmr": 6.98727e-08
+    },
+    {
+     "pressure_hpa": 824.98,
+     "temperature_k": 281.51,
+     "water_vapour_vmr": 0.01177885,
+     "carbon_dioxide_vmr": 0.0003599988,
+     "ozone_vmr": 6.775199e-08
+    },
+    {
+     "pressure_hpa": 776.33,
+     "temperature_k": 279.49,
+     "water_vapour_vmr": 0.007023859,
+     "carbon_dioxide_vmr": 0.0003599986,
+     "ozone_vmr": 6.561305e-08
+    },
+    {
+     "pressure_hpa": 730.31,
+     "temperature_k": 278.57,
+     "water_vapour_vmr": 0.003591108,
+     "carbon_dioxide_vmr": 0.0003599997,
+     "ozone_vmr": 6.372549e-08
+    },
+    {
+     "pressure_hpa": 686.78,
+     "temperature_k": 276.85,
+     "water_vapour_vmr": 0.0034442,
+     "carbon_dioxide_vmr": 0.0003600001,
+     "ozone_vmr": 6.220094e-08
+    },
+    {
+     "pressure_hpa": 645.54,
+     "temperature_k": 274.11,
+     "water_vapour_vmr": 0.003665945,
+     "carbon_dioxide_vmr": 0.0003599993,
+     "ozone_vmr": 6.104445e-08
+    },
+    {
+     "pressure_hpa": 606.44,
+     "temperature_k": 271.05,
+     "water_vapour_vmr": 0.003389361,
+     "carbon_dioxide_vmr": 0.0003600002,
+     "ozone_vmr": 6.022877e-08
+    },
+    {
+     "pressure_hpa": 569.27,
+     "temperature_k": 267.9,
+     "water_vapour_vmr": 0.002856334,
+     "carbon_dioxide_vmr": 0.0003599999,
+     "ozone_vmr": 5.989786e-08
+    },
+    {
+     "pressure_hpa": 533.88,
+     "temperature_k": 264.59,
+     "water_vapour_vmr": 0.002320145,
+     "carbon_dioxide_vmr": 0.0003600002,
+     "ozone_vmr": 5.999384e-08
+    },
+    {
+     "pressure_hpa": 500.3,
+     "temperature_k": 261.14,
+     "water_vapour_vmr": 0.001854832,
+     "carbon_dioxide_vmr": 0.0003599995,
+     "ozone_vmr": 6.074013e-08
+    },
+    {
+     "pressure_hpa": 468.55,
+     "temperature_k": 257.5,
+     "water_vapour_vmr": 0.001480145,
+     "carbon_dioxide_vmr": 0.0003599997,
+     "ozone_vmr": 6.244213e-08
+    },
+    {
+     "pressure_hpa": 438.3,
+     "temperature_k": 253.8,
+     "water_vapour_vmr": 0.001133243,
+     "carbon_dioxide_vmr": 0.0003600001,
+     "ozone_vmr": 6.435138e-08
+    },
+    {
+     "pressure_hpa": 409.39,
+     "temperature_k": 250.07,
+     "water_vapour_vmr": 0.0008014398,
+     "carbon_dioxide_vmr": 0.0003599996,
+     "ozone_vmr": 6.648925e-08
+    },
+    {
+     "pressure_hpa": 382.23,
+     "temperature_k": 246.19,
+     "water_vapour_vmr": 0.0005532202,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 6.889488e-08
+    },
+    {
+     "pressure_hpa": 356.52,
+     "temperature_k": 242.14,
+     "water_vapour_vmr": 0.0003899974,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 7.171946e-08
+    },
+    {
+     "pressure_hpa": 332.17,
+     "temperature_k": 237.96,
+     "water_vapour_vmr": 0.0002921597,
+     "carbon_dioxide_vmr": 0.0003600003,
+     "ozone_vmr": 7.505594e-08
+    },
+    {
+     "pressure_hpa": 309.12,
+     "temperature_k": 233.73,
+     "water_vapour_vmr": 0.0002282282,
+     "carbon_dioxide_vmr": 0.0003600002,
+     "ozone_vmr": 7.992275e-08
+    },
+    {
+     "pressure_hpa": 287.01,
+     "temperature_k": 229.51,
+     "water_vapour_vmr": 0.0001758185,
+     "carbon_dioxide_vmr": 0.0003600004,
+     "ozone_vmr": 8.736769e-08
+    },
+    {
+     "pressure_hpa": 256.74,
+     "temperature_k": 223.55,
+     "water_vapour_vmr": 0.0001074636,
+     "carbon_dioxide_vmr": 0.0003599998,
+     "ozone_vmr": 1.035944e-07
+    },
+    {
+     "pressure_hpa": 220.09,
+     "temperature_k": 217.39,
+     "water_vapour_vmr": 4.770414e-05,
+     "carbon_dioxide_vmr": 0.0003599999,
+     "ozone_vmr": 1.460408e-07
+    },
+    {
+     "pressure_hpa": 187.97,
+     "temperature_k": 214.17,
+     "water_vapour_vmr": 2.043373e-05,
+     "carbon_dioxide_vmr": 0.0003600002,
+     "ozone_vmr": 2.193953e-07
+    },
+    {
+     "pressure_hpa": 160.19,
+     "temperature_k": 212.68,
+     "water_vapour_vmr": 1.166019e-05,
+     "carbon_dioxide_vmr": 0.0003600003,
+     "ozone_vmr": 3.049152e-07
+    },
+    {
+     "pressure_hpa": 136.33,
+     "temperature_k": 211.13,
+     "water_vapour_vmr": 7.868952e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 3.480274e-07
+    },
+    {
+     "pressure_hpa": 111.81,
+     "temperature_k": 208.89,
+     "water_vapour_vmr": 5.59729e-06,
+     "carbon_dioxide_vmr": 0.0003599999,
+     "ozone_vmr": 3.852058e-07
+    },
+    {
+     "pressure_hpa": 87.43,
+     "temperature_k": 207.73,
+     "water_vapour_vmr": 4.419311e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 5.459505e-07
+    },
+    {
+     "pressure_hpa": 68.41,
+     "temperature_k": 208.8,
+     "water_vapour_vmr": 4.109401e-06,
+     "carbon_dioxide_vmr": 0.0003599999,
+     "ozone_vmr": 9.899759e-07
+    },
+    {
+     "pressure_hpa": 53.67,
+     "temperature_k": 211.81,
+     "water_vapour_vmr": 4.05371e-06,
+     "carbon_dioxide_vmr": 0.0003599999,
+     "ozone_vmr": 1.881546e-06
+    },
+    {
+     "pressure_hpa": 42.38,
+     "temperature_k": 218.32,
+     "water_vapour_vmr": 4.049797e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 3.058616e-06
+    },
+    {
+     "pressure_hpa": 33.59,
+     "temperature_k": 219.82,
+     "water_vapour_vmr": 4.212047e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 4.359714e-06
+    },
+    {
+     "pressure_hpa": 26.67,
+     "temperature_k": 221.31,
+     "water_vapour_vmr": 4.380593e-06,
+     "carbon_dioxide_vmr": 0.0003599999,
+     "ozone_vmr": 5.581491e-06
+    },
+    {
+     "pressure_hpa": 21.21,
+     "temperature_k": 222.78,
+     "water_vapour_vmr": 4.509806e-06,
+     "carbon_dioxide_vmr": 0.0003599999,
+     "ozone_vmr": 6.805432e-06
+    },
+    {
+     "pressure_hpa": 16.91,
+     "temperature_k": 224.2,
+     "water_vapour_vmr": 4.594309e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 7.911839e-06
+    },
+    {
+     "pressure_hpa": 13.49,
+     "temperature_k": 225.69,
+     "water_vapour_vmr": 4.67957e-06,
+     "carbon_dioxide_vmr": 0.0003600001,
+     "ozone_vmr": 8.583008e-06
+    },
+    {
+     "pressure_hpa": 10.32,
+     "temperature_k": 227.74,
+     "water_vapour_vmr": 4.763971e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 8.970396e-06
+    },
+    {
+     "pressure_hpa": 7.6,
+     "temperature_k": 231.31,
+     "water_vapour_vmr": 4.838691e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 9.014773e-06
+    },
+    {
+     "pressure_hpa": 5.8,
+     "temperature_k": 236.24,
+     "water_vapour_vmr": 4.895467e-06,
+     "carbon_dioxide_vmr": 0.0003600001,
+     "ozone_vmr": 8.548869e-06
+    },
+    {
+     "pressure_hpa": 4.46,
+     "temperature_k": 241.55,
+     "water_vapour_vmr": 4.94015e-06,
+     "carbon_dioxide_vmr": 0.0003600001,
+     "ozone_vmr": 7.630983e-06
+    },
+    {
+     "pressure_hpa": 3.37,
+     "temperature_k": 247.21,
+     "water_vapour_vmr": 4.991861e-06,
+     "carbon_dioxide_vmr": 0.0003599999,
+     "ozone_vmr": 6.33241e-06
+    },
+    {
+     "pressure_hpa": 2.54,
+     "temperature_k": 253.03,
+     "water_vapour_vmr": 5.072809e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 5.032695e-06
+    },
+    {
+     "pressure_hpa": 1.95,
+     "temperature_k": 258.57,
+     "water_vapour_vmr": 5.161548e-06,
+     "carbon_dioxide_vmr": 0.0003599999,
+     "ozone_vmr": 4.034452e-06
+    },
+    {
+     "pressure_hpa": 1.51,
+     "temperature_k": 264.17,
+     "water_vapour_vmr": 5.220057e-06,
+     "carbon_dioxide_vmr": 0.0003600001,
+     "ozone_vmr": 3.292829e-06
+    },
+    {
+     "pressure_hpa": 1.17,
+     "temperature_k": 269.01,
+     "water_vapour_vmr": 5.244536e-06,
+     "carbon_dioxide_vmr": 0.0003600001,
+     "ozone_vmr": 2.726876e-06
+    },
+    {
+     "pressure_hpa": 0.91,
+     "temperature_k": 270.88,
+     "water_vapour_vmr": 5.237176e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 2.28044e-06
+    },
+    {
+     "pressure_hpa": 0.71,
+     "temperature_k": 269.37,
+     "water_vapour_vmr": 5.209333e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 1.916327e-06
+    },
+    {
+     "pressure_hpa": 0.55,
+     "temperature_k": 265.78,
+     "water_vapour_vmr": 5.166315e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 1.610419e-06
+    },
+    {
+     "pressure_hpa": 0.43,
+     "temperature_k": 260.94,
+     "water_vapour_vmr": 5.094364e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 1.356305e-06
+    },
+    {
+     "pressure_hpa": 0.33,
+     "temperature_k": 255.58,
+     "water_vapour_vmr": 4.983669e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 1.154309e-06
+    },
+    {
+     "pressure_hpa": 0.25,
+     "temperature_k": 249.97,
+     "water_vapour_vmr": 4.835621e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 1.001156e-06
+    },
+    {
+     "pressure_hpa": 0.17,
+     "temperature_k": 241.94,
+     "water_vapour_vmr": 4.551507e-06,
+     "carbon_dioxide_vmr": 0.0003599999,
+     "ozone_vmr": 8.419091e-07
+    },
+    {
+     "pressure_hpa": 0.1,
+     "temperature_k": 230.92,
+     "water_vapour_vmr": 4.072945e-06,
+     "carbon_dioxide_vmr": 0.00036,
+     "ozone_vmr": 7.094965e-07
+    }
+   ],
+   "lblrtm": {
+    "outgoing_w_m2": 280.77,
+    "surface_down_w_m2": 333.03,
+    "surface_up_w_m2": 458.41
+   },
+   "lblrtm_bands": {
+    "outgoing_w_m2": [0.013888, 0.036438, 0.063912, 0.103246, 0.143883, 0.194893, 0.245635, 0.305388, 0.365001, 0.431626, 0.508458, 0.565809, 0.640655, 0.71858, 0.780027, 0.877065, 0.919143, 1.026666, 1.113421, 1.121462, 1.258179, 1.250832, 1.481151, 1.443811, 1.520366, 1.715994, 1.679426, 1.693327, 1.937867, 1.879677, 2.125184, 1.937016, 2.165467, 2.203576, 2.067586, 2.574732, 2.382104, 2.576722, 2.465449, 2.93151, 2.721553, 2.76683, 2.997242, 2.913574, 2.820259, 3.17253, 3.055623, 3.176295, 3.380609, 3.060766, 3.102509, 3.307487, 3.536383, 3.235705, 3.525335, 3.283654, 3.300351, 3.008499, 2.636825, 2.552993, 2.255284, 2.021836, 1.548076, 1.545513, 1.565509, 1.754809, 1.529847, 1.442789, 1.349432, 1.487353, 1.813898, 2.216828, 2.218489, 2.483373, 3.10254, 3.539036, 3.548147, 3.655653, 3.273401, 3.558444, 3.652757, 3.635575, 3.635388, 3.503408, 3.402988, 3.524165, 3.436252, 3.354376, 3.40266, 3.307263, 3.273218, 3.155699, 3.204963, 3.085563, 3.070035, 3.056473, 2.898477, 2.900407, 2.682282, 2.272586, 1.765065, 1.462008, 1.286321, 1.528083, 1.065718, 1.744544, 2.300231, 2.319725, 2.262417, 2.184036, 2.187113, 2.121654, 1.959304, 2.033103, 1.92123, 1.874437, 1.712683, 1.709905, 1.717102, 1.795979, 1.410675, 1.398731, 1.488897, 1.129473, 1.00762, 0.641494, 0.637898, 0.646658, 0.57302, 0.408368, 0.525647, 0.648496, 0.515865, 0.468518, 0.498921, 0.384607, 0.372269, 0.412803, 0.273987, 0.359557, 0.283769, 0.261589, 0.218452, 0.274741, 0.160511, 0.191787, 0.154809, 0.166642, 0.125429, 0.101004, 0.109249, 0.086548, 0.089221, 0.086497, 0.076457, 0.085135, 0.087916, 0.153894, 0.139572, 0.113878, 0.089801, 0.074542, 0.071967, 0.063154, 0.05902, 0.064271, 0.057354, 0.046935, 0.048108, 0.047613, 0.046577, 0.077749, 0.042508, 0.044713, 0.062735, 0.06199, 0.048829, 0.071174, 0.044574, 0.073343, 0.090434, 0.06061, 0.069395, 0.054812, 0.101277, 0.066045, 0.096971, 0.087461, 0.084628, 0.08369, 0.066588, 0.083701, 0.107078, 0.063349, 0.106072, 0.081738, 0.138519, 0.10896, 0.076769, 0.119441, 0.090744, 0.106902, 0.12391, 0.083723, 0.102732, 0.068381, 0.070092, 0.08392, 0.080416, 0.084022, 0.080932, 0.073702, 0.086186, 0.097434, 0.089975, 0.080315, 0.072563, 0.049285, 0.033761, 0.021584, 0.015694, 0.020482, 0.006859, 0.005939, 0.003719, 0.00217, 0.00201, 0.002317, 0.002484, 0.002709, 0.003366, 0.004089, 0.004747, 0.004029, 0.004055, 0.003874, 0.002287, 0.002936, 0.019312, 0.026326, 0.028755, 0.029671, 0.02994, 0.029787, 0.030392, 0.031248, 0.030382, 0.031372, 0.031755, 0.031787, 0.030862, 0.029992, 0.027977, 0.02535, 0.024099, 0.024293, 0.021238, 0.02165, 0.022674, 0.02159, 0.022429, 0.01959, 0.019379, 0.018904, 0.017838, 0.017509, 0.01657, 0.01679, 0.015711, 0.01585, 0.013208, 0.011357, 0.013909, 0.013585, 0.012082, 0.011806, 0.011154, 0.009909, 0.009653, 0.009635, 0.008924, 0.008203, 0.009052, 0.008865, 0.008584, 0.007949, 0.007375, 0.007391, 0.006499, 0.006132, 0.005712, 0.005741, 0.003621, 0.004878, 0.003859, 0.003354, 0.00274, 0.00253, 0.002779, 0.002217, 0.000439, 0.001682, 0.001328, 0.00256, 0.00144, 0.001081, 0.001707, 0.001146, 0.001029, 0.000625, 0.000471, 0.000714, 0.001261, 0.001761, 0.001955, 0.00151, 0.001065, 0.00113, 0.000913, 0.001085, 0.000473, 0.000585, 0.000521, 0.000561],
+    "surface_down_w_m2": [0.017091, 0.04537, 0.086281, 0.138736, 0.201834, 0.274564, 0.356117, 0.445494, 0.541954, 0.644734, 0.752934, 0.865948, 0.983098, 1.103466, 1.22682, 1.352242, 1.479185, 1.607437, 1.736167, 1.86483, 1.992668, 2.120707, 2.246633, 2.371809, 2.495698, 2.615625, 2.735347, 2.851017, 2.963514, 3.074018, 3.178631, 3.284007, 3.381321, 3.477445, 3.570245, 3.650411, 3.739148, 3.812876, 3.891729, 3.949245, 4.01932, 4.085049, 4.133437, 4.190688, 4.244031, 4.273157, 4.312523, 4.341131, 4.35295, 4.411616, 4.430272, 4.428966, 4.390354, 4.448016, 4.387314, 4.421709, 4.428867, 4.40336, 4.440063, 4.360985, 4.398874, 4.402545, 4.434569, 4.431498, 4.420272, 4.395613, 4.370905, 4.339034, 4.295752, 4.226674, 4.087484, 3.838884, 3.811616, 3.690428, 3.136381, 2.511882, 2.556636, 2.189181, 2.777585, 2.16224, 1.799007, 1.698247, 1.525275, 1.601828, 1.767575, 1.337089, 1.376602, 1.417235, 1.127991, 1.204878, 1.064955, 1.159206, 0.906196, 1.046448, 0.941828, 0.807868, 0.989379, 0.72401, 0.731966, 0.863888, 1.140643, 1.155844, 1.133415, 0.989438, 1.274911, 0.975846, 0.725142, 0.561008, 0.628492, 0.706421, 0.574992, 0.573387, 0.816923, 0.54826, 0.628842, 0.666038, 0.887413, 0.810642, 0.747743, 0.539303, 1.106998, 1.010045, 0.709219, 1.10295, 1.147567, 1.421841, 1.269659, 1.316678, 1.234705, 1.265737, 1.329246, 1.239788, 1.237787, 1.213063, 1.185383, 1.179924, 1.150502, 1.113725, 1.094833, 1.058814, 1.033214, 1.006433, 0.980443, 0.948997, 0.927509, 0.900563, 0.875805, 0.850539, 0.827568, 0.804245, 0.781278, 0.758775, 0.736779, 0.715227, 0.69448, 0.673814, 0.653573, 0.630865, 0.612504, 0.595401, 0.578692, 0.561779, 0.544899, 0.528646, 0.512668, 0.496906, 0.481859, 0.467489, 0.452852, 0.43886, 0.42533, 0.410676, 0.399348, 0.386713, 0.37384, 0.361878, 0.350785, 0.338314, 0.329056, 0.316368, 0.30275, 0.296564, 0.285987, 0.278088, 0.260028, 0.257425, 0.241365, 0.233518, 0.226527, 0.216672, 0.215077, 0.198372, 0.177582, 0.192339, 0.161113, 0.16917, 0.11128, 0.130741, 0.147788, 0.103875, 0.120497, 0.099913, 0.0707, 0.100337, 0.06065, 0.093717, 0.075672, 0.06107, 0.056272, 0.041944, 0.044355, 0.039545, 0.04386, 0.031537, 0.028907, 0.032192, 0.030241, 0.043899, 0.0494, 0.056715, 0.056809, 0.05025, 0.061682, 0.062334, 0.062887, 0.062359, 0.061128, 0.059394, 0.058847, 0.057216, 0.055355, 0.053466, 0.051586, 0.049744, 0.047996, 0.046284, 0.044579, 0.040362, 0.018399, 0.013177, 0.010871, 0.009406, 0.008308, 0.007387, 0.006177, 0.005022, 0.0045, 0.003459, 0.002616, 0.001984, 0.001757, 0.001528, 0.001909, 0.002488, 0.002272, 0.002047, 0.002935, 0.002474, 0.001938, 0.002458, 0.001021, 0.002876, 0.002222, 0.002047, 0.002307, 0.001933, 0.002094, 0.001264, 0.001515, 0.001012, 0.002665, 0.003693, 0.001114, 0.000594, 0.001533, 0.001414, 0.001337, 0.001997, 0.001519, 0.001449, 0.001737, 0.001667, 0.001039, 0.000929, 0.000731, 0.000816, 0.000964, 0.00067, 0.001234, 0.001187, 0.001201, 0.001041, 0.002667, 0.001324, 0.00206, 0.002388, 0.002729, 0.002786, 0.002375, 0.002451, 0.00346, 0.002608, 0.002831, 0.001679, 0.002404, 0.002636, 0.001888, 0.002229, 0.002276, 0.002456, 0.002476, 0.002219, 0.001618, 0.001074, 0.000888, 0.001158, 0.001432, 0.001294, 0.001377, 0.001166, 0.001565, 0.001413, 0.001384, 0.001288]
+   }
+  },
+  {
+   "case": 4,
+   "description": "ARM North Slope of Alaska, 3 May 2004, very low precipitable water",
+   "input_url": "https://earth.gsfc.nasa.gov/sites/default/files/lab_climate/case4_input.zip",
+   "output_url": "https://earth.gsfc.nasa.gov/sites/default/files/lab_climate/case4_output.zip",
+   "retrieved_utc": "2026-12-09T07:31:13Z",
+   "surface_temperature_k": 266.63,
+   "levels": [
+    {
+     "pressure_hpa": 1031.73,
+     "temperature_k": 266.55
+    },
+    {
+     "pressure_hpa": 1024.82,
+     "temperature_k": 265.91
+    },
+    {
+     "pressure_hpa": 1017.9,
+     "temperature_k": 265.45
+    },
+    {
+     "pressure_hpa": 1009.8,
+     "temperature_k": 265.15
+    },
+    {
+     "pressure_hpa": 1001.7,
+     "temperature_k": 265.85
+    },
+    {
+     "pressure_hpa": 993.5,
+     "temperature_k": 266.0
+    },
+    {
+     "pressure_hpa": 985.55,
+     "temperature_k": 267.0
+    },
+    {
+     "pressure_hpa": 977.65,
+     "temperature_k": 267.8
+    },
+    {
+     "pressure_hpa": 969.82,
+     "temperature_k": 267.89
+    },
+    {
+     "pressure_hpa": 954.43,
+     "temperature_k": 267.05
+    },
+    {
+     "pressure_hpa": 939.13,
+     "temperature_k": 266.75
+    },
+    {
+     "pressure_hpa": 924.09,
+     "temperature_k": 266.65
+    },
+    {
+     "pressure_hpa": 909.28,
+     "temperature_k": 265.85
+    },
+    {
+     "pressure_hpa": 874.81,
+     "temperature_k": 264.74
+    },
+    {
+     "pressure_hpa": 841.54,
+     "temperature_k": 264.15
+    },
+    {
+     "pressure_hpa": 799.04,
+     "temperature_k": 262.39
+    },
+    {
+     "pressure_hpa": 748.57,
+     "temperature_k": 261.05
+    },
+    {
+     "pressure_hpa": 701.2,
+     "temperature_k": 261.49
+    },
+    {
+     "pressure_hpa": 656.9,
+     "temperature_k": 261.45
+    },
+    {
+     "pressure_hpa": 615.29,
+     "temperature_k": 259.84
+    },
+    {
+     "pressure_hpa": 576.03,
+     "temperature_k": 258.05
+    },
+    {
+     "pressure_hpa": 538.94,
+     "temperature_k": 256.04
+    },
+    {
+     "pressure_hpa": 504.04,
+     "temperature_k": 253.42
+    },
+    {
+     "pressure_hpa": 471.1,
+     "temperature_k": 251.45
+    },
+    {
+     "pressure_hpa": 440.0,
+     "temperature_k": 247.75
+    },
+    {
+     "pressure_hpa": 410.43,
+     "temperature_k": 243.81
+    },
+    {
+     "pressure_hpa": 382.43,
+     "temperature_k": 239.95
+    },
+    {
+     "pressure_hpa": 355.95,
+     "temperature_k": 236.05
+    },
+    {
+     "pressure_hpa": 330.94,
+     "temperature_k": 232.57
+    },
+    {
+     "pressure_hpa": 307.28,
+     "temperature_k": 228.39
+    },
+    {
+     "pressure_hpa": 285.03,
+     "temperature_k": 224.45
+    },
+    {
+     "pressure_hpa": 263.97,
+     "temperature_k": 220.78
+    },
+    {
+     "pressure_hpa": 225.63,
+     "temperature_k": 214.75
+    },
+    {
+     "pressure_hpa": 192.17,
+     "temperature_k": 214.11
+    },
+    {
+     "pressure_hpa": 164.17,
+     "temperature_k": 221.24
+    },
+    {
+     "pressure_hpa": 140.8,
+     "temperature_k": 221.95
+    },
+    {
+     "pressure_hpa": 120.62,
+     "temperature_k": 221.74
+    },
+    {
+     "pressure_hpa": 95.65,
+     "temperature_k": 219.98
+    },
+    {
+     "pressure_hpa": 75.83,
+     "temperature_k": 219.95
+    },
+    {
+     "pressure_hpa": 59.99,
+     "temperature_k": 219.25
+    },
+    {
+     "pressure_hpa": 47.52,
+     "temperature_k": 219.73
+    },
+    {
+     "pressure_hpa": 37.61,
+     "temperature_k": 221.06
+    },
+    {
+     "pressure_hpa": 30.36,
+     "temperature_k": 222.41
+    },
+    {
+     "pressure_hpa": 25.81,
+     "temperature_k": 228.73
+    },
+    {
+     "pressure_hpa": 20.69,
+     "temperature_k": 230.42
+    },
+    {
+     "pressure_hpa": 16.63,
+     "temperature_k": 232.52
+    },
+    {
+     "pressure_hpa": 13.4,
+     "temperature_k": 235.1
+    },
+    {
+     "pressure_hpa": 10.09,
+     "temperature_k": 238.88
+    },
+    {
+     "pressure_hpa": 7.6,
+     "temperature_k": 244.18
+    },
+    {
+     "pressure_hpa": 5.77,
+     "temperature_k": 250.14
+    },
+    {
+     "pressure_hpa": 4.42,
+     "temperature_k": 256.1
+    },
+    {
+     "pressure_hpa": 3.4,
+     "temperature_k": 262.1
+    },
+    {
+     "pressure_hpa": 2.64,
+     "temperature_k": 268.18
+    },
+    {
+     "pressure_hpa": 2.06,
+     "temperature_k": 272.24
+    },
+    {
+     "pressure_hpa": 1.61,
+     "temperature_k": 274.83
+    },
+    {
+     "pressure_hpa": 1.26,
+     "temperature_k": 276.53
+    },
+    {
+     "pressure_hpa": 0.99,
+     "temperature_k": 277.2
+    },
+    {
+     "pressure_hpa": 0.77,
+     "temperature_k": 276.8
+    },
+    {
+     "pressure_hpa": 0.61,
+     "temperature_k": 275.24
+    },
+    {
+     "pressure_hpa": 0.48,
+     "temperature_k": 272.5
+    },
+    {
+     "pressure_hpa": 0.37,
+     "temperature_k": 268.42
+    },
+    {
+     "pressure_hpa": 0.29,
+     "temperature_k": 262.7
+    },
+    {
+     "pressure_hpa": 0.22,
+     "temperature_k": 254.25
+    },
+    {
+     "pressure_hpa": 0.17,
+     "temperature_k": 244.68
+    },
+    {
+     "pressure_hpa": 0.13,
+     "temperature_k": 235.08
+    },
+    {
+     "pressure_hpa": 0.1,
+     "temperature_k": 225.84
+    }
+   ],
+   "layers": [
+    {
+     "pressure_hpa": 1028.24,
+     "temperature_k": 266.23,
+     "water_vapour_vmr": 0.002511037,
+     "carbon_dioxide_vmr": 0.0003750015,
+     "ozone_vmr": 2.820928e-08
+    },
+    {
+     "pressure_hpa": 1021.42,
+     "temperature_k": 265.7,
+     "water_vapour_vmr": 0.002372606,
+     "carbon_dioxide_vmr": 0.0003750026,
+     "ozone_vmr": 2.82106e-08
+    },
+    {
+     "pressure_hpa": 1013.87,
+     "temperature_k": 265.28,
+     "water_vapour_vmr": 0.002314951,
+     "carbon_dioxide_vmr": 0.0003750066,
+     "ozone_vmr": 2.820995e-08
+    },
+    {
+     "pressure_hpa": 1005.67,
+     "temperature_k": 265.38,
+     "water_vapour_vmr": 0.001968523,
+     "carbon_dioxide_vmr": 0.000375001,
+     "ozone_vmr": 2.821004e-08
+    },
+    {
+     "pressure_hpa": 997.58,
+     "temperature_k": 265.97,
+     "water_vapour_vmr": 0.001688283,
+     "carbon_dioxide_vmr": 0.0003750031,
+     "ozone_vmr": 2.955106e-08
+    },
+    {
+     "pressure_hpa": 989.53,
+     "temperature_k": 266.35,
+     "water_vapour_vmr": 0.001543135,
+     "carbon_dioxide_vmr": 0.0003749994,
+     "ozone_vmr": 2.858917e-08
+    },
+    {
+     "pressure_hpa": 981.6,
+     "temperature_k": 267.43,
+     "water_vapour_vmr": 0.00152583,
+     "carbon_dioxide_vmr": 0.0003749977,
+     "ozone_vmr": 2.887886e-08
+    },
+    {
+     "pressure_hpa": 973.75,
+     "temperature_k": 267.74,
+     "water_vapour_vmr": 0.00147929,
+     "carbon_dioxide_vmr": 0.0003750006,
+     "ozone_vmr": 2.917558e-08
+    },
+    {
+     "pressure_hpa": 962.1,
+     "temperature_k": 267.45,
+     "water_vapour_vmr": 0.001513121,
+     "carbon_dioxide_vmr": 0.0003750022,
+     "ozone_vmr": 2.961326e-08
+    },
+    {
+     "pressure_hpa": 946.73,
+     "temperature_k": 266.9,
+     "water_vapour_vmr": 0.001515835,
+     "carbon_dioxide_vmr": 0.0003750064,
+     "ozone_vmr": 3.020049e-08
+    },
+    {
+     "pressure_hpa": 931.58,
+     "temperature_k": 266.73,
+     "water_vapour_vmr": 0.001523127,
+     "carbon_dioxide_vmr": 0.0003749964,
+     "ozone_vmr": 3.078963e-08
+    },
+    {
+     "pressure_hpa": 916.69,
+     "temperature_k": 266.24,
+     "water_vapour_vmr": 0.00155119,
+     "carbon_dioxide_vmr": 0.0003750032,
+     "ozone_vmr": 3.137449e-08
+    },
+    {
+     "pressure_hpa": 892.06,
+     "temperature_k": 265.17,
+     "water_vapour_vmr": 0.001421507,
+     "carbon_dioxide_vmr": 0.0003749972,
+     "ozone_vmr": 3.230846e-08
+    },
+    {
+     "pressure_hpa": 858.23,
+     "temperature_k": 264.5,
+     "water_vapour_vmr": 0.0009736528,
+     "carbon_dioxide_vmr": 0.0003750027,
+     "ozone_vmr": 3.359199e-08
+    },
+    {
+     "pressure_hpa": 820.32,
+     "temperature_k": 263.36,
+     "water_vapour_vmr": 0.0006251901,
+     "carbon_dioxide_vmr": 0.0003750067,
+     "ozone_vmr": 3.500588e-08
+    },
+    {
+     "pressure_hpa": 773.81,
+     "temperature_k": 261.5,
+     "water_vapour_vmr": 0.0003064967,
+     "carbon_dioxide_vmr": 0.0003750036,
+     "ozone_vmr": 3.64583e-08
+    },
+    {
+     "pressure_hpa": 724.87,
+     "temperature_k": 261.46,
+     "water_vapour_vmr": 0.0001674779,
+     "carbon_dioxide_vmr": 0.0003749984,
+     "ozone_vmr": 3.791532e-08
+    },
+    {
+     "pressure_hpa": 679.06,
+     "temperature_k": 261.53,
+     "water_vapour_vmr": 0.0002249467,
+     "carbon_dioxide_vmr": 0.0003749981,
+     "ozone_vmr": 3.92726e-08
+    },
+    {
+     "pressure_hpa": 636.07,
+     "temperature_k": 260.73,
+     "water_vapour_vmr": 0.001467463,
+     "carbon_dioxide_vmr": 0.0003749994,
+     "ozone_vmr": 4.069946e-08
+    },
+    {
+     "pressure_hpa": 595.65,
+     "temperature_k": 259.3,
+     "water_vapour_vmr": 0.000344308,
+     "carbon_dioxide_vmr": 0.000375,
+     "ozone_vmr": 4.29718e-08
+    },
+    {
+     "pressure_hpa": 557.52,
+     "temperature_k": 256.94,
+     "water_vapour_vmr": 0.0002888395,
+     "carbon_dioxide_vmr": 0.0003750038,
+     "ozone_vmr": 4.595112e-08
+    },
+    {
+     "pressure_hpa": 521.53,
+     "temperature_k": 254.84,
+     "water_vapour_vmr": 0.0001784526,
+     "carbon_dioxide_vmr": 0.0003749996,
+     "ozone_vmr": 4.932131e-08
+    },
+    {
+     "pressure_hpa": 487.57,
+     "temperature_k": 252.32,
+     "water_vapour_vmr": 0.0003289453,
+     "carbon_dioxide_vmr": 0.0003749945,
+     "ozone_vmr": 5.453916e-08
+    },
+    {
+     "pressure_hpa": 455.5,
+     "temperature_k": 249.69,
+     "water_vapour_vmr": 0.000297769,
+     "carbon_dioxide_vmr": 0.0003749978,
+     "ozone_vmr": 6.128747e-08
+    },
+    {
+     "pressure_hpa": 425.17,
+     "temperature_k": 245.88,
+     "water_vapour_vmr": 0.0001684671,
+     "carbon_dioxide_vmr": 0.0003749994,
+     "ozone_vmr": 6.970971e-08
+    },
+    {
+     "pressure_hpa": 396.43,
+     "temperature_k": 241.98,
+     "water_vapour_vmr": 0.0001394213,
+     "carbon_dioxide_vmr": 0.0003749991,
+     "ozone_vmr": 8.077689e-08
+    },
+    {
+     "pressure_hpa": 369.2,
+     "temperature_k": 237.93,
+     "water_vapour_vmr": 0.0004058318,
+     "carbon_dioxide_vmr": 0.0003750076,
+     "ozone_vmr": 9.641244e-08
+    },
+    {
+     "pressure_hpa": 343.44,
+     "temperature_k": 234.26,
+     "water_vapour_vmr": 0.0002644806,
+     "carbon_dioxide_vmr": 0.0003750028,
+     "ozone_vmr": 1.162592e-07
+    },
+    {
+     "pressure_hpa": 319.12,
+     "temperature_k": 230.65,
+     "water_vapour_vmr": 0.0001309046,
+     "carbon_dioxide_vmr": 0.0003749995,
+     "ozone_vmr": 1.39316e-07
+    },
+    {
+     "pressure_hpa": 296.14,
+     "temperature_k": 226.65,
+     "water_vapour_vmr": 8.552711e-05,
+     "carbon_dioxide_vmr": 0.0003750012,
+     "ozone_vmr": 1.777654e-07
+    },
+    {
+     "pressure_hpa": 274.47,
+     "temperature_k": 222.62,
+     "water_vapour_vmr": 5.843491e-05,
+     "carbon_dioxide_vmr": 0.0003750017,
+     "ozone_vmr": 2.261129e-07
+    },
+    {
+     "pressure_hpa": 244.79,
+     "temperature_k": 217.81,
+     "water_vapour_vmr": 3.949045e-05,
+     "carbon_dioxide_vmr": 0.0003750018,
+     "ozone_vmr": 3.283752e-07
+    },
+    {
+     "pressure_hpa": 208.91,
+     "temperature_k": 213.0,
+     "water_vapour_vmr": 2.520592e-05,
+     "carbon_dioxide_vmr": 0.0003750054,
+     "ozone_vmr": 5.197948e-07
+    },
+    {
+     "pressure_hpa": 178.19,
+     "temperature_k": 216.69,
+     "water_vapour_vmr": 1.111532e-05,
+     "carbon_dioxide_vmr": 0.0003750021,
+     "ozone_vmr": 7.585411e-07
+    },
+    {
+     "pressure_hpa": 152.46,
+     "temperature_k": 221.84,
+     "water_vapour_vmr": 7.883897e-06,
+     "carbon_dioxide_vmr": 0.0003750014,
+     "ozone_vmr": 1.004913e-06
+    },
+    {
+     "pressure_hpa": 130.7,
+     "temperature_k": 221.52,
+     "water_vapour_vmr": 8.830846e-06,
+     "carbon_dioxide_vmr": 0.0003750003,
+     "ozone_vmr": 1.233003e-06
+    },
+    {
+     "pressure_hpa": 108.16,
+     "temperature_k": 221.06,
+     "water_vapour_vmr": 1.013143e-05,
+     "carbon_dioxide_vmr": 0.0003750015,
+     "ozone_vmr": 1.493045e-06
+    },
+    {
+     "pressure_hpa": 85.74,
+     "temperature_k": 220.19,
+     "water_vapour_vmr": 1.157234e-05,
+     "carbon_dioxide_vmr": 0.0003749999,
+     "ozone_vmr": 1.757921e-06
+    },
+    {
+     "pressure_hpa": 67.89,
+     "temperature_k": 218.78,
+     "water_vapour_vmr": 1.243874e-05,
+     "carbon_dioxide_vmr": 0.0003749998,
+     "ozone_vmr": 2.038869e-06
+    },
+    {
+     "pressure_hpa": 53.74,
+     "temperature_k": 219.91,
+     "water_vapour_vmr": 1.785979e-05,
+     "carbon_dioxide_vmr": 0.000375,
+     "ozone_vmr": 2.443777e-06
+    },
+    {
+     "pressure_hpa": 42.56,
+     "temperature_k": 220.24,
+     "water_vapour_vmr": 2.348151e-05,
+     "carbon_dioxide_vmr": 0.0003750002,
+     "ozone_vmr": 2.880124e-06
+    },
+    {
+     "pressure_hpa": 33.79,
+     "temperature_k": 221.24,
+     "water_vapour_vmr": 3.105062e-05,
+     "carbon_dioxide_vmr": 0.0003750042,
+     "ozone_vmr": 3.384122e-06
+    },
+    {
+     "pressure_hpa": 28.1,
+     "temperature_k": 225.45,
+     "water_vapour_vmr": 1.201941e-05,
+     "carbon_dioxide_vmr": 0.0003750172,
+     "ozone_vmr": 3.66405e-06
+    },
+    {
+     "pressure_hpa": 23.25,
+     "temperature_k": 229.54,
+     "water_vapour_vmr": 4.929815e-06,
+     "carbon_dioxide_vmr": 0.000375,
+     "ozone_vmr": 3.801738e-06
+    },
+    {
+     "pressure_hpa": 18.66,
+     "temperature_k": 231.43,
+     "water_vapour_vmr": 4.957989e-06,
+     "carbon_dioxide_vmr": 0.000375,
+     "ozone_vmr": 3.806508e-06
+    },
+    {
+     "pressure_hpa": 15.02,
+     "temperature_k": 233.76,
+     "water_vapour_vmr": 4.985872e-06,
+     "carbon_dioxide_vmr": 0.0003749999,
+     "ozone_vmr": 3.753855e-06
+    },
+    {
+     "pressure_hpa": 11.75,
+     "temperature_k": 236.89,
+     "water_vapour_vmr": 5.000759e-06,
+     "carbon_dioxide_vmr": 0.000375,
+     "ozone_vmr": 3.827803e-06
+    },
+    {
+     "pressure_hpa": 8.85,
+     "temperature_k": 241.39,
+     "water_vapour_vmr": 5.00084e-06,
+     "carbon_dioxide_vmr": 0.000375,
+     "ozone_vmr": 4.021427e-06
+    },
+    {
+     "pressure_hpa": 6.69,
+     "temperature_k": 247.0,
+     "water_vapour_vmr": 4.999999e-06,
+     "carbon_dioxide_vmr": 0.000375,
+     "ozone_vmr": 4.134863e-06
+    },
+    {
+     "pressure_hpa": 5.1,
+     "temperature_k": 252.96,
+     "water_vapour_vmr": 4.999999e-06,
+     "carbon_dioxide_vmr": 0.000375,
+     "ozone_vmr": 4.111655e-06
+    },
+    {
+     "pressure_hpa": 3.91,
+     "temperature_k": 258.95,
+     "water_vapour_vmr": 4.999998e-06,
+     "carbon_dioxide_vmr": 0.000375,
+     "ozone_vmr": 3.924993e-06
+    },
+    {
+     "pressure_hpa": 3.02,
+     "temperature_k": 264.99,
+     "water_vapour_vmr": 5.000001e-06,
+     "carbon_dioxide_vmr": 0.0003750001,
+     "ozone_vmr": 3.551601e-06
+    },
+    {
+     "pressure_hpa": 2.35,
+     "temperature_k": 270.12,
+     "water_vapour_vmr": 4.999999e-06,
+     "carbon_dioxide_vmr": 0.000375,
+     "ozone_vmr": 3.041247e-06
+    },
+    {
+     "pressure_hpa": 1.83,
+     "temperature_k": 273.48,
+     "water_vapour_vmr": 5.00134e-06,
+     "carbon_dioxide_vmr": 0.000375,
+     "ozone_vmr": 2.512774e-06
+    },
+    {
+     "pressure_hpa": 1.44,
+     "temperature_k": 275.64,
+     "water_vapour_vmr": 4.998007e-06,
+     "carbon_dioxide_vmr": 0.000375,
+     "ozone_vmr": 2.04542e-06
+    },
+    {
+     "pressure_hpa": 1.12,
+     "temperature_k": 276.85,
+     "water_vapour_vmr": 4.972249e-06,
+     "carbon_dioxide_vmr": 0.000375,
+     "ozone_vmr": 1.653973e-06
+    },
+    {
+     "pressure_hpa": 0.88,
+     "temperature_k": 277.01,
+     "water_vapour_vmr": 4.935973e-06,
+     "carbon_dioxide_vmr": 0.000375,
+     "ozone_vmr": 1.340832e-06
+    },
+    {
+     "pressure_hpa": 0.69,
+     "temperature_k": 276.05,
+     "water_vapour_vmr": 4.901372e-06,
+     "carbon_dioxide_vmr": 0.000375,
+     "ozone_vmr": 1.086676e-06
+    },
+    {
+     "pressure_hpa": 0.54,
+     "temperature_k": 273.92,
+     "water_vapour_vmr": 4.840111e-06,
+     "carbon_dioxide_vmr": 0.000375,
+     "ozone_vmr": 8.730452e-07
+    },
+    {
+     "pressure_hpa": 0.42,
+     "temperature_k": 270.54,
+     "water_vapour_vmr": 4.732466e-06,
+     "carbon_dioxide_vmr": 0.000375,
+     "ozone_vmr": 7.009539e-07
+    },
+    {
+     "pressure_hpa": 0.33,
+     "temperature_k": 265.66,
+     "water_vapour_vmr": 4.584468e-06,
+     "carbon_dioxide_vmr": 0.0003749999,
+     "ozone_vmr": 5.654334e-07
+    },
+    {
+     "pressure_hpa": 0.25,
+     "temperature_k": 258.62,
+     "water_vapour_vmr": 4.413226e-06,
+     "carbon_dioxide_vmr": 0.000375,
+     "ozone_vmr": 4.570953e-07
+    },
+    {
+     "pressure_hpa": 0.19,
+     "temperature_k": 249.62,
+     "water_vapour_vmr": 4.220757e-06,
+     "carbon_dioxide_vmr": 0.000375,
+     "ozone_vmr": 3.678115e-07
+    },
+    {
+     "pressure_hpa": 0.15,
+     "temperature_k": 240.04,
+     "water_vapour_vmr": 3.99406e-06,
+     "carbon_dioxide_vmr": 0.0003750001,
+     "ozone_vmr": 2.920518e-07
+    },
+    {
+     "pressure_hpa": 0.11,
+     "temperature_k": 230.62,
+     "water_vapour_vmr": 3.729647e-06,
+     "carbon_dioxide_vmr": 0.0003749999,
+     "ozone_vmr": 2.32641e-07
+    }
+   ],
+   "lblrtm": {
+    "outgoing_w_m2": 230.51,
+    "surface_down_w_m2": 192.37,
+    "surface_up_w_m2": 286.58
+   },
+   "lblrtm_bands": {
+    "outgoing_w_m2": [0.01392, 0.036632, 0.064889, 0.104201, 0.147008, 0.198004, 0.252633, 0.313243, 0.375954, 0.44484, 0.517701, 0.584261, 0.66035, 0.736177, 0.807407, 0.891105, 0.950148, 1.043052, 1.126409, 1.160822, 1.274988, 1.294454, 1.491278, 1.476815, 1.546518, 1.732124, 1.71091, 1.727625, 1.956993, 1.911164, 2.153441, 1.969962, 2.197303, 2.23526, 2.098717, 2.593503, 2.412846, 2.59501, 2.488791, 2.894058, 2.712617, 2.770995, 2.958601, 2.889876, 2.822294, 3.100505, 2.982313, 3.079171, 3.1968, 3.005747, 3.024426, 3.151272, 3.249278, 3.075711, 3.220978, 3.064471, 3.054384, 2.789117, 2.501682, 2.367763, 2.195335, 1.998618, 1.729465, 1.814838, 1.839409, 2.070535, 1.805116, 1.710507, 1.569205, 1.568145, 1.747475, 1.987211, 1.956308, 2.11973, 2.439143, 2.602557, 2.624049, 2.608833, 2.491536, 2.528401, 2.505392, 2.467872, 2.42359, 2.351479, 2.316941, 2.293089, 2.242505, 2.193525, 2.154729, 2.106817, 2.050285, 1.99503, 1.965272, 1.917142, 1.879243, 1.837415, 1.77612, 1.717402, 1.580025, 1.347205, 1.081608, 0.925723, 0.856606, 0.954767, 0.754874, 1.051238, 1.330731, 1.303907, 1.281602, 1.251498, 1.218476, 1.178328, 1.142799, 1.122365, 1.07965, 1.061018, 1.020071, 0.998708, 0.984776, 0.972764, 0.904855, 0.870695, 0.84244, 0.741245, 0.682713, 0.529959, 0.493487, 0.521572, 0.451984, 0.358406, 0.486187, 0.536995, 0.446931, 0.415972, 0.444627, 0.376151, 0.370157, 0.39796, 0.283802, 0.36085, 0.289424, 0.272003, 0.22999, 0.281135, 0.171, 0.20168, 0.163211, 0.175101, 0.132285, 0.109108, 0.114758, 0.093341, 0.095537, 0.093305, 0.083273, 0.090509, 0.092481, 0.158746, 0.14409, 0.118747, 0.094647, 0.078726, 0.07694, 0.067323, 0.064054, 0.068633, 0.060783, 0.050218, 0.051954, 0.051398, 0.050179, 0.082562, 0.045868, 0.047469, 0.066793, 0.065869, 0.052171, 0.07415, 0.047612, 0.07468, 0.084229, 0.061563, 0.069469, 0.055725, 0.086396, 0.060529, 0.079738, 0.071337, 0.07008, 0.066225, 0.0576, 0.062188, 0.068441, 0.052524, 0.065934, 0.057168, 0.06558, 0.059673, 0.050397, 0.057129, 0.050067, 0.051768, 0.050344, 0.042573, 0.039345, 0.033866, 0.030574, 0.033321, 0.030506, 0.029597, 0.028902, 0.025483, 0.032009, 0.0332, 0.030025, 0.027592, 0.025027, 0.019906, 0.014768, 0.011219, 0.008887, 0.010311, 0.005363, 0.004952, 0.003764, 0.003028, 0.003331, 0.003659, 0.004495, 0.005001, 0.006178, 0.007525, 0.008625, 0.007326, 0.007474, 0.007154, 0.004288, 0.002499, 0.006627, 0.008086, 0.00843, 0.008444, 0.008342, 0.008156, 0.008086, 0.008067, 0.00776, 0.00776, 0.007647, 0.007492, 0.007207, 0.006939, 0.006538, 0.006025, 0.00568, 0.005678, 0.005106, 0.005122, 0.005216, 0.00506, 0.00491, 0.004672, 0.004463, 0.004314, 0.004123, 0.003956, 0.003781, 0.003635, 0.003453, 0.003362, 0.003154, 0.00296, 0.002947, 0.002752, 0.002633, 0.002546, 0.002378, 0.002267, 0.002107, 0.002082, 0.001998, 0.001822, 0.001864, 0.001807, 0.001705, 0.001589, 0.001507, 0.001435, 0.001352, 0.001257, 0.001162, 0.001128, 0.001006, 0.001003, 0.000931, 0.000907, 0.000841, 0.000814, 0.000818, 0.000693, 0.00024, 0.000631, 0.000555, 0.000638, 0.000522, 0.000497, 0.000499, 0.000455, 0.000424, 0.000369, 0.000325, 0.00038, 0.00041, 0.000427, 0.000442, 0.000411, 0.000366, 0.000361, 0.000317, 0.000337, 0.000264, 0.000271, 0.000261, 0.000249],
+    "surface_down_w_m2": [0.014933, 0.040841, 0.077512, 0.124292, 0.180402, 0.244748, 0.316561, 0.39491, 0.479069, 0.568215, 0.661521, 0.758643, 0.858511, 0.960676, 1.064832, 1.169622, 1.275689, 1.381162, 1.48635, 1.591867, 1.695306, 1.798377, 1.897156, 1.996808, 2.093494, 2.184495, 2.276794, 2.366074, 2.446625, 2.530279, 2.603897, 2.68315, 2.749356, 2.816672, 2.88416, 2.908633, 2.988682, 3.004038, 3.061486, 2.837469, 2.978257, 3.091113, 2.930547, 3.000199, 3.163804, 2.822808, 2.798253, 2.696336, 2.217389, 2.980494, 2.813083, 2.45996, 1.751502, 2.4752, 1.747861, 2.235429, 2.245413, 2.567124, 3.030077, 3.032013, 3.147145, 3.159722, 3.19365, 3.171653, 3.147246, 3.115853, 3.083454, 3.04668, 3.003789, 2.961263, 2.873115, 2.619655, 2.614686, 2.257861, 1.445127, 0.674003, 0.497209, 0.316704, 0.742892, 0.314694, 0.172368, 0.131074, 0.096846, 0.173018, 0.198446, 0.064911, 0.097391, 0.112124, 0.052481, 0.084912, 0.082434, 0.130233, 0.08377, 0.132232, 0.09436, 0.074464, 0.14407, 0.084571, 0.131825, 0.27709, 0.477224, 0.586334, 0.608372, 0.496866, 0.710343, 0.378005, 0.182036, 0.123798, 0.097442, 0.108669, 0.07604, 0.08441, 0.150294, 0.093857, 0.125429, 0.121013, 0.191643, 0.163968, 0.127458, 0.052821, 0.25963, 0.237931, 0.176967, 0.387328, 0.423063, 0.658746, 0.613913, 0.565487, 0.585651, 0.64161, 0.618844, 0.463696, 0.523967, 0.53771, 0.522427, 0.569737, 0.559635, 0.519517, 0.538626, 0.511247, 0.49999, 0.48781, 0.473364, 0.454648, 0.444416, 0.427794, 0.415346, 0.400668, 0.388676, 0.37638, 0.363601, 0.352021, 0.339624, 0.328146, 0.317169, 0.305644, 0.294735, 0.281898, 0.272521, 0.263685, 0.255254, 0.246867, 0.238252, 0.230313, 0.222282, 0.214002, 0.206764, 0.199888, 0.192528, 0.185585, 0.178935, 0.170917, 0.166287, 0.160125, 0.153535, 0.147798, 0.142899, 0.136512, 0.132647, 0.125645, 0.112906, 0.116138, 0.111304, 0.108126, 0.084676, 0.092935, 0.074375, 0.072742, 0.071933, 0.065244, 0.072127, 0.056304, 0.036035, 0.061061, 0.031476, 0.042566, 0.012771, 0.0233, 0.035967, 0.014679, 0.025877, 0.015333, 0.00905, 0.023177, 0.017821, 0.025703, 0.022143, 0.013764, 0.012268, 0.009309, 0.010864, 0.00935, 0.00851, 0.004333, 0.006854, 0.008698, 0.010649, 0.016363, 0.020489, 0.022732, 0.022976, 0.020573, 0.023054, 0.0224, 0.021689, 0.020876, 0.020051, 0.019232, 0.018627, 0.017991, 0.017336, 0.016662, 0.015998, 0.015349, 0.014734, 0.014141, 0.013546, 0.012664, 0.008695, 0.006573, 0.005428, 0.004684, 0.004108, 0.00363, 0.00304, 0.002453, 0.002173, 0.001637, 0.001227, 0.000904, 0.000765, 0.00066, 0.000746, 0.000985, 0.000977, 0.000653, 0.00106, 0.000759, 0.000355, 0.00028, 0.000138, 0.000264, 0.000251, 0.00019, 0.000213, 0.000189, 0.000194, 0.000132, 0.000167, 7.4e-05, 0.000223, 0.000398, 8.4e-05, 0.000125, 0.000173, 0.000137, 0.000186, 0.000226, 0.000236, 0.00019, 0.000193, 0.000269, 0.00011, 8.3e-05, 9.6e-05, 0.000141, 0.000169, 0.00016, 0.00022, 0.000236, 0.000274, 0.000241, 0.000426, 0.000259, 0.000341, 0.00034, 0.000401, 0.000386, 0.000325, 0.000398, 0.000779, 0.00039, 0.000487, 0.000211, 0.000354, 0.000422, 0.000302, 0.000368, 0.000365, 0.000436, 0.000456, 0.000349, 0.000223, 0.000131, 8e-05, 0.000118, 0.000172, 0.000142, 0.000184, 0.000119, 0.000236, 0.000193, 0.000189, 0.000167]
+   }
+  },
+  {
+   "case": 5,
+   "description": "as case 4 with carbon dioxide doubled",
+   "input_url": "https://earth.gsfc.nasa.gov/sites/default/files/lab_climate/case5_input.zip",
+   "output_url": "https://earth.gsfc.nasa.gov/sites/default/files/lab_climate/case5_output.zip",
+   "retrieved_utc": "2026-12-09T07:31:14Z",
+   "surface_temperature_k": 266.63,
+   "levels": [
+    {
+     "pressure_hpa": 1031.73,
+     "temperature_k": 266.55
+    },
+    {
+     "pressure_hpa": 1024.82,
+     "temperature_k": 265.91
+    },
+    {
+     "pressure_hpa": 1017.9,
+     "temperature_k": 265.45
+    },
+    {
+     "pressure_hpa": 1009.8,
+     "temperature_k": 265.15
+    },
+    {
+     "pressure_hpa": 1001.7,
+     "temperature_k": 265.85
+    },
+    {
+     "pressure_hpa": 993.5,
+     "temperature_k": 266.0
+    },
+    {
+     "pressure_hpa": 985.55,
+     "temperature_k": 267.0
+    },
+    {
+     "pressure_hpa": 977.65,
+     "temperature_k": 267.8
+    },
+    {
+     "pressure_hpa": 969.82,
+     "temperature_k": 267.89
+    },
+    {
+     "pressure_hpa": 954.43,
+     "temperature_k": 267.05
+    },
+    {
+     "pressure_hpa": 939.13,
+     "temperature_k": 266.75
+    },
+    {
+     "pressure_hpa": 924.09,
+     "temperature_k": 266.65
+    },
+    {
+     "pressure_hpa": 909.28,
+     "temperature_k": 265.85
+    },
+    {
+     "pressure_hpa": 874.81,
+     "temperature_k": 264.74
+    },
+    {
+     "pressure_hpa": 841.54,
+     "temperature_k": 264.15
+    },
+    {
+     "pressure_hpa": 799.04,
+     "temperature_k": 262.39
+    },
+    {
+     "pressure_hpa": 748.57,
+     "temperature_k": 261.05
+    },
+    {
+     "pressure_hpa": 701.2,
+     "temperature_k": 261.49
+    },
+    {
+     "pressure_hpa": 656.9,
+     "temperature_k": 261.45
+    },
+    {
+     "pressure_hpa": 615.29,
+     "temperature_k": 259.84
+    },
+    {
+     "pressure_hpa": 576.03,
+     "temperature_k": 258.05
+    },
+    {
+     "pressure_hpa": 538.94,
+     "temperature_k": 256.04
+    },
+    {
+     "pressure_hpa": 504.04,
+     "temperature_k": 253.42
+    },
+    {
+     "pressure_hpa": 471.1,
+     "temperature_k": 251.45
+    },
+    {
+     "pressure_hpa": 440.0,
+     "temperature_k": 247.75
+    },
+    {
+     "pressure_hpa": 410.43,
+     "temperature_k": 243.81
+    },
+    {
+     "pressure_hpa": 382.43,
+     "temperature_k": 239.95
+    },
+    {
+     "pressure_hpa": 355.95,
+     "temperature_k": 236.05
+    },
+    {
+     "pressure_hpa": 330.94,
+     "temperature_k": 232.57
+    },
+    {
+     "pressure_hpa": 307.28,
+     "temperature_k": 228.39
+    },
+    {
+     "pressure_hpa": 285.03,
+     "temperature_k": 224.45
+    },
+    {
+     "pressure_hpa": 263.97,
+     "temperature_k": 220.78
+    },
+    {
+     "pressure_hpa": 225.63,
+     "temperature_k": 214.75
+    },
+    {
+     "pressure_hpa": 192.17,
+     "temperature_k": 214.11
+    },
+    {
+     "pressure_hpa": 164.17,
+     "temperature_k": 221.24
+    },
+    {
+     "pressure_hpa": 140.8,
+     "temperature_k": 221.95
+    },
+    {
+     "pressure_hpa": 120.62,
+     "temperature_k": 221.74
+    },
+    {
+     "pressure_hpa": 95.65,
+     "temperature_k": 219.98
+    },
+    {
+     "pressure_hpa": 75.83,
+     "temperature_k": 219.95
+    },
+    {
+     "pressure_hpa": 59.99,
+     "temperature_k": 219.25
+    },
+    {
+     "pressure_hpa": 47.52,
+     "temperature_k": 219.73
+    },
+    {
+     "pressure_hpa": 37.61,
+     "temperature_k": 221.06
+    },
+    {
+     "pressure_hpa": 30.36,
+     "temperature_k": 222.41
+    },
+    {
+     "pressure_hpa": 25.81,
+     "temperature_k": 228.73
+    },
+    {
+     "pressure_hpa": 20.69,
+     "temperature_k": 230.42
+    },
+    {
+     "pressure_hpa": 16.63,
+     "temperature_k": 232.52
+    },
+    {
+     "pressure_hpa": 13.4,
+     "temperature_k": 235.1
+    },
+    {
+     "pressure_hpa": 10.09,
+     "temperature_k": 238.88
+    },
+    {
+     "pressure_hpa": 7.6,
+     "temperature_k": 244.18
+    },
+    {
+     "pressure_hpa": 5.77,
+     "temperature_k": 250.14
+    },
+    {
+     "pressure_hpa": 4.42,
+     "temperature_k": 256.1
+    },
+    {
+     "pressure_hpa": 3.4,
+     "temperature_k": 262.1
+    },
+    {
+     "pressure_hpa": 2.64,
+     "temperature_k": 268.18
+    },
+    {
+     "pressure_hpa": 2.06,
+     "temperature_k": 272.24
+    },
+    {
+     "pressure_hpa": 1.61,
+     "temperature_k": 274.83
+    },
+    {
+     "pressure_hpa": 1.26,
+     "temperature_k": 276.53
+    },
+    {
+     "pressure_hpa": 0.99,
+     "temperature_k": 277.2
+    },
+    {
+     "pressure_hpa": 0.77,
+     "temperature_k": 276.8
+    },
+    {
+     "pressure_hpa": 0.61,
+     "temperature_k": 275.24
+    },
+    {
+     "pressure_hpa": 0.48,
+     "temperature_k": 272.5
+    },
+    {
+     "pressure_hpa": 0.37,
+     "temperature_k": 268.42
+    },
+    {
+     "pressure_hpa": 0.29,
+     "temperature_k": 262.7
+    },
+    {
+     "pressure_hpa": 0.22,
+     "temperature_k": 254.25
+    },
+    {
+     "pressure_hpa": 0.17,
+     "temperature_k": 244.68
+    },
+    {
+     "pressure_hpa": 0.13,
+     "temperature_k": 235.08
+    },
+    {
+     "pressure_hpa": 0.1,
+     "temperature_k": 225.84
+    }
+   ],
+   "layers": [
+    {
+     "pressure_hpa": 1028.24,
+     "temperature_k": 266.23,
+     "water_vapour_vmr": 0.002511037,
+     "carbon_dioxide_vmr": 0.000750003,
+     "ozone_vmr": 2.820928e-08
+    },
+    {
+     "pressure_hpa": 1021.42,
+     "temperature_k": 265.7,
+     "water_vapour_vmr": 0.002372606,
+     "carbon_dioxide_vmr": 0.0007500052,
+     "ozone_vmr": 2.82106e-08
+    },
+    {
+     "pressure_hpa": 1013.87,
+     "temperature_k": 265.28,
+     "water_vapour_vmr": 0.002314951,
+     "carbon_dioxide_vmr": 0.0007500132,
+     "ozone_vmr": 2.820995e-08
+    },
+    {
+     "pressure_hpa": 1005.67,
+     "temperature_k": 265.38,
+     "water_vapour_vmr": 0.001968523,
+     "carbon_dioxide_vmr": 0.0007500019,
+     "ozone_vmr": 2.821004e-08
+    },
+    {
+     "pressure_hpa": 997.58,
+     "temperature_k": 265.97,
+     "water_vapour_vmr": 0.001688283,
+     "carbon_dioxide_vmr": 0.0007500063,
+     "ozone_vmr": 2.955106e-08
+    },
+    {
+     "pressure_hpa": 989.53,
+     "temperature_k": 266.35,
+     "water_vapour_vmr": 0.001543135,
+     "carbon_dioxide_vmr": 0.0007499988,
+     "ozone_vmr": 2.858918e-08
+    },
+    {
+     "pressure_hpa": 981.6,
+     "temperature_k": 267.43,
+     "water_vapour_vmr": 0.00152583,
+     "carbon_dioxide_vmr": 0.0007499954,
+     "ozone_vmr": 2.887886e-08
+    },
+    {
+     "pressure_hpa": 973.75,
+     "temperature_k": 267.74,
+     "water_vapour_vmr": 0.00147929,
+     "carbon_dioxide_vmr": 0.0007500011,
+     "ozone_vmr": 2.917558e-08
+    },
+    {
+     "pressure_hpa": 962.1,
+     "temperature_k": 267.45,
+     "water_vapour_vmr": 0.001513121,
+     "carbon_dioxide_vmr": 0.0007500043,
+     "ozone_vmr": 2.961326e-08
+    },
+    {
+     "pressure_hpa": 946.73,
+     "temperature_k": 266.9,
+     "water_vapour_vmr": 0.001515835,
+     "carbon_dioxide_vmr": 0.0007500128,
+     "ozone_vmr": 3.020049e-08
+    },
+    {
+     "pressure_hpa": 931.58,
+     "temperature_k": 266.73,
+     "water_vapour_vmr": 0.001523127,
+     "carbon_dioxide_vmr": 0.0007499928,
+     "ozone_vmr": 3.078963e-08
+    },
+    {
+     "pressure_hpa": 916.69,
+     "temperature_k": 266.24,
+     "water_vapour_vmr": 0.00155119,
+     "carbon_dioxide_vmr": 0.0007500065,
+     "ozone_vmr": 3.137449e-08
+    },
+    {
+     "pressure_hpa": 892.06,
+     "temperature_k": 265.17,
+     "water_vapour_vmr": 0.001421507,
+     "carbon_dioxide_vmr": 0.0007499944,
+     "ozone_vmr": 3.230846e-08
+    },
+    {
+     "pressure_hpa": 858.23,
+     "temperature_k": 264.5,
+     "water_vapour_vmr": 0.0009736528,
+     "carbon_dioxide_vmr": 0.0007500055,
+     "ozone_vmr": 3.359199e-08
+    },
+    {
+     "pressure_hpa": 820.32,
+     "temperature_k": 263.36,
+     "water_vapour_vmr": 0.0006251901,
+     "carbon_dioxide_vmr": 0.0007500134,
+     "ozone_vmr": 3.500588e-08
+    },
+    {
+     "pressure_hpa": 773.81,
+     "temperature_k": 261.5,
+     "water_vapour_vmr": 0.0003064967,
+     "carbon_dioxide_vmr": 0.0007500072,
+     "ozone_vmr": 3.64583e-08
+    },
+    {
+     "pressure_hpa": 724.87,
+     "temperature_k": 261.46,
+     "water_vapour_vmr": 0.0001674779,
+     "carbon_dioxide_vmr": 0.0007499967,
+     "ozone_vmr": 3.791532e-08
+    },
+    {
+     "pressure_hpa": 679.06,
+     "temperature_k": 261.53,
+     "water_vapour_vmr": 0.0002249468,
+     "carbon_dioxide_vmr": 0.0007499963,
+     "ozone_vmr": 3.92726e-08
+    },
+    {
+     "pressure_hpa": 636.07,
+     "temperature_k": 260.73,
+     "water_vapour_vmr": 0.001467463,
+     "carbon_dioxide_vmr": 0.0007499988,
+     "ozone_vmr": 4.069946e-08
+    },
+    {
+     "pressure_hpa": 595.65,
+     "temperature_k": 259.3,
+     "water_vapour_vmr": 0.000344308,
+     "carbon_dioxide_vmr": 0.00075,
+     "ozone_vmr": 4.29718e-08
+    },
+    {
+     "pressure_hpa": 557.52,
+     "temperature_k": 256.94,
+     "water_vapour_vmr": 0.0002888395,
+     "carbon_dioxide_vmr": 0.0007500075,
+     "ozone_vmr": 4.595111e-08
+    },
+    {
+     "pressure_hpa": 521.53,
+     "temperature_k": 254.84,
+     "water_vapour_vmr": 0.0001784526,
+     "carbon_dioxide_vmr": 0.0007499992,
+     "ozone_vmr": 4.932131e-08
+    },
+    {
+     "pressure_hpa": 487.57,
+     "temperature_k": 252.32,
+     "water_vapour_vmr": 0.0003289453,
+     "carbon_dioxide_vmr": 0.000749989,
+     "ozone_vmr": 5.453916e-08
+    },
+    {
+     "pressure_hpa": 455.5,
+     "temperature_k": 249.69,
+     "water_vapour_vmr": 0.000297769,
+     "carbon_dioxide_vmr": 0.0007499956,
+     "ozone_vmr": 6.128747e-08
+    },
+    {
+     "pressure_hpa": 425.17,
+     "temperature_k": 245.88,
+     "water_vapour_vmr": 0.0001684671,
+     "carbon_dioxide_vmr": 0.0007499987,
+     "ozone_vmr": 6.97097e-08
+    },
+    {
+     "pressure_hpa": 396.43,
+     "temperature_k": 241.98,
+     "water_vapour_vmr": 0.0001394213,
+     "carbon_dioxide_vmr": 0.0007499981,
+     "ozone_vmr": 8.077689e-08
+    },
+    {
+     "pressure_hpa": 369.2,
+     "temperature_k": 237.93,
+     "water_vapour_vmr": 0.0004058318,
+     "carbon_dioxide_vmr": 0.0007500153,
+     "ozone_vmr": 9.641244e-08
+    },
+    {
+     "pressure_hpa": 343.44,
+     "temperature_k": 234.26,
+     "water_vapour_vmr": 0.0002644806,
+     "carbon_dioxide_vmr": 0.0007500057,
+     "ozone_vmr": 1.162592e-07
+    },
+    {
+     "pressure_hpa": 319.12,
+     "temperature_k": 230.65,
+     "water_vapour_vmr": 0.0001309046,
+     "carbon_dioxide_vmr": 0.0007499989,
+     "ozone_vmr": 1.39316e-07
+    },
+    {
+     "pressure_hpa": 296.14,
+     "temperature_k": 226.65,
+     "water_vapour_vmr": 8.552711e-05,
+     "carbon_dioxide_vmr": 0.0007500025,
+     "ozone_vmr": 1.777654e-07
+    },
+    {
+     "pressure_hpa": 274.47,
+     "temperature_k": 222.62,
+     "water_vapour_vmr": 5.843491e-05,
+     "carbon_dioxide_vmr": 0.0007500035,
+     "ozone_vmr": 2.261129e-07
+    },
+    {
+     "pressure_hpa": 244.79,
+     "temperature_k": 217.81,
+     "water_vapour_vmr": 3.949045e-05,
+     "carbon_dioxide_vmr": 0.0007500037,
+     "ozone_vmr": 3.283752e-07
+    },
+    {
+     "pressure_hpa": 208.91,
+     "temperature_k": 213.0,
+     "water_vapour_vmr": 2.520592e-05,
+     "carbon_dioxide_vmr": 0.0007500108,
+     "ozone_vmr": 5.197948e-07
+    },
+    {
+     "pressure_hpa": 178.19,
+     "temperature_k": 216.69,
+     "water_vapour_vmr": 1.111532e-05,
+     "carbon_dioxide_vmr": 0.0007500043,
+     "ozone_vmr": 7.585411e-07
+    },
+    {
+     "pressure_hpa": 152.46,
+     "temperature_k": 221.84,
+     "water_vapour_vmr": 7.883897e-06,
+     "carbon_dioxide_vmr": 0.0007500027,
+     "ozone_vmr": 1.004913e-06
+    },
+    {
+     "pressure_hpa": 130.7,
+     "temperature_k": 221.52,
+     "water_vapour_vmr": 8.830846e-06,
+     "carbon_dioxide_vmr": 0.0007500005,
+     "ozone_vmr": 1.233003e-06
+    },
+    {
+     "pressure_hpa": 108.16,
+     "temperature_k": 221.06,
+     "water_vapour_vmr": 1.013143e-05,
+     "carbon_dioxide_vmr": 0.0007500031,
+     "ozone_vmr": 1.493045e-06
+    },
+    {
+     "pressure_hpa": 85.74,
+     "temperature_k": 220.19,
+     "water_vapour_vmr": 1.157234e-05,
+     "carbon_dioxide_vmr": 0.0007499997,
+     "ozone_vmr": 1.757921e-06
+    },
+    {
+     "pressure_hpa": 67.89,
+     "temperature_k": 218.78,
+     "water_vapour_vmr": 1.243874e-05,
+     "carbon_dioxide_vmr": 0.0007499995,
+     "ozone_vmr": 2.038869e-06
+    },
+    {
+     "pressure_hpa": 53.74,
+     "temperature_k": 219.91,
+     "water_vapour_vmr": 1.785979e-05,
+     "carbon_dioxide_vmr": 0.00075,
+     "ozone_vmr": 2.443777e-06
+    },
+    {
+     "pressure_hpa": 42.56,
+     "temperature_k": 220.24,
+     "water_vapour_vmr": 2.348151e-05,
+     "carbon_dioxide_vmr": 0.0007500004,
+     "ozone_vmr": 2.880124e-06
+    },
+    {
+     "pressure_hpa": 33.79,
+     "temperature_k": 221.24,
+     "water_vapour_vmr": 3.105062e-05,
+     "carbon_dioxide_vmr": 0.0007500083,
+     "ozone_vmr": 3.384122e-06
+    },
+    {
+     "pressure_hpa": 28.1,
+     "temperature_k": 225.45,
+     "water_vapour_vmr": 1.201941e-05,
+     "carbon_dioxide_vmr": 0.0007500343,
+     "ozone_vmr": 3.66405e-06
+    },
+    {
+     "pressure_hpa": 23.25,
+     "temperature_k": 229.54,
+     "water_vapour_vmr": 4.929815e-06,
+     "carbon_dioxide_vmr": 0.0007500001,
+     "ozone_vmr": 3.801738e-06
+    },
+    {
+     "pressure_hpa": 18.66,
+     "temperature_k": 231.43,
+     "water_vapour_vmr": 4.957989e-06,
+     "carbon_dioxide_vmr": 0.0007500001,
+     "ozone_vmr": 3.806508e-06
+    },
+    {
+     "pressure_hpa": 15.02,
+     "temperature_k": 233.76,
+     "water_vapour_vmr": 4.985872e-06,
+     "carbon_dioxide_vmr": 0.0007499998,
+     "ozone_vmr": 3.753855e-06
+    },
+    {
+     "pressure_hpa": 11.75,
+     "temperature_k": 236.89,
+     "water_vapour_vmr": 5.000761e-06,
+     "carbon_dioxide_vmr": 0.0007500001,
+     "ozone_vmr": 3.827804e-06
+    },
+    {
+     "pressure_hpa": 8.85,
+     "temperature_k": 241.39,
+     "water_vapour_vmr": 5.00084e-06,
+     "carbon_dioxide_vmr": 0.00075,
+     "ozone_vmr": 4.021427e-06
+    },
+    {
+     "pressure_hpa": 6.69,
+     "temperature_k": 247.0,
+     "water_vapour_vmr": 4.999999e-06,
+     "carbon_dioxide_vmr": 0.0007499999,
+     "ozone_vmr": 4.134863e-06
+    },
+    {
+     "pressure_hpa": 5.1,
+     "temperature_k": 252.96,
+     "water_vapour_vmr": 4.999999e-06,
+     "carbon_dioxide_vmr": 0.00075,
+     "ozone_vmr": 4.111655e-06
+    },
+    {
+     "pressure_hpa": 3.91,
+     "temperature_k": 258.95,
+     "water_vapour_vmr": 4.999998e-06,
+     "carbon_dioxide_vmr": 0.0007499999,
+     "ozone_vmr": 3.924993e-06
+    },
+    {
+     "pressure_hpa": 3.02,
+     "temperature_k": 264.99,
+     "water_vapour_vmr": 5.000001e-06,
+     "carbon_dioxide_vmr": 0.0007500002,
+     "ozone_vmr": 3.551601e-06
+    },
+    {
+     "pressure_hpa": 2.35,
+     "temperature_k": 270.12,
+     "water_vapour_vmr": 4.999999e-06,
+     "carbon_dioxide_vmr": 0.0007500001,
+     "ozone_vmr": 3.041247e-06
+    },
+    {
+     "pressure_hpa": 1.83,
+     "temperature_k": 273.48,
+     "water_vapour_vmr": 5.001341e-06,
+     "carbon_dioxide_vmr": 0.0007500001,
+     "ozone_vmr": 2.512774e-06
+    },
+    {
+     "pressure_hpa": 1.44,
+     "temperature_k": 275.64,
+     "water_vapour_vmr": 4.998007e-06,
+     "carbon_dioxide_vmr": 0.0007499999,
+     "ozone_vmr": 2.04542e-06
+    },
+    {
+     "pressure_hpa": 1.12,
+     "temperature_k": 276.85,
+     "water_vapour_vmr": 4.972249e-06,
+     "carbon_dioxide_vmr": 0.00075,
+     "ozone_vmr": 1.653973e-06
+    },
+    {
+     "pressure_hpa": 0.88,
+     "temperature_k": 277.01,
+     "water_vapour_vmr": 4.935973e-06,
+     "carbon_dioxide_vmr": 0.0007500001,
+     "ozone_vmr": 1.340832e-06
+    },
+    {
+     "pressure_hpa": 0.69,
+     "temperature_k": 276.05,
+     "water_vapour_vmr": 4.901372e-06,
+     "carbon_dioxide_vmr": 0.00075,
+     "ozone_vmr": 1.086676e-06
+    },
+    {
+     "pressure_hpa": 0.54,
+     "temperature_k": 273.92,
+     "water_vapour_vmr": 4.840112e-06,
+     "carbon_dioxide_vmr": 0.0007500001,
+     "ozone_vmr": 8.730453e-07
+    },
+    {
+     "pressure_hpa": 0.42,
+     "temperature_k": 270.54,
+     "water_vapour_vmr": 4.732466e-06,
+     "carbon_dioxide_vmr": 0.0007500001,
+     "ozone_vmr": 7.009539e-07
+    },
+    {
+     "pressure_hpa": 0.33,
+     "temperature_k": 265.66,
+     "water_vapour_vmr": 4.584468e-06,
+     "carbon_dioxide_vmr": 0.0007499999,
+     "ozone_vmr": 5.654334e-07
+    },
+    {
+     "pressure_hpa": 0.25,
+     "temperature_k": 258.62,
+     "water_vapour_vmr": 4.413226e-06,
+     "carbon_dioxide_vmr": 0.00075,
+     "ozone_vmr": 4.570953e-07
+    },
+    {
+     "pressure_hpa": 0.19,
+     "temperature_k": 249.62,
+     "water_vapour_vmr": 4.220757e-06,
+     "carbon_dioxide_vmr": 0.00075,
+     "ozone_vmr": 3.678115e-07
+    },
+    {
+     "pressure_hpa": 0.15,
+     "temperature_k": 240.04,
+     "water_vapour_vmr": 3.99406e-06,
+     "carbon_dioxide_vmr": 0.0007500001,
+     "ozone_vmr": 2.920518e-07
+    },
+    {
+     "pressure_hpa": 0.11,
+     "temperature_k": 230.62,
+     "water_vapour_vmr": 3.729647e-06,
+     "carbon_dioxide_vmr": 0.0007499998,
+     "ozone_vmr": 2.32641e-07
+    }
+   ],
+   "lblrtm": {
+    "outgoing_w_m2": 229.18,
+    "surface_down_w_m2": 195.69,
+    "surface_up_w_m2": 286.58
+   },
+   "lblrtm_bands": {
+    "outgoing_w_m2": [0.01392, 0.036632, 0.064889, 0.104201, 0.147008, 0.198004, 0.252633, 0.313243, 0.375954, 0.44484, 0.517701, 0.584261, 0.66035, 0.736177, 0.807407, 0.891105, 0.950148, 1.043052, 1.126409, 1.160822, 1.274988, 1.294454, 1.491278, 1.476815, 1.546518, 1.732124, 1.71091, 1.727625, 1.956993, 1.911164, 2.153441, 1.969962, 2.197303, 2.23526, 2.098717, 2.593502, 2.412845, 2.59501, 2.488791, 2.894056, 2.712615, 2.770992, 2.958596, 2.889868, 2.822284, 3.100489, 2.982279, 3.079133, 3.196725, 3.005491, 3.023848, 3.148677, 3.24427, 3.061104, 3.212814, 3.047575, 3.002758, 2.683223, 2.34283, 2.159198, 2.049036, 1.870035, 1.762606, 1.915753, 1.962298, 2.20096, 1.932166, 1.819883, 1.639583, 1.525885, 1.613207, 1.817551, 1.751306, 1.950052, 2.315236, 2.54054, 2.59799, 2.594985, 2.455362, 2.511282, 2.496885, 2.464817, 2.422973, 2.351076, 2.316686, 2.292724, 2.24232, 2.193253, 2.154252, 2.105945, 2.049053, 1.992386, 1.958017, 1.902636, 1.867814, 1.82733, 1.758766, 1.711536, 1.579626, 1.347073, 1.081468, 0.925279, 0.85562, 0.950254, 0.752858, 1.045627, 1.309161, 1.291701, 1.279714, 1.251467, 1.218471, 1.178323, 1.142794, 1.12236, 1.079646, 1.061014, 1.020068, 0.998705, 0.984772, 0.97276, 0.904844, 0.870347, 0.841369, 0.738404, 0.68097, 0.528891, 0.491949, 0.521041, 0.451871, 0.358403, 0.486185, 0.536949, 0.446798, 0.415099, 0.442766, 0.375637, 0.368797, 0.396743, 0.283604, 0.360761, 0.289422, 0.272003, 0.229989, 0.281135, 0.171, 0.20168, 0.16321, 0.175101, 0.132285, 0.109108, 0.114758, 0.093341, 0.095537, 0.093305, 0.083273, 0.090509, 0.092481, 0.158745, 0.14409, 0.118747, 0.094647, 0.078725, 0.07694, 0.067323, 0.064053, 0.068633, 0.060783, 0.050218, 0.051954, 0.051398, 0.050179, 0.082562, 0.045868, 0.047469, 0.066793, 0.065869, 0.052171, 0.07415, 0.047612, 0.07468, 0.084228, 0.061562, 0.069467, 0.055719, 0.086354, 0.06048, 0.079642, 0.071187, 0.06942, 0.064696, 0.055918, 0.060847, 0.06604, 0.052451, 0.06555, 0.056853, 0.065461, 0.059642, 0.050368, 0.056987, 0.049735, 0.05125, 0.048922, 0.040552, 0.035656, 0.030519, 0.027495, 0.031558, 0.029548, 0.02901, 0.028309, 0.024913, 0.031902, 0.033135, 0.029969, 0.02754, 0.024989, 0.019871, 0.014731, 0.01117, 0.008787, 0.009759, 0.005013, 0.004261, 0.003438, 0.003344, 0.004051, 0.004286, 0.005513, 0.006214, 0.007678, 0.009298, 0.010377, 0.008906, 0.009132, 0.00879, 0.005458, 0.002185, 0.005031, 0.007228, 0.007997, 0.008197, 0.008185, 0.008047, 0.008019, 0.00802, 0.007723, 0.007719, 0.007614, 0.007465, 0.007177, 0.006923, 0.00653, 0.00602, 0.005677, 0.005675, 0.005103, 0.005116, 0.005201, 0.005037, 0.0049, 0.004647, 0.004449, 0.00431, 0.004121, 0.003955, 0.003781, 0.003635, 0.003452, 0.003361, 0.003154, 0.00296, 0.002946, 0.00275, 0.002632, 0.002544, 0.002377, 0.002267, 0.002107, 0.002082, 0.001998, 0.001822, 0.001864, 0.001807, 0.001705, 0.001589, 0.001506, 0.001435, 0.001352, 0.001257, 0.001162, 0.001128, 0.001006, 0.001003, 0.000931, 0.000907, 0.000841, 0.000814, 0.000818, 0.000693, 0.00024, 0.000631, 0.000555, 0.000638, 0.000522, 0.000497, 0.000499, 0.000455, 0.000424, 0.000369, 0.000325, 0.00038, 0.00041, 0.000427, 0.000442, 0.00041, 0.000366, 0.000361, 0.000317, 0.000336, 0.000264, 0.000271, 0.000261, 0.000249],
+    "surface_down_w_m2": [0.014933, 0.040841, 0.077512, 0.124292, 0.180402, 0.244748, 0.316561, 0.39491, 0.479069, 0.568215, 0.661521, 0.758643, 0.858511, 0.960676, 1.064832, 1.169622, 1.275689, 1.381162, 1.48635, 1.591867, 1.695306, 1.798377, 1.897156, 1.996808, 2.093494, 2.184495, 2.276794, 2.366074, 2.446625, 2.530279, 2.603897, 2.68315, 2.749356, 2.816672, 2.88416, 2.908633, 2.988682, 3.004039, 3.061486, 2.837471, 2.978258, 3.091115, 2.930551, 3.000208, 3.163809, 2.822833, 2.798294, 2.696427, 2.217633, 2.981041, 2.814057, 2.466164, 1.768558, 2.490763, 1.781755, 2.280399, 2.373286, 2.789212, 3.176266, 3.198362, 3.226123, 3.204876, 3.196709, 3.176861, 3.151251, 3.119392, 3.087008, 3.050889, 3.008806, 2.963683, 2.915693, 2.808496, 2.788579, 2.523811, 1.80677, 0.937448, 0.627658, 0.383078, 0.855898, 0.389262, 0.214602, 0.148541, 0.100414, 0.175256, 0.199754, 0.066996, 0.098369, 0.113619, 0.05512, 0.089781, 0.089591, 0.143888, 0.119296, 0.19546, 0.142127, 0.115985, 0.216057, 0.113706, 0.134252, 0.278042, 0.478696, 0.592441, 0.62535, 0.532505, 0.74201, 0.4058, 0.262422, 0.176991, 0.106812, 0.108863, 0.076059, 0.08443, 0.150311, 0.093873, 0.125444, 0.121026, 0.191654, 0.163979, 0.127468, 0.052832, 0.259646, 0.238544, 0.178807, 0.390487, 0.424955, 0.659218, 0.614919, 0.56592, 0.585748, 0.641611, 0.618844, 0.463718, 0.524028, 0.538047, 0.523054, 0.569768, 0.55971, 0.519717, 0.538628, 0.51125, 0.49999, 0.48781, 0.473364, 0.454648, 0.444416, 0.427794, 0.415346, 0.400668, 0.388676, 0.37638, 0.363601, 0.352021, 0.339624, 0.328146, 0.317169, 0.305644, 0.294735, 0.281898, 0.272521, 0.263685, 0.255254, 0.246867, 0.238252, 0.230313, 0.222282, 0.214002, 0.206764, 0.199888, 0.192528, 0.185585, 0.178935, 0.170917, 0.166287, 0.160125, 0.153535, 0.147798, 0.142899, 0.136512, 0.132647, 0.125645, 0.112906, 0.116138, 0.111304, 0.108127, 0.084697, 0.092951, 0.074417, 0.072819, 0.072337, 0.066254, 0.072792, 0.05693, 0.03768, 0.061083, 0.031814, 0.042815, 0.012951, 0.023349, 0.035996, 0.014851, 0.026191, 0.015917, 0.010954, 0.026198, 0.023616, 0.029822, 0.026699, 0.016801, 0.013927, 0.010556, 0.012032, 0.010459, 0.00869, 0.004461, 0.006961, 0.008802, 0.010723, 0.016419, 0.020541, 0.022789, 0.023103, 0.021287, 0.023234, 0.022573, 0.021742, 0.020914, 0.020121, 0.019311, 0.018727, 0.018046, 0.017357, 0.016671, 0.016003, 0.015355, 0.014738, 0.014144, 0.01356, 0.012798, 0.010151, 0.007666, 0.006065, 0.005064, 0.004357, 0.003808, 0.003155, 0.002533, 0.002236, 0.001697, 0.001275, 0.000942, 0.000803, 0.000685, 0.000759, 0.000993, 0.000984, 0.00066, 0.001064, 0.000767, 0.000372, 0.000302, 0.000148, 0.000286, 0.000265, 0.000194, 0.000215, 0.00019, 0.000195, 0.000133, 0.000168, 7.4e-05, 0.000224, 0.000398, 8.5e-05, 0.000126, 0.000174, 0.000138, 0.000187, 0.000227, 0.000236, 0.00019, 0.000193, 0.000269, 0.00011, 8.3e-05, 9.6e-05, 0.000141, 0.000169, 0.00016, 0.00022, 0.000236, 0.000274, 0.000241, 0.000426, 0.000259, 0.000341, 0.00034, 0.000401, 0.000386, 0.000325, 0.000398, 0.000779, 0.00039, 0.000487, 0.000211, 0.000354, 0.000422, 0.000302, 0.000368, 0.000365, 0.000436, 0.000456, 0.000349, 0.000223, 0.000131, 8.1e-05, 0.000118, 0.000172, 0.000142, 0.000184, 0.000119, 0.000236, 0.000193, 0.000189, 0.000167]
+   }
+  }
+ ]
+}

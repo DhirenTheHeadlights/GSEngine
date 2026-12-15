@@ -19,17 +19,12 @@ export namespace gse::ide::analysis {
 	};
 
 	enum class symbol_index_failure {
-		none [[= symbol_index_failure_info{
-			.text = "none",
-		}]],
+		none [[= symbol_index_failure_info{ .text = "none" }]],
 		launch [[= symbol_index_failure_info{
 			.text = "compiler launch failed",
 			.retryable = true,
 		}]],
-		timeout [[= symbol_index_failure_info{
-			.text = "compiler timed out",
-			.retryable = true,
-		}]],
+		timeout [[= symbol_index_failure_info{ .text = "compiler timed out", .retryable = true }]],
 		compiler [[= symbol_index_failure_info{
 			.text = "compiler exited with an error",
 			.retryable = true,
@@ -152,7 +147,7 @@ auto gse::ide::analysis::describe(const symbol_index_failure failure) -> std::st
 namespace gse::ide::analysis {
 	enum class plugin_records {
 		symbols,
-		symbols_and_audit
+		symbols_and_audit,
 	};
 
 	struct plugin_run {
@@ -187,12 +182,14 @@ auto gse::ide::analysis::run_plugin(const compilation_entry& entry, const symbol
 	const std::filesystem::path token_temp = process::temporary_path("symbols", "txt");
 	const std::filesystem::path sarif_temp = process::temporary_path("symbols", "sarif");
 	const std::filesystem::path dependency_temp = process::temporary_path("symbols", "d");
-	const auto _ = make_scope_exit([&] {
-		std::error_code ec;
-		std::filesystem::remove(token_temp, ec);
-		std::filesystem::remove(sarif_temp, ec);
-		std::filesystem::remove(dependency_temp, ec);
-	});
+	const auto _ = make_scope_exit(
+		[&] {
+			std::error_code ec;
+			std::filesystem::remove(token_temp, ec);
+			std::filesystem::remove(sarif_temp, ec);
+			std::filesystem::remove(dependency_temp, ec);
+		}
+	);
 
 	std::string command_line = entry.command.command_line;
 	command_line += gse::analysis::plugin_arguments({
@@ -230,7 +227,12 @@ auto gse::ide::analysis::run_plugin(const compilation_entry& entry, const symbol
 	}
 
 	if (!run) {
-		out.failure = run.error() == process::run_error::timed_out ? symbol_index_failure::timeout : symbol_index_failure::launch;
+		if (run.error() == process::run_error::timed_out) {
+			out.failure = symbol_index_failure::timeout;
+		}
+		else {
+			out.failure = symbol_index_failure::launch;
+		}
 	}
 	else if (*run != 0) {
 		out.failure = symbol_index_failure::compiler;
@@ -244,7 +246,9 @@ auto gse::ide::analysis::run_plugin(const compilation_entry& entry, const symbol
 		if (sarif_in) {
 			sarif_stream << sarif_in.rdbuf();
 		}
-		const std::vector<gse::analysis::diagnostic> diagnostics = gse::analysis::parse_sarif(sarif_stream.str());
+		const std::vector<gse::analysis::diagnostic> diagnostics = gse::analysis::parse_sarif(
+			sarif_stream.str()
+		);
 		if (!diagnostics.empty()) {
 			if (gcc_diagnostics::is_module_unavailable(diagnostics)) {
 				out.failure = symbol_index_failure::module_unavailable;
@@ -268,9 +272,16 @@ auto gse::ide::analysis::run_plugin(const compilation_entry& entry, const symbol
 			if (raw.size() > 400) {
 				raw.resize(400);
 			}
-			out.failure_detail = raw.empty()
-				? std::format("compiler exit code {}", run.value_or(-1))
-				: std::format("compiler exit code {}: {}", run.value_or(-1), raw);
+			if (raw.empty()) {
+				out.failure_detail = std::format("compiler exit code {}", run.value_or(-1));
+			}
+			else {
+				out.failure_detail = std::format(
+					"compiler exit code {}: {}",
+					run.value_or(-1),
+					raw
+				);
+			}
 		}
 		else {
 			out.failure_detail = describe(out.failure);
@@ -284,7 +295,12 @@ auto gse::ide::analysis::symbol_index_builder::run_one(const compilation_entry& 
 }
 
 auto gse::ide::analysis::symbol_index_builder::audit_one(const compilation_entry& entry, const symbol_request& request, std::stop_token cancel) -> tu_audit {
-	plugin_run run = run_plugin(entry, request, plugin_records::symbols_and_audit, std::move(cancel));
+	plugin_run run = run_plugin(
+		entry,
+		request,
+		plugin_records::symbols_and_audit,
+		std::move(cancel)
+	);
 	return {
 		.symbols = std::move(run.symbols),
 		.highlights = gse::analysis::parse_semantic_tokens(run.text),

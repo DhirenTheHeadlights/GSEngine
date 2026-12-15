@@ -122,7 +122,11 @@ auto gse::registry::create(const std::string_view name) -> id {
 }
 
 auto gse::registry::activate(const id owner) -> void {
-	assert(m_inactive.contains(owner), "Cannot activate entity with id {}: it is not inactive.", owner);
+	assert(
+		m_inactive.contains(owner),
+		"Cannot activate entity with id {}: it is not inactive.",
+		owner
+	);
 
 	m_inactive.erase(owner);
 	m_active.insert(owner);

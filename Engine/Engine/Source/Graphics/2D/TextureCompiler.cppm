@@ -1,23 +1,21 @@
 export module gse.graphics:texture_compiler;
 
-import std;
-
-import gse.os;
-import gse.assets;
-import gse.gpu;
 import gse.assert;
-import gse.log;
-import gse.core;
-import gse.containers;
-import gse.time;
+import gse.assets;
 import gse.concurrency;
+import gse.containers;
+import gse.core;
 import gse.diag;
 import gse.ecs;
+import gse.gpu;
+import gse.log;
+import gse.os;
+import gse.time;
+import std;
 
 import :texture;
 
 export namespace gse {
-
 	auto bake(
 		const std::filesystem::path& src,
 		texture::baked& out
@@ -25,7 +23,6 @@ export namespace gse {
 }
 
 namespace gse {
-
 	auto read_texture_profile(
 		const std::filesystem::path& src
 	) -> texture::profile;
@@ -34,7 +31,12 @@ namespace gse {
 auto gse::bake(const std::filesystem::path& src, texture::baked& out) -> bool {
 	auto image_data = image::load(src);
 	if (image_data.pixels.empty()) {
-		log::println(log::level::warning, log::category::assets, "Failed to load texture '{}', skipping", src.generic_display_string());
+		log::println(
+			log::level::warning,
+			log::category::assets,
+			"Failed to load texture '{}', skipping",
+			src.generic_display_string()
+		);
 		return false;
 	}
 

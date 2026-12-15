@@ -1,11 +1,10 @@
 export module gse.runtime:crash_report;
 
-import std;
-
 import gse.config;
 import gse.log;
 import gse.meta;
 import gse.stacktrace;
+import std;
 
 export namespace gse {
 	constexpr std::string_view crash_report_extension = ".crash";
@@ -25,7 +24,11 @@ namespace gse {
 }
 
 auto gse::crash_report_path() -> std::filesystem::path {
-	return config::crash_dir() / std::format("{}{}", log::active_file().stem(), crash_report_extension);
+	return config::crash_dir() / std::format(
+		"{}{}",
+		log::active_file().stem(),
+		crash_report_extension
+	);
 }
 
 auto gse::binary_identity() -> std::string {
@@ -46,14 +49,25 @@ auto gse::write_crash_report(const crash_record& record) -> std::filesystem::pat
 	std::error_code ec;
 	std::filesystem::create_directories(config::crash_dir(), ec);
 	if (ec) {
-		log::println(log::level::error, log::category::general, "crash report: {} could not be created ({})", config::crash_dir(), ec.message());
+		log::println(
+			log::level::error,
+			log::category::general,
+			"crash report: {} could not be created ({})",
+			config::crash_dir(),
+			ec.message()
+		);
 		return {};
 	}
 
 	const std::filesystem::path path = crash_report_path();
 	std::ofstream out(path, std::ios::trunc);
 	if (!out) {
-		log::println(log::level::error, log::category::general, "crash report: {} could not be opened for writing", path);
+		log::println(
+			log::level::error,
+			log::category::general,
+			"crash report: {} could not be opened for writing",
+			path
+		);
 		return {};
 	}
 
@@ -71,7 +85,12 @@ auto gse::write_crash_report(const crash_record& record) -> std::filesystem::pat
 	}
 
 	if (!out.flush()) {
-		log::println(log::level::error, log::category::general, "crash report: {} was not written in full", path);
+		log::println(
+			log::level::error,
+			log::category::general,
+			"crash report: {} was not written in full",
+			path
+		);
 		return {};
 	}
 	return path;

@@ -1,8 +1,7 @@
 export module gse.os:player_input;
 
-import std;
-
 import gse.core;
+import std;
 
 import :actions;
 

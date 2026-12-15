@@ -1,8 +1,7 @@
 export module gse.gpu_profile:session;
 
-import std;
-
 import gse.math;
+import std;
 
 export namespace gse::gpu_profile {
 	constexpr bool compiled_in =
@@ -44,7 +43,7 @@ export namespace gse::gpu_profile {
 		start_failed [[= status_remedy{
 			.text = "the SDK refused the session; the preceding gpu_perf line names the call that failed",
 		}]],
-		running
+		running,
 	};
 
 	struct session_settings {

@@ -34,7 +34,6 @@ export namespace gse::gpu {
 		time_t<std::uint64_t> m_refresh_interval{};
 		std::uint64_t m_samples_seen = 0;
 		std::uint64_t m_samples_used = 0;
-		std::uint32_t m_multiple = 0;
 		std::uint32_t m_observes_since_use = 0;
 		std::uint32_t m_window_observes = 0;
 		std::uint64_t m_window_seen = 0;
@@ -71,11 +70,9 @@ auto gse::gpu::present_pacer::observe(const std::span<const past_present_timing>
 				if (id_delta == 1 && m_refresh_interval > time_t<std::uint64_t>{}) {
 					const auto multiple = std::max(1.f, std::round(per_frame / time(m_refresh_interval)));
 					m_interval = time(m_refresh_interval) * multiple;
-					m_multiple = static_cast<std::uint32_t>(multiple);
 				}
 				else {
 					m_interval = per_frame;
-					m_multiple = 0;
 				}
 
 				constexpr float alpha = 0.1f;
@@ -93,7 +90,6 @@ auto gse::gpu::present_pacer::observe(const std::span<const past_present_timing>
 
 	if (++m_observes_since_use > stale_observe_limit) {
 		m_interval = time{};
-		m_multiple = 0;
 	}
 
 	if (++m_window_observes >= health_window_observes) {

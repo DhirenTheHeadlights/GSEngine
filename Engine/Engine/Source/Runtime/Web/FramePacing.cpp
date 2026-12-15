@@ -1,12 +1,11 @@
 module gse.runtime:frame_pacing_platform;
 
-import std;
-
-import :frame_pacing;
-
 import gse.core;
 import gse.math;
 import gse.time;
+import std;
+
+import :frame_pacing;
 
 auto gse::pace_sleep_until(frame_pacing& pacing, const time_t<double, seconds> target) -> void {
 	const auto wait = target - system_clock::now<time_t<double, seconds>>();

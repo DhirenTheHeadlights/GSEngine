@@ -55,7 +55,7 @@ export namespace gse {
 		channel_write,
 		shared_view,
 		optional_shared_view,
-		resource
+		resource,
 	};
 
 	struct hook_signature {
@@ -265,7 +265,10 @@ auto gse::resolve_run_arg(context& ctx, S& state) -> decltype(auto) {
 	}
 	else {
 		auto* resource = static_cast<U*>(ctx.m_resources.resources_ptr(id_of<U>()));
-		assert(resource != nullptr, "external resource not found; register it with register_external_resource");
+		assert(
+			resource != nullptr,
+			"external resource not found; register it with register_external_resource"
+		);
 		if constexpr (is_read_resource_arg_v<Arg>) {
 			return static_cast<const U&>(*resource);
 		}

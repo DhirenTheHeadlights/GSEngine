@@ -1,15 +1,14 @@
 export module gse.graphics:mesh;
 
+import gse.assert;
+import gse.assets;
+import gse.gpu;
+import gse.math;
+import gse.os;
 import std;
 
 import :material;
 import :shared_shaders;
-
-import gse.assert;
-import gse.os;
-import gse.assets;
-import gse.gpu;
-import gse.math;
 
 export namespace gse {
 	struct vertex {
@@ -65,8 +64,7 @@ export namespace gse {
 			mesh_data&& data
 		);
 		mesh(std::vector<vertex> vertices, std::vector<std::uint32_t> indices, const material& mat = {})
-			: m_vertices(std::move(vertices)), m_indices(std::move(indices)), m_material(mat) {
-		}
+			: m_vertices(std::move(vertices)), m_indices(std::move(indices)), m_material(mat) {}
 
 		auto initialize(
 			gpu::context::data& ctx
@@ -124,8 +122,10 @@ export namespace gse {
 }
 
 gse::mesh::mesh(mesh_data&& data)
-	: m_vertices(std::move(data.vertices)), m_indices(std::move(data.indices)), m_material(data.material), m_meshlets(std::move(data.meshlets)) {
-}
+	: m_vertices(std::move(data.vertices))
+	, m_indices(std::move(data.indices))
+	, m_material(data.material)
+	, m_meshlets(std::move(data.meshlets)) {}
 
 auto gse::mesh::initialize(gpu::context::data& ctx) -> void {
 	if (m_vertices.empty() || m_indices.empty()) {
@@ -145,7 +145,7 @@ auto gse::mesh::initialize(gpu::context::data& ctx) -> void {
 		{
 			.size = vertex_buffer_size,
 			.usage = { gpu::buffer_flag::storage, gpu::buffer_flag::transfer_dst,
-				gpu::buffer_flag::acceleration_structure_build_input }
+				gpu::buffer_flag::acceleration_structure_build_input },
 		},
 		"mesh.vertex"
 	);
@@ -154,7 +154,7 @@ auto gse::mesh::initialize(gpu::context::data& ctx) -> void {
 		{
 			.size = index_buffer_size,
 			.usage = { gpu::buffer_flag::index, gpu::buffer_flag::storage, gpu::buffer_flag::transfer_dst,
-				gpu::buffer_flag::acceleration_structure_build_input }
+				gpu::buffer_flag::acceleration_structure_build_input },
 		},
 		"mesh.index"
 	);
@@ -169,25 +169,17 @@ auto gse::mesh::initialize(gpu::context::data& ctx) -> void {
 		ml.count = static_cast<std::uint32_t>(m_meshlets.descriptors.size());
 
 		ml.vertex_storage = ctx.device->create_buffer(
-			{
-				.size = vertex_buffer_size,
-				.stride = sizeof(vertex),
-				.usage = storage_dst,
-			},
+			{ .size = vertex_buffer_size, .stride = sizeof(vertex), .usage = storage_dst },
 			"mesh.meshlet.vertex_storage"
 		);
 		ml.descriptors = ctx.device->create_buffer<meshlet_descriptor>(
 			m_meshlets.descriptors.size(),
-			{
-				.usage = storage_dst,
-			},
+			{ .usage = storage_dst },
 			"mesh.meshlet.descriptors"
 		);
 		ml.vertices = ctx.device->create_buffer<std::uint32_t>(
 			m_meshlets.vertex_indices.size(),
-			{
-				.usage = storage_dst,
-			},
+			{ .usage = storage_dst },
 			"mesh.meshlet.vertices"
 		);
 		ml.triangles = ctx.device->create_buffer(
@@ -200,20 +192,26 @@ auto gse::mesh::initialize(gpu::context::data& ctx) -> void {
 		);
 		ml.bounds = ctx.device->create_buffer<meshlet_bounds>(
 			m_meshlets.bounds.size(),
-			{
-				.usage = storage_dst,
-			},
+			{ .usage = storage_dst },
 			"mesh.meshlet.bounds"
 		);
 
 		m_meshlet_gpu = std::move(ml);
 
-		uploads.push_back({ &m_meshlet_gpu->vertex_storage, m_vertices.data(), vertex_buffer_size });
-		uploads.push_back({ &m_meshlet_gpu->descriptors, m_meshlets.descriptors.data(), sizeof(meshlet_descriptor) * m_meshlets.descriptors.size() });
-		uploads.push_back({ &m_meshlet_gpu->vertices, m_meshlets.vertex_indices.data(), sizeof(std::uint32_t) * m_meshlets.vertex_indices.size() });
+		uploads.push_back(
+			{ &m_meshlet_gpu->vertex_storage, m_vertices.data(), vertex_buffer_size }
+		);
+		uploads.push_back(
+			{ &m_meshlet_gpu->descriptors, m_meshlets.descriptors.data(), sizeof(meshlet_descriptor) * m_meshlets.descriptors.size() }
+		);
+		uploads.push_back(
+			{ &m_meshlet_gpu->vertices, m_meshlets.vertex_indices.data(), sizeof(std::uint32_t) * m_meshlets.vertex_indices.size() }
+		);
 		uploads.push_back({ &m_meshlet_gpu->triangles, m_meshlets.triangles.data(), tri_size });
 		uploads
-			.push_back({ &m_meshlet_gpu->bounds, m_meshlets.bounds.data(), sizeof(meshlet_bounds) * m_meshlets.bounds.size() });
+			.push_back(
+				{ &m_meshlet_gpu->bounds, m_meshlets.bounds.data(), sizeof(meshlet_bounds) * m_meshlets.bounds.size() }
+			);
 	}
 
 	m_upload_token = gpu::upload_to_buffers(*ctx.device, uploads);
@@ -311,7 +309,7 @@ auto gse::generate_bounding_box_mesh(const vec3<displacement> upper, const vec3<
 		return {
 			.position = position,
 			.normal = { 0.0f, 0.0f, 0.0f },
-			.tex_coords = { 0.0f, 0.0f }
+			.tex_coords = { 0.0f, 0.0f },
 		};
 	};
 
@@ -365,10 +363,7 @@ auto gse::generate_bounding_box_mesh(const vec3<displacement> upper, const vec3<
 		3 // Top face
 	};
 
-	return mesh_data{
-		.vertices = vertices,
-		.indices = indices
-	};
+	return mesh_data{ .vertices = vertices, .indices = indices };
 }
 
 auto gse::build_runtime_meshlets(const std::vector<vertex>& vertices, const std::vector<std::uint32_t>& indices) -> meshlet_data {
@@ -425,7 +420,7 @@ auto gse::build_runtime_meshlets(const std::vector<vertex>& vertices, const std:
 			.center = centroid,
 			.radius = max_dist,
 			.cone_axis = cone_axis,
-			.cone_cutoff = cone_cutoff
+			.cone_cutoff = cone_cutoff,
 		};
 	};
 
@@ -438,13 +433,21 @@ auto gse::build_runtime_meshlets(const std::vector<vertex>& vertices, const std:
 			.vertex_offset = static_cast<std::uint32_t>(result.vertex_indices.size()),
 			.triangle_offset = static_cast<std::uint32_t>(result.triangles.size()),
 			.vertex_count = static_cast<std::uint32_t>(current_vertices.size()),
-			.triangle_count = static_cast<std::uint32_t>(current_triangles.size() / 3)
+			.triangle_count = static_cast<std::uint32_t>(current_triangles.size() / 3),
 		};
 
 		const auto bounds = compute_bounds(desc);
 
-		result.vertex_indices.insert(result.vertex_indices.end(), current_vertices.begin(), current_vertices.end());
-		result.triangles.insert(result.triangles.end(), current_triangles.begin(), current_triangles.end());
+		result.vertex_indices.insert(
+			result.vertex_indices.end(),
+			current_vertices.begin(),
+			current_vertices.end()
+		);
+		result.triangles.insert(
+			result.triangles.end(),
+			current_triangles.begin(),
+			current_triangles.end()
+		);
 		result.descriptors.push_back(desc);
 		result.bounds.push_back(bounds);
 
@@ -469,10 +472,9 @@ auto gse::build_runtime_meshlets(const std::vector<vertex>& vertices, const std:
 
 		std::uint8_t local_tri[3];
 		for (int j = 0; j < 3; ++j) {
-			auto [it, inserted] =
-				local_vertex_map.emplace(
-					tri_indices[j],
-					static_cast<std::uint8_t>(current_vertices.size())
+			auto [it, inserted] = local_vertex_map.emplace(
+				tri_indices[j],
+				static_cast<std::uint8_t>(current_vertices.size())
 				);
 			if (inserted) {
 				current_vertices.push_back(tri_indices[j]);

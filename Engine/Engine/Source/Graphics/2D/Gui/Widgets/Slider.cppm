@@ -109,7 +109,17 @@ export namespace gse::gui {
 		};
 		static auto draw(draw_context& ctx, params p, id& hot, id& active, id&) -> void {
 			if (p.rect) {
-				draw::slider_in_rect(ctx, *p.rect, ids::make(p.name), p.value, p.min, p.max, hot, active, p.value_label);
+				draw::slider_in_rect(
+					ctx,
+					*p.rect,
+					ids::make(p.name),
+					p.value,
+					p.min,
+					p.max,
+					hot,
+					active,
+					p.value_label
+				);
 				return;
 			}
 			draw::slider(ctx, std::string(p.name), p.value, p.min, p.max, hot, active);
@@ -179,7 +189,11 @@ auto gse::gui::draw::slider_in_rect(const draw_context& ctx, const rectf& rect, 
 		ctx.hit_regions->block_text_selection(rect);
 	}
 
-	interaction::grab_active(active_widget_id, widget_id, hot_widget_id == widget_id && ctx.mouse_pressed_for(rect));
+	interaction::grab_active(
+		active_widget_id,
+		widget_id,
+		hot_widget_id == widget_id && ctx.mouse_pressed_for(rect)
+	);
 	interaction::release_active(active_widget_id, widget_id, ctx.mouse_released());
 }
 
@@ -188,7 +202,15 @@ auto gse::gui::draw::slider(const draw_context& ctx, const std::string& name, T&
 	std::array value_ptrs = { &value };
 	const std::array min_values = { min };
 	const std::array max_values = { max };
-	slider_row<T, 1>(ctx, name, value_ptrs, min_values, max_values, hot_widget_id, active_widget_id);
+	slider_row<T, 1>(
+		ctx,
+		name,
+		value_ptrs,
+		min_values,
+		max_values,
+		hot_widget_id,
+		active_widget_id
+	);
 }
 
 template <gse::internal::is_quantity T, auto Unit>
@@ -203,7 +225,15 @@ auto gse::gui::draw::slider(const draw_context& ctx, const std::string& name, T&
 	name_with_unit += " (";
 	name_with_unit += unit_name;
 	name_with_unit += ")";
-	slider_row<T, 1>(ctx, name_with_unit, value_ptrs, min_values, max_values, hot_widget_id, active_widget_id);
+	slider_row<T, 1>(
+		ctx,
+		name_with_unit,
+		value_ptrs,
+		min_values,
+		max_values,
+		hot_widget_id,
+		active_widget_id
+	);
 }
 
 template <typename T, std::size_t N>
@@ -219,7 +249,15 @@ auto gse::gui::draw::slider(const draw_context& ctx, const std::string& name, ve
 		max_values[i] = max[i];
 	}
 
-	slider_row<T, N>(ctx, name, value_ptrs, min_values, max_values, hot_widget_id, active_widget_id);
+	slider_row<T, N>(
+		ctx,
+		name,
+		value_ptrs,
+		min_values,
+		max_values,
+		hot_widget_id,
+		active_widget_id
+	);
 }
 
 template <gse::internal::is_quantity T, std::size_t N, auto Unit>
@@ -241,7 +279,15 @@ auto gse::gui::draw::slider(const draw_context& ctx, const std::string& name, ve
 	name_with_unit += " (";
 	name_with_unit += unit_name;
 	name_with_unit += ")";
-	slider_row<T, N>(ctx, name_with_unit, value_ptrs, min_values, max_values, hot_widget_id, active_widget_id);
+	slider_row<T, N>(
+		ctx,
+		name_with_unit,
+		value_ptrs,
+		min_values,
+		max_values,
+		hot_widget_id,
+		active_widget_id
+	);
 }
 
 template <typename T>
@@ -303,10 +349,7 @@ auto gse::gui::draw::slider_box(const draw_context& ctx, const rectf& rect, cons
 	else {
 		std::format_to(std::back_inserter(value_str), "{}", value_u);
 	}
-	draw::label(ctx, rect, value_str, skin.value, {
-		.color = skin.value_color,
-		.clip_rect = rect,
-	});
+	draw::label(ctx, rect, value_str, skin.value, { .color = skin.value_color, .clip_rect = rect });
 }
 
 template <typename T, std::size_t N>
@@ -331,10 +374,13 @@ auto gse::gui::draw::slider_row(const draw_context& ctx, const std::string& name
 		}
 	);
 
-	draw::label(ctx, label_rect, name, sty.slider.label, {
-		.color = sty.slider.label_color,
-		.clip_rect = label_rect,
-	});
+	draw::label(
+		ctx,
+		label_rect,
+		name,
+		sty.slider.label,
+		{ .color = sty.slider.label_color, .clip_rect = label_rect }
+	);
 
 	std::array<spec, N> box_specs;
 	box_specs.fill(spec::flex());
@@ -369,7 +415,11 @@ auto gse::gui::draw::slider_row(const draw_context& ctx, const std::string& name
 		ctx.hit_regions->block_text_selection(value_area);
 	}
 
-	interaction::grab_active(active_widget_id, hot_widget_id, hot_is_ours && ctx.mouse_pressed_for(value_area));
+	interaction::grab_active(
+		active_widget_id,
+		hot_widget_id,
+		hot_is_ours && ctx.mouse_pressed_for(value_area)
+	);
 
 	interaction::release_active(
 		active_widget_id,

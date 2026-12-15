@@ -1,10 +1,9 @@
 export module gse.graphics:primitive_specs;
 
-import std;
-
 import gse.core;
 import gse.ecs;
 import gse.math;
+import std;
 
 export namespace gse {
 	struct material_spec {

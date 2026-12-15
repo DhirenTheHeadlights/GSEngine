@@ -1,10 +1,9 @@
 export module gse.audio:spatial;
 
-import std;
-
 import gse.core;
 import gse.math;
 import gse.physics;
+import std;
 
 import :mixer;
 

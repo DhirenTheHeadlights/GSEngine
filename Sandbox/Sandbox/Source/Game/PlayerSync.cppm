@@ -1,7 +1,7 @@
 export module sandbox:player_sync;
 
-import std;
 import gse;
+import std;
 
 import :character_controller;
 import :characters;
@@ -38,7 +38,9 @@ export namespace sandbox::player_sync {
 		gse::shared_view<gse::world_system::data> world_d,
 		gse::shared_view<gse::asset::data> assets_d,
 		gse::read<gse::skeleton_instance_component> skeletons,
-		gse::channel_write<gse::physics::set_request<^^gse::physics::motion_component::body>, gse::physics::set_request<^^gse::physics::motion_component::current_velocity>, gse::physics::set_request<^^gse::physics::motion_component::angular_velocity>> physics_out,
+		gse::channel_write<gse::physics::set_request<^^gse::physics::motion_component::body>,
+		gse::physics::set_request<^^gse::physics::motion_component::current_velocity>,
+		gse::physics::set_request<^^gse::physics::motion_component::angular_velocity>> physics_out,
 		gse::read<gse::physics::motion_component> motions,
 		gse::write<gse::physics::motor_component> motors,
 		gse::write<gse::physics::kinematic_target_component> kinematic_targets,
@@ -83,7 +85,12 @@ auto sandbox::player_sync::run(gse::context& ctx, data& d, const gse::channel_re
 		}
 
 		auto& track = d.remotes[state.entity];
-		const auto at = std::ranges::lower_bound(track.samples, state.server_step, std::ranges::less{}, &remote_sample::server_step);
+		const auto at = std::ranges::lower_bound(
+			track.samples,
+			state.server_step,
+			std::ranges::less{},
+			&remote_sample::server_step
+		);
 		if (at == track.samples.end() || at->server_step != state.server_step) {
 			track.samples.insert(
 				at,
@@ -113,9 +120,12 @@ auto sandbox::player_sync::run(gse::context& ctx, data& d, const gse::channel_re
 		}
 	}
 
-	std::erase_if(d.remotes, [&](const auto& entry) {
-		return entry.second.previous_motion && !motions.find(entry.first);
-	});
+	std::erase_if(
+		d.remotes,
+		[&](const auto& entry) {
+			return entry.second.previous_motion && !motions.find(entry.first);
+		}
+	);
 
 	for (auto& [entity, track] : d.remotes) {
 		if (track.samples.empty()) {
@@ -161,7 +171,12 @@ auto sandbox::player_sync::run(gse::context& ctx, data& d, const gse::channel_re
 			continue;
 		}
 
-		const auto after = std::ranges::upper_bound(track.samples, d.playback_step, std::ranges::less{}, [](const remote_sample& s) { return static_cast<double>(s.server_step); });
+		const auto after = std::ranges::upper_bound(
+			track.samples,
+			d.playback_step,
+			std::ranges::less{},
+			[](const remote_sample& s) { return static_cast<double>(s.server_step); }
+		);
 		if (after == track.samples.begin() || after == track.samples.end()) {
 			++d.remote_starved;
 		}
@@ -169,9 +184,7 @@ auto sandbox::player_sync::run(gse::context& ctx, data& d, const gse::channel_re
 		const auto& b = after == track.samples.end() ? track.samples.back() : *after;
 		const auto& a = after == track.samples.begin() ? track.samples.front() : *std::prev(after);
 		const auto span = static_cast<double>(b.server_step) - static_cast<double>(a.server_step);
-		const float alpha = span > 0.0
-			? static_cast<float>(std::clamp((d.playback_step - static_cast<double>(a.server_step)) / span, 0.0, 1.0))
-			: 0.f;
+		const float alpha = span > 0.0 ? static_cast<float>(std::clamp((d.playback_step - static_cast<double>(a.server_step)) / span, 0.0, 1.0)) : 0.f;
 
 		target->position = gse::lerp(a.position, b.position, alpha);
 		target->orientation = gse::normalize(gse::slerp(a.orientation, b.orientation, alpha));
@@ -183,10 +196,18 @@ auto sandbox::player_sync::run(gse::context& ctx, data& d, const gse::channel_re
 
 		if (auto* player = d.clips ? players.find(character_of(entity)) : nullptr) {
 			const auto local = gse::inverse_rotate_vector(target->orientation, velocity);
-			const gse::vec2f blend_input(-static_cast<float>(local.x() / defaults.run_speed), static_cast<float>(local.z() / defaults.run_speed));
+			const gse::vec2f blend_input(
+				-static_cast<float>(local.x() / defaults.run_speed),
+				static_cast<float>(local.z() / defaults.run_speed)
+			);
 			const auto speed = gse::magnitude(velocity);
 			const float tier = speed > (defaults.walk_speed + defaults.run_speed) * 0.5f ? 1.f : 0.f;
-			player->layer_count = gse::animation::blend_weights(*d.clips, blend_input, tier, player->layers);
+			player->layer_count = gse::animation::blend_weights(
+				*d.clips,
+				blend_input,
+				tier,
+				player->layers
+			);
 			player->desired_speed = speed;
 			player->playing = true;
 		}

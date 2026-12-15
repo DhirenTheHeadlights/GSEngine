@@ -17,6 +17,8 @@ export namespace gse::frame_demand {
 
 	auto request_redraw() -> void;
 
+	auto request_tick() -> void;
+
 	auto request_frame_at(
 		time_t<double, seconds> deadline
 	) -> void;
@@ -27,7 +29,9 @@ export namespace gse::frame_demand {
 		time floor
 	) -> time;
 
-	auto consume_redraw() -> void;
+	[[nodiscard]] auto take_tick() -> bool;
+
+	[[nodiscard]] auto take_redraw() -> bool;
 }
 
 namespace gse::frame_demand {
@@ -36,6 +40,9 @@ namespace gse::frame_demand {
 	auto no_deadline() -> deadline;
 
 	inline std::atomic<bool> redraw_pending{ true };
+	inline std::atomic<bool> tick_pending{ true };
+
+	auto wake() -> void;
 	inline std::atomic<deadline> next_deadline{ no_deadline() };
 	inline std::atomic<waker> installed_waker{ nullptr };
 }
@@ -52,11 +59,20 @@ auto gse::frame_demand::clear_waker() -> void {
 	installed_waker.store(nullptr, std::memory_order_release);
 }
 
-auto gse::frame_demand::request_redraw() -> void {
-	redraw_pending.store(true, std::memory_order_release);
+auto gse::frame_demand::wake() -> void {
 	if (const waker fn = installed_waker.load(std::memory_order_acquire)) {
 		fn();
 	}
+}
+
+auto gse::frame_demand::request_redraw() -> void {
+	redraw_pending.store(true, std::memory_order_release);
+	wake();
+}
+
+auto gse::frame_demand::request_tick() -> void {
+	tick_pending.store(true, std::memory_order_release);
+	wake();
 }
 
 auto gse::frame_demand::request_frame_at(const deadline target) -> void {
@@ -66,7 +82,7 @@ auto gse::frame_demand::request_frame_at(const deadline target) -> void {
 }
 
 auto gse::frame_demand::active() -> bool {
-	return redraw_pending.load(std::memory_order_acquire);
+	return redraw_pending.load(std::memory_order_acquire) || tick_pending.load(std::memory_order_acquire);
 }
 
 auto gse::frame_demand::wait_budget(const time floor) -> time {
@@ -81,6 +97,10 @@ auto gse::frame_demand::wait_budget(const time floor) -> time {
 	return std::min(time(target - now), floor);
 }
 
-auto gse::frame_demand::consume_redraw() -> void {
-	redraw_pending.store(false, std::memory_order_release);
+auto gse::frame_demand::take_tick() -> bool {
+	return tick_pending.exchange(false, std::memory_order_acq_rel);
+}
+
+auto gse::frame_demand::take_redraw() -> bool {
+	return redraw_pending.exchange(false, std::memory_order_acq_rel);
 }

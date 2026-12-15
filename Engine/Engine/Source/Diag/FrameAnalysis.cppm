@@ -1,11 +1,10 @@
 export module gse.diag:frame_analysis;
 
-import std;
-
 import gse.core;
 import gse.math;
 import gse.meta;
 import gse.time;
+import std;
 
 import :profile_aggregator;
 import :profile_summary;
@@ -16,7 +15,7 @@ export namespace gse::profile {
 		work,
 		wait,
 		wake,
-		untraced
+		untraced,
 	};
 
 	constexpr std::uint32_t untagged = std::numeric_limits<std::uint32_t>::max();
@@ -224,21 +223,28 @@ auto gse::profile::build_timelines(const report_frame& frame, const interval& wi
 		}
 	}
 
-	std::ranges::sort(scratch.order, [&](const std::uint32_t a, const std::uint32_t b) {
-		const report_node& na = frame.nodes[a];
-		const report_node& nb = frame.nodes[b];
-		if (na.trace_id != nb.trace_id) {
-			return na.trace_id < nb.trace_id;
+	std::ranges::sort(
+		scratch.order,
+		[&](const std::uint32_t a, const std::uint32_t b) {
+			const report_node& na = frame.nodes[a];
+			const report_node& nb = frame.nodes[b];
+			if (na.trace_id != nb.trace_id) {
+				return na.trace_id < nb.trace_id;
+			}
+			if (na.start != nb.start) {
+				return na.start < nb.start;
+			}
+			return na.stop > nb.stop;
 		}
-		if (na.start != nb.start) {
-			return na.start < nb.start;
-		}
-		return na.stop > nb.stop;
-	});
+	);
 
-	std::ranges::sort(scratch.finished, {}, [&](const std::uint32_t i) {
-		return clip(frame.nodes[i], window).stop;
-	});
+	std::ranges::sort(
+		scratch.finished,
+		{},
+		[&](const std::uint32_t i) {
+			return clip(frame.nodes[i], window).stop;
+		}
+	);
 
 	const auto same_thread = [&](const std::uint32_t a, const std::uint32_t b) {
 		return frame.nodes[a].trace_id == frame.nodes[b].trace_id;
@@ -252,11 +258,7 @@ auto gse::profile::build_timelines(const report_frame& frame, const interval& wi
 		trace::tick_step cursor = window.start;
 		const auto emit = [&](const trace::tick_step until, const std::uint32_t owner) {
 			if (until > cursor) {
-				timeline.segments.push_back({
-					.start = cursor,
-					.stop = until,
-					.owner = owner,
-				});
+				timeline.segments.push_back({ .start = cursor, .stop = until, .owner = owner });
 				cursor = until;
 			}
 		};
@@ -319,10 +321,7 @@ auto gse::profile::walk_critical_path(const report_frame& frame, const interval&
 
 		if (owner != no_owner && frame.nodes[owner].kind == trace::span_kind::work) {
 			scratch.path.push_back({
-				.key = {
-					.tag = tag,
-					.step = path_step::work,
-				},
+				.key = { .tag = tag, .step = path_step::work },
 				.duration = held,
 				.node = owner,
 			});
@@ -332,10 +331,7 @@ auto gse::profile::walk_critical_path(const report_frame& frame, const interval&
 
 		if (owner == no_owner && tid == main_tid) {
 			scratch.path.push_back({
-				.key = {
-					.tag = untagged,
-					.step = path_step::untraced,
-				},
+				.key = { .tag = untagged, .step = path_step::untraced },
 				.duration = held,
 				.node = no_owner,
 			});
@@ -343,18 +339,12 @@ auto gse::profile::walk_critical_path(const report_frame& frame, const interval&
 			continue;
 		}
 
-		const interval blocked = {
-			.start = segment.start,
-			.stop = t,
-		};
+		const interval blocked = { .start = segment.start, .stop = t };
 
 		if (const auto release = latest_release(frame, window, scratch.finished, tid, blocked)) {
 			const trace::tick_step released = clip(frame.nodes[*release], window).stop;
 			scratch.path.push_back({
-				.key = {
-					.tag = tag,
-					.step = path_step::wake,
-				},
+				.key = { .tag = tag, .step = path_step::wake },
 				.duration = sample_time(t - released),
 				.node = owner,
 			});
@@ -364,10 +354,7 @@ auto gse::profile::walk_critical_path(const report_frame& frame, const interval&
 		}
 
 		scratch.path.push_back({
-			.key = {
-				.tag = tag,
-				.step = path_step::wait,
-			},
+			.key = { .tag = tag, .step = path_step::wait },
 			.duration = held,
 			.node = owner,
 		});
@@ -376,14 +363,17 @@ auto gse::profile::walk_critical_path(const report_frame& frame, const interval&
 }
 
 auto gse::profile::accumulate_stages(const report_frame& frame, const interval& window, const std::size_t frame_index, const std::size_t frame_count, frame_scratch& scratch, frame_series& series) -> void {
-	std::ranges::sort(scratch.order, [&](const std::uint32_t a, const std::uint32_t b) {
-		const report_node& na = frame.nodes[a];
-		const report_node& nb = frame.nodes[b];
-		if (na.tag != nb.tag) {
-			return na.tag < nb.tag;
+	std::ranges::sort(
+		scratch.order,
+		[&](const std::uint32_t a, const std::uint32_t b) {
+			const report_node& na = frame.nodes[a];
+			const report_node& nb = frame.nodes[b];
+			if (na.tag != nb.tag) {
+				return na.tag < nb.tag;
+			}
+			return na.start < nb.start;
 		}
-		return na.start < nb.start;
-	});
+	);
 
 	const auto same_tag = [&](const std::uint32_t a, const std::uint32_t b) {
 		return frame.nodes[a].tag == frame.nodes[b].tag;
@@ -435,9 +425,7 @@ auto gse::profile::tag_label(const report_file& file, const std::uint32_t tag) -
 }
 
 auto gse::profile::analyze_frames(const report_file& file) -> frame_analysis {
-	frame_analysis analysis{
-		.frames = file.recorded.size(),
-	};
+	frame_analysis analysis{ .frames = file.recorded.size() };
 	if (file.recorded.empty()) {
 		return analysis;
 	}
@@ -446,9 +434,13 @@ auto gse::profile::analyze_frames(const report_file& file) -> frame_analysis {
 
 	std::vector<std::size_t> by_elapsed(frame_count);
 	std::ranges::iota(by_elapsed, std::size_t{ 0 });
-	std::ranges::sort(by_elapsed, {}, [&](const std::size_t i) {
-		return file.recorded[i].elapsed;
-	});
+	std::ranges::sort(
+		by_elapsed,
+		{},
+		[&](const std::size_t i) {
+			return file.recorded[i].elapsed;
+		}
+	);
 	analysis.dag_frame = by_elapsed[frame_count / 2];
 
 	frame_scratch scratch;
@@ -518,10 +510,7 @@ auto gse::profile::analyze_frames(const report_file& file) -> frame_analysis {
 	std::ranges::sort(analysis.stages, std::ranges::greater{}, &stage_row::self_mean);
 
 	for (auto& [tid, values] : series.busy) {
-		analysis.threads.push_back({
-			.tid = tid,
-			.busy_mean = stats_of(std::move(values)).mean,
-		});
+		analysis.threads.push_back({ .tid = tid, .busy_mean = stats_of(std::move(values)).mean });
 	}
 	std::ranges::sort(analysis.threads, std::ranges::greater{}, &thread_row::busy_mean);
 
@@ -533,7 +522,11 @@ auto gse::profile::write_path_verdict(std::ofstream& out, const frame_analysis& 
 		return;
 	}
 
-	out << std::format("critical path over {} recorded frames (mean {:.2f:ms}):", analysis.frames, analysis.frame_mean);
+	out << std::format(
+		"critical path over {} recorded frames (mean {:.2f:ms}):",
+		analysis.frames,
+		analysis.frame_mean
+	);
 	for (const path_step step : enum_values<path_step>()) {
 		sample_time total{};
 		for (const path_row& row : analysis.path) {
@@ -541,7 +534,12 @@ auto gse::profile::write_path_verdict(std::ofstream& out, const frame_analysis& 
 				total += row.mean;
 			}
 		}
-		out << std::format("    {} {:.2f:ms} ({:.0f}%)", step, total, total / analysis.frame_mean * 100.0);
+		out << std::format(
+			"    {} {:.2f:ms} ({:.0f}%)",
+			step,
+			total,
+			total / analysis.frame_mean * 100.0
+		);
 	}
 	out << "\n";
 }
@@ -562,7 +560,16 @@ auto gse::profile::write_frame_analysis(std::ofstream& out, const report_file& f
 		tag_width = std::max(tag_width, tag_label(file, row.tag).size());
 	}
 
-	const auto path_header = std::format("{:<{}} {:>9} {:>13} {:>13} {:>13} {:>8}", "tag", tag_width, "step", "mean", "p50", "p95", "% frame");
+	const auto path_header = std::format(
+		"{:<{}} {:>9} {:>13} {:>13} {:>13} {:>8}",
+		"tag",
+		tag_width,
+		"step",
+		"mean",
+		"p50",
+		"p95",
+		"% frame"
+	);
 	out << path_header << '\n';
 	out << std::string(path_header.size(), '-') << '\n';
 	for (const path_row& row : analysis.path | std::views::take(analysis_row_limit)) {
@@ -588,7 +595,16 @@ auto gse::profile::write_frame_analysis(std::ofstream& out, const report_file& f
 		tag_width = std::max(tag_width, tag_label(file, row.tag).size());
 	}
 
-	const auto stage_header = std::format("{:<{}} {:>13} {:>13} {:>13} {:>13} {:>7}", "tag", tag_width, "wall", "wall p50", "wall p95", "self", "par");
+	const auto stage_header = std::format(
+		"{:<{}} {:>13} {:>13} {:>13} {:>13} {:>7}",
+		"tag",
+		tag_width,
+		"wall",
+		"wall p50",
+		"wall p95",
+		"self",
+		"par"
+	);
 	out << stage_header << '\n';
 	out << std::string(stage_header.size(), '-') << '\n';
 	for (const stage_row& row : analysis.stages | std::views::take(analysis_row_limit)) {

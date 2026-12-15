@@ -1,7 +1,7 @@
 export module sandbox:main_menu_screen;
 
-import std;
 import gse;
+import std;
 
 import :network_screen;
 import :world_catalog;
@@ -117,8 +117,7 @@ auto sandbox::detail_metrics_of(const gse::gui::draw_context& ctx) -> detail_met
 }
 
 sandbox::main_menu_screen::main_menu_screen(const gse::shared_view<gse::world_system::data> world, const gse::shared_view<gse::network::data> net, const gse::save::registry& save_reg, gse::channel_write<gse::activate_scene_request, gse::deactivate_active_scene_request, gse::reset_active_scene_request, gse::gui::push_screen_request, gse::gui::pop_screen_request, gse::network::connect_request, gse::network::refresh_servers_request, gse::network::refresh_server_info_request, gse::network::ping_request, gse::network::remember_server_request, gse::network::forget_server_request, gse::settings::change_request, gse::settings::override_request, gse::gui::popout_toggle> channels)
-	: m_world(world), m_net(net), m_save_reg(&save_reg), m_channels(std::move(channels)) {
-}
+	: m_world(world), m_net(net), m_save_reg(&save_reg), m_channels(std::move(channels)) {}
 
 auto sandbox::main_menu_screen::title() const -> std::string_view {
 	return "Sandbox";
@@ -174,7 +173,10 @@ auto sandbox::main_menu_screen::draw_backdrop(gse::gui::draw_context& ctx, const
 	if (m_world.active_scene.has_value()) {
 		const gse::vec4f scrim = sty.modal.scrim.fill;
 		ctx.sprites.push_back({
-			.rect = gse::rect_t<gse::vec2f>::from_position_size({ 0.f, viewport_size.y() }, viewport_size),
+			.rect = gse::rect_t<gse::vec2f>::from_position_size(
+				{ 0.f, viewport_size.y() },
+				viewport_size
+			),
 			.color = { gse::vec3f(scrim), scrim.w() * eased_progress() },
 			.texture = ctx.blank_texture,
 			.layer = gse::render_layer::popup,
@@ -194,9 +196,12 @@ auto sandbox::main_menu_screen::refresh_status() -> void {
 
 	m_status.worlds = worlds;
 	m_status.connection = connection;
-	m_status.text = connection == gse::network::client::state::connected
-		? std::format("{} worlds, joined", worlds)
-		: std::format("{} worlds", worlds);
+	if (connection == gse::network::client::state::connected) {
+		m_status.text = std::format("{} worlds, joined", worlds);
+	}
+	else {
+		m_status.text = std::format("{} worlds", worlds);
+	}
 }
 
 auto sandbox::main_menu_screen::draw_header(gse::gui::builder& ui, const gse::rect_t<gse::vec2f>& rect) -> void {
@@ -215,27 +220,33 @@ auto sandbox::main_menu_screen::draw_header(gse::gui::builder& ui, const gse::re
 		lo::valign::center
 	);
 
-	gui::draw::label(ctx, rect, title(), sty.screen.caption, {
-		.color = sty.screen.caption_color,
-		.clip_rect = rect,
-	});
+	gui::draw::label(
+		ctx,
+		rect,
+		title(),
+		sty.screen.caption,
+		{ .color = sty.screen.caption_color, .clip_rect = rect }
+	);
 
 	const auto status_band = lo::inset_per_side(rect, 0.f, quit.width() + sty.padding, 0.f, 0.f);
 
 	gui::label_spec status_spec = sty.screen.entry_path;
 	status_spec.h = lo::halign::end;
 
-	gui::draw::label(ctx, status_band, m_status.text, status_spec, {
-		.color = sty.color_text_secondary,
-		.clip_rect = status_band,
-	});
+	gui::draw::label(
+		ctx,
+		status_band,
+		m_status.text,
+		status_spec,
+		{ .color = sty.color_text_secondary, .clip_rect = status_band }
+	);
 
 	if (ui.draw<gui::button>({
-			.text = "Quit",
-			.rect = quit,
-			.key = "##sandbox_quit",
-			.glyph = gui::symbol::close(),
-		})) {
+		.text = "Quit",
+		.rect = quit,
+		.key = "##sandbox_quit",
+		.glyph = gui::symbol::close(),
+	})) {
 		gse::shutdown();
 	}
 
@@ -265,10 +276,13 @@ auto sandbox::main_menu_screen::draw_group(gse::gui::builder& ui, const world_gr
 		{ rect.width(), heading_height }
 	);
 
-	gui::draw::label(ctx, heading, info.heading, sty.section.title, {
-		.color = sty.section.title_color,
-		.clip_rect = rect,
-	});
+	gui::draw::label(
+		ctx,
+		heading,
+		info.heading,
+		sty.section.title,
+		{ .color = sty.section.title_color, .clip_rect = rect }
+	);
 
 	ctx.layout_cursor.y() -= heading_height + sty.padding * group_heading_gap;
 
@@ -294,13 +308,13 @@ auto sandbox::main_menu_screen::draw_group(gse::gui::builder& ui, const world_gr
 		);
 
 		if (ui.draw<sandbox::ui::world_tile>({
-				.rect = tile,
-				.label = entry.label,
-				.key = entry.name,
-				.diagram = entry.diagram,
-				.selected = static_cast<std::size_t>(index) == m_selected,
-				.live = entry.name == live,
-			})) {
+			.rect = tile,
+			.label = entry.label,
+			.key = entry.name,
+			.diagram = entry.diagram,
+			.selected = static_cast<std::size_t>(index) == m_selected,
+			.live = entry.name == live,
+		})) {
 			m_selected = static_cast<std::size_t>(index);
 		}
 	}
@@ -362,7 +376,12 @@ auto sandbox::main_menu_screen::draw_detail(gse::gui::builder& ui, gse::gui::nav
 	const float primary_width = sty.accent_button_min_width;
 	const float secondary_count = selection_live ? 4.f : 2.f;
 	const float row_width = primary_width + (secondary_width + gap) * secondary_count;
-	const auto row = lo::align_in(rect, { row_width, sty.button_height }, lo::halign::end, lo::valign::center);
+	const auto row = lo::align_in(
+		rect,
+		{ row_width, sty.button_height },
+		lo::halign::end,
+		lo::valign::center
+	);
 
 	const detail_metrics metrics = detail_metrics_of(ctx);
 	const auto band = lo::inset_per_side(rect, sty.padding, row_width + gap, sty.padding, 0.f);
@@ -381,15 +400,21 @@ auto sandbox::main_menu_screen::draw_detail(gse::gui::builder& ui, gse::gui::nav
 		}
 	);
 
-	gui::draw::label(ctx, hero, entry.name, sty.screen.title, {
-		.color = sty.screen.title_color,
-		.clip_rect = rect,
-	});
+	gui::draw::label(
+		ctx,
+		hero,
+		entry.name,
+		sty.screen.title,
+		{ .color = sty.screen.title_color, .clip_rect = rect }
+	);
 
-	gui::draw::label(ctx, blurb, entry.blurb, sty.screen.note, {
-		.color = sty.color_text_secondary,
-		.clip_rect = rect,
-	});
+	gui::draw::label(
+		ctx,
+		blurb,
+		entry.blurb,
+		sty.screen.note,
+		{ .color = sty.color_text_secondary, .clip_rect = rect }
+	);
 
 	float x = row.left();
 	const auto slot = [&x, &row, gap](const float width) -> gse::rect_t<gse::vec2f> {
@@ -402,61 +427,56 @@ auto sandbox::main_menu_screen::draw_detail(gse::gui::builder& ui, gse::gui::nav
 	};
 
 	if (ui.draw<gui::button>({
-			.text = selection_live ? "Resume" : "Play",
-			.rect = slot(primary_width),
-			.key = "##sandbox_play",
-			.glyph = gui::symbol::play(),
-			.role = gui::button_role::accent,
-		})) {
+		.text = selection_live ? "Resume" : "Play",
+		.rect = slot(primary_width),
+		.key = "##sandbox_play",
+		.glyph = gui::symbol::play(),
+		.role = gui::button_role::accent,
+	})) {
 		if (!selection_live) {
-			m_channels.push<gse::activate_scene_request>({
-				.scene_id = scene_id_for(entry.name),
-			});
+			m_channels.push<gse::activate_scene_request>({ .scene_id = scene_id_for(entry.name) });
 		}
 		n.pop();
 	}
 
 	if (selection_live && ui.draw<gui::button>({
-			.text = "Restart",
-			.rect = slot(secondary_width),
-			.key = "##sandbox_restart",
-			.glyph = gui::symbol::restart(),
-		})) {
+		.text = "Restart",
+		.rect = slot(secondary_width),
+		.key = "##sandbox_restart",
+		.glyph = gui::symbol::restart(),
+	})) {
 		m_channels.push<gse::reset_active_scene_request>({});
 	}
 
 	if (selection_live && ui.draw<gui::button>({
-			.text = "Stop",
-			.rect = slot(secondary_width),
-			.key = "##sandbox_stop",
-			.glyph = gui::symbol::stop(),
-			.role = gui::button_role::danger,
-		})) {
+		.text = "Stop",
+		.rect = slot(secondary_width),
+		.key = "##sandbox_stop",
+		.glyph = gui::symbol::stop(),
+		.role = gui::button_role::danger,
+	})) {
 		m_channels.push<gse::deactivate_active_scene_request>({});
 	}
 
 	if (ui.draw<gui::button>({
-			.text = "Network",
-			.rect = slot(secondary_width),
-			.key = "##sandbox_network",
-			.glyph = gui::symbol::terminal(),
-		})) {
+		.text = "Network",
+		.rect = slot(secondary_width),
+		.key = "##sandbox_network",
+		.glyph = gui::symbol::terminal(),
+	})) {
 		n.push<network_screen>(m_net, m_channels);
 	}
 
 	if (ui.draw<gui::button>({
-			.text = "Settings",
-			.rect = slot(secondary_width),
-			.key = "##sandbox_settings",
-			.glyph = gui::symbol::gear(),
-		})) {
+		.text = "Settings",
+		.rect = slot(secondary_width),
+		.key = "##sandbox_settings",
+		.glyph = gui::symbol::gear(),
+	})) {
 		n.push<gui::settings_screen>(
 			std::cref(*m_save_reg),
 			gse::settings::panel_writer(m_channels),
-			gui::settings_screen_config{
-				.title = "Engine Settings",
-				.opaque = true,
-			}
+			gui::settings_screen_config{ .title = "Engine Settings", .opaque = true }
 		);
 	}
 }

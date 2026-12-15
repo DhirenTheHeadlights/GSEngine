@@ -25,7 +25,7 @@ export namespace gse {
 		pinned,
 		structural,
 		reordered_read,
-		output
+		output,
 	};
 
 	struct dep_reason {
@@ -168,7 +168,6 @@ export namespace gse {
 
 		[[nodiscard]] auto settled() const -> bool;
 	};
-
 }
 
 template <typename T>

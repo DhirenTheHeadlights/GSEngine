@@ -8,7 +8,7 @@ export namespace gse::network {
 	enum struct session_role : std::uint8_t {
 		offline,
 		client,
-		dedicated
+		dedicated,
 	};
 
 	struct config {

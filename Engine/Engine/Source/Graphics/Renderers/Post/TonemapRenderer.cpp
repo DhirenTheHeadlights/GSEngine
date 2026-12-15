@@ -1,8 +1,16 @@
 module gse.graphics:tonemap_renderer_impl;
 
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.math;
+import gse.meta;
+import gse.time;
 import std;
 
-import :tonemap_renderer;
 import :atmosphere_renderer;
 import :bloom_renderer;
 import :depth_prepass_renderer;
@@ -12,18 +20,8 @@ import :render_targets;
 import :sdf_grid_renderer;
 import :sky_renderer;
 import :taa_renderer;
+import :tonemap_renderer;
 import :world_text_renderer;
-
-
-import gse.gpu;
-import gse.gpu_record;
-import gse.core;
-import gse.containers;
-import gse.concurrency;
-import gse.ecs;
-import gse.math;
-import gse.meta;
-import gse.time;
 
 namespace gse::renderer::tonemap {
 	constexpr std::uint32_t histogram_tile = 4;
@@ -112,8 +110,14 @@ namespace gse::renderer::tonemap {
 
 	using histogram_entry = histogram_entry_for<std::uint32_t, "Compute/exposure_histogram">;
 	using exposure_entry = exposure_entry_for<std::uint32_t, "Compute/exposure_update">;
-	using atomic_histogram_entry = histogram_entry_for<shaders::atomic_u32, "Compute/exposure_histogram_atomic">;
-	using atomic_exposure_entry = exposure_entry_for<shaders::atomic_u32, "Compute/exposure_update_atomic">;
+	using atomic_histogram_entry = histogram_entry_for<
+		shaders::atomic_u32,
+		"Compute/exposure_histogram_atomic"
+	>;
+	using atomic_exposure_entry = exposure_entry_for<
+		shaders::atomic_u32,
+		"Compute/exposure_update_atomic"
+	>;
 
 	template <typename HistogramEntry, typename ExposureEntry>
 	auto record_exposure(
@@ -165,14 +169,11 @@ auto gse::renderer::tonemap::record_exposure(const channel_write<gpu::render_pas
 		.pipeline(d.histogram_pipeline)
 		.after<^^forward::frame, ^^sky::frame, ^^physics_debug::frame, ^^sdf_grid::frame, ^^world_text::frame, ^^taa::frame>();
 	histogram_rec.template dispatch<HistogramEntry>(
-		{
-			.active_extent = ext,
-		},
-		{
-			.histogram_source = d.hdr_view,
-			.histogram_out = d.histogram_buffers[frame_index],
-		},
-		gpu::group_count<HistogramEntry>(vec2u{ (ext.x() + histogram_tile - 1u) / histogram_tile, (ext.y() + histogram_tile - 1u) / histogram_tile })
+		{ .active_extent = ext },
+		{ .histogram_source = d.hdr_view, .histogram_out = d.histogram_buffers[frame_index] },
+		gpu::group_count<HistogramEntry>(
+			vec2u{ (ext.x() + histogram_tile - 1u) / histogram_tile, (ext.y() + histogram_tile - 1u) / histogram_tile }
+		)
 	);
 
 	auto exposure_rec = co_await gpu::pass<^^exposure_pass>(pass_out)
@@ -180,10 +181,7 @@ auto gse::renderer::tonemap::record_exposure(const channel_write<gpu::render_pas
 		.after<^^histogram_pass>();
 	exposure_rec.template dispatch<ExposureEntry>(
 		exposure_push,
-		{
-			.histogram_in = d.histogram_buffers[frame_index],
-			.exposure_out = d.exposure_buffer,
-		},
+		{ .histogram_in = d.histogram_buffers[frame_index], .exposure_out = d.exposure_buffer },
 		vec3u{ 1u, 1u, 1u }
 	);
 }
@@ -193,8 +191,14 @@ auto gse::renderer::tonemap::init(context& ctx, const shared_view<gpu::context::
 	{
 		gpu::program_batch batch(*gpu_s.device);
 		batch.add(d.pipeline, entry::pod);
-		batch.add(d.histogram_pipeline, d.typed_atomics ? atomic_histogram_entry::pod : histogram_entry::pod);
-		batch.add(d.exposure_pipeline, d.typed_atomics ? atomic_exposure_entry::pod : exposure_entry::pod);
+		batch.add(
+			d.histogram_pipeline,
+			d.typed_atomics ? atomic_histogram_entry::pod : histogram_entry::pod
+		);
+		batch.add(
+			d.exposure_pipeline,
+			d.typed_atomics ? atomic_exposure_entry::pod : exposure_entry::pod
+		);
 	}
 
 	d.sampler = gpu_s.device->register_sampler(gpu::linear_clamp_sampler);
@@ -202,10 +206,7 @@ auto gse::renderer::tonemap::init(context& ctx, const shared_view<gpu::context::
 	for (std::size_t i = 0; i < per_frame_resource<gpu::buffer>::frames_in_flight; ++i) {
 		d.histogram_buffers[i] = gpu_s.device->create_buffer<std::uint32_t>(
 			histogram_bins,
-			{
-				.usage = gpu::buffer_flag::storage,
-				.writable = true,
-			},
+			{ .usage = gpu::buffer_flag::storage, .writable = true },
 			"tonemap.histogram"
 		);
 		d.histogram_buffers[i].host_zero();
@@ -213,10 +214,7 @@ auto gse::renderer::tonemap::init(context& ctx, const shared_view<gpu::context::
 
 	d.exposure_buffer = gpu_s.device->create_buffer<float>(
 		1,
-		{
-			.usage = gpu::buffer_flag::storage,
-			.writable = true,
-		},
+		{ .usage = gpu::buffer_flag::storage, .writable = true },
 		"tonemap.exposure"
 	);
 	d.exposure_buffer.host_write(d.exposure);
@@ -250,10 +248,11 @@ auto gse::renderer::tonemap::frame(const context& ctx, shared_view<gpu::context:
 	if (d.auto_exposure) {
 		const auto dt = system_clock::dt<time>();
 		const exposure_limits limits{};
-		const float daylight = dot(atm_state.sun_color * atm_state.sun_transmittance, limits.luminance_weights);
-		const irradiance incident = d.incident_metering
-			? atm_state.sun_intensity * daylight * (std::max(atm_state.sun_direction.y(), 0.f) + atm_state.sun_ambient_strength)
-			: irradiance{};
+		const float daylight = dot(
+			atm_state.sun_color * atm_state.sun_transmittance,
+			limits.luminance_weights
+		);
+		const irradiance incident = d.incident_metering ? atm_state.sun_intensity * daylight * (std::max(atm_state.sun_direction.y(), 0.f) + atm_state.sun_ambient_strength) : irradiance{};
 		const irradiance card_luminance = limits.middle_grey * incident / std::numbers::pi_v<float>;
 
 		const exposure_push_constants exposure_push{
@@ -267,10 +266,22 @@ auto gse::renderer::tonemap::frame(const context& ctx, shared_view<gpu::context:
 			.incident_luminance = card_luminance,
 		};
 		if (d.typed_atomics) {
-			co_await record_exposure<atomic_histogram_entry, atomic_exposure_entry>(pass_out, d, ext, frame_index, exposure_push);
+			co_await record_exposure<atomic_histogram_entry, atomic_exposure_entry>(
+				pass_out,
+				d,
+				ext,
+				frame_index,
+				exposure_push
+			);
 		}
 		else {
-			co_await record_exposure<histogram_entry, exposure_entry>(pass_out, d, ext, frame_index, exposure_push);
+			co_await record_exposure<histogram_entry, exposure_entry>(
+				pass_out,
+				d,
+				ext,
+				frame_index,
+				exposure_push
+			);
 		}
 	}
 

@@ -31,6 +31,7 @@ import :point_light;
 import :render_targets;
 import :skin_renderer;
 import :spot_light;
+import :surface_cover_renderer;
 import :texture;
 import :settings;
 
@@ -41,7 +42,7 @@ namespace gse::renderer::forward {
 	};
 
 	using surface_pass = gpu::specs<
-		gpu::types<shaders::common::shader_types, shaders::forward::shader_types, shaders::raster_shadow::shader_types>,
+		gpu::types<shaders::common::shader_types, shaders::forward::shader_types, shaders::raster_shadow::shader_types, type_pack<surface_cover::cover_cell>>,
 		gpu::push_constant<meshlet_push_constants>,
 		gpu::color_targets<gpu::color_format::hdr>,
 		gpu::depth<true, false, gpu::compare_op::greater_or_equal>
@@ -124,7 +125,7 @@ auto gse::renderer::forward::init(context& ctx, const shared_view<gpu::context::
 	return {};
 }
 
-auto gse::renderer::forward::frame(context& ctx, shared_view<gpu::context::data> gpu_s, data& d, const channel_write<gpu::render_pass_request> pass_out, const channel_read<geometry_collector::render_data> geometry_in, shared_view<camera_latch::data> latch_s, shared_view<geometry_collector::data> gc_r, shared_view<light_culling::data> lc_r, shared_view<atmosphere::data> atm_state, shared_view<cloud::data> cloud_state, const std::optional<shared_view<gi_probe::data>> gi_s, read<directional_light_component> dir_lights, read<spot_light_component> spot_lights, read<point_light_component> point_lights, read<physics::transform_component> transforms, const channel_read<camera::temporal_reset_request> reset_in, const shared_view<lighting::data> lighting_s, const channel_read<lighting_source::ray_traced_scene, lighting_source::raster_shadows, lighting_source::screen_ambient_occlusion, lighting_source::screen_reflections> lighting_in) -> async::task<> {
+auto gse::renderer::forward::frame(context& ctx, shared_view<gpu::context::data> gpu_s, data& d, const channel_write<gpu::render_pass_request> pass_out, const channel_read<geometry_collector::render_data> geometry_in, shared_view<camera_latch::data> latch_s, shared_view<geometry_collector::data> gc_r, shared_view<light_culling::data> lc_r, shared_view<atmosphere::data> atm_state, shared_view<cloud::data> cloud_state, const std::optional<shared_view<gi_probe::data>> gi_s, const std::optional<shared_view<surface_cover::data>> cover_s, read<directional_light_component> dir_lights, read<spot_light_component> spot_lights, read<point_light_component> point_lights, read<physics::transform_component> transforms, const channel_read<camera::temporal_reset_request> reset_in, const shared_view<lighting::data> lighting_s, const channel_read<lighting_source::ray_traced_scene, lighting_source::raster_shadows, lighting_source::screen_ambient_occlusion, lighting_source::screen_reflections> lighting_in) -> async::task<> {
 	d.surface.reset();
 	if (!reset_in.of<camera::temporal_reset_request>().empty()) {
 		d.frame_counter = 0;
@@ -220,8 +221,8 @@ auto gse::renderer::forward::frame(context& ctx, shared_view<gpu::context::data>
 	surface_frame surface{
 		.camera_ubo = latch_s.camera_buffers[frame_index].slot(),
 		.lights = d.light_buffers[frame_index].slot(),
-		.light_index_list = gpu_s.device->buffer_slot(lc_r.light_index_list_buffers[frame_index]),
-		.tile_light_table = gpu_s.device->buffer_slot(lc_r.tile_light_table_buffers[frame_index]),
+		.light_index_list = gpu_s.device->buffer_slot(lc_r.light_index_list_buffers[frame_index].handle()),
+		.tile_light_table = gpu_s.device->buffer_slot(lc_r.tile_light_table_buffers[frame_index].handle()),
 		.aerial_perspective = atm_state.ap_volume.sampled_slot(),
 		.gi_atlas = gi_s ? gi_s->irradiance_atlas.sampled_slot() : gpu::bindless_slot{},
 		.ap_sampler = atm_state.lut_sampler_bindless.slot(),
@@ -234,6 +235,10 @@ auto gse::renderer::forward::frame(context& ctx, shared_view<gpu::context::data>
 		.sky_view = atm_state.sky_view_lut.sampled_slot(),
 		.sky_view_sampler = atm_state.sky_view_sampler_bindless.slot(),
 	};
+	const bool covered = cover_s && cover_s->active;
+	if (covered) {
+		surface.surface_cover = cover_s->cover.slot();
+	}
 	if (ray_traced) {
 		const auto& scene = *d.ray_traced_scene;
 		surface.scene_tlas = gpu::make_acceleration_structure_arg(scene.tlas_addresses[frame_index], scene.tlas_slots[frame_index]);
@@ -264,6 +269,10 @@ auto gse::renderer::forward::frame(context& ctx, shared_view<gpu::context::data>
 		.sun_ambient = atm_state.sun_ambient_strength * atm_state.sun_intensity,
 		.shadow_cutoff = d.shadow_cutoff,
 		.frame_counter = d.frame_counter,
+		.cover_min = covered ? cover_s->min : vec2<position>{},
+		.cover_size = covered ? cover_s->size : vec2<length>{},
+		.cover_cells = covered ? cover_s->cells : vec2u{},
+		.cover_enabled = covered ? 1u : 0u,
 	};
 	d.surface = surface;
 
@@ -291,7 +300,7 @@ auto gse::renderer::forward::frame(context& ctx, shared_view<gpu::context::data>
 		)
 		.depth(gpu::load_depth())
 		.after(technique_passes)
-		.after<^^light_culling::frame, ^^light_view_pass, ^^depth_prepass::frame, ^^atmosphere::ap_compute_pass, ^^gi_probe::frame, ^^skin::deform_pass, ^^cloud::cloud_shadow_pass>();
+		.after<^^light_culling::frame, ^^light_view_pass, ^^depth_prepass::frame, ^^atmosphere::ap_compute_pass, ^^gi_probe::frame, ^^skin::deform_pass, ^^cloud::cloud_shadow_pass, ^^surface_cover::cover_pass>();
 	rec.set_viewport(ext);
 	rec.set_scissor(ext);
 

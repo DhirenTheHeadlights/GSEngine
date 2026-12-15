@@ -263,6 +263,15 @@ export namespace gse::gpu {
 			gpu::handle<query_pool> pool
 		) -> void;
 
+		auto retire_buffer(
+			gpu::handle<buffer> buffer
+		) -> void;
+
+		auto retire_image(
+			gpu::handle<image> image,
+			gpu::handle<image_view> view
+		) -> void;
+
 		[[nodiscard]] auto semaphore_counter_value(
 			gpu::handle<semaphore> semaphore
 		) const -> std::uint64_t;
@@ -709,6 +718,14 @@ auto gse::gpu::vulkan_device_backend::retire_query_pool(const gpu::handle<query_
 	device_config.retire(pool);
 }
 
+auto gse::gpu::vulkan_device_backend::retire_buffer(const gpu::handle<buffer> buffer) -> void {
+	device_config.retire(buffer);
+}
+
+auto gse::gpu::vulkan_device_backend::retire_image(const gpu::handle<image> image, const gpu::handle<image_view> view) -> void {
+	device_config.retire(image, view);
+}
+
 auto gse::gpu::vulkan_device_backend::semaphore_counter_value(const gpu::handle<semaphore> semaphore) const -> std::uint64_t {
 	return device_config.semaphore_counter_value(semaphore);
 }
@@ -900,14 +917,6 @@ auto gse::gpu::vulkan_device_backend::capabilities() const -> backend_capabiliti
 
 auto gse::gpu::vulkan_device_backend::collect_garbage() -> void {
 	device_config.collect_garbage();
-}
-
-auto gse::gpu::vulkan_device_backend::make_video_encoder_backend(const encode_desc& desc) -> std::unique_ptr<video_encoder_backend> {
-	const auto caps = vulkan::video_encoder::probe(device_config, queue);
-	if (!caps.available) {
-		return nullptr;
-	}
-	return std::make_unique<video_encoder_backend>(vulkan::video_encoder::create(device_config, queue, desc, caps));
 }
 
 auto gse::gpu::create_vulkan_device_backend(const std::optional<shared_view<window::data>> win, const bool validation_layers_enabled, device_settings& cfg) -> expected<vulkan_backend_creation> {

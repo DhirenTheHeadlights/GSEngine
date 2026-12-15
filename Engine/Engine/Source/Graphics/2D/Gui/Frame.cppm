@@ -51,7 +51,7 @@ namespace gse::gui {
 	auto begin_viewport_frame(
 		data& d,
 		viewport_state& vp,
-		shared_view<window::data> window_s,
+		const std::optional<shared_view<window::data>>& window_s,
 		vec2f viewport_size,
 		const input::state& input_st
 	) -> void;
@@ -59,7 +59,6 @@ namespace gse::gui {
 	auto update_viewport_interaction(
 		data& d,
 		viewport_state& vp,
-		shared_view<window::data> window_s,
 		shared_view<input::data> input_state
 	) -> void;
 

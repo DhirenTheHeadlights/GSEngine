@@ -2,9 +2,9 @@ export module gse.math:matrix;
 
 import std;
 
-import :vector;
 import :quat;
 import :simd;
+import :vector;
 
 export namespace gse::internal {
 	template <typename M>
@@ -63,8 +63,7 @@ export namespace gse {
 
 		template <internal::is_vec_element OtherE>
 		requires(
-			!std::same_as<Element, OtherE> &&
-			requires(OtherE e) { static_cast<Element>(e); }
+			!std::same_as<Element, OtherE> && requires(OtherE e) { static_cast<Element>(e); }
 		)
 		constexpr mat(
 			const mat<OtherE, Cols, Rows>& other
@@ -105,15 +104,13 @@ export namespace gse {
 		constexpr auto operator+=(
 			this Self& self,
 			const mat<E2, C2, R2>& rhs
-		) -> Self&
-		requires(Cols == C2 && Rows == R2 && internal::are_addable<Element, E2> && std::same_as<internal::add_exposed_t<Element, E2>, Element>);
+		) -> Self& requires(Cols == C2 && Rows == R2 && internal::are_addable<Element, E2> && std::same_as<internal::add_exposed_t<Element, E2>, Element>);
 
 		template <typename Self, internal::is_vec_element E2, std::size_t C2, std::size_t R2>
 		constexpr auto operator-=(
 			this Self& self,
 			const mat<E2, C2, R2>& rhs
-		) -> Self&
-		requires(Cols == C2 && Rows == R2 && internal::are_subtractable<Element, E2> && std::same_as<internal::sub_exposed_t<Element, E2>, Element>);
+		) -> Self& requires(Cols == C2 && Rows == R2 && internal::are_subtractable<Element, E2> && std::same_as<internal::sub_exposed_t<Element, E2>, Element>);
 
 		template <typename Self, internal::is_vec_element S>
 		constexpr auto operator*(
@@ -133,15 +130,13 @@ export namespace gse {
 		constexpr auto operator*=(
 			this Self& self,
 			const S& rhs
-		) -> Self&
-		requires(internal::are_multipliable<Element, S> && std::same_as<internal::mul_exposed_t<Element, S>, Element>);
+		) -> Self& requires(internal::are_multipliable<Element, S> && std::same_as<internal::mul_exposed_t<Element, S>, Element>);
 
 		template <typename Self, internal::is_vec_element S>
 		constexpr auto operator/=(
 			this Self& self,
 			const S& rhs
-		) -> Self&
-		requires(internal::are_divisible<Element, S> && std::same_as<internal::div_exposed_t<Element, S>, Element>);
+		) -> Self& requires(internal::are_divisible<Element, S> && std::same_as<internal::div_exposed_t<Element, S>, Element>);
 
 		template <typename Self>
 		constexpr auto operator-(
@@ -174,7 +169,12 @@ export namespace gse {
 		) const = default;
 	};
 
-	template <internal::is_vec_element S, internal::is_vec_element E, std::size_t Cols, std::size_t Rows>
+	template <
+		internal::is_vec_element S,
+		internal::is_vec_element E,
+		std::size_t Cols,
+		std::size_t Rows
+	>
 	constexpr auto operator*(
 		const S& lhs,
 		const mat<E, Cols, Rows>& rhs
@@ -182,7 +182,8 @@ export namespace gse {
 }
 
 template <gse::internal::is_vec_element Element, std::size_t Cols, std::size_t Rows>
-constexpr gse::mat<Element, Cols, Rows>::mat(const Element& value) : internal::mat_storage<Element, Cols, Rows>{} {
+constexpr gse::mat<Element, Cols, Rows>::mat(const Element& value)
+	: internal::mat_storage<Element, Cols, Rows>{} {
 	for (std::size_t i = 0; i < std::min(Cols, Rows); ++i) {
 		this->data[i][i] = value;
 	}
@@ -190,8 +191,7 @@ constexpr gse::mat<Element, Cols, Rows>::mat(const Element& value) : internal::m
 
 template <gse::internal::is_vec_element Element, std::size_t Cols, std::size_t Rows>
 constexpr gse::mat<Element, Cols, Rows>::mat(const quat_t<value_type>& q)
-requires(internal::is_arithmetic<Element> && ((Cols == 3 && Rows == 3) || (Cols == 4 && Rows == 4)))
-{
+requires(internal::is_arithmetic<Element> && ((Cols == 3 && Rows == 3) || (Cols == 4 && Rows == 4))) {
 	const value_type qx2 = q.x() * q.x();
 	const value_type qy2 = q.y() * q.y();
 	const value_type qz2 = q.z() * q.z();
@@ -403,37 +403,13 @@ constexpr auto gse::mat<Element, Cols, Rows>::determinant() const -> value_type 
 		return r(0, 0) * r(1, 1) - r(1, 0) * r(0, 1);
 	}
 	else if constexpr (Cols == 3) {
-		return r(0, 0) *
-			(r(1, 1) * r(2, 2) -
-			 r(2, 1) * r(1, 2)) -
-			r(1, 0) *
-			(r(0, 1) * r(2, 2) -
-			 r(2, 1) * r(0, 2)) +
-			r(2, 0) *
-			(r(0, 1) * r(1, 2) -
-			 r(1, 1) * r(0, 2));
+		return r(0, 0) * (r(1, 1) * r(2, 2) - r(2, 1) * r(1, 2)) - r(1, 0) * (r(0, 1) * r(2, 2) - r(2, 1) * r(0, 2)) + r(2, 0) * (r(0, 1) * r(1, 2) - r(1, 1) * r(0, 2));
 	}
 	else if constexpr (Cols == 4) {
-		const value_type c0 = r(1, 1) *
-				(r(2, 2) * r(3, 3) -
-				 r(3, 2) * r(2, 3)) -
-			r(1, 2) * (r(2, 1) * r(3, 3) - r(3, 1) * r(2, 3)) +
-			r(1, 3) * (r(2, 1) * r(3, 2) - r(3, 1) * r(2, 2));
-		const value_type c1 = r(1, 0) *
-				(r(2, 2) * r(3, 3) -
-				 r(3, 2) * r(2, 3)) -
-			r(1, 2) * (r(2, 0) * r(3, 3) - r(3, 0) * r(2, 3)) +
-			r(1, 3) * (r(2, 0) * r(3, 2) - r(3, 0) * r(2, 2));
-		const value_type c2 = r(1, 0) *
-				(r(2, 1) * r(3, 3) -
-				 r(3, 1) * r(2, 3)) -
-			r(1, 1) * (r(2, 0) * r(3, 3) - r(3, 0) * r(2, 3)) +
-			r(1, 3) * (r(2, 0) * r(3, 1) - r(3, 0) * r(2, 1));
-		const value_type c3 = r(1, 0) *
-				(r(2, 1) * r(3, 2) -
-				 r(3, 1) * r(2, 2)) -
-			r(1, 1) * (r(2, 0) * r(3, 2) - r(3, 0) * r(2, 2)) +
-			r(1, 2) * (r(2, 0) * r(3, 1) - r(3, 0) * r(2, 1));
+		const value_type c0 = r(1, 1) * (r(2, 2) * r(3, 3) - r(3, 2) * r(2, 3)) - r(1, 2) * (r(2, 1) * r(3, 3) - r(3, 1) * r(2, 3)) + r(1, 3) * (r(2, 1) * r(3, 2) - r(3, 1) * r(2, 2));
+		const value_type c1 = r(1, 0) * (r(2, 2) * r(3, 3) - r(3, 2) * r(2, 3)) - r(1, 2) * (r(2, 0) * r(3, 3) - r(3, 0) * r(2, 3)) + r(1, 3) * (r(2, 0) * r(3, 2) - r(3, 0) * r(2, 2));
+		const value_type c2 = r(1, 0) * (r(2, 1) * r(3, 3) - r(3, 1) * r(2, 3)) - r(1, 1) * (r(2, 0) * r(3, 3) - r(3, 0) * r(2, 3)) + r(1, 3) * (r(2, 0) * r(3, 1) - r(3, 0) * r(2, 1));
+		const value_type c3 = r(1, 0) * (r(2, 1) * r(3, 2) - r(3, 1) * r(2, 2)) - r(1, 1) * (r(2, 0) * r(3, 2) - r(3, 0) * r(2, 2)) + r(1, 2) * (r(2, 0) * r(3, 1) - r(3, 0) * r(2, 1));
 		return r(0, 0) * c0 - r(0, 1) * c1 + r(0, 2) * c2 - r(0, 3) * c3;
 	}
 	else {
@@ -490,12 +466,15 @@ constexpr auto gse::mat<Element, Cols, Rows>::trace() const -> value_type {
 template <gse::internal::is_vec_element Element, std::size_t Cols, std::size_t Rows>
 template <typename Self, gse::internal::is_vec_element E2, std::size_t C2, std::size_t R2>
 constexpr auto gse::mat<Element, Cols, Rows>::operator+(this const Self& self, const mat<E2, C2, R2>& rhs)
-requires(Cols == C2 && Rows == R2 && internal::are_addable<Element, E2>)
-{
+requires(Cols == C2 && Rows == R2 && internal::are_addable<Element, E2>) {
 	using R = internal::add_exposed_t<Element, E2>;
 	std::conditional_t<std::same_as<R, Element>, Self, mat<R, Cols, Rows>> out{};
 	for (std::size_t c = 0; c < Cols; ++c) {
-		simd::add(self.data[c].as_storage_span(), rhs.data[c].as_storage_span(), out.data[c].as_storage_span());
+		simd::add(
+			self.data[c].as_storage_span(),
+			rhs.data[c].as_storage_span(),
+			out.data[c].as_storage_span()
+		);
 	}
 	return out;
 }
@@ -503,12 +482,15 @@ requires(Cols == C2 && Rows == R2 && internal::are_addable<Element, E2>)
 template <gse::internal::is_vec_element Element, std::size_t Cols, std::size_t Rows>
 template <typename Self, gse::internal::is_vec_element E2, std::size_t C2, std::size_t R2>
 constexpr auto gse::mat<Element, Cols, Rows>::operator-(this const Self& self, const mat<E2, C2, R2>& rhs)
-requires(Cols == C2 && Rows == R2 && internal::are_subtractable<Element, E2>)
-{
+requires(Cols == C2 && Rows == R2 && internal::are_subtractable<Element, E2>) {
 	using R = internal::sub_exposed_t<Element, E2>;
 	std::conditional_t<std::same_as<R, Element>, Self, mat<R, Cols, Rows>> out{};
 	for (std::size_t c = 0; c < Cols; ++c) {
-		simd::sub(self.data[c].as_storage_span(), rhs.data[c].as_storage_span(), out.data[c].as_storage_span());
+		simd::sub(
+			self.data[c].as_storage_span(),
+			rhs.data[c].as_storage_span(),
+			out.data[c].as_storage_span()
+		);
 	}
 	return out;
 }
@@ -516,10 +498,13 @@ requires(Cols == C2 && Rows == R2 && internal::are_subtractable<Element, E2>)
 template <gse::internal::is_vec_element Element, std::size_t Cols, std::size_t Rows>
 template <typename Self, gse::internal::is_vec_element E2, std::size_t C2, std::size_t R2>
 constexpr auto gse::mat<Element, Cols, Rows>::operator+=(this Self& self, const mat<E2, C2, R2>& rhs) -> Self&
-requires(Cols == C2 && Rows == R2 && internal::are_addable<Element, E2> && std::same_as<internal::add_exposed_t<Element, E2>, Element>)
-{
+requires(Cols == C2 && Rows == R2 && internal::are_addable<Element, E2> && std::same_as<internal::add_exposed_t<Element, E2>, Element>) {
 	for (std::size_t c = 0; c < Cols; ++c) {
-		simd::add(self.data[c].as_storage_span(), rhs.data[c].as_storage_span(), self.data[c].as_storage_span());
+		simd::add(
+			self.data[c].as_storage_span(),
+			rhs.data[c].as_storage_span(),
+			self.data[c].as_storage_span()
+		);
 	}
 	return self;
 }
@@ -527,10 +512,13 @@ requires(Cols == C2 && Rows == R2 && internal::are_addable<Element, E2> && std::
 template <gse::internal::is_vec_element Element, std::size_t Cols, std::size_t Rows>
 template <typename Self, gse::internal::is_vec_element E2, std::size_t C2, std::size_t R2>
 constexpr auto gse::mat<Element, Cols, Rows>::operator-=(this Self& self, const mat<E2, C2, R2>& rhs) -> Self&
-requires(Cols == C2 && Rows == R2 && internal::are_subtractable<Element, E2> && std::same_as<internal::sub_exposed_t<Element, E2>, Element>)
-{
+requires(Cols == C2 && Rows == R2 && internal::are_subtractable<Element, E2> && std::same_as<internal::sub_exposed_t<Element, E2>, Element>) {
 	for (std::size_t c = 0; c < Cols; ++c) {
-		simd::sub(self.data[c].as_storage_span(), rhs.data[c].as_storage_span(), self.data[c].as_storage_span());
+		simd::sub(
+			self.data[c].as_storage_span(),
+			rhs.data[c].as_storage_span(),
+			self.data[c].as_storage_span()
+		);
 	}
 	return self;
 }
@@ -538,8 +526,7 @@ requires(Cols == C2 && Rows == R2 && internal::are_subtractable<Element, E2> && 
 template <gse::internal::is_vec_element Element, std::size_t Cols, std::size_t Rows>
 template <typename Self, gse::internal::is_vec_element S>
 constexpr auto gse::mat<Element, Cols, Rows>::operator*(this const Self& self, const S& rhs)
-requires internal::are_multipliable<Element, S>
-{
+requires internal::are_multipliable<Element, S> {
 	using R = internal::mul_exposed_t<Element, S>;
 	std::conditional_t<std::same_as<R, Element>, Self, mat<R, Cols, Rows>> out{};
 	const auto scalar = static_cast<value_type>(internal::to_storage(rhs));
@@ -552,8 +539,7 @@ requires internal::are_multipliable<Element, S>
 template <gse::internal::is_vec_element Element, std::size_t Cols, std::size_t Rows>
 template <typename Self, gse::internal::is_vec_element S>
 constexpr auto gse::mat<Element, Cols, Rows>::operator/(this const Self& self, const S& rhs)
-requires internal::are_divisible<Element, S>
-{
+requires internal::are_divisible<Element, S> {
 	using R = internal::div_exposed_t<Element, S>;
 	std::conditional_t<std::same_as<R, Element>, Self, mat<R, Cols, Rows>> out{};
 	const auto scalar = static_cast<value_type>(internal::to_storage(rhs));
@@ -566,8 +552,7 @@ requires internal::are_divisible<Element, S>
 template <gse::internal::is_vec_element Element, std::size_t Cols, std::size_t Rows>
 template <typename Self, gse::internal::is_vec_element S>
 constexpr auto gse::mat<Element, Cols, Rows>::operator*=(this Self& self, const S& rhs) -> Self&
-requires(internal::are_multipliable<Element, S> && std::same_as<internal::mul_exposed_t<Element, S>, Element>)
-{
+requires(internal::are_multipliable<Element, S> && std::same_as<internal::mul_exposed_t<Element, S>, Element>) {
 	const auto scalar = static_cast<value_type>(internal::to_storage(rhs));
 	for (std::size_t c = 0; c < Cols; ++c) {
 		simd::mul_s(self.data[c].as_storage_span(), scalar, self.data[c].as_storage_span());
@@ -578,8 +563,7 @@ requires(internal::are_multipliable<Element, S> && std::same_as<internal::mul_ex
 template <gse::internal::is_vec_element Element, std::size_t Cols, std::size_t Rows>
 template <typename Self, gse::internal::is_vec_element S>
 constexpr auto gse::mat<Element, Cols, Rows>::operator/=(this Self& self, const S& rhs) -> Self&
-requires(internal::are_divisible<Element, S> && std::same_as<internal::div_exposed_t<Element, S>, Element>)
-{
+requires(internal::are_divisible<Element, S> && std::same_as<internal::div_exposed_t<Element, S>, Element>) {
 	const auto scalar = static_cast<value_type>(internal::to_storage(rhs));
 	for (std::size_t c = 0; c < Cols; ++c) {
 		simd::div_s(self.data[c].as_storage_span(), scalar, self.data[c].as_storage_span());
@@ -592,12 +576,21 @@ template <typename Self>
 constexpr auto gse::mat<Element, Cols, Rows>::operator-(this const Self& self) -> Self {
 	Self out{};
 	for (std::size_t c = 0; c < Cols; ++c) {
-		simd::mul_s(self.data[c].as_storage_span(), static_cast<value_type>(-1), out.data[c].as_storage_span());
+		simd::mul_s(
+			self.data[c].as_storage_span(),
+			static_cast<value_type>(-1),
+			out.data[c].as_storage_span()
+		);
 	}
 	return out;
 }
 
-template <gse::internal::is_vec_element S, gse::internal::is_vec_element E, std::size_t Cols, std::size_t Rows>
+template <
+	gse::internal::is_vec_element S,
+	gse::internal::is_vec_element E,
+	std::size_t Cols,
+	std::size_t Rows
+>
 constexpr auto gse::operator*(const S& lhs, const mat<E, Cols, Rows>& rhs) {
 	return rhs * lhs;
 }

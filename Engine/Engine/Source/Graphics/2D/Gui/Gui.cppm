@@ -197,7 +197,8 @@ export namespace gse::gui {
 	[[= system_init{}]]
 	auto init(
 		context& ctx,
-		shared_view<window::data> window_s,
+		std::optional<shared_view<window::data>> window_s,
+		shared_view<gpu::context::data> gpu_s,
 		shared_view<asset::data> assets_s,
 		data& d
 	) -> async::task<>;
@@ -205,7 +206,7 @@ export namespace gse::gui {
 	[[= system_run<>{}]]
 	auto run(
 		context& ctx,
-		shared_view<window::data> window_s,
+		std::optional<shared_view<window::data>> window_s,
 		shared_view<gpu::context::data> gpu_s,
 		shared_view<asset::data> assets_s,
 		shared_view<input::data> input_state,
@@ -224,6 +225,11 @@ namespace gse::gui {
 	[[nodiscard]] auto is_popout(
 		const viewport_state& vp
 	) -> bool;
+
+	[[nodiscard]] auto primary_frame_size(
+		const std::optional<shared_view<window::data>>& window_s,
+		const shared_view<gpu::context::data>& gpu_s
+	) -> vec2f;
 
 	struct widget_context_info {
 		menu& current_menu;

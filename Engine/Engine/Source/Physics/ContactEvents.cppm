@@ -1,9 +1,8 @@
 export module gse.physics:contact_events;
 
-import std;
-
 import gse.core;
 import gse.math;
+import std;
 
 import :vbd_constraints;
 
@@ -133,9 +132,14 @@ auto gse::physics::contact_tracker::fold(const std::span<const vbd::contact_cons
 		if (c.body_a == c.body_b || c.body_a >= known || c.body_b >= known || -c.lambda[0] <= bearing) {
 			continue;
 		}
-		const bool faster_a = magnitude(bodies[c.body_a].velocity) >= magnitude(bodies[c.body_b].velocity);
+		const bool faster_a = magnitude(bodies[c.body_a].velocity) >= magnitude(
+			bodies[c.body_b].velocity
+		);
 		const auto& body = bodies[faster_a ? c.body_a : c.body_b];
-		const vec3<position> touched = body.position + rotate_vector(body.orientation, faster_a ? c.local_anchor_a : c.local_anchor_b);
+		const vec3<position> touched = body.position + rotate_vector(
+			body.orientation,
+			faster_a ? c.local_anchor_a : c.local_anchor_b
+		);
 		const bool ordered = owners[c.body_a].number() <= owners[c.body_b].number();
 		add({
 			.body_a = owners[ordered ? c.body_a : c.body_b],
@@ -158,9 +162,15 @@ auto gse::physics::contact_tracker::list_moving(const std::span<const Body> bodi
 	merge_step();
 	auto held = m_loaded.cbegin();
 	for (const auto& load : m_step) {
-		held = std::ranges::lower_bound(held, m_loaded.cend(), key_of(load), std::ranges::less{}, [](const loaded_pair& pair) {
-			return key_of(pair);
-		});
+		held = std::ranges::lower_bound(
+			held,
+			m_loaded.cend(),
+			key_of(load),
+			std::ranges::less{},
+			[](const loaded_pair& pair) {
+				return key_of(pair);
+			}
+		);
 		if (held == m_loaded.cend() || key_of(*held) != key_of(load) || held->closed != m_closed) {
 			continue;
 		}
@@ -170,7 +180,9 @@ auto gse::physics::contact_tracker::list_moving(const std::span<const Body> bodi
 			return v - load.normal * dot(load.normal, v);
 		};
 		const vec3<velocity> travel = along_surface(a.velocity - b.velocity);
-		const vec3<velocity> turning = along_surface(cross(a.angular_velocity, load.point - a.position) / rad - cross(b.angular_velocity, load.point - b.position) / rad);
+		const vec3<velocity> turning = along_surface(
+			cross(a.angular_velocity, load.point - a.position) / rad - cross(b.angular_velocity, load.point - b.position) / rad
+		);
 		const velocity slip_speed = magnitude(travel + turning);
 		const velocity roll_speed = std::min(magnitude(travel), magnitude(turning));
 		if (slip_speed <= moving && roll_speed <= moving) {

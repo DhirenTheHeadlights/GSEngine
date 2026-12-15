@@ -1,10 +1,9 @@
 export module gse.tests.math;
 
-import std;
-
 import gse.math;
 import gse.meta;
 import gse.test;
+import std;
 
 export namespace gse::tests::math {
 	[[= test::unit{ .tags = "math" }]]
@@ -86,7 +85,9 @@ auto gse::tests::math::vector_text_round_trips(test::context& ctx) -> void {
 	round_trips(vec3f{ 1.5f, -2.f, 0.25f });
 	round_trips(vec2i{ 3, -4 });
 	round_trips(vec3<length>{ meters(1.5f), meters(-2.f), meters(0.25f) });
-	round_trips(vec3<length_t<float, kilometers>>{ kilometers(1.5f), kilometers(-2.f), kilometers(0.25f) });
+	round_trips(
+		vec3<length_t<float, kilometers>>{ kilometers(1.5f), kilometers(-2.f), kilometers(0.25f) }
+	);
 	round_trips(vec2<angle>{ radians(0.5f), radians(-1.25f) });
 
 	vec2<length> mixed{};

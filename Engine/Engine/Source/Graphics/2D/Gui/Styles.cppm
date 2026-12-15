@@ -1,9 +1,8 @@
 export module gse.graphics:styles;
 
-import std;
-
 import gse.math;
 import gse.meta;
+import std;
 
 import :widget_skin;
 
@@ -21,8 +20,7 @@ export namespace gse::gui {
 
 	struct style;
 
-	struct [[= style_group]]
-	button_skin {
+	struct [[= style_group]] button_skin {
 		state_set<surface> surfaces{};
 		state_set<vec4f> label_colors{};
 		label_spec label{};
@@ -31,8 +29,7 @@ export namespace gse::gui {
 		float glyph_gap = 0.f;
 	};
 
-	struct [[= style_group]]
-	item_skin {
+	struct [[= style_group]] item_skin {
 		state_set<surface> surfaces{};
 		state_set<vec4f> label_colors{};
 		label_spec label{};
@@ -41,8 +38,7 @@ export namespace gse::gui {
 		surface divider{};
 	};
 
-	struct [[= style_group]]
-	menu_skin {
+	struct [[= style_group]] menu_skin {
 		surface floating{};
 		surface docked{};
 		surface shadow{};
@@ -54,15 +50,13 @@ export namespace gse::gui {
 		surface overlay_border{};
 	};
 
-	struct [[= style_group]]
-	dock_skin {
+	struct [[= style_group]] dock_skin {
 		surface preview{};
 		state_set<surface> target{};
 		state_set<vec4f> marker_colors{};
 	};
 
-	struct [[= style_group]]
-	screen_skin {
+	struct [[= style_group]] screen_skin {
 		surface backdrop{};
 		surface body{};
 		label_spec caption{};
@@ -75,8 +69,7 @@ export namespace gse::gui {
 		surface preview{};
 	};
 
-	struct [[= style_group]]
-	progress_skin {
+	struct [[= style_group]] progress_skin {
 		surface track{};
 		surface fill{};
 		surface fill_error{};
@@ -84,8 +77,7 @@ export namespace gse::gui {
 		vec4f label_color{};
 	};
 
-	struct [[= style_group]]
-	overlay_skin {
+	struct [[= style_group]] overlay_skin {
 		surface header{};
 		surface row{};
 		label_spec cell{};
@@ -97,8 +89,7 @@ export namespace gse::gui {
 		vec4f glyph_color{};
 	};
 
-	struct [[= style_group]]
-	context_menu_skin {
+	struct [[= style_group]] context_menu_skin {
 		surface separator{};
 		surface row_hover{};
 		state_set<vec4f> label_colors{};
@@ -108,14 +99,12 @@ export namespace gse::gui {
 		float row_inset = 0.f;
 	};
 
-	struct [[= style_group]]
-	icon_button_skin {
+	struct [[= style_group]] icon_button_skin {
 		state_set<surface> surfaces{};
 		state_set<vec4f> icon_colors{};
 	};
 
-	struct [[= style_group]]
-	modal_skin {
+	struct [[= style_group]] modal_skin {
 		surface scrim{};
 		surface shadow{};
 		surface panel{};
@@ -125,8 +114,7 @@ export namespace gse::gui {
 		vec4f message_color{};
 	};
 
-	struct [[= style_group]]
-	tab_skin {
+	struct [[= style_group]] tab_skin {
 		state_set<surface> cell{};
 		state_set<vec4f> caption_colors{};
 		state_set<vec4f> glyph_colors{};
@@ -142,8 +130,7 @@ export namespace gse::gui {
 		float wheel_step = 0.f;
 	};
 
-	struct [[= style_group]]
-	scrollbar_skin {
+	struct [[= style_group]] scrollbar_skin {
 		surface track{};
 		state_set<surface> thumb{};
 
@@ -151,8 +138,7 @@ export namespace gse::gui {
 		float min_thumb = 0.f;
 	};
 
-	struct [[= style_group]]
-	section_skin {
+	struct [[= style_group]] section_skin {
 		surface accent_bar{};
 		label_spec title{};
 		vec4f title_color{};
@@ -161,8 +147,7 @@ export namespace gse::gui {
 		item_skin action{};
 	};
 
-	struct [[= style_group]]
-	input_skin {
+	struct [[= style_group]] input_skin {
 		label_spec label{};
 		vec4f label_color{};
 		surface box{};
@@ -179,8 +164,7 @@ export namespace gse::gui {
 		float caret_width = 0.f;
 	};
 
-	struct [[= style_group]]
-	slider_skin {
+	struct [[= style_group]] slider_skin {
 		label_spec label{};
 		vec4f label_color{};
 		surface track{};
@@ -189,16 +173,14 @@ export namespace gse::gui {
 		vec4f value_color{};
 	};
 
-	struct [[= style_group]]
-	checkbox_skin {
+	struct [[= style_group]] checkbox_skin {
 		label_spec label{};
 		state_set<vec4f> label_colors{};
 		state_set<vec4f> frame{};
 		state_set<vec4f> mark{};
 	};
 
-	struct [[= style_group]]
-	dropdown_skin {
+	struct [[= style_group]] dropdown_skin {
 		label_spec label{};
 		vec4f label_color{};
 		item_skin header{};
@@ -207,8 +189,7 @@ export namespace gse::gui {
 		vec4f arrow_color{};
 	};
 
-	struct [[= style_group]]
-	toggle_skin {
+	struct [[= style_group]] toggle_skin {
 		label_spec label{};
 		vec4f label_color{};
 		surface track_on{};
@@ -424,17 +405,11 @@ export namespace gse::gui {
 		standard
 		[[= button_role_info{}]],
 		accent
-		[[= button_role_info{
-			.skin = &style::button_accent,
-		}]],
+		[[= button_role_info{ .skin = &style::button_accent }]],
 		danger
-		[[= button_role_info{
-			.skin = &style::button_danger,
-		}]],
+		[[= button_role_info{ .skin = &style::button_danger }]],
 		ghost
-		[[= button_role_info{
-			.skin = &style::button_ghost,
-		}]]
+		[[= button_role_info{ .skin = &style::button_ghost }]],
 	};
 
 	[[nodiscard]] auto skin_for(
@@ -455,28 +430,7 @@ export namespace gse::gui {
 
 namespace gse::gui {
 	static_assert(
-		has_annotation<style_group_tag>(^^surface)
-			&& has_annotation<style_group_tag>(^^state_set<surface>)
-			&& has_annotation<style_group_tag>(^^state_set<vec4f>)
-			&& has_annotation<style_group_tag>(^^label_spec)
-			&& has_annotation<style_group_tag>(^^button_skin)
-			&& has_annotation<style_group_tag>(^^item_skin)
-			&& has_annotation<style_group_tag>(^^dropdown_skin)
-			&& has_annotation<style_group_tag>(^^input_skin)
-			&& has_annotation<style_group_tag>(^^slider_skin)
-			&& has_annotation<style_group_tag>(^^checkbox_skin)
-			&& has_annotation<style_group_tag>(^^scrollbar_skin)
-			&& has_annotation<style_group_tag>(^^section_skin)
-			&& has_annotation<style_group_tag>(^^tab_skin)
-			&& has_annotation<style_group_tag>(^^modal_skin)
-			&& has_annotation<style_group_tag>(^^icon_button_skin)
-			&& has_annotation<style_group_tag>(^^menu_skin)
-			&& has_annotation<style_group_tag>(^^dock_skin)
-			&& has_annotation<style_group_tag>(^^screen_skin)
-			&& has_annotation<style_group_tag>(^^progress_skin)
-			&& has_annotation<style_group_tag>(^^overlay_skin)
-			&& has_annotation<style_group_tag>(^^context_menu_skin)
-			&& has_annotation<style_group_tag>(^^toggle_skin),
+		has_annotation<style_group_tag>(^^surface) && has_annotation<style_group_tag>(^^state_set<surface>) && has_annotation<style_group_tag>(^^state_set<vec4f>) && has_annotation<style_group_tag>(^^label_spec) && has_annotation<style_group_tag>(^^button_skin) && has_annotation<style_group_tag>(^^item_skin) && has_annotation<style_group_tag>(^^dropdown_skin) && has_annotation<style_group_tag>(^^input_skin) && has_annotation<style_group_tag>(^^slider_skin) && has_annotation<style_group_tag>(^^checkbox_skin) && has_annotation<style_group_tag>(^^scrollbar_skin) && has_annotation<style_group_tag>(^^section_skin) && has_annotation<style_group_tag>(^^tab_skin) && has_annotation<style_group_tag>(^^modal_skin) && has_annotation<style_group_tag>(^^icon_button_skin) && has_annotation<style_group_tag>(^^menu_skin) && has_annotation<style_group_tag>(^^dock_skin) && has_annotation<style_group_tag>(^^screen_skin) && has_annotation<style_group_tag>(^^progress_skin) && has_annotation<style_group_tag>(^^overlay_skin) && has_annotation<style_group_tag>(^^context_menu_skin) && has_annotation<style_group_tag>(^^toggle_skin),
 		"style walks recurse only into types annotated style_group; without it they silently skip every widget skin, so style_key stops invalidating caches and scale_style stops scaling"
 	);
 
@@ -553,10 +507,38 @@ constexpr auto gse::gui::with_widget_skins(const palette& pal, style sty) -> sty
 		};
 	};
 
-	sty.button_standard = role(pal.color_button_background, pal.color_button_hovered, pal.color_widget_active, pal.color_widget_background, sty.color_text, sty.color_text_disabled);
-	sty.button_accent = role(pal.color_button_accent, pal.color_button_accent_hovered, pal.color_widget_active, pal.color_widget_background, pal.color_button_accent_text, sty.color_text_disabled);
-	sty.button_danger = role(pal.color_danger, pal.color_danger_hovered, pal.color_widget_active, pal.color_widget_background, sty.color_text, sty.color_text_disabled);
-	sty.button_ghost = role(pal.color_button_ghost, pal.color_widget_hovered, pal.color_widget_active, pal.color_widget_background, sty.color_text_secondary, sty.color_text_disabled);
+	sty.button_standard = role(
+		pal.color_button_background,
+		pal.color_button_hovered,
+		pal.color_widget_active,
+		pal.color_widget_background,
+		sty.color_text,
+		sty.color_text_disabled
+	);
+	sty.button_accent = role(
+		pal.color_button_accent,
+		pal.color_button_accent_hovered,
+		pal.color_widget_active,
+		pal.color_widget_background,
+		pal.color_button_accent_text,
+		sty.color_text_disabled
+	);
+	sty.button_danger = role(
+		pal.color_danger,
+		pal.color_danger_hovered,
+		pal.color_widget_active,
+		pal.color_widget_background,
+		sty.color_text,
+		sty.color_text_disabled
+	);
+	sty.button_ghost = role(
+		pal.color_button_ghost,
+		pal.color_widget_hovered,
+		pal.color_widget_active,
+		pal.color_widget_background,
+		sty.color_text_secondary,
+		sty.color_text_disabled
+	);
 
 	const vec4f transparent{ 0.f, 0.f, 0.f, 0.f };
 	const vec4f row_radii = uniform_radii(sty.corner_radius);
@@ -576,9 +558,7 @@ constexpr auto gse::gui::with_widget_skins(const palette& pal, style sty) -> sty
 			.disabled = sty.color_text_disabled,
 			.selected = sty.color_text,
 		},
-		.label = {
-			.h = layout::halign::start,
-		},
+		.label = { .h = layout::halign::start },
 		.detail_color = sty.color_text_secondary,
 		.accent_bar = { .fill = sty.color_accent },
 		.divider = { .fill = sty.color_text_secondary },
@@ -602,9 +582,7 @@ constexpr auto gse::gui::with_widget_skins(const palette& pal, style sty) -> sty
 			.disabled = sty.color_text_disabled,
 			.selected = sty.color_text,
 		},
-		.label = {
-			.h = layout::halign::start,
-		},
+		.label = { .h = layout::halign::start },
 		.detail_color = sty.color_text_secondary,
 		.accent_bar = {
 			.fill = sty.color_accent,
@@ -615,9 +593,7 @@ constexpr auto gse::gui::with_widget_skins(const palette& pal, style sty) -> sty
 	const vec4f opaque_menu_body{ vec3f(pal.color_menu_body), 1.f };
 
 	sty.dropdown = {
-		.label = {
-			.h = layout::halign::start,
-		},
+		.label = { .h = layout::halign::start },
 		.label_color = sty.color_text,
 		.header = {
 			.surfaces = {
@@ -634,9 +610,7 @@ constexpr auto gse::gui::with_widget_skins(const palette& pal, style sty) -> sty
 				.disabled = sty.color_text_disabled,
 				.selected = sty.color_text,
 			},
-			.label = {
-				.h = layout::halign::start,
-			},
+			.label = { .h = layout::halign::start },
 		},
 		.option = {
 			.surfaces = {
@@ -653,9 +627,7 @@ constexpr auto gse::gui::with_widget_skins(const palette& pal, style sty) -> sty
 				.disabled = sty.color_text_disabled,
 				.selected = sty.color_text,
 			},
-			.label = {
-				.h = layout::halign::start,
-			},
+			.label = { .h = layout::halign::start },
 		},
 		.panel = {
 			.fill = opaque_menu_body,
@@ -665,9 +637,7 @@ constexpr auto gse::gui::with_widget_skins(const palette& pal, style sty) -> sty
 		.arrow_color = sty.color_text_secondary,
 	};
 
-	const label_spec field_label{
-		.h = layout::halign::start,
-	};
+	const label_spec field_label{ .h = layout::halign::start };
 
 	vec4f scroll_track = pal.color_widget_background;
 	scroll_track.w() *= 0.3f;
@@ -689,14 +659,9 @@ constexpr auto gse::gui::with_widget_skins(const palette& pal, style sty) -> sty
 			.fill = sty.color_accent,
 			.radii = uniform_radii(sty.accent_bar_width * 0.5f),
 		},
-		.title = {
-			.h = layout::halign::start,
-			.size_mult = sty.section_header_size_mult,
-		},
+		.title = { .h = layout::halign::start, .size_mult = sty.section_header_size_mult },
 		.title_color = sty.color_section_header,
-		.subtitle = {
-			.h = layout::halign::start,
-		},
+		.subtitle = { .h = layout::halign::start },
 		.subtitle_color = sty.color_text_secondary,
 		.action = {
 			.surfaces = {
@@ -803,10 +768,7 @@ constexpr auto gse::gui::with_widget_skins(const palette& pal, style sty) -> sty
 
 	sty.context_menu = {
 		.separator = { .fill = pal.color_separator },
-		.row_hover = {
-			.fill = pal.color_widget_hovered,
-			.radii = row_radii,
-		},
+		.row_hover = { .fill = pal.color_widget_hovered, .radii = row_radii },
 		.label_colors = {
 			.idle = sty.color_text,
 			.hot = sty.color_text,
@@ -823,10 +785,7 @@ constexpr auto gse::gui::with_widget_skins(const palette& pal, style sty) -> sty
 	const vec4f menu_radii = uniform_radii(sty.corner_radius_menu);
 
 	sty.menu = {
-		.floating = {
-			.fill = pal.color_menu_body,
-			.radii = menu_radii,
-		},
+		.floating = { .fill = pal.color_menu_body, .radii = menu_radii },
 		.docked = { .fill = pal.color_menu_body },
 		.shadow = { .fill = pal.color_shadow },
 		.border = { .fill = sty.color_border },
@@ -840,26 +799,11 @@ constexpr auto gse::gui::with_widget_skins(const palette& pal, style sty) -> sty
 	sty.dock = {
 		.preview = { .fill = pal.color_dock_preview },
 		.target = {
-			.idle = {
-				.fill = pal.color_menu_body,
-				.stroke = sty.color_border,
-			},
-			.hot = {
-				.fill = pal.color_menu_body,
-				.stroke = sty.color_border,
-			},
-			.active = {
-				.fill = pal.color_widget_hovered,
-				.stroke = sty.color_accent,
-			},
-			.disabled = {
-				.fill = pal.color_menu_body,
-				.stroke = sty.color_border,
-			},
-			.selected = {
-				.fill = pal.color_widget_hovered,
-				.stroke = sty.color_accent,
-			},
+			.idle = { .fill = pal.color_menu_body, .stroke = sty.color_border },
+			.hot = { .fill = pal.color_menu_body, .stroke = sty.color_border },
+			.active = { .fill = pal.color_widget_hovered, .stroke = sty.color_accent },
+			.disabled = { .fill = pal.color_menu_body, .stroke = sty.color_border },
+			.selected = { .fill = pal.color_widget_hovered, .stroke = sty.color_accent },
 		},
 		.marker_colors = {
 			.idle = sty.color_text_secondary,
@@ -873,28 +817,17 @@ constexpr auto gse::gui::with_widget_skins(const palette& pal, style sty) -> sty
 	sty.screen = {
 		.backdrop = { .fill = opaque_menu_body },
 		.body = { .fill = pal.color_input_background },
-		.caption = {
-			.h = layout::halign::start,
-		},
+		.caption = { .h = layout::halign::start },
 		.caption_color = sty.color_text_secondary,
-		.title = {
-			.h = layout::halign::start,
-			.size_mult = 1.6f,
-		},
+		.title = { .h = layout::halign::start, .size_mult = 1.6f },
 		.title_color = sty.color_text,
-		.entry_name = {
-			.h = layout::halign::start,
-			.size_mult = 0.85f,
-		},
+		.entry_name = { .h = layout::halign::start, .size_mult = 0.85f },
 		.entry_path = {
 			.face = text_face::code,
 			.h = layout::halign::start,
 			.size_mult = 0.85f * 0.9f,
 		},
-		.note = {
-			.h = layout::halign::start,
-			.size_mult = 0.85f,
-		},
+		.note = { .h = layout::halign::start, .size_mult = 0.85f },
 		.preview = {
 			.fill = { vec3f(pal.color_input_background), 1.f },
 			.stroke = sty.color_border,
@@ -912,15 +845,9 @@ constexpr auto gse::gui::with_widget_skins(const palette& pal, style sty) -> sty
 	sty.overlay = {
 		.header = { .fill = pal.color_title_bar },
 		.row = { .fill = pal.color_widget_background },
-		.cell = {
-			.face = text_face::code,
-			.h = layout::halign::start,
-		},
+		.cell = { .face = text_face::code, .h = layout::halign::start },
 		.cell_color = sty.color_text,
-		.drag_ghost = {
-			.fill = pal.color_tab_active,
-			.radii = row_radii,
-		},
+		.drag_ghost = { .fill = pal.color_tab_active, .radii = row_radii },
 		.drag_ghost_detached = {
 			.fill = pal.color_menu_body,
 			.stroke = sty.color_accent,
@@ -938,21 +865,11 @@ constexpr auto gse::gui::with_widget_skins(const palette& pal, style sty) -> sty
 
 	sty.modal = {
 		.scrim = { .fill = pal.color_scrim },
-		.shadow = {
-			.fill = pal.color_shadow,
-			.radii = menu_radii,
-		},
-		.panel = {
-			.fill = opaque_menu_body,
-			.radii = menu_radii,
-		},
-		.title = {
-			.h = layout::halign::start,
-		},
+		.shadow = { .fill = pal.color_shadow, .radii = menu_radii },
+		.panel = { .fill = opaque_menu_body, .radii = menu_radii },
+		.title = { .h = layout::halign::start },
 		.title_color = sty.color_text,
-		.message = {
-			.h = layout::halign::start,
-		},
+		.message = { .h = layout::halign::start },
 		.message_color = sty.color_text_secondary,
 	};
 
@@ -1003,17 +920,9 @@ constexpr auto gse::gui::with_widget_skins(const palette& pal, style sty) -> sty
 	sty.slider = {
 		.label = field_label,
 		.label_color = sty.color_text,
-		.track = {
-			.fill = pal.color_widget_background,
-			.radii = uniform_radii(sty.corner_radius),
-		},
-		.fill = {
-			.fill = pal.color_slider_fill,
-			.radii = uniform_radii(sty.corner_radius),
-		},
-		.value = {
-			.face = text_face::code,
-		},
+		.track = { .fill = pal.color_widget_background, .radii = uniform_radii(sty.corner_radius) },
+		.fill = { .fill = pal.color_slider_fill, .radii = uniform_radii(sty.corner_radius) },
+		.value = { .face = text_face::code },
 		.value_color = sty.color_text,
 	};
 
@@ -1047,9 +956,7 @@ constexpr auto gse::gui::with_widget_skins(const palette& pal, style sty) -> sty
 	const float knob_inset = sty.font_size * 0.125f;
 
 	sty.toggle = {
-		.label = {
-			.h = layout::halign::start,
-		},
+		.label = { .h = layout::halign::start },
 		.label_color = sty.color_text,
 		.track_on = { .fill = pal.color_toggle_on, .radii = uniform_radii(pill) },
 		.track_off = { .fill = pal.color_toggle_off, .radii = uniform_radii(pill) },
@@ -1099,273 +1006,288 @@ constexpr auto gse::gui::with_outlined_buttons(const palette& pal, style sty) ->
 constexpr auto gse::gui::style::midnight() -> style {
 	constexpr vec4f accent{ 0.26f, 0.86f, 0.84f, 1.0f };
 	constexpr vec4f accent_dim{ 0.26f, 0.86f, 0.84f, 0.30f };
-	return with_widget_skins(palette{
-		.color_title_bar = { 0.10f, 0.14f, 0.20f, 1.0f },
-		.color_menu_body = { 0.08f, 0.12f, 0.16f, 0.15f },
-		.color_panel_alt = { 0.06f, 0.10f, 0.14f, 0.25f },
-		.color_separator = { 0.16f, 0.26f, 0.32f, 1.0f },
-		.color_widget_background = { 0.10f, 0.18f, 0.24f, 0.35f },
-		.color_widget_hovered = { 0.16f, 0.28f, 0.36f, 1.0f },
-		.color_widget_active = accent,
-		.color_widget_selected = accent_dim,
-		.color_button_background = { 0.14f, 0.32f, 0.36f, 0.35f },
-		.color_button_hovered = { 0.20f, 0.46f, 0.50f, 1.0f },
-		.color_slider_fill = accent,
-		.color_toggle_on = accent,
-		.color_toggle_off = { 0.22f, 0.25f, 0.34f, 1.0f },
-		.color_handle = { 0.96f, 0.97f, 0.99f, 1.0f },
-		.color_handle_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
-		.color_input_background = { 0.06f, 0.08f, 0.12f, 0.35f },
-		.color_selection = { vec3f(accent), 0.40f },
-		.color_caret = { 0.96f, 0.97f, 0.99f, 1.0f },
-		.color_tab_background = { 0.07f, 0.12f, 0.17f, 0.35f },
-		.color_tab_hovered = { 0.12f, 0.20f, 0.28f, 1.0f },
-		.color_tab_active = { 0.16f, 0.26f, 0.34f, 1.0f },
-		.color_dock_preview = { vec3f(accent), 0.35f },
-		.color_shadow = { 0.f, 0.f, 0.f, 0.40f },
-	}, style{
-		.color_border = { 0.22f, 0.32f, 0.42f, 1.0f },
-		.color_text = { 0.96f, 0.97f, 0.99f, 1.0f },
-		.color_text_secondary = { 0.66f, 0.70f, 0.80f, 1.0f },
-		.color_text_disabled = { 0.40f, 0.43f, 0.50f, 1.0f },
-		.color_section_header = { 0.96f, 0.97f, 0.99f, 1.0f },
-		.color_icon = { 0.70f, 0.74f, 0.84f, 1.0f },
-		.color_icon_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
-		.color_accent = accent,
-		.color_accent_dim = accent_dim,
-		.padding = 12.f,
-		.title_bar_height = 32.f,
-		.resize_border_thickness = 8.f,
-		.min_menu_size = { 200.f, 120.f },
-		.font_size = 16.f,
-		.font = {},
-		.corner_radius = 6.f,
-		.corner_radius_menu = 10.f,
-		.widget_height_padding = 0.7f,
-		.item_spacing = 4.f,
-		.section_spacing_above = 18.f,
-		.section_spacing_below = 10.f,
-		.section_header_size_mult = 1.30f,
-		.accent_bar_width = 3.f,
-	});
+	return with_widget_skins(
+		palette{
+			.color_title_bar = { 0.10f, 0.14f, 0.20f, 1.0f },
+			.color_menu_body = { 0.08f, 0.12f, 0.16f, 0.15f },
+			.color_panel_alt = { 0.06f, 0.10f, 0.14f, 0.25f },
+			.color_separator = { 0.16f, 0.26f, 0.32f, 1.0f },
+			.color_widget_background = { 0.10f, 0.18f, 0.24f, 0.35f },
+			.color_widget_hovered = { 0.16f, 0.28f, 0.36f, 1.0f },
+			.color_widget_active = accent,
+			.color_widget_selected = accent_dim,
+			.color_button_background = { 0.14f, 0.32f, 0.36f, 0.35f },
+			.color_button_hovered = { 0.20f, 0.46f, 0.50f, 1.0f },
+			.color_slider_fill = accent,
+			.color_toggle_on = accent,
+			.color_toggle_off = { 0.22f, 0.25f, 0.34f, 1.0f },
+			.color_handle = { 0.96f, 0.97f, 0.99f, 1.0f },
+			.color_handle_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
+			.color_input_background = { 0.06f, 0.08f, 0.12f, 0.35f },
+			.color_selection = { vec3f(accent), 0.40f },
+			.color_caret = { 0.96f, 0.97f, 0.99f, 1.0f },
+			.color_tab_background = { 0.07f, 0.12f, 0.17f, 0.35f },
+			.color_tab_hovered = { 0.12f, 0.20f, 0.28f, 1.0f },
+			.color_tab_active = { 0.16f, 0.26f, 0.34f, 1.0f },
+			.color_dock_preview = { vec3f(accent), 0.35f },
+			.color_shadow = { 0.f, 0.f, 0.f, 0.40f },
+		},
+		style{
+			.color_border = { 0.22f, 0.32f, 0.42f, 1.0f },
+			.color_text = { 0.96f, 0.97f, 0.99f, 1.0f },
+			.color_text_secondary = { 0.66f, 0.70f, 0.80f, 1.0f },
+			.color_text_disabled = { 0.40f, 0.43f, 0.50f, 1.0f },
+			.color_section_header = { 0.96f, 0.97f, 0.99f, 1.0f },
+			.color_icon = { 0.70f, 0.74f, 0.84f, 1.0f },
+			.color_icon_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
+			.color_accent = accent,
+			.color_accent_dim = accent_dim,
+			.padding = 12.f,
+			.title_bar_height = 32.f,
+			.resize_border_thickness = 8.f,
+			.min_menu_size = { 200.f, 120.f },
+			.font_size = 16.f,
+			.font = {},
+			.corner_radius = 6.f,
+			.corner_radius_menu = 10.f,
+			.widget_height_padding = 0.7f,
+			.item_spacing = 4.f,
+			.section_spacing_above = 18.f,
+			.section_spacing_below = 10.f,
+			.section_header_size_mult = 1.30f,
+			.accent_bar_width = 3.f,
+		}
+	);
 }
 
 constexpr auto gse::gui::style::eclipse() -> style {
 	constexpr vec4f accent{ 0.92f, 0.38f, 0.82f, 1.0f };
 	constexpr vec4f accent_dim{ 0.92f, 0.38f, 0.82f, 0.28f };
-	return with_widget_skins(palette{
-		.color_title_bar = { 0.08f, 0.04f, 0.10f, 1.0f },
-		.color_menu_body = { 0.06f, 0.03f, 0.08f, 0.15f },
-		.color_panel_alt = { 0.04f, 0.02f, 0.06f, 0.25f },
-		.color_separator = { 0.22f, 0.10f, 0.26f, 1.0f },
-		.color_widget_background = { 0.14f, 0.07f, 0.18f, 0.35f },
-		.color_widget_hovered = { 0.24f, 0.10f, 0.30f, 1.0f },
-		.color_widget_active = accent,
-		.color_widget_selected = accent_dim,
-		.color_button_background = { 0.26f, 0.10f, 0.26f, 0.35f },
-		.color_button_hovered = { 0.40f, 0.16f, 0.40f, 1.0f },
-		.color_slider_fill = accent,
-		.color_toggle_on = accent,
-		.color_toggle_off = { 0.14f, 0.12f, 0.16f, 1.0f },
-		.color_handle = { 0.95f, 0.93f, 0.96f, 1.0f },
-		.color_handle_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
-		.color_input_background = { 0.02f, 0.02f, 0.03f, 0.35f },
-		.color_selection = { vec3f(accent), 0.40f },
-		.color_caret = { 0.95f, 0.93f, 0.96f, 1.0f },
-		.color_tab_background = { 0.10f, 0.05f, 0.13f, 0.35f },
-		.color_tab_hovered = { 0.19f, 0.09f, 0.24f, 1.0f },
-		.color_tab_active = { 0.27f, 0.13f, 0.33f, 1.0f },
-		.color_dock_preview = { vec3f(accent), 0.35f },
-		.color_shadow = { 0.f, 0.f, 0.f, 0.50f },
-	}, style{
-		.color_border = { 0.32f, 0.16f, 0.36f, 1.0f },
-		.color_text = { 0.95f, 0.93f, 0.96f, 1.0f },
-		.color_text_secondary = { 0.62f, 0.58f, 0.66f, 1.0f },
-		.color_text_disabled = { 0.36f, 0.34f, 0.40f, 1.0f },
-		.color_section_header = accent,
-		.color_icon = { 0.70f, 0.66f, 0.74f, 1.0f },
-		.color_icon_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
-		.color_accent = accent,
-		.color_accent_dim = accent_dim,
-		.padding = 12.f,
-		.title_bar_height = 32.f,
-		.resize_border_thickness = 8.f,
-		.min_menu_size = { 200.f, 120.f },
-		.font_size = 16.f,
-		.font = {},
-		.corner_radius = 6.f,
-		.corner_radius_menu = 10.f,
-		.widget_height_padding = 0.7f,
-		.item_spacing = 4.f,
-		.section_spacing_above = 18.f,
-		.section_spacing_below = 10.f,
-		.section_header_size_mult = 1.30f,
-		.accent_bar_width = 3.f,
-	});
+	return with_widget_skins(
+		palette{
+			.color_title_bar = { 0.08f, 0.04f, 0.10f, 1.0f },
+			.color_menu_body = { 0.06f, 0.03f, 0.08f, 0.15f },
+			.color_panel_alt = { 0.04f, 0.02f, 0.06f, 0.25f },
+			.color_separator = { 0.22f, 0.10f, 0.26f, 1.0f },
+			.color_widget_background = { 0.14f, 0.07f, 0.18f, 0.35f },
+			.color_widget_hovered = { 0.24f, 0.10f, 0.30f, 1.0f },
+			.color_widget_active = accent,
+			.color_widget_selected = accent_dim,
+			.color_button_background = { 0.26f, 0.10f, 0.26f, 0.35f },
+			.color_button_hovered = { 0.40f, 0.16f, 0.40f, 1.0f },
+			.color_slider_fill = accent,
+			.color_toggle_on = accent,
+			.color_toggle_off = { 0.14f, 0.12f, 0.16f, 1.0f },
+			.color_handle = { 0.95f, 0.93f, 0.96f, 1.0f },
+			.color_handle_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
+			.color_input_background = { 0.02f, 0.02f, 0.03f, 0.35f },
+			.color_selection = { vec3f(accent), 0.40f },
+			.color_caret = { 0.95f, 0.93f, 0.96f, 1.0f },
+			.color_tab_background = { 0.10f, 0.05f, 0.13f, 0.35f },
+			.color_tab_hovered = { 0.19f, 0.09f, 0.24f, 1.0f },
+			.color_tab_active = { 0.27f, 0.13f, 0.33f, 1.0f },
+			.color_dock_preview = { vec3f(accent), 0.35f },
+			.color_shadow = { 0.f, 0.f, 0.f, 0.50f },
+		},
+		style{
+			.color_border = { 0.32f, 0.16f, 0.36f, 1.0f },
+			.color_text = { 0.95f, 0.93f, 0.96f, 1.0f },
+			.color_text_secondary = { 0.62f, 0.58f, 0.66f, 1.0f },
+			.color_text_disabled = { 0.36f, 0.34f, 0.40f, 1.0f },
+			.color_section_header = accent,
+			.color_icon = { 0.70f, 0.66f, 0.74f, 1.0f },
+			.color_icon_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
+			.color_accent = accent,
+			.color_accent_dim = accent_dim,
+			.padding = 12.f,
+			.title_bar_height = 32.f,
+			.resize_border_thickness = 8.f,
+			.min_menu_size = { 200.f, 120.f },
+			.font_size = 16.f,
+			.font = {},
+			.corner_radius = 6.f,
+			.corner_radius_menu = 10.f,
+			.widget_height_padding = 0.7f,
+			.item_spacing = 4.f,
+			.section_spacing_above = 18.f,
+			.section_spacing_below = 10.f,
+			.section_header_size_mult = 1.30f,
+			.accent_bar_width = 3.f,
+		}
+	);
 }
 
 constexpr auto gse::gui::style::ember() -> style {
 	constexpr vec4f accent{ 0.98f, 0.62f, 0.20f, 1.0f };
 	constexpr vec4f accent_dim{ 0.98f, 0.62f, 0.20f, 0.28f };
-	return with_widget_skins(palette{
-		.color_title_bar = { 0.20f, 0.14f, 0.10f, 1.0f },
-		.color_menu_body = { 0.14f, 0.10f, 0.07f, 0.15f },
-		.color_panel_alt = { 0.12f, 0.08f, 0.06f, 0.25f },
-		.color_separator = { 0.32f, 0.22f, 0.13f, 1.0f },
-		.color_widget_background = { 0.24f, 0.16f, 0.10f, 0.35f },
-		.color_widget_hovered = { 0.34f, 0.22f, 0.13f, 1.0f },
-		.color_widget_active = accent,
-		.color_widget_selected = accent_dim,
-		.color_button_background = { 0.36f, 0.22f, 0.10f, 0.35f },
-		.color_button_hovered = { 0.52f, 0.32f, 0.14f, 1.0f },
-		.color_slider_fill = accent,
-		.color_toggle_on = accent,
-		.color_toggle_off = { 0.26f, 0.22f, 0.18f, 1.0f },
-		.color_handle = { 0.98f, 0.94f, 0.88f, 1.0f },
-		.color_handle_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
-		.color_input_background = { 0.08f, 0.06f, 0.05f, 0.35f },
-		.color_selection = { vec3f(accent), 0.40f },
-		.color_caret = { 0.98f, 0.94f, 0.88f, 1.0f },
-		.color_tab_background = { 0.16f, 0.11f, 0.07f, 0.35f },
-		.color_tab_hovered = { 0.28f, 0.19f, 0.11f, 1.0f },
-		.color_tab_active = { 0.38f, 0.25f, 0.13f, 1.0f },
-		.color_dock_preview = { vec3f(accent), 0.35f },
-		.color_shadow = { 0.f, 0.f, 0.f, 0.40f },
-	}, style{
-		.color_border = { 0.44f, 0.28f, 0.15f, 1.0f },
-		.color_text = { 0.98f, 0.94f, 0.88f, 1.0f },
-		.color_text_secondary = { 0.74f, 0.68f, 0.60f, 1.0f },
-		.color_text_disabled = { 0.46f, 0.42f, 0.38f, 1.0f },
-		.color_section_header = accent,
-		.color_icon = { 0.78f, 0.72f, 0.64f, 1.0f },
-		.color_icon_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
-		.color_accent = accent,
-		.color_accent_dim = accent_dim,
-		.padding = 12.f,
-		.title_bar_height = 32.f,
-		.resize_border_thickness = 8.f,
-		.min_menu_size = { 200.f, 120.f },
-		.font_size = 16.f,
-		.font = {},
-		.corner_radius = 6.f,
-		.corner_radius_menu = 10.f,
-		.widget_height_padding = 0.7f,
-		.item_spacing = 4.f,
-		.section_spacing_above = 18.f,
-		.section_spacing_below = 10.f,
-		.section_header_size_mult = 1.30f,
-		.accent_bar_width = 3.f,
-	});
+	return with_widget_skins(
+		palette{
+			.color_title_bar = { 0.20f, 0.14f, 0.10f, 1.0f },
+			.color_menu_body = { 0.14f, 0.10f, 0.07f, 0.15f },
+			.color_panel_alt = { 0.12f, 0.08f, 0.06f, 0.25f },
+			.color_separator = { 0.32f, 0.22f, 0.13f, 1.0f },
+			.color_widget_background = { 0.24f, 0.16f, 0.10f, 0.35f },
+			.color_widget_hovered = { 0.34f, 0.22f, 0.13f, 1.0f },
+			.color_widget_active = accent,
+			.color_widget_selected = accent_dim,
+			.color_button_background = { 0.36f, 0.22f, 0.10f, 0.35f },
+			.color_button_hovered = { 0.52f, 0.32f, 0.14f, 1.0f },
+			.color_slider_fill = accent,
+			.color_toggle_on = accent,
+			.color_toggle_off = { 0.26f, 0.22f, 0.18f, 1.0f },
+			.color_handle = { 0.98f, 0.94f, 0.88f, 1.0f },
+			.color_handle_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
+			.color_input_background = { 0.08f, 0.06f, 0.05f, 0.35f },
+			.color_selection = { vec3f(accent), 0.40f },
+			.color_caret = { 0.98f, 0.94f, 0.88f, 1.0f },
+			.color_tab_background = { 0.16f, 0.11f, 0.07f, 0.35f },
+			.color_tab_hovered = { 0.28f, 0.19f, 0.11f, 1.0f },
+			.color_tab_active = { 0.38f, 0.25f, 0.13f, 1.0f },
+			.color_dock_preview = { vec3f(accent), 0.35f },
+			.color_shadow = { 0.f, 0.f, 0.f, 0.40f },
+		},
+		style{
+			.color_border = { 0.44f, 0.28f, 0.15f, 1.0f },
+			.color_text = { 0.98f, 0.94f, 0.88f, 1.0f },
+			.color_text_secondary = { 0.74f, 0.68f, 0.60f, 1.0f },
+			.color_text_disabled = { 0.46f, 0.42f, 0.38f, 1.0f },
+			.color_section_header = accent,
+			.color_icon = { 0.78f, 0.72f, 0.64f, 1.0f },
+			.color_icon_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
+			.color_accent = accent,
+			.color_accent_dim = accent_dim,
+			.padding = 12.f,
+			.title_bar_height = 32.f,
+			.resize_border_thickness = 8.f,
+			.min_menu_size = { 200.f, 120.f },
+			.font_size = 16.f,
+			.font = {},
+			.corner_radius = 6.f,
+			.corner_radius_menu = 10.f,
+			.widget_height_padding = 0.7f,
+			.item_spacing = 4.f,
+			.section_spacing_above = 18.f,
+			.section_spacing_below = 10.f,
+			.section_header_size_mult = 1.30f,
+			.accent_bar_width = 3.f,
+		}
+	);
 }
 
 constexpr auto gse::gui::style::forest() -> style {
 	constexpr vec4f accent{ 0.42f, 0.92f, 0.62f, 1.0f };
 	constexpr vec4f accent_dim{ 0.42f, 0.92f, 0.62f, 0.28f };
-	return with_widget_skins(palette{
-		.color_title_bar = { 0.08f, 0.16f, 0.12f, 1.0f },
-		.color_menu_body = { 0.06f, 0.12f, 0.09f, 0.15f },
-		.color_panel_alt = { 0.05f, 0.10f, 0.07f, 0.25f },
-		.color_separator = { 0.14f, 0.28f, 0.20f, 1.0f },
-		.color_widget_background = { 0.10f, 0.24f, 0.16f, 0.35f },
-		.color_widget_hovered = { 0.14f, 0.34f, 0.22f, 1.0f },
-		.color_widget_active = accent,
-		.color_widget_selected = accent_dim,
-		.color_button_background = { 0.14f, 0.34f, 0.22f, 0.35f },
-		.color_button_hovered = { 0.22f, 0.50f, 0.32f, 1.0f },
-		.color_slider_fill = accent,
-		.color_toggle_on = accent,
-		.color_toggle_off = { 0.16f, 0.22f, 0.18f, 1.0f },
-		.color_handle = { 0.94f, 0.97f, 0.94f, 1.0f },
-		.color_handle_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
-		.color_input_background = { 0.05f, 0.08f, 0.06f, 0.35f },
-		.color_selection = { vec3f(accent), 0.40f },
-		.color_caret = { 0.94f, 0.97f, 0.94f, 1.0f },
-		.color_tab_background = { 0.06f, 0.15f, 0.10f, 0.35f },
-		.color_tab_hovered = { 0.12f, 0.28f, 0.19f, 1.0f },
-		.color_tab_active = { 0.17f, 0.38f, 0.25f, 1.0f },
-		.color_dock_preview = { vec3f(accent), 0.35f },
-		.color_shadow = { 0.f, 0.f, 0.f, 0.40f },
-	}, style{
-		.color_border = { 0.18f, 0.38f, 0.26f, 1.0f },
-		.color_text = { 0.94f, 0.97f, 0.94f, 1.0f },
-		.color_text_secondary = { 0.66f, 0.74f, 0.68f, 1.0f },
-		.color_text_disabled = { 0.40f, 0.46f, 0.42f, 1.0f },
-		.color_section_header = accent,
-		.color_icon = { 0.70f, 0.78f, 0.72f, 1.0f },
-		.color_icon_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
-		.color_accent = accent,
-		.color_accent_dim = accent_dim,
-		.padding = 12.f,
-		.title_bar_height = 32.f,
-		.resize_border_thickness = 8.f,
-		.min_menu_size = { 200.f, 120.f },
-		.font_size = 16.f,
-		.font = {},
-		.corner_radius = 6.f,
-		.corner_radius_menu = 10.f,
-		.widget_height_padding = 0.7f,
-		.item_spacing = 4.f,
-		.section_spacing_above = 18.f,
-		.section_spacing_below = 10.f,
-		.section_header_size_mult = 1.30f,
-		.accent_bar_width = 3.f,
-	});
+	return with_widget_skins(
+		palette{
+			.color_title_bar = { 0.08f, 0.16f, 0.12f, 1.0f },
+			.color_menu_body = { 0.06f, 0.12f, 0.09f, 0.15f },
+			.color_panel_alt = { 0.05f, 0.10f, 0.07f, 0.25f },
+			.color_separator = { 0.14f, 0.28f, 0.20f, 1.0f },
+			.color_widget_background = { 0.10f, 0.24f, 0.16f, 0.35f },
+			.color_widget_hovered = { 0.14f, 0.34f, 0.22f, 1.0f },
+			.color_widget_active = accent,
+			.color_widget_selected = accent_dim,
+			.color_button_background = { 0.14f, 0.34f, 0.22f, 0.35f },
+			.color_button_hovered = { 0.22f, 0.50f, 0.32f, 1.0f },
+			.color_slider_fill = accent,
+			.color_toggle_on = accent,
+			.color_toggle_off = { 0.16f, 0.22f, 0.18f, 1.0f },
+			.color_handle = { 0.94f, 0.97f, 0.94f, 1.0f },
+			.color_handle_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
+			.color_input_background = { 0.05f, 0.08f, 0.06f, 0.35f },
+			.color_selection = { vec3f(accent), 0.40f },
+			.color_caret = { 0.94f, 0.97f, 0.94f, 1.0f },
+			.color_tab_background = { 0.06f, 0.15f, 0.10f, 0.35f },
+			.color_tab_hovered = { 0.12f, 0.28f, 0.19f, 1.0f },
+			.color_tab_active = { 0.17f, 0.38f, 0.25f, 1.0f },
+			.color_dock_preview = { vec3f(accent), 0.35f },
+			.color_shadow = { 0.f, 0.f, 0.f, 0.40f },
+		},
+		style{
+			.color_border = { 0.18f, 0.38f, 0.26f, 1.0f },
+			.color_text = { 0.94f, 0.97f, 0.94f, 1.0f },
+			.color_text_secondary = { 0.66f, 0.74f, 0.68f, 1.0f },
+			.color_text_disabled = { 0.40f, 0.46f, 0.42f, 1.0f },
+			.color_section_header = accent,
+			.color_icon = { 0.70f, 0.78f, 0.72f, 1.0f },
+			.color_icon_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
+			.color_accent = accent,
+			.color_accent_dim = accent_dim,
+			.padding = 12.f,
+			.title_bar_height = 32.f,
+			.resize_border_thickness = 8.f,
+			.min_menu_size = { 200.f, 120.f },
+			.font_size = 16.f,
+			.font = {},
+			.corner_radius = 6.f,
+			.corner_radius_menu = 10.f,
+			.widget_height_padding = 0.7f,
+			.item_spacing = 4.f,
+			.section_spacing_above = 18.f,
+			.section_spacing_below = 10.f,
+			.section_header_size_mult = 1.30f,
+			.accent_bar_width = 3.f,
+		}
+	);
 }
 
 constexpr auto gse::gui::style::frost() -> style {
 	constexpr vec4f accent{ 0.20f, 0.50f, 0.95f, 1.0f };
 	constexpr vec4f accent_dim{ 0.20f, 0.50f, 0.95f, 0.20f };
-	return with_widget_skins(palette{
-		.color_title_bar = { 0.90f, 0.94f, 0.99f, 1.0f },
-		.color_menu_body = { 0.94f, 0.96f, 0.99f, 0.15f },
-		.color_panel_alt = { 0.90f, 0.93f, 0.97f, 0.25f },
-		.color_separator = { 0.78f, 0.86f, 0.96f, 1.0f },
-		.color_widget_background = { 0.84f, 0.91f, 0.99f, 0.35f },
-		.color_widget_hovered = { 0.72f, 0.84f, 0.96f, 1.0f },
-		.color_widget_active = accent,
-		.color_widget_selected = accent_dim,
-		.color_button_background = { 0.74f, 0.86f, 0.99f, 0.35f },
-		.color_button_hovered = { 0.56f, 0.76f, 0.97f, 1.0f },
-		.color_slider_fill = accent,
-		.color_toggle_on = accent,
-		.color_toggle_off = { 0.78f, 0.82f, 0.88f, 1.0f },
-		.color_handle = { 1.0f, 1.0f, 1.0f, 1.0f },
-		.color_handle_hovered = { 0.97f, 0.98f, 1.0f, 1.0f },
-		.color_input_background = { 1.0f, 1.0f, 1.0f, 0.35f },
-		.color_selection = { vec3f(accent), 0.30f },
-		.color_caret = { 0.10f, 0.12f, 0.18f, 1.0f },
-		.color_tab_background = { 0.80f, 0.86f, 0.94f, 0.35f },
-		.color_tab_hovered = { 0.88f, 0.93f, 0.99f, 1.0f },
-		.color_tab_active = { 0.98f, 0.99f, 1.0f, 1.0f },
-		.color_dock_preview = { vec3f(accent), 0.30f },
-		.color_shadow = { 0.10f, 0.12f, 0.18f, 0.18f },
-	}, style{
-		.color_border = { 0.62f, 0.74f, 0.92f, 1.0f },
-		.color_text = { 0.10f, 0.12f, 0.18f, 1.0f },
-		.color_text_secondary = { 0.40f, 0.45f, 0.55f, 1.0f },
-		.color_text_disabled = { 0.62f, 0.66f, 0.72f, 1.0f },
-		.color_section_header = { 0.08f, 0.12f, 0.20f, 1.0f },
-		.color_icon = { 0.35f, 0.40f, 0.50f, 1.0f },
-		.color_icon_hovered = { 0.05f, 0.08f, 0.15f, 1.0f },
-		.color_folder = { 0.72f, 0.55f, 0.20f, 1.0f },
-		.color_file = { 0.30f, 0.44f, 0.66f, 1.0f },
-		.color_accent = accent,
-		.color_accent_dim = accent_dim,
-		.padding = 12.f,
-		.title_bar_height = 32.f,
-		.resize_border_thickness = 8.f,
-		.min_menu_size = { 200.f, 120.f },
-		.font_size = 16.f,
-		.font = {},
-		.corner_radius = 6.f,
-		.corner_radius_menu = 10.f,
-		.widget_height_padding = 0.7f,
-		.item_spacing = 4.f,
-		.section_spacing_above = 18.f,
-		.section_spacing_below = 10.f,
-		.section_header_size_mult = 1.30f,
-		.accent_bar_width = 3.f,
-	});
+	return with_widget_skins(
+		palette{
+			.color_title_bar = { 0.90f, 0.94f, 0.99f, 1.0f },
+			.color_menu_body = { 0.94f, 0.96f, 0.99f, 0.15f },
+			.color_panel_alt = { 0.90f, 0.93f, 0.97f, 0.25f },
+			.color_separator = { 0.78f, 0.86f, 0.96f, 1.0f },
+			.color_widget_background = { 0.84f, 0.91f, 0.99f, 0.35f },
+			.color_widget_hovered = { 0.72f, 0.84f, 0.96f, 1.0f },
+			.color_widget_active = accent,
+			.color_widget_selected = accent_dim,
+			.color_button_background = { 0.74f, 0.86f, 0.99f, 0.35f },
+			.color_button_hovered = { 0.56f, 0.76f, 0.97f, 1.0f },
+			.color_slider_fill = accent,
+			.color_toggle_on = accent,
+			.color_toggle_off = { 0.78f, 0.82f, 0.88f, 1.0f },
+			.color_handle = { 1.0f, 1.0f, 1.0f, 1.0f },
+			.color_handle_hovered = { 0.97f, 0.98f, 1.0f, 1.0f },
+			.color_input_background = { 1.0f, 1.0f, 1.0f, 0.35f },
+			.color_selection = { vec3f(accent), 0.30f },
+			.color_caret = { 0.10f, 0.12f, 0.18f, 1.0f },
+			.color_tab_background = { 0.80f, 0.86f, 0.94f, 0.35f },
+			.color_tab_hovered = { 0.88f, 0.93f, 0.99f, 1.0f },
+			.color_tab_active = { 0.98f, 0.99f, 1.0f, 1.0f },
+			.color_dock_preview = { vec3f(accent), 0.30f },
+			.color_shadow = { 0.10f, 0.12f, 0.18f, 0.18f },
+		},
+		style{
+			.color_border = { 0.62f, 0.74f, 0.92f, 1.0f },
+			.color_text = { 0.10f, 0.12f, 0.18f, 1.0f },
+			.color_text_secondary = { 0.40f, 0.45f, 0.55f, 1.0f },
+			.color_text_disabled = { 0.62f, 0.66f, 0.72f, 1.0f },
+			.color_section_header = { 0.08f, 0.12f, 0.20f, 1.0f },
+			.color_icon = { 0.35f, 0.40f, 0.50f, 1.0f },
+			.color_icon_hovered = { 0.05f, 0.08f, 0.15f, 1.0f },
+			.color_folder = { 0.72f, 0.55f, 0.20f, 1.0f },
+			.color_file = { 0.30f, 0.44f, 0.66f, 1.0f },
+			.color_accent = accent,
+			.color_accent_dim = accent_dim,
+			.padding = 12.f,
+			.title_bar_height = 32.f,
+			.resize_border_thickness = 8.f,
+			.min_menu_size = { 200.f, 120.f },
+			.font_size = 16.f,
+			.font = {},
+			.corner_radius = 6.f,
+			.corner_radius_menu = 10.f,
+			.widget_height_padding = 0.7f,
+			.item_spacing = 4.f,
+			.section_spacing_above = 18.f,
+			.section_spacing_below = 10.f,
+			.section_header_size_mult = 1.30f,
+			.accent_bar_width = 3.f,
+		}
+	);
 }
 
 constexpr auto gse::gui::style::blueprint() -> style {
@@ -1373,70 +1295,73 @@ constexpr auto gse::gui::style::blueprint() -> style {
 	constexpr vec4f accent_dim{ 0.11f, 0.34f, 0.72f, 0.18f };
 	constexpr vec4f ink{ 0.13f, 0.13f, 0.14f, 1.0f };
 	constexpr vec4f paper{ 0.88f, 0.88f, 0.86f, 1.0f };
-	return with_widget_skins(palette{
-		.color_title_bar = { 0.84f, 0.84f, 0.82f, 1.0f },
-		.color_menu_body = { 0.88f, 0.88f, 0.86f, 1.0f },
-		.color_panel_alt = { 0.85f, 0.85f, 0.83f, 1.0f },
-		.color_separator = { 0.62f, 0.62f, 0.60f, 1.0f },
-		.color_widget_background = { 0.82f, 0.82f, 0.80f, 1.0f },
-		.color_widget_hovered = { 0.76f, 0.76f, 0.74f, 1.0f },
-		.color_widget_active = accent,
-		.color_widget_selected = accent_dim,
-		.color_button_background = { 0.80f, 0.81f, 0.84f, 1.0f },
-		.color_button_hovered = { 0.72f, 0.75f, 0.82f, 1.0f },
-		.color_button_accent = accent,
-		.color_button_accent_hovered = { 0.16f, 0.42f, 0.82f, 1.0f },
-		.color_button_accent_text = paper,
-		.color_slider_fill = accent,
-		.color_toggle_on = accent,
-		.color_toggle_off = { 0.74f, 0.74f, 0.72f, 1.0f },
-		.color_handle = { 0.98f, 0.98f, 0.97f, 1.0f },
-		.color_handle_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
-		.color_input_background = { 0.95f, 0.95f, 0.93f, 1.0f },
-		.color_selection = { vec3f(accent), 0.25f },
-		.color_caret = ink,
-		.color_danger = { 0.88f, 0.62f, 0.58f, 1.0f },
-		.color_danger_hovered = { 0.84f, 0.50f, 0.46f, 1.0f },
-		.color_tab_background = { 0.85f, 0.85f, 0.83f, 1.0f },
-		.color_tab_hovered = { 0.80f, 0.80f, 0.78f, 1.0f },
-		.color_tab_active = { 0.92f, 0.92f, 0.90f, 1.0f },
-		.color_dock_preview = { vec3f(accent), 0.25f },
-		.color_shadow = { 0.13f, 0.13f, 0.14f, 0.12f },
-		.color_scrim = { 0.13f, 0.13f, 0.14f, 0.40f },
-	}, style{
-		.color_border = { 0.62f, 0.62f, 0.60f, 1.0f },
-		.color_text = ink,
-		.color_text_secondary = { 0.40f, 0.40f, 0.42f, 1.0f },
-		.color_text_disabled = { 0.64f, 0.64f, 0.63f, 1.0f },
-		.color_section_header = ink,
-		.color_icon = { 0.34f, 0.34f, 0.36f, 1.0f },
-		.color_icon_hovered = ink,
-		.color_folder = { 0.62f, 0.48f, 0.14f, 1.0f },
-		.color_file = { 0.28f, 0.38f, 0.56f, 1.0f },
-		.color_accent = accent,
-		.color_accent_dim = accent_dim,
-		.color_warning = { 0.62f, 0.44f, 0.05f, 1.0f },
-		.color_error = { 0.70f, 0.16f, 0.12f, 1.0f },
-		.color_fatal = { 0.75f, 0.10f, 0.10f, 1.0f },
-		.color_added = { 0.16f, 0.46f, 0.22f, 1.0f },
-		.color_removed = { 0.70f, 0.20f, 0.20f, 1.0f },
-		.padding = 14.f,
-		.title_bar_height = 32.f,
-		.resize_border_thickness = 8.f,
-		.min_menu_size = { 200.f, 120.f },
-		.font_size = 16.f,
-		.font = {},
-		.corner_radius = 0.f,
-		.corner_radius_menu = 0.f,
-		.corner_radius_button = 0.f,
-		.corner_radius_input = 0.f,
-		.widget_height_padding = 0.7f,
-		.item_spacing = 4.f,
-		.section_spacing_above = 20.f,
-		.section_spacing_below = 10.f,
-		.section_header_size_mult = 1.30f,
-		.accent_bar_width = 2.f,
-	});
+	return with_widget_skins(
+		palette{
+			.color_title_bar = { 0.84f, 0.84f, 0.82f, 1.0f },
+			.color_menu_body = { 0.88f, 0.88f, 0.86f, 1.0f },
+			.color_panel_alt = { 0.85f, 0.85f, 0.83f, 1.0f },
+			.color_separator = { 0.62f, 0.62f, 0.60f, 1.0f },
+			.color_widget_background = { 0.82f, 0.82f, 0.80f, 1.0f },
+			.color_widget_hovered = { 0.76f, 0.76f, 0.74f, 1.0f },
+			.color_widget_active = accent,
+			.color_widget_selected = accent_dim,
+			.color_button_background = { 0.80f, 0.81f, 0.84f, 1.0f },
+			.color_button_hovered = { 0.72f, 0.75f, 0.82f, 1.0f },
+			.color_button_accent = accent,
+			.color_button_accent_hovered = { 0.16f, 0.42f, 0.82f, 1.0f },
+			.color_button_accent_text = paper,
+			.color_slider_fill = accent,
+			.color_toggle_on = accent,
+			.color_toggle_off = { 0.74f, 0.74f, 0.72f, 1.0f },
+			.color_handle = { 0.98f, 0.98f, 0.97f, 1.0f },
+			.color_handle_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
+			.color_input_background = { 0.95f, 0.95f, 0.93f, 1.0f },
+			.color_selection = { vec3f(accent), 0.25f },
+			.color_caret = ink,
+			.color_danger = { 0.88f, 0.62f, 0.58f, 1.0f },
+			.color_danger_hovered = { 0.84f, 0.50f, 0.46f, 1.0f },
+			.color_tab_background = { 0.85f, 0.85f, 0.83f, 1.0f },
+			.color_tab_hovered = { 0.80f, 0.80f, 0.78f, 1.0f },
+			.color_tab_active = { 0.92f, 0.92f, 0.90f, 1.0f },
+			.color_dock_preview = { vec3f(accent), 0.25f },
+			.color_shadow = { 0.13f, 0.13f, 0.14f, 0.12f },
+			.color_scrim = { 0.13f, 0.13f, 0.14f, 0.40f },
+		},
+		style{
+			.color_border = { 0.62f, 0.62f, 0.60f, 1.0f },
+			.color_text = ink,
+			.color_text_secondary = { 0.40f, 0.40f, 0.42f, 1.0f },
+			.color_text_disabled = { 0.64f, 0.64f, 0.63f, 1.0f },
+			.color_section_header = ink,
+			.color_icon = { 0.34f, 0.34f, 0.36f, 1.0f },
+			.color_icon_hovered = ink,
+			.color_folder = { 0.62f, 0.48f, 0.14f, 1.0f },
+			.color_file = { 0.28f, 0.38f, 0.56f, 1.0f },
+			.color_accent = accent,
+			.color_accent_dim = accent_dim,
+			.color_warning = { 0.62f, 0.44f, 0.05f, 1.0f },
+			.color_error = { 0.70f, 0.16f, 0.12f, 1.0f },
+			.color_fatal = { 0.75f, 0.10f, 0.10f, 1.0f },
+			.color_added = { 0.16f, 0.46f, 0.22f, 1.0f },
+			.color_removed = { 0.70f, 0.20f, 0.20f, 1.0f },
+			.padding = 14.f,
+			.title_bar_height = 32.f,
+			.resize_border_thickness = 8.f,
+			.min_menu_size = { 200.f, 120.f },
+			.font_size = 16.f,
+			.font = {},
+			.corner_radius = 0.f,
+			.corner_radius_menu = 0.f,
+			.corner_radius_button = 0.f,
+			.corner_radius_input = 0.f,
+			.widget_height_padding = 0.7f,
+			.item_spacing = 4.f,
+			.section_spacing_above = 20.f,
+			.section_spacing_below = 10.f,
+			.section_header_size_mult = 1.30f,
+			.accent_bar_width = 2.f,
+		}
+	);
 }
 
 constexpr auto gse::gui::style::high_contrast() -> style {
@@ -1468,87 +1393,96 @@ constexpr auto gse::gui::style::high_contrast() -> style {
 		.color_shadow = { 0.f, 0.f, 0.f, 0.5f },
 	};
 
-	return with_outlined_buttons(pal, with_widget_skins(pal, style{
-		.color_border = { 1.0f, 1.0f, 1.0f, 1.0f },
-		.color_text = { 1.0f, 1.0f, 1.0f, 1.0f },
-		.color_text_secondary = { 0.82f, 0.82f, 0.82f, 1.0f },
-		.color_text_disabled = { 0.5f, 0.5f, 0.5f, 1.0f },
-		.color_section_header = accent,
-		.color_icon = { 1.0f, 1.0f, 1.0f, 1.0f },
-		.color_icon_hovered = accent,
-		.color_folder = accent,
-		.color_file = { 1.0f, 1.0f, 1.0f, 1.0f },
-		.color_accent = accent,
-		.color_accent_dim = accent_dim,
-		.padding = 14.f,
-		.title_bar_height = 36.f,
-		.resize_border_thickness = 10.f,
-		.min_menu_size = { 200.f, 120.f },
-		.font_size = 18.f,
-		.font = {},
-		.corner_radius = 0.f,
-		.corner_radius_menu = 0.f,
-		.widget_height_padding = 0.8f,
-		.item_spacing = 6.f,
-		.section_spacing_above = 22.f,
-		.section_spacing_below = 12.f,
-		.section_header_size_mult = 1.40f,
-		.accent_bar_width = 4.f,
-	}));
+	return with_outlined_buttons(
+		pal,
+		with_widget_skins(
+			pal,
+			style{
+				.color_border = { 1.0f, 1.0f, 1.0f, 1.0f },
+				.color_text = { 1.0f, 1.0f, 1.0f, 1.0f },
+				.color_text_secondary = { 0.82f, 0.82f, 0.82f, 1.0f },
+				.color_text_disabled = { 0.5f, 0.5f, 0.5f, 1.0f },
+				.color_section_header = accent,
+				.color_icon = { 1.0f, 1.0f, 1.0f, 1.0f },
+				.color_icon_hovered = accent,
+				.color_folder = accent,
+				.color_file = { 1.0f, 1.0f, 1.0f, 1.0f },
+				.color_accent = accent,
+				.color_accent_dim = accent_dim,
+				.padding = 14.f,
+				.title_bar_height = 36.f,
+				.resize_border_thickness = 10.f,
+				.min_menu_size = { 200.f, 120.f },
+				.font_size = 18.f,
+				.font = {},
+				.corner_radius = 0.f,
+				.corner_radius_menu = 0.f,
+				.widget_height_padding = 0.8f,
+				.item_spacing = 6.f,
+				.section_spacing_above = 22.f,
+				.section_spacing_below = 12.f,
+				.section_header_size_mult = 1.40f,
+				.accent_bar_width = 4.f,
+			}
+		)
+	);
 }
 
 constexpr auto gse::gui::style::neutral() -> style {
 	constexpr vec4f accent{ 0.66f, 0.70f, 0.74f, 1.0f };
 	constexpr vec4f accent_dim{ 0.66f, 0.70f, 0.74f, 0.30f };
-	return with_widget_skins(palette{
-		.color_title_bar = { 0.13f, 0.13f, 0.14f, 1.0f },
-		.color_menu_body = { 0.11f, 0.11f, 0.12f, 0.15f },
-		.color_panel_alt = { 0.09f, 0.09f, 0.10f, 0.25f },
-		.color_separator = { 0.22f, 0.23f, 0.25f, 1.0f },
-		.color_widget_background = { 0.17f, 0.17f, 0.19f, 0.35f },
-		.color_widget_hovered = { 0.26f, 0.27f, 0.29f, 1.0f },
-		.color_widget_active = accent,
-		.color_widget_selected = accent_dim,
-		.color_button_background = { 0.24f, 0.25f, 0.27f, 0.35f },
-		.color_button_hovered = { 0.36f, 0.37f, 0.40f, 1.0f },
-		.color_slider_fill = accent,
-		.color_toggle_on = accent,
-		.color_toggle_off = { 0.26f, 0.27f, 0.29f, 1.0f },
-		.color_handle = { 0.94f, 0.94f, 0.95f, 1.0f },
-		.color_handle_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
-		.color_input_background = { 0.08f, 0.08f, 0.09f, 0.35f },
-		.color_selection = { vec3f(accent), 0.40f },
-		.color_caret = { 0.94f, 0.94f, 0.95f, 1.0f },
-		.color_tab_background = { 0.10f, 0.10f, 0.11f, 0.35f },
-		.color_tab_hovered = { 0.18f, 0.18f, 0.20f, 1.0f },
-		.color_tab_active = { 0.24f, 0.25f, 0.27f, 1.0f },
-		.color_dock_preview = { vec3f(accent), 0.35f },
-		.color_shadow = { 0.f, 0.f, 0.f, 0.40f },
-	}, style{
-		.color_border = { 0.30f, 0.31f, 0.33f, 1.0f },
-		.color_text = { 0.94f, 0.94f, 0.95f, 1.0f },
-		.color_text_secondary = { 0.66f, 0.67f, 0.70f, 1.0f },
-		.color_text_disabled = { 0.42f, 0.43f, 0.45f, 1.0f },
-		.color_section_header = { 0.94f, 0.94f, 0.95f, 1.0f },
-		.color_icon = { 0.72f, 0.73f, 0.76f, 1.0f },
-		.color_icon_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
-		.color_accent = accent,
-		.color_accent_dim = accent_dim,
-		.padding = 12.f,
-		.title_bar_height = 32.f,
-		.resize_border_thickness = 8.f,
-		.min_menu_size = { 200.f, 120.f },
-		.font_size = 16.f,
-		.font = {},
-		.corner_radius = 6.f,
-		.corner_radius_menu = 10.f,
-		.widget_height_padding = 0.7f,
-		.item_spacing = 4.f,
-		.section_spacing_above = 18.f,
-		.section_spacing_below = 10.f,
-		.section_header_size_mult = 1.30f,
-		.accent_bar_width = 3.f,
-	});
+	return with_widget_skins(
+		palette{
+			.color_title_bar = { 0.13f, 0.13f, 0.14f, 1.0f },
+			.color_menu_body = { 0.11f, 0.11f, 0.12f, 0.15f },
+			.color_panel_alt = { 0.09f, 0.09f, 0.10f, 0.25f },
+			.color_separator = { 0.22f, 0.23f, 0.25f, 1.0f },
+			.color_widget_background = { 0.17f, 0.17f, 0.19f, 0.35f },
+			.color_widget_hovered = { 0.26f, 0.27f, 0.29f, 1.0f },
+			.color_widget_active = accent,
+			.color_widget_selected = accent_dim,
+			.color_button_background = { 0.24f, 0.25f, 0.27f, 0.35f },
+			.color_button_hovered = { 0.36f, 0.37f, 0.40f, 1.0f },
+			.color_slider_fill = accent,
+			.color_toggle_on = accent,
+			.color_toggle_off = { 0.26f, 0.27f, 0.29f, 1.0f },
+			.color_handle = { 0.94f, 0.94f, 0.95f, 1.0f },
+			.color_handle_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
+			.color_input_background = { 0.08f, 0.08f, 0.09f, 0.35f },
+			.color_selection = { vec3f(accent), 0.40f },
+			.color_caret = { 0.94f, 0.94f, 0.95f, 1.0f },
+			.color_tab_background = { 0.10f, 0.10f, 0.11f, 0.35f },
+			.color_tab_hovered = { 0.18f, 0.18f, 0.20f, 1.0f },
+			.color_tab_active = { 0.24f, 0.25f, 0.27f, 1.0f },
+			.color_dock_preview = { vec3f(accent), 0.35f },
+			.color_shadow = { 0.f, 0.f, 0.f, 0.40f },
+		},
+		style{
+			.color_border = { 0.30f, 0.31f, 0.33f, 1.0f },
+			.color_text = { 0.94f, 0.94f, 0.95f, 1.0f },
+			.color_text_secondary = { 0.66f, 0.67f, 0.70f, 1.0f },
+			.color_text_disabled = { 0.42f, 0.43f, 0.45f, 1.0f },
+			.color_section_header = { 0.94f, 0.94f, 0.95f, 1.0f },
+			.color_icon = { 0.72f, 0.73f, 0.76f, 1.0f },
+			.color_icon_hovered = { 1.0f, 1.0f, 1.0f, 1.0f },
+			.color_accent = accent,
+			.color_accent_dim = accent_dim,
+			.padding = 12.f,
+			.title_bar_height = 32.f,
+			.resize_border_thickness = 8.f,
+			.min_menu_size = { 200.f, 120.f },
+			.font_size = 16.f,
+			.font = {},
+			.corner_radius = 6.f,
+			.corner_radius_menu = 10.f,
+			.widget_height_padding = 0.7f,
+			.item_spacing = 4.f,
+			.section_spacing_above = 18.f,
+			.section_spacing_below = 10.f,
+			.section_header_size_mult = 1.30f,
+			.accent_bar_width = 3.f,
+		}
+	);
 }
 
 constexpr auto gse::gui::style::from_theme(const theme t) -> style {

@@ -1,17 +1,15 @@
 module gse.gpu_record:render_pass_impl;
 
+import gse.assert;
+import gse.concurrency;
+import gse.core;
+import gse.diag;
+import gse.gpu;
+import gse.log;
 import std;
 
-import :render_pass;
 import :recording_context;
-
-import gse.gpu;
-
-import gse.assert;
-import gse.core;
-import gse.concurrency;
-import gse.diag;
-import gse.log;
+import :render_pass;
 
 gse::gpu::request_pass_awaitable::request_pass_awaitable(const channel_write<render_pass_request> channels, render_pass_descriptor desc) noexcept
 	: m_channels(channels), m_desc(std::move(desc)) {
@@ -29,9 +27,12 @@ auto gse::gpu::request_pass_awaitable::await_ready() const noexcept -> bool {
 auto gse::gpu::request_pass_awaitable::await_suspend(const std::coroutine_handle<> h) noexcept -> void {
 	recording_context::finalize_active_on_current_thread();
 
-	m_trace_id = m_desc.trace_kind.exists()
-		? m_desc.trace_kind
-		: find_or_generate_id(std::format("record<{}>", m_desc.pass_kind.tag()));
+	if (m_desc.trace_kind.exists()) {
+		m_trace_id = m_desc.trace_kind;
+	}
+	else {
+		m_trace_id = find_or_generate_id(std::format("record<{}>", m_desc.pass_kind.tag()));
+	}
 	m_trace_key = trace::allocate_async_key();
 	trace::begin_async(m_trace_id, m_trace_key);
 
@@ -98,59 +99,35 @@ auto gse::gpu::pass(const channel_write<render_pass_request> channels, const id 
 }
 
 auto gse::gpu::clear_color(const color_clear value) -> color_attachment {
-	return {
-		.op = load_op::clear,
-		.clear = value,
-	};
+	return { .op = load_op::clear, .clear = value };
 }
 
 auto gse::gpu::clear_color(const color_clear value, const image& target) -> color_attachment {
-	return {
-		.op = load_op::clear,
-		.clear = value,
-		.target = std::addressof(target),
-	};
+	return { .op = load_op::clear, .clear = value, .target = std::addressof(target) };
 }
 
 auto gse::gpu::load_color() -> color_attachment {
-	return {
-		.op = load_op::load,
-	};
+	return { .op = load_op::load };
 }
 
 auto gse::gpu::load_color(const image& target) -> color_attachment {
-	return {
-		.op = load_op::load,
-		.target = std::addressof(target),
-	};
+	return { .op = load_op::load, .target = std::addressof(target) };
 }
 
 auto gse::gpu::clear_depth(const depth_clear value) -> depth_attachment {
-	return {
-		.op = load_op::clear,
-		.clear = value,
-	};
+	return { .op = load_op::clear, .clear = value };
 }
 
 auto gse::gpu::clear_depth(const depth_clear value, const image& target) -> depth_attachment {
-	return {
-		.op = load_op::clear,
-		.clear = value,
-		.target = std::addressof(target),
-	};
+	return { .op = load_op::clear, .clear = value, .target = std::addressof(target) };
 }
 
 auto gse::gpu::load_depth() -> depth_attachment {
-	return {
-		.op = load_op::load,
-	};
+	return { .op = load_op::load };
 }
 
 auto gse::gpu::load_depth(const image& target) -> depth_attachment {
-	return {
-		.op = load_op::load,
-		.target = std::addressof(target),
-	};
+	return { .op = load_op::load, .target = std::addressof(target) };
 }
 
 namespace gse::gpu {

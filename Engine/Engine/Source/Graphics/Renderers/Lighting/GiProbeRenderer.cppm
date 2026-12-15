@@ -1,5 +1,14 @@
 export module gse.graphics:gi_probe_renderer;
 
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.math;
+import gse.meta;
+import gse.physics;
 import std;
 
 import :atmosphere_renderer;
@@ -9,16 +18,6 @@ import :geometry_collector;
 import :lighting_source;
 import :point_light;
 import :spot_light;
-
-import gse.gpu;
-import gse.core;
-import gse.containers;
-import gse.concurrency;
-import gse.ecs;
-import gse.meta;
-import gse.math;
-import gse.gpu_record;
-import gse.physics;
 
 export namespace gse::renderer::gi_probe {
 	constexpr vec3u max_grid_dim{ 32, 8, 32 };
@@ -46,18 +45,22 @@ export namespace gse::renderer::gi_probe {
 
 	struct [[= system_state<"GiProbe">{}, = settings::category<"Graphics">{}]] data {
 		[[
-			= settings::describe<"Probe-based indirect diffuse global illumination. Selects how many probes the grid "
-								 "carries, so it sets both the cost and how far the probe volume reaches around the "
-								 "camera. The irradiance atlas is sized from this at startup, so a change takes "
-								 "effect on the next launch. Off disables probe updates and sampling.">{},
+			= settings::describe<
+				"Probe-based indirect diffuse global illumination. Selects how many probes the grid "
+				"carries, so it sets both the cost and how far the probe volume reaches around the "
+				"camera. The irradiance atlas is sized from this at startup, so a change takes "
+				"effect on the next launch. Off disables probe updates and sampling."
+			>{},
 			= shared
 		]]
 		quality_level quality = quality_level::medium;
 
 		[[
-			= settings::describe<"Spacing between probes. This sets how coarsely indirect light is quantised; the "
-								 "volume the probes cover is this times the grid the quality level selects, so "
-								 "tightening it trades reach for detail.">{},
+			= settings::describe<
+				"Spacing between probes. This sets how coarsely indirect light is quantised; the "
+				"volume the probes cover is this times the grid the quality level selects, so "
+				"tightening it trades reach for detail."
+			>{},
 			= settings::range<0.5f, 8.0f>{},
 			= shared
 		]]

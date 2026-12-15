@@ -8,10 +8,10 @@ void cloud_detail_bake(uint3 dispatch_id) {
     float3 uvw = (float3(dispatch_id) + 0.5) / float3(size);
     float3 tiling = cloud_detail_tiling * cloud_detail_octave_frequencies;
 
-    cloud_detail_out[dispatch_id] = float4(
-        worley_3d(uvw * tiling.x, tiling.x),
-        worley_3d(uvw * tiling.y, tiling.y),
-        worley_3d(uvw * tiling.z, tiling.z),
-        1.0
-    );
+    // Contrast-stretched Worley billows so the 64^3 detail volume carries full [0, 1] carving punch
+    float w0 = saturate(remap(worley_3d(uvw * tiling.x, tiling.x), 0.22, 0.88, 0.0, 1.0));
+    float w1 = saturate(remap(worley_3d(uvw * tiling.y, tiling.y), 0.22, 0.88, 0.0, 1.0));
+    float w2 = saturate(remap(worley_3d(uvw * tiling.z, tiling.z), 0.26, 0.86, 0.0, 1.0));
+
+    cloud_detail_out[dispatch_id] = float4(w0, w1, w2, 1.0);
 }

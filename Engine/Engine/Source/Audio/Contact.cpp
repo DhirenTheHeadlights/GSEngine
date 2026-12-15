@@ -1,10 +1,9 @@
 module gse.audio:contact_impl;
 
-import std;
-
 import gse.core;
 import gse.math;
 import gse.physics;
+import std;
 
 import :contact;
 import :material;

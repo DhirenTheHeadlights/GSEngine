@@ -33,9 +33,7 @@ export namespace msdfgen {
 
 export namespace msdfgen_consts {
 	inline constexpr ::msdfgen::FontCoordinateScaling em_normalized = ::msdfgen::FONT_SCALING_EM_NORMALIZED;
-	inline constexpr ::msdfgen::ErrorCorrectionConfig::Mode edge_priority =
-		::msdfgen::ErrorCorrectionConfig::EDGE_PRIORITY;
-	inline constexpr ::msdfgen::ErrorCorrectionConfig::DistanceCheckMode always_check_distance =
-		::msdfgen::ErrorCorrectionConfig::ALWAYS_CHECK_DISTANCE;
+	inline constexpr ::msdfgen::ErrorCorrectionConfig::Mode edge_priority = ::msdfgen::ErrorCorrectionConfig::EDGE_PRIORITY;
+	inline constexpr ::msdfgen::ErrorCorrectionConfig::DistanceCheckMode always_check_distance = ::msdfgen::ErrorCorrectionConfig::ALWAYS_CHECK_DISTANCE;
 	inline constexpr ::msdfgen::FillRule fill_nonzero = ::msdfgen::FILL_NONZERO;
 }

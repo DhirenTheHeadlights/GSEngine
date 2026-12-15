@@ -1,8 +1,7 @@
 export module installer:screen;
 
-import std;
-
 import gse;
+import std;
 
 import :stages;
 
@@ -121,8 +120,10 @@ auto installer::boot::run(gse::context&, data& d, const gse::channel_write<gse::
 }
 
 installer::setup_screen::setup_screen(gse::sdk::pack_view pack, gse::channel_write<gse::window_launcher_mode_request> channels)
-	: m_pack(std::move(pack)), m_title(m_pack.table.stamp.product + " Setup"), m_destination(default_destination(m_pack.table).generic_native_encoded_string()), m_channels(std::move(channels)) {
-}
+	: m_pack(std::move(pack))
+	, m_title(m_pack.table.stamp.product + " Setup")
+	, m_destination(default_destination(m_pack.table).generic_native_encoded_string())
+	, m_channels(std::move(channels)) {}
 
 auto installer::setup_screen::title() const -> std::string_view {
 	return m_title;
@@ -175,9 +176,13 @@ auto installer::setup_screen::fit_window(const gse::gui::builder& ui) -> void {
 auto installer::setup_screen::begin_install() -> void {
 	m_phase = phase::installing;
 	m_done->store(0, std::memory_order_release);
-	m_job.start([pack = m_pack, destination = std::filesystem::path(m_destination), done = m_done] {
-		return install(pack, destination, *done);
-	}, gse::trace_id<"installer::install">(), gse::task::lane::background);
+	m_job.start(
+		[pack = m_pack, destination = std::filesystem::path(m_destination), done = m_done] {
+			return install(pack, destination, *done);
+		},
+		gse::trace_id<"installer::install">(),
+		gse::task::lane::background
+	);
 }
 
 auto installer::setup_screen::draw_progress(const gse::gui::builder& ui) const -> void {
@@ -187,7 +192,9 @@ auto installer::setup_screen::draw_progress(const gse::gui::builder& ui) const -
 	}
 	const std::size_t total = m_pack.table.entries.size();
 	const float fraction = total == 0 ? 1.f : static_cast<float>(m_done->load(std::memory_order_acquire)) / static_cast<float>(total);
-	const gse::rectf content = ctx.current_menu->rect.inset({ ctx.style.padding, ctx.style.padding });
+	const gse::rectf content = ctx.current_menu->rect.inset(
+		{ ctx.style.padding, ctx.style.padding }
+	);
 	const float height = ctx.style.font_size * 0.5f;
 
 	ctx.layout_cursor.y() -= ctx.style.padding;
@@ -201,7 +208,10 @@ auto installer::setup_screen::draw_progress(const gse::gui::builder& ui) const -
 
 	gse::gui::draw::fill_surface(
 		ctx,
-		gse::rectf::from_position_size({ track.left(), track.top() }, { track.width() * std::clamp(fraction, 0.f, 1.f), height }),
+		gse::rectf::from_position_size(
+			{ track.left(), track.top() },
+			{ track.width() * std::clamp(fraction, 0.f, 1.f), height }
+		),
 		m_phase == phase::failed ? bar.fill_error : bar.fill,
 		{}
 	);
@@ -215,16 +225,29 @@ auto installer::setup_screen::build(gse::gui::builder& ui, gse::gui::nav&) -> vo
 
 auto installer::setup_screen::build_body(gse::gui::builder& ui) -> void {
 	const gse::sdk::pack_table& table = m_pack.table;
-	const std::uint64_t total_bytes = std::ranges::fold_left(table.entries, std::uint64_t{ 0 }, [](const std::uint64_t sum, const gse::sdk::pack_entry& entry) {
-		return sum + entry.size;
-	});
+	const std::uint64_t total_bytes = std::ranges::fold_left(
+		table.entries,
+		std::uint64_t{ 0 },
+		[](const std::uint64_t sum, const gse::sdk::pack_entry& entry) {
+			return sum + entry.size;
+		}
+	);
 
 	ui.draw<gse::gui::text>({
-		.content = std::format("{} {} ({})", table.stamp.product, table.stamp.version, table.stamp.preset),
+		.content = std::format(
+			"{} {} ({})",
+			table.stamp.product,
+			table.stamp.version,
+			table.stamp.preset
+		),
 		.style = { .strong = true },
 	});
 	ui.draw<gse::gui::text>({
-		.content = std::format("{} files, {} on disk", table.entries.size(), megabytes(total_bytes)),
+		.content = std::format(
+			"{} files, {} on disk",
+			table.entries.size(),
+			megabytes(total_bytes)
+		),
 		.style = { .color = ui.ctx.style.color_text_secondary },
 	});
 	ui.draw<gse::gui::separator>();
@@ -240,7 +263,10 @@ auto installer::setup_screen::build_body(gse::gui::builder& ui) -> void {
 			.content = "Image folder: " + image_path(m_destination, table).generic_display_string(),
 			.style = { .color = ui.ctx.style.color_text_secondary },
 		});
-		if (ui.draw<gse::gui::button>({ .text = "Install", .role = gse::gui::button_role::accent })) {
+		if (ui.draw<gse::gui::button>({
+			.text = "Install",
+			.role = gse::gui::button_role::accent,
+		})) {
 			begin_install();
 		}
 		if (ui.draw<gse::gui::button>({ .text = "Cancel" })) {
@@ -263,7 +289,11 @@ auto installer::setup_screen::build_body(gse::gui::builder& ui) -> void {
 	draw_progress(ui);
 	if (m_phase == phase::installing) {
 		ui.draw<gse::gui::text>({
-			.content = std::format("{} / {} files", m_done->load(std::memory_order_acquire), table.entries.size()),
+			.content = std::format(
+				"{} / {} files",
+				m_done->load(std::memory_order_acquire),
+				table.entries.size()
+			),
 			.style = { .color = ui.ctx.style.color_text_secondary },
 		});
 		return;
@@ -271,11 +301,16 @@ auto installer::setup_screen::build_body(gse::gui::builder& ui) -> void {
 
 	ui.draw<gse::gui::text>({
 		.content = m_status,
-		.style = { .color = m_phase == phase::failed ? ui.ctx.style.color_error : ui.ctx.style.color_text },
+		.style = {
+			.color = m_phase == phase::failed ? ui.ctx.style.color_error : ui.ctx.style.color_text,
+		},
 	});
 	if (m_phase == phase::installed && gse::sdk::traits_of(table.stamp.kind).registers_image) {
 		ui.draw<gse::gui::text>({
-			.content = std::format("Projects bind it with [engine] version = {} in their .gseproj", table.stamp.version),
+			.content = std::format(
+				"Projects bind it with [engine] version = {} in their .gseproj",
+				table.stamp.version
+			),
 			.style = { .color = ui.ctx.style.color_text_secondary },
 		});
 	}

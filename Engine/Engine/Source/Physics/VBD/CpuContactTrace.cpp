@@ -1,18 +1,17 @@
 module gse.physics:vbd_cpu_contact_trace_impl;
 
-import std;
-
-import gse.core;
-import gse.math;
 import gse.concurrency;
+import gse.core;
 import gse.ecs;
 import gse.log;
+import gse.math;
+import std;
 
 import :system;
 import :vbd_constraint_graph;
 import :vbd_constraints;
-import :vbd_solver;
 import :vbd_cpu_contact_trace;
+import :vbd_solver;
 
 auto gse::physics::cpu_contact_trace::run(data& d, const shared_view<physics::data> phys) -> async::task<> {
 	if (phys.trace.body == 0 || gpu_solver_active(phys)) {

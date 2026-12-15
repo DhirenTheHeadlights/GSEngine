@@ -1,9 +1,8 @@
 export module gse.time:interval_timer;
 
-import std;
-
 import gse.assert;
 import gse.math;
+import std;
 
 import :frame_demand;
 import :system_clock;

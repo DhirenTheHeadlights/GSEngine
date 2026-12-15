@@ -4,6 +4,7 @@ import gse.core;
 import gse.diag;
 import gse.log;
 import gse.math;
+import gse.meta;
 import gse.stacktrace;
 import gse.time;
 import std;
@@ -103,6 +104,8 @@ export namespace gse::task {
 	) -> void;
 
 	auto thread_count() -> std::size_t;
+
+	auto yield_to_other_processes() -> void;
 
 	auto current_worker() noexcept -> std::optional<std::size_t>;
 
@@ -836,7 +839,7 @@ auto gse::task::run_job(job_entry& entry) -> void {
 			entry.gp->m_inflight_notifies.fetch_sub(1, std::memory_order_release);
 		}
 		if (entry.wakes) {
-			frame_demand::request_redraw();
+			frame_demand::request_tick();
 		}
 	});
 
@@ -1133,19 +1136,11 @@ auto gse::task::shutting_down() noexcept -> bool {
 auto gse::task::async_key_for(const void* p) -> std::uint64_t {
 	const std::uint64_t x = reinterpret_cast<std::uintptr_t>(p);
 
-	auto mix = [](std::uint64_t v) {
-		v += 0x9E3779B97F4A7C15ull;
-		v = (v ^ (v >> 30)) * 0xBF58476D1CE4E5B9ull;
-		v = (v ^ (v >> 27)) * 0x94D049BB133111EBull;
-		v ^= (v >> 31);
-		return v;
-	};
-
-	std::uint64_t k = mix(x);
+	std::uint64_t k = hash_combine(0, x);
 
 	if (k == 0) {
 		static std::atomic<std::uint64_t> seq{ 1 };
-		k = mix(seq.fetch_add(1, std::memory_order_relaxed));
+		k = hash_combine(0, seq.fetch_add(1, std::memory_order_relaxed));
 	}
 
 	return k;

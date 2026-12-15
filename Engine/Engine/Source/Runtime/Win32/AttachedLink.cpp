@@ -1,15 +1,14 @@
 module gse.runtime:attached_link_impl;
 
-import std;
-
-import :attached_link;
-import :engine;
-
 import gse.core;
 import gse.gpu;
 import gse.log;
 import gse.stacktrace;
 import gse.win32;
+import std;
+
+import :attached_link;
+import :engine;
 
 namespace gse {
 	std::atomic<void*> fatal_pipe = nullptr;
@@ -37,10 +36,7 @@ auto gse::report_fatal_to_editor(const std::source_location& loc, const std::str
 		return;
 	}
 
-	attached_fatal_message message{
-		.magic = attached_fatal_magic,
-		.line = loc.line(),
-	};
+	attached_fatal_message message{ .magic = attached_fatal_magic, .line = loc.line() };
 	copy_fatal_field(message.file, attached_fatal_field, loc.file_name());
 	copy_fatal_field(message.function, attached_fatal_field, clean_symbol(loc.function_name()));
 	copy_fatal_field(message.comment, attached_fatal_field, comment);
@@ -74,7 +70,12 @@ auto gse::drain_editor_pipe(void*& editor_pipe, attached_pipe_reader& reader, en
 				total = sizeof(attached_resize_message);
 			}
 			if (total == 0) {
-				log::println(log::level::warning, log::category::general, "attached pipe: unknown message magic {:#x}; closing pipe", magic);
+				log::println(
+					log::level::warning,
+					log::category::general,
+					"attached pipe: unknown message magic {:#x}; closing pipe",
+					magic
+				);
 				win32::CloseHandle(editor_pipe);
 				editor_pipe = nullptr;
 				return;
@@ -112,7 +113,11 @@ auto gse::announce_attached_surface(void* const editor_pipe, const gpu::shared_o
 		.produced_semaphore_handle = announcement.output.produced_semaphore,
 		.consumed_semaphore_handle = announcement.output.consumed_semaphore,
 	};
-	std::ranges::transform(announcement.output.surfaces, std::ranges::begin(message.surface_handles), &gpu::shared_surface::handle);
+	std::ranges::transform(
+		announcement.output.surfaces,
+		std::ranges::begin(message.surface_handles),
+		&gpu::shared_surface::handle
+	);
 
 	win32::DWORD written = 0;
 	win32::WriteFile(editor_pipe, &message, sizeof(message), &written, nullptr);

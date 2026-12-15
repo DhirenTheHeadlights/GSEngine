@@ -7,7 +7,9 @@ export namespace gse::input {
 		std::uint32_t x = 0;
 		std::uint32_t y = 0;
 
-		[[nodiscard]] auto operator==(const mouse_totals&) const -> bool = default;
+		[[nodiscard]] auto operator==(
+			const mouse_totals&
+		) const -> bool = default;
 	};
 
 	auto advance_mouse_latch(

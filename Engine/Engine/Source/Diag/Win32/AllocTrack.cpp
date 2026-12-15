@@ -1,9 +1,8 @@
 module gse.diag:alloc_track_platform;
 
-import std;
-
 import gse.math;
 import gse.win32;
+import std;
 
 import :alloc_track;
 

@@ -8,7 +8,6 @@ import :async_task;
 import :frame_arena;
 import :task;
 
-
 namespace gse::async {
 	struct when_all_state {
 		std::atomic<int> remaining;
@@ -78,8 +77,7 @@ auto gse::async::final_awaiter::await_ready() noexcept -> bool {
 	return false;
 }
 
-auto gse::async::final_awaiter::await_resume() noexcept -> void {
-}
+auto gse::async::final_awaiter::await_resume() noexcept -> void {}
 
 auto gse::async::promise_base::initial_suspend() noexcept -> std::suspend_always {
 	return {};
@@ -122,10 +120,7 @@ auto gse::async::track_frame(const std::coroutine_handle<> h) -> checked_handle 
 			);
 		}
 	}
-	return {
-		.handle = h,
-		.generation = generation,
-	};
+	return { .handle = h, .generation = generation };
 }
 
 auto gse::async::untrack_frame(void* frame) -> void {
@@ -169,15 +164,17 @@ auto gse::async::post_resumes(const std::span<const checked_handle> handles, con
 	std::vector<job> jobs;
 	jobs.reserve(handles.size());
 	for (const checked_handle& tracked : handles) {
-		jobs.emplace_back([tracked] {
-			if (!resume_checked(tracked)) {
-				log::println(
-					log::level::error,
-					log::category::task,
-					"post_resumes: resume skipped because the coroutine frame was destroyed before the job ran"
-				);
+		jobs.emplace_back(
+			[tracked] {
+				if (!resume_checked(tracked)) {
+					log::println(
+						log::level::error,
+						log::category::task,
+						"post_resumes: resume skipped because the coroutine frame was destroyed before the job ran"
+					);
+				}
 			}
-		});
+		);
 	}
 	gse::task::post_range(jobs.begin(), jobs.end(), trace);
 }
@@ -186,11 +183,9 @@ auto gse::async::void_promise::get_return_object() -> task<> {
 	return task{ std::coroutine_handle<void_promise>::from_promise(*this) };
 }
 
-auto gse::async::void_promise::return_void() noexcept -> void {
-}
+auto gse::async::void_promise::return_void() noexcept -> void {}
 
-auto gse::async::void_promise::result() const -> void {
-}
+auto gse::async::void_promise::result() const -> void {}
 
 auto gse::async::suspend_and_capture::await_ready() noexcept -> bool {
 	return false;
@@ -232,8 +227,7 @@ auto gse::async::suspend_and_capture::await_suspend(const std::coroutine_handle<
 	return first;
 }
 
-auto gse::async::suspend_and_capture::await_resume() noexcept -> void {
-}
+auto gse::async::suspend_and_capture::await_resume() noexcept -> void {}
 
 auto gse::async::suspend_and_start_inline::await_ready() noexcept -> bool {
 	return false;
@@ -274,8 +268,7 @@ auto gse::async::suspend_and_start_inline::await_suspend(const std::coroutine_ha
 	return std::noop_coroutine();
 }
 
-auto gse::async::suspend_and_start_inline::await_resume() noexcept -> void {
-}
+auto gse::async::suspend_and_start_inline::await_resume() noexcept -> void {}
 
 auto gse::async::symmetric_resume::await_ready() noexcept -> bool {
 	return false;
@@ -290,8 +283,7 @@ auto gse::async::symmetric_resume::await_suspend(const std::coroutine_handle<P> 
 	return next;
 }
 
-auto gse::async::symmetric_resume::await_resume() noexcept -> void {
-}
+auto gse::async::symmetric_resume::await_resume() noexcept -> void {}
 
 auto gse::async::yield_to_worker_t::await_ready() const noexcept -> bool {
 	return false;
@@ -299,7 +291,11 @@ auto gse::async::yield_to_worker_t::await_ready() const noexcept -> bool {
 
 auto gse::async::yield_to_worker_t::await_suspend(std::coroutine_handle<> h) const -> void {
 	if (!h) {
-		log::println(log::level::error, log::category::task, "yield_to_worker: empty handle from coroutine machinery");
+		log::println(
+			log::level::error,
+			log::category::task,
+			"yield_to_worker: empty handle from coroutine machinery"
+		);
 		return;
 	}
 	const checked_handle tracked = track_frame(h);
@@ -317,8 +313,7 @@ auto gse::async::yield_to_worker_t::await_suspend(std::coroutine_handle<> h) con
 	);
 }
 
-auto gse::async::yield_to_worker_t::await_resume() const noexcept -> void {
-}
+auto gse::async::yield_to_worker_t::await_resume() const noexcept -> void {}
 
 auto gse::async::yield_to_worker() noexcept -> yield_to_worker_t {
 	return {};

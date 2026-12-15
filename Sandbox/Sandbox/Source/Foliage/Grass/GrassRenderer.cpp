@@ -1,10 +1,9 @@
 module sandbox:grass_renderer_impl;
 
-import std;
-
 import gse;
 import gse.gpu;
 import gse.gpu_record;
+import std;
 
 import :grass_field;
 import :grass_renderer;
@@ -33,11 +32,11 @@ namespace sandbox::grass::render {
 		gpu::bindings<shaders::standard_3d::camera, shaders::meshlet::instances, draw_bindings>,
 		gpu::helpers<"Standard3D/depth_velocity", "Grass/grass_shape", "Grass/grass_geometry">,
 		gpu::vertex_stage<>,
-		gpu::fragment_stage<>,
-		gpu::push_constant<depth_push_constants>,
-		gpu::rasterization<gpu::polygon_mode::fill, gpu::cull_mode::none>,
-		gpu::depth<true, true, gpu::compare_op::greater>,
-		gpu::color_targets<gpu::color_format::hdr>
+	gpu::fragment_stage<>,
+	gpu::push_constant<depth_push_constants>,
+	gpu::rasterization<gpu::polygon_mode::fill, gpu::cull_mode::none>,
+	gpu::depth<true, true, gpu::compare_op::greater>,
+	gpu::color_targets<gpu::color_format::hdr>
 	>;
 
 	struct [[= shaders::shader_struct]] shadow_push_constants {
@@ -50,11 +49,11 @@ namespace sandbox::grass::render {
 		gpu::bindings<raster_shadow::tile_bindings, shaders::meshlet::instances, draw_bindings>,
 		gpu::helpers<"Grass/grass_shape", "Grass/grass_geometry">,
 		gpu::vertex_stage<>,
-		gpu::fragment_stage<>,
-		gpu::push_constant<shadow_push_constants>,
-		gpu::rasterization<gpu::polygon_mode::fill, gpu::cull_mode::none>,
-		gpu::depth<true, true, gpu::compare_op::greater_or_equal>,
-		gpu::color_targets<>
+	gpu::fragment_stage<>,
+	gpu::push_constant<shadow_push_constants>,
+	gpu::rasterization<gpu::polygon_mode::fill, gpu::cull_mode::none>,
+	gpu::depth<true, true, gpu::compare_op::greater_or_equal>,
+	gpu::color_targets<>
 	>;
 
 	template <typename TechniqueBindings, fixed_string TechniqueHelper>
@@ -64,14 +63,17 @@ namespace sandbox::grass::render {
 		forward::forward_bindings<TechniqueBindings, shaders::meshlet::instances, draw_bindings>,
 		forward::surface_helpers<TechniqueHelper, "Grass/grass_material", "Grass/grass_shape", "Grass/grass_geometry">,
 		gpu::vertex_stage<>,
-		gpu::fragment_stage<>,
-		gpu::push_constant<forward::meshlet_push_constants>,
-		gpu::rasterization<gpu::polygon_mode::fill, gpu::cull_mode::none>,
-		gpu::color_targets<gpu::color_format::hdr>,
-		gpu::depth<true, false, gpu::compare_op::greater_or_equal>
+	gpu::fragment_stage<>,
+	gpu::push_constant<forward::meshlet_push_constants>,
+	gpu::rasterization<gpu::polygon_mode::fill, gpu::cull_mode::none>,
+	gpu::color_targets<gpu::color_format::hdr>,
+	gpu::depth<true, false, gpu::compare_op::greater_or_equal>
 	>;
 
-	using ray_traced_entry = forward_entry<forward::ray_traced_bindings, "Standard3D/lighting_ray_traced">;
+	using ray_traced_entry = forward_entry<
+		forward::ray_traced_bindings,
+		"Standard3D/lighting_ray_traced"
+	>;
 
 	using raster_entry = forward_entry<forward::raster_bindings, "Standard3D/lighting_raster">;
 
@@ -262,10 +264,16 @@ auto sandbox::grass::render::build_tile_indices() -> std::vector<std::uint32_t> 
 			return base + 2 * s + 1;
 		};
 		for (std::uint32_t s = 0; s + 1 < layout.grass_segments; ++s) {
-			indices.insert(indices.end(), { left(s), right(s), right(s + 1), left(s), right(s + 1), left(s + 1) });
+			indices.insert(
+				indices.end(),
+				{ left(s), right(s), right(s + 1), left(s), right(s + 1), left(s + 1) }
+			);
 		}
 		const auto last = layout.grass_segments - 1;
-		indices.insert(indices.end(), { left(last), right(last), base + layout.grass_side_vertices - 1 });
+		indices.insert(
+			indices.end(),
+			{ left(last), right(last), base + layout.grass_side_vertices - 1 }
+		);
 	}
 	return indices;
 }
@@ -303,7 +311,12 @@ auto sandbox::grass::render::create_field_render(gpu::device& device, const std:
 		);
 	}
 	fr.previous_model.reset();
-	log::println(log::category::render, "Grass renderer: {} tiles, visible lists {} KiB", tile_count, fr.visible.size() / 1024);
+	log::println(
+		log::category::render,
+		"Grass renderer: {} tiles, visible lists {} KiB",
+		tile_count,
+		fr.visible.size() / 1024
+	);
 }
 
 auto sandbox::grass::render::args_offset(const std::uint32_t view) -> std::size_t {
@@ -326,7 +339,12 @@ auto sandbox::grass::render::record_cull(gpu::recording_context& rec, const fiel
 
 auto sandbox::grass::render::record_draw(gpu::recording_context& rec, const gpu::buffer& indices, const field_render& field, const std::uint32_t view) -> void {
 	rec.bind_index(indices);
-	rec.draw_indirect(field.args, args_offset(view), 1, views.grass_args_words * sizeof(std::uint32_t));
+	rec.draw_indirect(
+		field.args,
+		args_offset(view),
+		1,
+		views.grass_args_words * sizeof(std::uint32_t)
+	);
 }
 
 auto sandbox::grass::render::record_shadow_tiles(gpu::recording_context& rec, const data& d, const std::uint32_t frame_index, const std::span<const raster_shadow::tile_request> requests, const std::uint32_t first_tile, const gpu::bindless_slot tiles_slot) -> void {
@@ -338,9 +356,7 @@ auto sandbox::grass::render::record_shadow_tiles(gpu::recording_context& rec, co
 				continue;
 			}
 			rec.push_bindings<shadow_entry>(
-				{
-					.tile_index = tile_index,
-				},
+				{ .tile_index = tile_index },
 				{
 					.tiles = tiles_slot,
 					.instance_data_buffer = field.instance[frame_index],
@@ -382,7 +398,14 @@ auto sandbox::grass::render::record_shadows(const shared_view<gpu::context::data
 			.depth(gpu::load_depth(shadows.cascade_atlas))
 			.extends<^^raster_shadow::cascade_pass>()
 			.after<^^shadow_cull_pass>();
-		record_shadow_tiles(rec, d, frame_index, requests.first(raster_shadow::cascade_count), 0, tiles_slot);
+		record_shadow_tiles(
+			rec,
+			d,
+			frame_index,
+			requests.first(raster_shadow::cascade_count),
+			0,
+			tiles_slot
+		);
 	}
 
 	auto rec = co_await gpu::pass<^^local_pass>(pass_out)
@@ -390,7 +413,14 @@ auto sandbox::grass::render::record_shadows(const shared_view<gpu::context::data
 		.depth(gpu::load_depth(shadows.local_atlas))
 		.extends<^^raster_shadow::frame>()
 		.after<^^shadow_cull_pass>();
-	record_shadow_tiles(rec, d, frame_index, requests.subspan(raster_shadow::cascade_count), raster_shadow::cascade_count, tiles_slot);
+	record_shadow_tiles(
+		rec,
+		d,
+		frame_index,
+		requests.subspan(raster_shadow::cascade_count),
+		raster_shadow::cascade_count,
+		tiles_slot
+	);
 }
 
 auto sandbox::grass::render::record_forward(const shared_view<gpu::context::data> gpu_s, const data& d, const forward::surface_frame surface, const std::uint32_t frame_index, const channel_write<gpu::render_pass_request> pass_out) -> async::task<> {
@@ -500,20 +530,38 @@ auto sandbox::grass::render::create_rt_field(const shared_view<gpu::context::dat
 	const auto batch_rows = std::min(rt_static_batch, rf.tile_count);
 	for (std::size_t i = 0; i < per_frame_resource<gpu::buffer>::frames_in_flight; ++i) {
 		rf.static_published[i] = 0;
-		rf.static_addresses[i] = rt_address_buffer(device, rf.tile_count, "grass.rt.static_addresses");
+		rf.static_addresses[i] = rt_address_buffer(
+			device,
+			rf.tile_count,
+			"grass.rt.static_addresses"
+		);
 		rf.static_vertices[i] = rt_vertex_buffer(device, batch_rows, "grass.rt.static_vertices");
 		rf.dynamic_blas[i].clear();
 		rf.dynamic_built_tile[i].clear();
 		rf.dynamic_vertices[i] = gpu::buffer{};
 		rf.dynamic_capacity[i] = 0;
-		rf.dynamic_addresses[i] = rt_address_buffer(device, layout.grass_slot_count, "grass.rt.dynamic_addresses");
+		rf.dynamic_addresses[i] = rt_address_buffer(
+			device,
+			layout.grass_slot_count,
+			"grass.rt.dynamic_addresses"
+		);
 	}
 
 	const auto geometry = rt_tile_geometry(rf.static_vertices[0], 0, d.indices);
-	const auto sizes = device.query_blas_build_sizes(geometry, rt_tile_primitives, rebuilt_blas_flags);
-	const auto refit_sizes = device.query_blas_build_sizes(geometry, rt_tile_primitives, refit_blas_flags);
+	const auto sizes = device.query_blas_build_sizes(
+		geometry,
+		rt_tile_primitives,
+		rebuilt_blas_flags
+	);
+	const auto refit_sizes = device.query_blas_build_sizes(
+		geometry,
+		rt_tile_primitives,
+		refit_blas_flags
+	);
 	d.rt_tile_blas_bytes = sizes.acceleration_structure_size;
-	d.rt_tile_scratch = std::max({ sizes.build_scratch_size, refit_sizes.build_scratch_size, refit_sizes.update_scratch_size });
+	d.rt_tile_scratch = std::max(
+		{ sizes.build_scratch_size, refit_sizes.build_scratch_size, refit_sizes.update_scratch_size }
+	);
 
 	const auto static_bytes = d.rt_tile_blas_bytes * rf.tile_count;
 	rf.over_budget = static_bytes > rt_static_budget;
@@ -531,7 +579,13 @@ auto sandbox::grass::render::create_rt_field(const shared_view<gpu::context::dat
 
 	rf.static_blas.clear();
 	if (rf.over_budget) {
-		log::println(log::level::warning, log::category::render, "Grass RT: static BLAS {} MiB exceeds the {} MiB budget; resting tiles cast no RT shadow", static_bytes / mebibyte, rt_static_budget / mebibyte);
+		log::println(
+			log::level::warning,
+			log::category::render,
+			"Grass RT: static BLAS {} MiB exceeds the {} MiB budget; resting tiles cast no RT shadow",
+			static_bytes / mebibyte,
+			rt_static_budget / mebibyte
+		);
 		for (auto& vertices : rf.static_vertices) {
 			vertices = gpu::buffer{};
 		}
@@ -540,7 +594,9 @@ auto sandbox::grass::render::create_rt_field(const shared_view<gpu::context::dat
 
 	rf.static_blas.reserve(rf.tile_count);
 	for (std::uint32_t tile = 0; tile < rf.tile_count; ++tile) {
-		rf.static_blas.push_back(device.create_blas(geometry, rt_tile_primitives, rebuilt_blas_flags));
+		rf.static_blas.push_back(
+			device.create_blas(geometry, rt_tile_primitives, rebuilt_blas_flags)
+		);
 	}
 }
 
@@ -552,10 +608,7 @@ auto sandbox::grass::render::prepare_rt_field(gpu::device& device, const std::ui
 			grass_slot entry;
 			std::memcpy(&entry, view.bytes.data() + slot * sizeof(entry), sizeof(entry));
 			if (entry.tile_plus_one != 0) {
-				rf.occupied.push_back({
-					.slot = slot,
-					.tile_plus_one = entry.tile_plus_one,
-				});
+				rf.occupied.push_back({ .slot = slot, .tile_plus_one = entry.tile_plus_one });
 			}
 		}
 	}
@@ -563,9 +616,22 @@ auto sandbox::grass::render::prepare_rt_field(gpu::device& device, const std::ui
 	const auto needed = rf.occupied.empty() ? 0u : rf.occupied.back().slot + 1;
 	auto& capacity = rf.dynamic_capacity[frame_index];
 	if (capacity < needed) {
-		capacity = std::min((needed + rt_dynamic_growth - 1) / rt_dynamic_growth * rt_dynamic_growth, layout.grass_slot_count);
-		rf.dynamic_vertices[frame_index] = rt_vertex_buffer(device, capacity, "grass.rt.dynamic_vertices");
-		log::println(log::category::render, "Grass RT: dynamic vertices grown to {} slots ({} MiB) for frame {}", capacity, rf.dynamic_vertices[frame_index].size() / mebibyte, frame_index);
+		capacity = std::min(
+			(needed + rt_dynamic_growth - 1) / rt_dynamic_growth * rt_dynamic_growth,
+			layout.grass_slot_count
+		);
+		rf.dynamic_vertices[frame_index] = rt_vertex_buffer(
+			device,
+			capacity,
+			"grass.rt.dynamic_vertices"
+		);
+		log::println(
+			log::category::render,
+			"Grass RT: dynamic vertices grown to {} slots ({} MiB) for frame {}",
+			capacity,
+			rf.dynamic_vertices[frame_index].size() / mebibyte,
+			frame_index
+		);
 	}
 
 	auto& blases = rf.dynamic_blas[frame_index];
@@ -575,15 +641,22 @@ auto sandbox::grass::render::prepare_rt_field(gpu::device& device, const std::ui
 	}
 	for (const auto& occupied : rf.occupied) {
 		if (!blases[occupied.slot].valid()) {
-			blases[occupied.slot] = device.create_blas(rt_tile_geometry(rf.dynamic_vertices[frame_index], occupied.slot, indices), rt_tile_primitives, refit_blas_flags);
+			blases[occupied.slot] = device.create_blas(
+				rt_tile_geometry(rf.dynamic_vertices[frame_index], occupied.slot, indices),
+				rt_tile_primitives,
+				refit_blas_flags
+			);
 		}
 	}
 }
 
 auto sandbox::grass::render::record_rt(const shared_view<gpu::context::data> gpu_s, data& d, const shared_view<grass::data> grass_s, const shared_view<scene_acceleration::data> rt, const std::uint32_t material_index, const std::uint32_t frame_index, const channel_write<gpu::render_pass_request> pass_out) -> async::task<> {
-	std::erase_if(d.rt_fields, [&](const auto& entry) {
-		return !grass_s.buffers.contains(entry.first);
-	});
+	std::erase_if(
+		d.rt_fields,
+		[&](const auto& entry) {
+			return !grass_s.buffers.contains(entry.first);
+		}
+	);
 
 	const auto range = rt.contributed.find(gpu::pass_id<^^rt_instances_pass>());
 	if (range == rt.contributed.end()) {
@@ -633,13 +706,16 @@ auto sandbox::grass::render::record_rt(const shared_view<gpu::context::data> gpu
 		const auto required = scratch_stride * builds + scratch_alignment;
 		if (d.rt_scratch[frame_index].size() < required) {
 			d.rt_scratch[frame_index] = gpu_s.device->create_buffer(
-				{
-					.size = required,
-					.usage = gpu::buffer_flag::acceleration_structure_scratch,
-				},
+				{ .size = required, .usage = gpu::buffer_flag::acceleration_structure_scratch },
 				"grass.rt.scratch"
 			);
-			log::println(log::category::render, "Grass RT: build scratch grown to {} KiB for {} concurrent builds (frame {})", required / 1024, builds, frame_index);
+			log::println(
+				log::category::render,
+				"Grass RT: build scratch grown to {} KiB for {} concurrent builds (frame {})",
+				required / 1024,
+				builds,
+				frame_index
+			);
 		}
 	}
 
@@ -652,7 +728,11 @@ auto sandbox::grass::render::record_rt(const shared_view<gpu::context::data> gpu
 			for (auto tile = rf.static_published[frame_index]; tile < built; ++tile) {
 				addresses.push_back(rf.static_blas[tile].device_address());
 			}
-			rf.static_addresses[frame_index].host_write(addresses.data(), addresses.size() * sizeof(gpu::device_address), rf.static_published[frame_index] * sizeof(gpu::device_address));
+			rf.static_addresses[frame_index].host_write(
+				addresses.data(),
+				addresses.size() * sizeof(gpu::device_address),
+				rf.static_published[frame_index] * sizeof(gpu::device_address)
+			);
 			rf.static_published[frame_index] = built;
 		}
 		if (rf.static_built == rf.tile_count && rf.static_published[frame_index] == rf.tile_count && rf.static_vertices[frame_index].valid()) {
@@ -677,10 +757,7 @@ auto sandbox::grass::render::record_rt(const shared_view<gpu::context::data> gpu
 			auto& rf = *item.field;
 			if (item.static_rows != 0) {
 				rec.dispatch<rt_mesh_entry>(
-					{
-						.first_tile = item.static_first,
-						.dynamic = 0,
-					},
+					{ .first_tile = item.static_first, .dynamic = 0 },
 					{
 						.grass_params_in = fb.params[frame_index],
 						.grass_pool = fb.nodes,
@@ -692,10 +769,7 @@ auto sandbox::grass::render::record_rt(const shared_view<gpu::context::data> gpu
 			}
 			if (const auto capacity = rf.dynamic_capacity[frame_index]; capacity != 0) {
 				rec.dispatch<rt_mesh_entry>(
-					{
-						.first_tile = 0,
-						.dynamic = 1,
-					},
+					{ .first_tile = 0, .dynamic = 1 },
 					{
 						.grass_params_in = fb.params[frame_index],
 						.grass_pool = fb.nodes,
@@ -705,7 +779,11 @@ auto sandbox::grass::render::record_rt(const shared_view<gpu::context::data> gpu
 					vec3u{ groups_x, capacity, 1u }
 				);
 			}
-			rec.copy_buffer(fb.slots, rf.slot_readback.publish_target(++rf.slot_generation, rt_slot_bytes), rt_slot_bytes);
+			rec.copy_buffer(
+				fb.slots,
+				rf.slot_readback.publish_target(++rf.slot_generation, rt_slot_bytes),
+				rt_slot_bytes
+			);
 		}
 	}
 
@@ -723,17 +801,35 @@ auto sandbox::grass::render::record_rt(const shared_view<gpu::context::data> gpu
 		for (const auto& item : work) {
 			auto& rf = *item.field;
 			for (std::uint32_t row = 0; row < item.static_rows; ++row) {
-				record_rt_blas(rec, rf.static_blas[item.static_first + row].handle(), rt_tile_geometry(rf.static_vertices[frame_index], row, d.indices), rebuilt_blas_flags, gpu::build_acceleration_structure_mode::build, next_scratch());
+				record_rt_blas(
+					rec,
+					rf.static_blas[item.static_first + row].handle(),
+					rt_tile_geometry(rf.static_vertices[frame_index], row, d.indices),
+					rebuilt_blas_flags,
+					gpu::build_acceleration_structure_mode::build,
+					next_scratch()
+				);
 			}
 			rf.static_built += item.static_rows;
 			if (item.static_rows != 0 && rf.static_built == rf.tile_count) {
-				log::println(log::category::render, "Grass RT: all {} static tile BLASes built", rf.tile_count);
+				log::println(
+					log::category::render,
+					"Grass RT: all {} static tile BLASes built",
+					rf.tile_count
+				);
 			}
 			const auto& blases = rf.dynamic_blas[frame_index];
 			auto& built_tile = rf.dynamic_built_tile[frame_index];
 			for (const auto& occupied : rf.occupied) {
 				const auto mode = built_tile[occupied.slot] == occupied.tile_plus_one ? gpu::build_acceleration_structure_mode::update : gpu::build_acceleration_structure_mode::build;
-				record_rt_blas(rec, blases[occupied.slot].handle(), rt_tile_geometry(rf.dynamic_vertices[frame_index], occupied.slot, d.indices), refit_blas_flags, mode, next_scratch());
+				record_rt_blas(
+					rec,
+					blases[occupied.slot].handle(),
+					rt_tile_geometry(rf.dynamic_vertices[frame_index], occupied.slot, d.indices),
+					refit_blas_flags,
+					mode,
+					next_scratch()
+				);
 				built_tile[occupied.slot] = occupied.tile_plus_one;
 			}
 		}
@@ -743,10 +839,7 @@ auto sandbox::grass::render::record_rt(const shared_view<gpu::context::data> gpu
 		const auto& fb = *item.buffers;
 		const auto& rf = *item.field;
 		rec.dispatch<rt_instance_entry>(
-			{
-				.first_instance = item.first_instance,
-				.material_index = material_index,
-			},
+			{ .first_instance = item.first_instance, .material_index = material_index },
 			{
 				.grass_params_in = fb.params[frame_index],
 				.grass_tiles = fb.tiles,
@@ -818,9 +911,12 @@ auto sandbox::grass::render::frame(context& ctx, const shared_view<gpu::context:
 		}
 	}
 
-	std::erase_if(d.fields, [&](const auto& entry) {
-		return !grass_s.buffers.contains(entry.first);
-	});
+	std::erase_if(
+		d.fields,
+		[&](const auto& entry) {
+			return !grass_s.buffers.contains(entry.first);
+		}
+	);
 	for (auto& fr : d.fields | std::views::values) {
 		fr.culled = false;
 	}
@@ -902,9 +998,7 @@ auto sandbox::grass::render::frame(context& ctx, const shared_view<gpu::context:
 				continue;
 			}
 			rec.push_bindings<depth_entry>(
-				{
-					.view = views.grass_camera_view,
-				},
+				{ .view = views.grass_camera_view },
 				{
 					.camera_ubo = camera_slot,
 					.instance_data_buffer = field.instance[frame_index],

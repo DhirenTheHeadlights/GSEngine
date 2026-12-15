@@ -1,16 +1,16 @@
 export module gse.graphics:scene_snapshot_renderer;
 
+import gse.concurrency;
+import gse.core;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.math;
 import std;
 
-import gse.gpu;
-import gse.core;
-import gse.concurrency;
-import gse.ecs;
-import gse.math;
-import gse.gpu_record;
-
 export namespace gse::renderer::scene_snapshot {
-	struct [[= system_state<"SceneSnapshot">{}, = requires_setting<^^launch::data::simulate_world, true>{}]] data {
+	struct [[= system_state<"SceneSnapshot">{}, = requires_setting<^^launch::data::simulate_world, true>{}]]
+	data {
 		[[= shared]] per_frame_resource<gpu::image> snapshots;
 		[[
 			= shared

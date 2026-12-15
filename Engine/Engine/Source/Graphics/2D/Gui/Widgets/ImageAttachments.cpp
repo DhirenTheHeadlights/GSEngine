@@ -30,20 +30,24 @@ auto gse::gui::resolve_image_paste(image_paste_state& paste, const shared_view<a
 		return;
 	}
 
-	image::data decoded = pasted->path.empty()
-		? image::data{
-			.size = pasted->size,
-			.channels = 4,
-			.pixels = std::move(pasted->pixels),
-		}
-		: image::load_rgba(pasted->path);
+	image::data decoded = pasted->path.empty() ? image::data{ .size = pasted->size, .channels = 4, .pixels = std::move(pasted->pixels) } : image::load_rgba(pasted->path);
 
 	if (decoded.pixels.empty() || decoded.size.x() == 0 || decoded.size.y() == 0) {
 		if (pasted->path.empty()) {
-			log::println(log::level::warning, log::category::assets, "clipboard bitmap could not be decoded ({})", pasted->size);
+			log::println(
+				log::level::warning,
+				log::category::assets,
+				"clipboard bitmap could not be decoded ({})",
+				pasted->size
+			);
 		}
 		else {
-			log::println(log::level::warning, log::category::assets, "clipboard image could not be decoded: {}", pasted->path.display_string());
+			log::println(
+				log::level::warning,
+				log::category::assets,
+				"clipboard image could not be decoded: {}",
+				pasted->path.display_string()
+			);
 		}
 		paste.target = {};
 		return;
@@ -55,7 +59,12 @@ auto gse::gui::resolve_image_paste(image_paste_state& paste, const shared_view<a
 	if (!encoding) {
 		path = process::temporary_path("gui_paste", "png");
 		if (!image::write_png(path, decoded.size.x(), decoded.size.y(), 4, decoded.pixels.data())) {
-			log::println(log::level::warning, log::category::assets, "could not write pasted image to {}", path.display_string());
+			log::println(
+				log::level::warning,
+				log::category::assets,
+				"could not write pasted image to {}",
+				path.display_string()
+			);
 			paste.target = {};
 			return;
 		}

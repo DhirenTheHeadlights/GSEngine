@@ -1,17 +1,16 @@
 export module gse.devtools:alloc_panel;
 
-import std;
-
-import gse.core;
 import gse.concurrency;
 import gse.containers;
+import gse.core;
 import gse.diag;
 import gse.ecs;
 import gse.graphics;
+import gse.math;
 import gse.meta;
 import gse.os;
 import gse.time;
-import gse.math;
+import std;
 
 export namespace gse::alloc_panel {
 	struct [[= system_state<"AllocPanel">{}]] data {
@@ -75,57 +74,35 @@ auto gse::alloc_panel::build_panel(data& d, gui::builder& ui) -> void {
 		.val = alloc::estimated_live(),
 	});
 
-	ui.draw<gui::value<std::int64_t>>({
-		.name = "Live samples",
-		.val = alloc::live_samples(),
-	});
+	ui.draw<gui::value<std::int64_t>>({ .name = "Live samples", .val = alloc::live_samples() });
 
 	if (const auto evicted = alloc::evicted_samples(); evicted != 0) {
-		ui.draw<gui::value<std::int64_t>>({
-			.name = "Evicted samples",
-			.val = evicted,
-		});
+		ui.draw<gui::value<std::int64_t>>({ .name = "Evicted samples", .val = evicted });
 	}
 
 	bool on = alloc::enabled();
-	ui.draw<gui::toggle>({
-		.name = "Sampling",
-		.value = on,
-	});
+	ui.draw<gui::toggle>({ .name = "Sampling", .value = on });
 	alloc::set_enabled(on);
 
-	ui.draw<gui::slider<int>>({
-		.name = "Rows",
-		.value = d.top_rows,
-		.min = 1,
-		.max = 40,
-	});
+	ui.draw<gui::slider<int>>({ .name = "Rows", .value = d.top_rows, .min = 1, .max = 40 });
 
-	if (ui.draw<gui::button>({
-		.text = "Reset baseline"
-		})) {
+	if (ui.draw<gui::button>({ .text = "Reset baseline" })) {
 		alloc::mark();
 	}
 
-	if (ui.draw<gui::button>({
-		.text = "Write report to log"
-		})) {
+	if (ui.draw<gui::button>({ .text = "Write report to log" })) {
 		alloc::log_report(d.top_rows);
 	}
 
 	ui.draw<gui::separator>();
 
 	if (!on) {
-		ui.draw<gui::text>({
-			.content = "Sampling is paused.",
-		});
+		ui.draw<gui::text>({ .content = "Sampling is paused." });
 		return;
 	}
 
 	if (d.sites.empty()) {
-		ui.draw<gui::text>({
-			.content = "No sampled allocations yet.",
-		});
+		ui.draw<gui::text>({ .content = "No sampled allocations yet." });
 		return;
 	}
 

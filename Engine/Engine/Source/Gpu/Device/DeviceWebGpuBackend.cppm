@@ -257,6 +257,15 @@ export namespace gse::gpu {
 			gpu::handle<query_pool> pool
 		) -> void;
 
+		auto retire_buffer(
+			gpu::handle<buffer> buffer
+		) -> void;
+
+		auto retire_image(
+			gpu::handle<image> image,
+			gpu::handle<image_view> view
+		) -> void;
+
 		[[nodiscard]] auto semaphore_counter_value(
 			gpu::handle<semaphore> semaphore
 		) const -> std::uint64_t;
@@ -704,6 +713,14 @@ auto gse::gpu::webgpu_device_backend::retire_fence(const gpu::handle<fence> fenc
 
 auto gse::gpu::webgpu_device_backend::retire_query_pool(const gpu::handle<query_pool> pool) -> void {
 	assert(!pool, "webgpu: query pools are never created on this backend");
+}
+
+auto gse::gpu::webgpu_device_backend::retire_buffer(const gpu::handle<buffer> buffer) -> void {
+	device->destroy_buffer(buffer);
+}
+
+auto gse::gpu::webgpu_device_backend::retire_image(const gpu::handle<image> image, gpu::handle<image_view>) -> void {
+	device->destroy_image(image);
 }
 
 auto gse::gpu::webgpu_device_backend::semaphore_counter_value(const gpu::handle<semaphore> semaphore) const -> std::uint64_t {

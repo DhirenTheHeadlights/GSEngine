@@ -1150,8 +1150,13 @@ auto gse::vulkan::device::wait_idle(const queue& queues) const -> void {
 		return;
 	}
 
+	std::vector<std::uint32_t> families(m_queue_families.begin(), m_queue_families.end());
+	if (const auto encode_family = queues.video_encode_family_index()) {
+		families.push_back(*encode_family);
+	}
+
 	std::vector<std::uint32_t> drained;
-	for (const auto family : m_queue_families) {
+	for (const auto family : families) {
 		if (std::ranges::contains(drained, family)) {
 			continue;
 		}
@@ -1593,7 +1598,11 @@ auto gse::vulkan::device::create_image(const gpu::image_desc& desc, const std::s
 		li.storage_slot = storage_slot;
 		li.sampled_slot = sampled_slot;
 	}
-	return gpu::image(img.handle(), img.view(), img.format(), img.extent(), img.view_create_info(), storage_slot, sampled_slot);
+	const auto view = img.view();
+	const auto format = img.format();
+	const auto extent = img.extent();
+	const auto created_view_info = img.view_create_info();
+	return gpu::image(img.release(), view, format, extent, created_view_info, storage_slot, sampled_slot);
 }
 
 auto gse::vulkan::device::buffer_slot(const gpu::handle<gpu::buffer> buffer) const -> gpu::bindless_slot {
@@ -1676,12 +1685,17 @@ auto gse::vulkan::device::destroy_buffer(const gpu::handle<gpu::buffer> buffer) 
 
 auto gse::vulkan::device::retire(const gpu::handle<gpu::buffer> buffer) -> void {
 	std::lock_guard _(m_mutex);
-	m_retired_buffers.push_back({ buffer.value, m_resource_frame + gpu::max_frames_in_flight });
+	m_retired_buffers.push_back({ buffer.value, m_resource_frame + gpu::max_frames_in_flight + 1 });
 }
 
-auto gse::vulkan::device::retire(const gpu::handle<gpu::image> image) -> void {
+auto gse::vulkan::device::retire(const gpu::handle<gpu::image> image, const gpu::handle<gpu::image_view> view) -> void {
 	std::lock_guard _(m_mutex);
-	m_retired_images.push_back({ image.value, m_resource_frame + gpu::max_frames_in_flight });
+	const auto retire_after = m_resource_frame + gpu::max_frames_in_flight + 1;
+	m_retired_images.push_back({ image.value, retire_after });
+	const auto it = m_live_images.find(image.value);
+	if (view && (it == m_live_images.end() || it->second.view != view)) {
+		m_retired_views.push_back({ view.value, retire_after });
+	}
 }
 
 auto gse::vulkan::device::retire(const gpu::acceleration_structure acceleration_structure) -> void {
@@ -1707,6 +1721,7 @@ auto gse::vulkan::device::retire(const gpu::handle<gpu::query_pool> pool) -> voi
 auto gse::vulkan::device::collect_garbage() -> void {
 	std::vector<std::uint64_t> buffers;
 	std::vector<std::uint64_t> images;
+	std::vector<std::uint64_t> views;
 	{
 		std::lock_guard _(m_mutex);
 		++m_resource_frame;
@@ -1724,7 +1739,17 @@ auto gse::vulkan::device::collect_garbage() -> void {
 			}
 			return false;
 		});
+		std::erase_if(m_retired_views, [&](const gpu::retired_resource& r) {
+			if (m_resource_frame >= r.retire_after) {
+				views.push_back(r.value);
+				return true;
+			}
+			return false;
+		});
 		m_owned.collect(m_resource_frame);
+	}
+	for (const auto value : views) {
+		destroy_image_view(std::bit_cast<gpu::handle<gpu::image_view>>(value));
 	}
 	for (const auto value : buffers) {
 		destroy_buffer(std::bit_cast<gpu::handle<gpu::buffer>>(value));
@@ -2440,6 +2465,11 @@ auto gse::vulkan::device::clean_up() -> void {
 	}
 
 	m_owned.clear();
+
+	for (const auto& r : m_retired_views) {
+		(*m_device).destroyImageView(std::bit_cast<vk::ImageView>(r.value), nullptr);
+	}
+	m_retired_views.clear();
 
 	for (auto& [handle, lb] : m_live_buffers) {
 		(*m_device).destroyBuffer(std::bit_cast<vk::Buffer>(handle), nullptr);

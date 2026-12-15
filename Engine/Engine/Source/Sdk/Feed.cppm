@@ -1,8 +1,7 @@
 export module gse.sdk:feed;
 
-import std;
-
 import gse.json;
+import std;
 
 export namespace gse::sdk {
 	constexpr std::string_view feed_name = "feed.json";

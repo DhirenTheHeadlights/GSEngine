@@ -184,6 +184,10 @@ export namespace gse::ide::agent {
 		chrome_tab tab;
 	};
 
+	auto discussed_gate(
+		const session& s
+	) -> bool;
+
 	auto followup_of(
 		const session& s
 	) -> std::optional<std::uint32_t>;
@@ -339,9 +343,17 @@ export namespace gse::ide::agent {
 
 	auto since_of(
 		const session& s,
-		std::int64_t since,
-		std::int64_t until
+		std::optional<std::int64_t> since,
+		std::optional<std::int64_t> until
 	) -> since_digest;
+
+	auto since_for(
+		const session& s
+	) -> since_digest;
+
+	auto last_seen(
+		const session& s
+	) -> std::optional<std::int64_t>;
 
 	auto current_page(
 		const session& s
@@ -358,7 +370,7 @@ export namespace gse::ide::agent {
 
 	auto fresh_page(
 		const summary_page& page,
-		std::int64_t since
+		std::optional<std::int64_t> since
 	) -> bool;
 
 	auto fork_prompt(
@@ -527,9 +539,12 @@ export namespace gse::ide::agent {
 
 	auto entry_mode(
 		const chrome_plan& plan,
-		transcript_mode mode,
-		bool sent_transcript,
-		bool entering
+		transcript_mode chosen
+	) -> transcript_mode;
+
+	auto view_of(
+		const session& s,
+		bool ready
 	) -> transcript_mode;
 
 	auto excluded_by(

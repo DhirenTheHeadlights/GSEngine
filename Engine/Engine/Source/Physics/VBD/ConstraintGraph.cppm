@@ -162,15 +162,18 @@ auto gse::vbd::constraint_graph::muscle_bodies(const muscle_constraint& m) const
 }
 
 auto gse::vbd::constraint_graph::sort_contacts_canonical() -> void {
-	std::ranges::sort(m_contacts, [](const contact_constraint& a, const contact_constraint& b) {
-		if (a.body_a != b.body_a) {
-			return a.body_a < b.body_a;
+	std::ranges::sort(
+		m_contacts,
+		[](const contact_constraint& a, const contact_constraint& b) {
+			if (a.body_a != b.body_a) {
+				return a.body_a < b.body_a;
+			}
+			if (a.body_b != b.body_b) {
+				return a.body_b < b.body_b;
+			}
+			return a.feature_key < b.feature_key;
 		}
-		if (a.body_b != b.body_b) {
-			return a.body_b < b.body_b;
-		}
-		return a.feature_key < b.feature_key;
-	});
+	);
 }
 
 auto gse::vbd::constraint_graph::compute_coloring(const std::uint32_t num_bodies, const std::span<const std::uint8_t> inactive) -> void {

@@ -1,9 +1,8 @@
 export module gse.tests.net;
 
-import std;
-
 import gse.network;
 import gse.test;
+import std;
 
 export namespace gse::tests::net {
 	[[= test::unit{ .tags = "net" }]]
@@ -94,7 +93,10 @@ auto gse::tests::net::overrunning_a_read_is_reported(test::context& ctx) -> void
 	const std::span<const std::byte> written_bytes(storage);
 	network::read_bitstream reader(written_bytes);
 	std::array<std::byte, 8> oversized{};
-	ctx.expect_eq(reader.try_read(std::span<std::byte>(oversized)), network::read_bitstream::read_result::incomplete);
+	ctx.expect_eq(
+		reader.try_read(std::span<std::byte>(oversized)),
+		network::read_bitstream::read_result::incomplete
+	);
 	ctx.expect(reader.good());
 
 	reader.read(std::span<std::byte>(oversized));

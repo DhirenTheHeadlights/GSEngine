@@ -50,7 +50,8 @@ namespace gse::http {
 
 gse::http::scoped_handle::scoped_handle(const winhttp::handle raw) : value(raw) {}
 
-gse::http::scoped_handle::scoped_handle(scoped_handle&& other) noexcept : value(std::exchange(other.value, nullptr)) {}
+gse::http::scoped_handle::scoped_handle(scoped_handle&& other) noexcept
+	: value(std::exchange(other.value, nullptr)) {}
 
 auto gse::http::scoped_handle::operator=(scoped_handle&& other) noexcept -> scoped_handle& {
 	if (this != &other) {
@@ -97,7 +98,14 @@ auto gse::http::read_status(const winhttp::handle exchange, std::uint16_t& out) 
 
 auto gse::http::read_headers(const winhttp::handle exchange) -> std::vector<header> {
 	unsigned long size = 0;
-	::WinHttpQueryHeaders(exchange, winhttp::query_raw_headers_crlf, nullptr, nullptr, &size, nullptr);
+	::WinHttpQueryHeaders(
+		exchange,
+		winhttp::query_raw_headers_crlf,
+		nullptr,
+		nullptr,
+		&size,
+		nullptr
+	);
 	if (::GetLastError() != winhttp::error_insufficient_buffer || size == 0) {
 		return {};
 	}
@@ -121,10 +129,7 @@ auto gse::http::read_headers(const winhttp::handle exchange) -> std::vector<head
 		while (!value.empty() && (value.front() == ' ' || value.front() == '\t')) {
 			value.remove_prefix(1);
 		}
-		out.push_back({
-			.name = std::string(entry.substr(0, colon)),
-			.value = std::string(value),
-		});
+		out.push_back({ .name = std::string(entry.substr(0, colon)), .value = std::string(value) });
 	}
 
 	return out;
@@ -132,9 +137,20 @@ auto gse::http::read_headers(const winhttp::handle exchange) -> std::vector<head
 
 auto gse::http::open_session(const std::string_view user_agent) -> native_session {
 	const std::wstring agent = widen(user_agent);
-	const native_session handle = ::WinHttpOpen(agent.c_str(), winhttp::access_type_automatic_proxy, nullptr, nullptr, 0);
+	const native_session handle = ::WinHttpOpen(
+		agent.c_str(),
+		winhttp::access_type_automatic_proxy,
+		nullptr,
+		nullptr,
+		0
+	);
 	if (!handle) {
-		log::println(log::level::error, log::category::http, "WinHttpOpen failed: {}", ::GetLastError());
+		log::println(
+			log::level::error,
+			log::category::http,
+			"WinHttpOpen failed: {}",
+			::GetLastError()
+		);
 	}
 	return handle;
 }
@@ -162,7 +178,17 @@ auto gse::http::perform(const native_session session_handle, const request& req,
 	const method_info selected = method_of(req.verb);
 	const std::wstring verb = widen(selected.verb);
 	const std::wstring path = widen(target->target);
-	const scoped_handle exchange(::WinHttpOpenRequest(connection.value, verb.c_str(), path.c_str(), nullptr, nullptr, nullptr, target->secure ? winhttp::flag_secure : 0));
+	const scoped_handle exchange(
+		::WinHttpOpenRequest(
+			connection.value,
+			verb.c_str(),
+			path.c_str(),
+			nullptr,
+			nullptr,
+			nullptr,
+			target->secure ? winhttp::flag_secure : 0
+		)
+	);
 	if (!exchange) {
 		return std::unexpected(classify(::GetLastError(), error::request_failed));
 	}
@@ -171,10 +197,20 @@ auto gse::http::perform(const native_session session_handle, const request& req,
 	::WinHttpSetTimeouts(exchange.value, budget, budget, budget, budget);
 
 	unsigned long decompression = winhttp::decompression_flag_all;
-	::WinHttpSetOption(exchange.value, winhttp::option_decompression, &decompression, sizeof(decompression));
+	::WinHttpSetOption(
+		exchange.value,
+		winhttp::option_decompression,
+		&decompression,
+		sizeof(decompression)
+	);
 
 	unsigned long protocols = winhttp::secure_protocol_tls1_2 | winhttp::secure_protocol_tls1_3;
-	::WinHttpSetOption(exchange.value, winhttp::option_secure_protocols, &protocols, sizeof(protocols));
+	::WinHttpSetOption(
+		exchange.value,
+		winhttp::option_secure_protocols,
+		&protocols,
+		sizeof(protocols)
+	);
 
 	std::string header_block;
 	for (const auto& [name, value] : req.headers) {
@@ -185,7 +221,12 @@ auto gse::http::perform(const native_session session_handle, const request& req,
 	}
 	if (!header_block.empty()) {
 		const std::wstring wide = widen(header_block);
-		::WinHttpAddRequestHeaders(exchange.value, wide.c_str(), ~0ul, winhttp::addreq_flag_add | winhttp::addreq_flag_replace);
+		::WinHttpAddRequestHeaders(
+			exchange.value,
+			wide.c_str(),
+			~0ul,
+			winhttp::addreq_flag_add | winhttp::addreq_flag_replace
+		);
 	}
 
 	if (cancelled.load(std::memory_order_acquire)) {

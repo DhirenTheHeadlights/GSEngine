@@ -1,8 +1,7 @@
 export module gse.graphics:deformed_target;
 
-import std;
-
 import gse.gpu;
+import std;
 
 export namespace gse::renderer {
 	struct deformed_slots {
@@ -49,12 +48,7 @@ auto gse::renderer::deformed_target::reserve(gpu::device& device, const std::siz
 	constexpr gpu::buffer_usage usage{ gpu::buffer_flag::storage, gpu::buffer_flag::acceleration_structure_build_input };
 	for (auto& buffer : m_vertices) {
 		buffer = device.create_buffer(
-			{
-				.size = bytes,
-				.stride = stride,
-				.usage = usage,
-				.writable = true,
-			},
+			{ .size = bytes, .stride = stride, .usage = usage, .writable = true },
 			tag
 		);
 	}
@@ -86,8 +80,6 @@ auto gse::renderer::deformed_target::slots() const -> deformed_slots {
 	}
 	return {
 		.current = m_vertices[m_write_index].slot(),
-		.previous = m_writes > 0 && m_vertices[previous_index].valid()
-			? m_vertices[previous_index].slot()
-			: gpu::bindless_slot{},
+		.previous = m_writes > 0 && m_vertices[previous_index].valid() ? m_vertices[previous_index].slot() : gpu::bindless_slot{},
 	};
 }

@@ -1,8 +1,7 @@
 export module gse.syntax:classify;
 
-import std;
-
 import gse.meta;
+import std;
 
 import :kinds;
 import :lexer;
@@ -63,9 +62,18 @@ namespace gse::syntax {
 }
 
 auto gse::syntax::classify_word(const std::string_view word) -> std::optional<kind> {
-	static const std::unordered_set<std::string_view> control(control_words.begin(), control_words.end());
-	static const std::unordered_set<std::string_view> keywords(keyword_words.begin(), keyword_words.end());
-	static const std::unordered_set<std::string_view> literals(literal_words.begin(), literal_words.end());
+	static const std::unordered_set<std::string_view> control(
+		control_words.begin(),
+		control_words.end()
+	);
+	static const std::unordered_set<std::string_view> keywords(
+		keyword_words.begin(),
+		keyword_words.end()
+	);
+	static const std::unordered_set<std::string_view> literals(
+		literal_words.begin(),
+		literal_words.end()
+	);
 	if (literals.contains(word)) {
 		return kind::literal;
 	}
@@ -102,12 +110,7 @@ auto gse::syntax::classify(const std::span<const token> tokens) -> std::vector<c
 	out.reserve(tokens.size());
 	for (const token& t : tokens) {
 		if (const std::optional<kind> k = classify_token(t)) {
-			out.push_back({
-				.line = t.line,
-				.start = t.start,
-				.end = t.end,
-				.k = *k,
-			});
+			out.push_back({ .line = t.line, .start = t.start, .end = t.end, .k = *k });
 		}
 	}
 	return out;

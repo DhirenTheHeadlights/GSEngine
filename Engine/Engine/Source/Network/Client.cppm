@@ -26,7 +26,7 @@ export namespace gse::network {
 		enum struct state : std::uint8_t {
 			disconnected,
 			connecting,
-			connected
+			connected,
 		};
 
 		client(
@@ -103,11 +103,20 @@ auto gse::network::client::connect(const time timeout, const time retry) -> bool
 	}
 
 	if (!m_endpoint.valid()) {
-		log::println(log::level::error, log::category::network, "Client cannot connect because the socket is not valid");
+		log::println(
+			log::level::error,
+			log::category::network,
+			"Client cannot connect because the socket is not valid"
+		);
 		return false;
 	}
 
-	log::println(log::category::network, "Client connecting to {}:{}...", m_server.ip, m_server.port);
+	log::println(
+		log::category::network,
+		"Client connecting to {}:{}...",
+		m_server.ip,
+		m_server.port
+	);
 
 	m_timeout = timeout;
 	m_retry_timer = interval_timer<>{ retry };
@@ -125,7 +134,12 @@ auto gse::network::client::disconnect() -> void {
 		return;
 	}
 
-	log::println(log::category::network, "Client disconnecting from {}:{}", m_server.ip, m_server.port);
+	log::println(
+		log::category::network,
+		"Client disconnecting from {}:{}",
+		m_server.ip,
+		m_server.port
+	);
 	send(disconnect_notice{});
 	m_state = state::disconnected;
 }
@@ -133,7 +147,11 @@ auto gse::network::client::disconnect() -> void {
 auto gse::network::client::tick() -> void {
 	if (m_state == state::connecting) {
 		if (m_connection_start_clock.elapsed() > m_timeout) {
-			log::println(log::level::warning, log::category::network, "Client connection timed out");
+			log::println(
+				log::level::warning,
+				log::category::network,
+				"Client connection timed out"
+			);
 			m_state = state::disconnected;
 		}
 		else if (m_retry_timer.tick()) {
@@ -157,18 +175,25 @@ auto gse::network::client::dropped() const -> std::uint64_t {
 }
 
 auto gse::network::client::poll(const std::function<void(inbound_message&)>& on_message) -> void {
-	m_endpoint.poll([this, &on_message](inbound_message& msg) {
-		if (msg.from != m_server) {
-			return;
-		}
+	m_endpoint.poll(
+		[this, &on_message](inbound_message& msg) {
+			if (msg.from != m_server) {
+				return;
+			}
 
-		if (m_state != state::connected && msg.id == message_id_v<connection_accepted>) {
-			log::println(log::category::network, "Client connected to {}:{}", m_server.ip, m_server.port);
-			m_state = state::connected;
-		}
+			if (m_state != state::connected && msg.id == message_id_v<connection_accepted>) {
+				log::println(
+					log::category::network,
+					"Client connected to {}:{}",
+					m_server.ip,
+					m_server.port
+				);
+				m_state = state::connected;
+			}
 
-		on_message(msg);
-	});
+			on_message(msg);
+		}
+	);
 }
 
 template <gse::network::is_network_message T>

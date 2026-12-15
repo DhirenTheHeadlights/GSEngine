@@ -1,22 +1,19 @@
 export module gse.graphics:mp4_muxer;
 
-import std;
-
-import gse.math;
 import gse.gpu;
+import gse.math;
+import std;
 
 export namespace gse::renderer::capture::mp4 {
 	struct track_info {
 		track_info()
-			: codec(gpu::video_codec::av1), extent() {
-		}
+			: codec(gpu::video_codec::av1), extent() {}
 
 		track_info(
 			gpu::video_codec codec,
 			vec2u extent
 		)
-			: codec(codec), extent(extent) {
-		}
+			: codec(codec), extent(extent) {}
 
 		gpu::video_codec codec;
 		vec2u extent;

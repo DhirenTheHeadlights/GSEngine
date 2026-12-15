@@ -21,8 +21,18 @@ public cloud_weather sample_cloud_weather(float3 world_pos_km, float3 wind_offse
 }
 
 public float sample_cloud_shape(float3 world_pos_km, float height_fraction, float3 wind_offset, cloud_weather weather) {
-    float billow_signal = cloud_shape_in.SampleLevel(noise_sampler_binding, (world_pos_km + wind_offset) * cloud_ubo.shape_scale, 0).r;
-    return cloud_base_density(billow_signal, weather.coverage, weather.cloud_type, weather.core, height_fraction);
+    // Broaden horizontal cumulus footprint (~2.2x wider flat-bottomed decks) and add natural upper-altitude wind shear
+    float2 shear = float2(0.16, 0.07) * (height_fraction * max(cloud_ubo.cloud_top - cloud_ubo.cloud_bottom, 0.5));
+    float3 sample_pos = float3(
+        (world_pos_km.x + wind_offset.x + shear.x) * 0.48,
+        (world_pos_km.y * 0.65 + wind_offset.y),
+        (world_pos_km.z + wind_offset.z + shear.y) * 0.48
+    );
+    float2 shape = cloud_shape_in.SampleLevel(noise_sampler_binding, sample_pos * cloud_ubo.shape_scale, 0).rg;
+    // Carve rounded cauliflower domes using the baked Worley channel, stronger toward cumulus tops
+    float lobe_carve = (1.0 - shape.g) * lerp(0.12, 0.28, saturate(height_fraction * 2.0));
+    float carved = saturate(remap(shape.r, lobe_carve, 1.0, 0.0, 1.0));
+    return cloud_base_density(carved, weather.coverage, weather.cloud_type, weather.core, height_fraction);
 }
 
 public float sample_cloud_base(float3 world_pos_km, float height_fraction, float3 wind_offset) {

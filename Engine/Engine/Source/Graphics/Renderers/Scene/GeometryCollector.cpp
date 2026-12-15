@@ -27,7 +27,6 @@ import :skin_renderer;
 import :skinned_model;
 import :texture;
 
-
 namespace gse::renderer::geometry_collector {
 	auto material_palette_index(
 		render_data& data,
@@ -189,8 +188,7 @@ auto gse::renderer::geometry_collector::pinned_model(std::flat_map<id, std::shar
 auto gse::renderer::geometry_collector::collect_static(write<render_component>& render, read<physics::transform_component>& transform, read<physics::motion_component>& motion, const std::flat_map<id, std::uint32_t>& body_index_map, const std::uint32_t gpu_body_count, const physics::interpolation_state& interpolation, data& d) -> void {
 	const auto render_size = render.size();
 	const auto render_ids = render.owner_ids();
-	const bool transform_order_matches =
-		render_size == transform.size() && std::ranges::equal(render_ids, transform.owner_ids());
+	const bool transform_order_matches = render_size == transform.size() && std::ranges::equal(render_ids, transform.owner_ids());
 
 	std::swap(d.previous_matrices, d.current_matrices);
 	const auto& previous = d.previous_matrices;
@@ -254,27 +252,37 @@ auto gse::renderer::geometry_collector::collect_static(write<render_component>& 
 						stored.reset();
 					}
 					else {
-						std::tie(model_matrix, normal_matrix) = compute_render_transform(render_tc, mdl->render_pivot(), component.sizes[j]);
-						prev_model_matrix = j < history_count
-							? previous.matrices[history_first + j].value_or(model_matrix)
-							: model_matrix;
+						std::tie(model_matrix, normal_matrix) = compute_render_transform(
+							render_tc,
+							mdl->render_pivot(),
+							component.sizes[j]
+						);
+						if (j < history_count) {
+							prev_model_matrix = previous.matrices[history_first + j].value_or(model_matrix);
+						}
+						else {
+							prev_model_matrix = model_matrix;
+						}
 						stored = model_matrix;
 					}
 					for (std::size_t mi = 0; mi < mdl->meshes().size(); ++mi) {
-						append_entry(chunk, {
-							.entry = {
-								.model = component.models[j].id(),
-								.index = mi,
-								.model_matrix = model_matrix,
-								.normal_matrix = normal_matrix,
-								.prev_model_matrix = prev_model_matrix,
-								.color = component.tints[j]
-							},
-							.owner = eid,
-							.body_index = body_index,
-							.scale = component.sizes[j],
-							.model_snapshot = mdl
-						});
+						append_entry(
+							chunk,
+							{
+								.entry = {
+									.model = component.models[j].id(),
+									.index = mi,
+									.model_matrix = model_matrix,
+									.normal_matrix = normal_matrix,
+									.prev_model_matrix = prev_model_matrix,
+									.color = component.tints[j],
+								},
+								.owner = eid,
+								.body_index = body_index,
+								.scale = component.sizes[j],
+								.model_snapshot = mdl,
+							}
+						);
 					}
 				}
 			}
@@ -302,24 +310,27 @@ auto gse::renderer::geometry_collector::collect_skinned(read<skeleton_instance_c
 		const auto owner_bounds = bounds_it != bounds.end()
 			? bounds_it->second
 			: aabb{
-			.max = vec3<position>(meters(unbounded_extent)),
-			.min = vec3<position>(meters(-unbounded_extent)),
-		};
+				.max = vec3<position>(meters(unbounded_extent)),
+				.min = vec3<position>(meters(-unbounded_extent)),
+			};
 
 		for (std::size_t mi = 0; mi < mdl->meshes().size(); ++mi) {
-			append_entry(out, {
-				.entry = {
-					.index = mi,
-					.model_matrix = spatial_matrix(mat4f(1.f)),
-					.normal_matrix = spatial_matrix(mat4f(1.f)),
-					.prev_model_matrix = spatial_matrix(mat4f(1.f)),
-					.color = vec4f(1.f)
-				},
-				.owner = owners[i],
-				.skinned = skeleton.model,
-				.skinned_snapshot = mdl,
-				.skinned_bounds = owner_bounds
-			});
+			append_entry(
+				out,
+				{
+					.entry = {
+						.index = mi,
+						.model_matrix = spatial_matrix(mat4f(1.f)),
+						.normal_matrix = spatial_matrix(mat4f(1.f)),
+						.prev_model_matrix = spatial_matrix(mat4f(1.f)),
+						.color = vec4f(1.f),
+					},
+					.owner = owners[i],
+					.skinned = skeleton.model,
+					.skinned_snapshot = mdl,
+					.skinned_bounds = owner_bounds,
+				}
+			);
 		}
 	}
 }
@@ -340,9 +351,12 @@ auto gse::renderer::geometry_collector::plan_batches(render_data& data, const st
 			.model_snapshot = q.model_snapshot,
 			.skinned_snapshot = q.skinned_snapshot,
 			.skinned_owner = q.skinned.valid() ? q.owner : id{},
-			.mesh_index = q.entry.index
+			.mesh_index = q.entry.index,
 		};
-		const auto material_index = material_palette_index(data, &batch_key.resolve_mesh().material());
+		const auto material_index = material_palette_index(
+			data,
+			&batch_key.resolve_mesh().material()
+		);
 		const auto& first_group = (chunks[first.chunk].*list).groups.find(key)->second;
 
 		normal_instance_batch batch{
@@ -350,7 +364,7 @@ auto gse::renderer::geometry_collector::plan_batches(render_data& data, const st
 			.first_instance = instance_offset,
 			.instance_count = 0,
 			.world_aabb_min = first_group.world_aabb_min,
-			.world_aabb_max = first_group.world_aabb_max
+			.world_aabb_max = first_group.world_aabb_max,
 		};
 
 		for (std::uint32_t c = first.chunk; c < chunks.size(); ++c) {
@@ -395,7 +409,7 @@ auto gse::renderer::geometry_collector::scatter_instances(render_data& data, con
 							.body_index = q.body_index,
 							.instance_index = instance_index,
 							.pivot = q.model_snapshot->render_pivot(),
-							.scale = q.scale
+							.scale = q.scale,
 						};
 					}
 				}
@@ -420,14 +434,13 @@ auto gse::renderer::geometry_collector::initialize(context& ctx, const shared_vi
 			"gc_instance_buffer"
 		);
 
-		constexpr std::size_t normal_indirect_buffer_size =
-			render_data::max_batches * sizeof(gpu::draw_mesh_tasks_indirect_command);
+		constexpr std::size_t normal_indirect_buffer_size = render_data::max_batches * sizeof(gpu::draw_mesh_tasks_indirect_command);
 		d.normal_indirect_commands_buffer[i] = gpu_s.device->create_buffer(
 			{
 				.size = normal_indirect_buffer_size,
 				.stride = sizeof(gpu::draw_mesh_tasks_indirect_command),
 				.usage = { gpu::buffer_flag::indirect, gpu::buffer_flag::storage, gpu::buffer_flag::transfer_dst, gpu::buffer_flag::byte_address },
-				.writable = true
+				.writable = true,
 			},
 			"gc_indirect_commands"
 		);
@@ -474,7 +487,15 @@ auto gse::renderer::geometry_collector::tick(context& ctx, data& d, const channe
 	{
 		trace::scope_guard _{ trace_id<"geom_collect::collect">() };
 		const std::uint32_t gpu_body_count = physics::gpu_solver_active(phys_s) ? phys_s.gpu_solver.body_count() : 0;
-		collect_static(render, transform, motion, phys_s.id_to_body_index, gpu_body_count, interpolation, d);
+		collect_static(
+			render,
+			transform,
+			motion,
+			phys_s.id_to_body_index,
+			gpu_body_count,
+			interpolation,
+			d
+		);
 		auto& skinned_chunk = d.collect_chunks.back();
 		reset_chunk(skinned_chunk);
 		collect_skinned(skeletons, skin_s.bounds, skinned_chunk);
@@ -488,8 +509,24 @@ auto gse::renderer::geometry_collector::tick(context& ctx, data& d, const channe
 	std::uint32_t mapping_count = 0;
 	{
 		trace::scope_guard _{ trace_id<"geom_collect::plan">() };
-		plan_batches(data, d.collect_chunks, &collect_chunk::opaque, d.batch_groups, instance_count, mapping_count, data.normal_batches);
-		plan_batches(data, d.collect_chunks, &collect_chunk::transparent, d.batch_groups, instance_count, mapping_count, data.transparent_batches);
+		plan_batches(
+			data,
+			d.collect_chunks,
+			&collect_chunk::opaque,
+			d.batch_groups,
+			instance_count,
+			mapping_count,
+			data.normal_batches
+		);
+		plan_batches(
+			data,
+			d.collect_chunks,
+			&collect_chunk::transparent,
+			d.batch_groups,
+			instance_count,
+			mapping_count,
+			data.transparent_batches
+		);
 		data.instance_staging.resize(instance_count);
 		data.physics_mappings.resize(mapping_count);
 	}
@@ -519,7 +556,19 @@ auto gse::renderer::geometry_collector::init(context& ctx, const shared_view<gpu
 }
 
 auto gse::renderer::geometry_collector::run(context& ctx, const shared_view<gpu::context::data> gpu_s, const shared_view<asset::data> assets_s, data& d, const channel_read<physics::interpolation_state> physics_in, const shared_view<physics::data> phys_s, const channel_write<render_data> geometry_out, const shared_view<camera::data> cam_state, const shared_view<primitive_resolver::data> resolver_state, const shared_view<skin::data> skin_s, write<render_component> render, read<physics::transform_component> transform, read<physics::motion_component> motion, read<skeleton_instance_component> skeletons) -> async::task<> {
-	co_await tick(ctx, d, physics_in, phys_s, geometry_out, cam_state, skin_s, render, transform, motion, skeletons);
+	co_await tick(
+		ctx,
+		d,
+		physics_in,
+		phys_s,
+		geometry_out,
+		cam_state,
+		skin_s,
+		render,
+		transform,
+		motion,
+		skeletons
+	);
 	co_return;
 }
 
@@ -558,7 +607,7 @@ auto gse::renderer::geometry_collector::frame(context& ctx, shared_view<gpu::con
 			normal_indirect_commands.push_back({
 				.group_count_x = task_groups,
 				.group_count_y = batch.instance_count,
-				.group_count_z = 1
+				.group_count_z = 1,
 			});
 		}
 
@@ -577,7 +626,7 @@ auto gse::renderer::geometry_collector::frame(context& ctx, shared_view<gpu::con
 			transparent_indirect_commands.push_back({
 				.group_count_x = task_groups,
 				.group_count_y = batch.instance_count,
-				.group_count_z = 1
+				.group_count_z = 1,
 			});
 		}
 
@@ -589,23 +638,40 @@ auto gse::renderer::geometry_collector::frame(context& ctx, shared_view<gpu::con
 	for (const auto& [owner, material] : geometry_in.of<material_reservation>()) {
 		d.reserved_materials.insert_or_assign(owner, material);
 	}
-	assert(d.reserved_materials.size() <= data::max_reserved_materials, "geometry_collector: {} reserved materials exceed the limit of {}", d.reserved_materials.size(), data::max_reserved_materials);
-	constexpr auto first_reserved = static_cast<std::uint32_t>(data::max_materials - data::max_reserved_materials);
+	assert(
+		d.reserved_materials.size() <= data::max_reserved_materials,
+		"geometry_collector: {} reserved materials exceed the limit of {}",
+		d.reserved_materials.size(),
+		data::max_reserved_materials
+	);
+	constexpr auto first_reserved = static_cast<std::uint32_t>(
+		data::max_materials - data::max_reserved_materials
+	);
 	d.reserved_material_indices.clear();
 	for (const auto& [owner, material] : d.reserved_materials) {
-		const auto index = first_reserved + static_cast<std::uint32_t>(d.reserved_material_indices.size());
+		const auto index = first_reserved + static_cast<std::uint32_t>(
+			d.reserved_material_indices.size()
+		);
 		d.reserved_material_indices.emplace(owner, index);
-		d.material_palette_buffers[frame_index].host_write(material, index * sizeof(shaders::forward::material_data));
+		d.material_palette_buffers[frame_index].host_write(
+			material,
+			index * sizeof(shaders::forward::material_data)
+		);
 	}
 
-	const auto material_count = std::min<std::size_t>(data.material_palette_map.size(), first_reserved);
+	const auto material_count = std::min<std::size_t>(
+		data.material_palette_map.size(),
+		first_reserved
+	);
 	if (material_count > 0) {
 		auto& mat_staging = d.material_staging;
 		mat_staging.assign(
 			material_count * sizeof(shaders::forward::material_data),
 			std::byte{ 0 }
 		);
-		auto* staging_materials = reinterpret_cast<shaders::forward::material_data*>(mat_staging.data());
+		auto* staging_materials = reinterpret_cast<shaders::forward::material_data*>(
+			mat_staging.data()
+		);
 
 		for (const auto& [mat_ptr, idx] : data.material_palette_map) {
 			if (idx >= first_reserved) {

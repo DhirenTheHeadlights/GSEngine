@@ -239,8 +239,7 @@ consteval auto gse::payload_borrow_message() -> std::string_view {
 		name.remove_prefix(1);
 	}
 	return std::define_static_string(
-		std::string(name)
-		+ " borrows by address: a channel payload is read unordered against its producer, and a frame later, so it must name engine-owned things by id rather than by address - identifiable_owned for a single owner, resource::handle<T> for an asset, gui::draw_fn for a deferred draw over a system's own data, async::resume_slot<T> for a continuation into a coroutine frame suspended on the request. A [[= same_frame_channel]] payload is exempt, because it is drained in the frame it is pushed, and a function pointer is exempt, because a code address outlives every frame and no id names it"
+		std::string(name) + " borrows by address: a channel payload is read unordered against its producer, and a frame later, so it must name engine-owned things by id rather than by address - identifiable_owned for a single owner, resource::handle<T> for an asset, gui::draw_fn for a deferred draw over a system's own data, async::resume_slot<T> for a continuation into a coroutine frame suspended on the request. A [[= same_frame_channel]] payload is exempt, because it is drained in the frame it is pushed, and a function pointer is exempt, because a code address outlives every frame and no id names it"
 	);
 }
 
@@ -280,10 +279,7 @@ consteval auto gse::payload_lends_system_state() -> bool {
 }
 
 auto gse::state_registry::register_state(const id type, void* live_ptr, const void* snapshot_ptr) -> void {
-	m_slots[type] = {
-		.live = live_ptr,
-		.snapshot = snapshot_ptr,
-	};
+	m_slots[type] = { .live = live_ptr, .snapshot = snapshot_ptr };
 }
 
 auto gse::state_registry::state_ptr(const id type) const -> void* {
@@ -434,14 +430,13 @@ auto gse::channel_registry::clear() -> void {
 }
 
 template <typename... Ts>
-gse::channel_read<Ts...>::channel_read(channel_registry& channels) : m_channels(&channels) {
-}
+gse::channel_read<Ts...>::channel_read(channel_registry& channels) : m_channels(&channels) {}
 
 template <typename... Ts>
 template <typename... Us>
 requires (gse::channel_pack_contains_v<Ts, Us...> && ...)
-gse::channel_read<Ts...>::channel_read(const channel_read<Us...>& wider) : m_channels(wider.m_channels) {
-}
+gse::channel_read<Ts...>::channel_read(const channel_read<Us...>& wider)
+	: m_channels(wider.m_channels) {}
 
 template <typename... Ts>
 template <typename T>
@@ -463,7 +458,8 @@ auto gse::channel_read<Ts...>::of() const -> std::span<const T> {
 }
 
 template <typename... Ts>
-gse::channel_write<Ts...>::channel_write(channel_registry& channels, const id publisher) : m_channels(&channels), m_publisher(publisher) {}
+gse::channel_write<Ts...>::channel_write(channel_registry& channels, const id publisher)
+	: m_channels(&channels), m_publisher(publisher) {}
 
 template <typename... Ts>
 auto gse::channel_write<Ts...>::bound() const -> bool {
@@ -473,7 +469,8 @@ auto gse::channel_write<Ts...>::bound() const -> bool {
 template <typename... Ts>
 template <typename... Us>
 requires (gse::channel_pack_contains_v<Ts, Us...> && ...)
-gse::channel_write<Ts...>::channel_write(const channel_write<Us...>& wider) : m_channels(wider.m_channels), m_publisher(wider.m_publisher) {}
+gse::channel_write<Ts...>::channel_write(const channel_write<Us...>& wider)
+	: m_channels(wider.m_channels), m_publisher(wider.m_publisher) {}
 
 template <typename... Ts>
 template <typename T>

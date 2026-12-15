@@ -1,10 +1,9 @@
 export module gse.graphics:shared_shaders;
 
-import std;
-
 import gse.containers;
 import gse.gpu;
 import gse.math;
+import std;
 
 export namespace gse::shaders::bindless {
 	struct sampler {
@@ -126,7 +125,15 @@ export namespace gse::shaders::forward {
 		vec4f env_brdf_fit_c1 = { 1.f, 0.0425f, 1.04f, -0.04f };
 	};
 
-	using shader_types = type_pack<light_type, material_data, light, vertex, meshlet_descriptor, meshlet_bounds, trace_quality_limits>;
+	using shader_types = type_pack<
+		light_type,
+		material_data,
+		light,
+		vertex,
+		meshlet_descriptor,
+		meshlet_bounds,
+		trace_quality_limits
+	>;
 }
 
 export namespace gse::shaders::meshlet {

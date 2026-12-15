@@ -1,7 +1,7 @@
 export module sandbox:pause_menu_system;
 
-import std;
 import gse;
+import std;
 
 import :main_menu_screen;
 
@@ -71,19 +71,14 @@ auto sandbox::pause_menu::run(gse::context& ctx, data& d, const gse::channel_wri
 		}
 	}
 
-	const bool cursor_toggle_pressed =
-		input.key_pressed(gse::key::n) || input.mouse_button_pressed(gse::mouse_button::button_3);
+	const bool cursor_toggle_pressed = input.key_pressed(gse::key::n) || input.mouse_button_pressed(gse::mouse_button::button_3);
 	if (cursor_toggle_pressed && top == nullptr && scene_active) {
 		d.manual_cursor = !d.manual_cursor;
-		ui_out.push<gse::gui::set_manual_cursor_request>({
-			.show = d.manual_cursor
-		});
+		ui_out.push<gse::gui::set_manual_cursor_request>({ .show = d.manual_cursor });
 	}
 	else if (top != nullptr && d.manual_cursor) {
 		d.manual_cursor = false;
-		ui_out.push<gse::gui::set_manual_cursor_request>({
-			.show = false
-		});
+		ui_out.push<gse::gui::set_manual_cursor_request>({ .show = false });
 	}
 
 	return {};

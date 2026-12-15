@@ -63,10 +63,10 @@ auto gse::ide::agent::approved_steps(const session& s) -> std::span<const build_
 auto gse::ide::agent::refresh_step_gate(const session& s) -> void {
 	const std::span<const build_inbox::plan_step> steps = approved_steps(s);
 	if (current_phase(s) != task_phase::apply || steps.empty() || std::ranges::contains(s.runs.back().progress, step_state::current)) {
-		build_inbox::publish_step_gate(s.id, {});
+		build_inbox::publish_step_gate(step_gate_path(s), {});
 		return;
 	}
-	build_inbox::publish_step_gate(s.id, std::format(
+	build_inbox::publish_step_gate(step_gate_path(s), std::format(
 		"No step is begun, so this edit was refused - edits are attributed to the begun step. Call gse_step(index, 'begun') for the step this edit belongs to, then edit again. The approved scope has {} step(s), numbered from 0.",
 		steps.size()
 	));
@@ -224,6 +224,37 @@ auto gse::ide::agent::touched_path(const session& s) -> std::filesystem::path {
 
 auto gse::ide::agent::gaps_path(const session& s) -> std::filesystem::path {
 	return session_scratch(s) / "gaps.md";
+}
+
+auto gse::ide::agent::step_gate_path(const session& s) -> std::filesystem::path {
+	return session_scratch(s) / "step-gate.txt";
+}
+
+auto gse::ide::agent::bases_dir(const session& s) -> std::filesystem::path {
+	return session_scratch(s) / "base";
+}
+
+auto gse::ide::agent::base_path(const session& s, const std::filesystem::path& file) -> std::filesystem::path {
+	const std::string key = file.lexically_normal().generic_string();
+	return bases_dir(s) / std::format("{:016x}{}", std::hash<std::string>{}(key), file.extension().generic_string());
+}
+
+auto gse::ide::agent::capture_base(const session& s, const std::filesystem::path& file) -> void {
+	const std::filesystem::path base = base_path(s, file);
+	std::error_code ec;
+	if (std::filesystem::exists(base, ec)) {
+		return;
+	}
+	std::filesystem::create_directories(base.parent_path(), ec);
+	if (std::filesystem::exists(file, ec)) {
+		std::filesystem::copy_file(file, base, ec);
+	}
+	else {
+		std::ofstream(base, std::ios::binary);
+	}
+	if (ec) {
+		log::println(log::level::warning, log::category::task, "agent: could not keep the pre-edit copy of '{}': {} - diff.patch leaves that file out", file, ec.message());
+	}
 }
 
 auto gse::ide::agent::task_artifacts(const session& s) -> std::array<std::filesystem::path, 5> {
@@ -432,15 +463,12 @@ auto gse::ide::agent::track_run_id(session& s) -> void {
 
 auto gse::ide::agent::plan_handoff(const session& s, const task_phase from, const std::string_view summary) -> handoff_capture {
 	const phase_policy leaving = policy_of(from);
-	const config::worktree& tree = config::worktree_for(s.cwd);
 
 	handoff_capture planned{
 		.scratch = session_scratch(s),
 		.record = from == task_phase::scope ? scope_path(s) : report_path(s),
 		.touched = touched_path(s),
 		.diff = diff_path(s),
-		.roots = { tree.engine_root },
-		.root = tree.engine_root,
 		.gaps = gaps_path(s),
 		.heading = from == task_phase::scope
 			? std::string("# Approved Scope")
@@ -450,9 +478,6 @@ auto gse::ide::agent::plan_handoff(const session& s, const task_phase from, cons
 	};
 
 	planned.log = changes_path(s);
-	if (tree.project_root != tree.engine_root) {
-		planned.roots.push_back(tree.project_root);
-	}
 
 	const std::span<const phase_run> task = task_runs(s);
 	const std::size_t begun = task.empty() ? 0 : std::min<std::size_t>(task.front().first_row, s.rows.size());
@@ -467,6 +492,7 @@ auto gse::ide::agent::plan_handoff(const session& s, const task_phase from, cons
 		planned.edits.push_back(row);
 		if (at >= begun && !std::ranges::contains(planned.written, row.file)) {
 			planned.written.push_back(row.file);
+			planned.bases.push_back(base_path(s, row.file));
 		}
 	}
 	return planned;
@@ -516,11 +542,17 @@ auto gse::ide::agent::capture_handoff(const handoff_capture& planned, const std:
 	}
 
 	const time capture_limit = seconds(10.f);
-	std::string combined;
-	for (const std::filesystem::path& root : planned.roots) {
+	std::string combined = "# This task's files against their content when the task first wrote them. Another chat's edits to the same file in the meantime show here too; changes.log is the exact edit-by-edit record.\n";
+	for (const auto& [file, base] : std::views::zip(planned.written, planned.bases)) {
+		combined += std::format("# {}\n", file.generic_display_string());
+		if (!std::filesystem::exists(base, ec)) {
+			combined += "# no pre-edit copy was kept for this file\n";
+			continue;
+		}
+		const std::filesystem::path current = std::filesystem::exists(file, ec) ? file : std::filesystem::path("/dev/null");
 		const process::run_outcome captured = process::run_capture({
-			.command_line = "git --no-optional-locks diff HEAD",
-			.working_dir = root,
+			.command_line = std::format("git --no-optional-locks diff --no-index -- \"{}\" \"{}\"", base.generic_string(), current.generic_string()),
+			.working_dir = planned.scratch,
 			.output_path = planned.diff,
 			.limit = capture_limit,
 			.cancel = cancel,
@@ -529,7 +561,6 @@ auto gse::ide::agent::capture_handoff(const handoff_capture& planned, const std:
 			std::filesystem::remove(planned.diff, ec);
 			return false;
 		}
-		combined += std::format("# {}\n", root.generic_display_string());
 		if (std::ifstream in(planned.diff, std::ios::binary); in) {
 			combined.append(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
 		}
@@ -550,9 +581,11 @@ auto gse::ide::agent::begin_phase(session& s, const task_phase phase, const phas
 		for (const std::filesystem::path& artifact : task_artifacts(s)) {
 			std::filesystem::remove(artifact, ec);
 		}
+		std::filesystem::remove_all(bases_dir(s), ec);
 	}
 	else if (phase == task_phase::steer) {
 		std::filesystem::remove(scope_path(s), ec);
+		std::filesystem::remove_all(bases_dir(s), ec);
 	}
 
 	if (pursued(s)) {
@@ -600,7 +633,7 @@ auto gse::ide::agent::begin_phase(session& s, const task_phase phase, const phas
 
 	s.gate.reset();
 	s.info.agent_id = resumed;
-	s.info.failure.clear();
+	s.info.failure.reset();
 	s.turn = std::monostate{};
 	s.nudges = 0;
 
@@ -695,7 +728,7 @@ auto gse::ide::agent::service_phase(session& s, const std::uint32_t steer_budget
 	}
 
 	hydrate_session(s);
-	if (s.history.active()) {
+	if (std::holds_alternative<loading_history>(s.history)) {
 		return false;
 	}
 
@@ -711,14 +744,14 @@ auto gse::ide::agent::service_phase(session& s, const std::uint32_t steer_budget
 
 	s.handoff.start([planned = plan_handoff(s, reported.from, reported.summary)](const std::stop_token& cancel) {
 		return capture_handoff(planned, cancel);
-	}, trace_id<"agent::handoff">(), task::lane::background);
+	}, trace_id<"agent::handoff">(), task::lane::io);
 	return false;
 }
 
-auto gse::ide::agent::accept_phase_reports(data& d) -> bool {
+auto gse::ide::agent::accept_phase_reports(data& d, std::vector<build_inbox::phase_report>& reports) -> bool {
 	bool recorded = false;
 
-	for (build_inbox::phase_report& incoming : build_inbox::peek_phase_reports()) {
+	for (build_inbox::phase_report& incoming : reports) {
 		session* found = claimed_session(d, incoming.agent, incoming.cwd);
 		if (!found) {
 			continue;
@@ -732,8 +765,7 @@ auto gse::ide::agent::accept_phase_reports(data& d) -> bool {
 				.text = "sync reported done",
 				.detail = incoming.summary,
 			});
-			found->sync_report = incoming.summary;
-			found->sync_announced = false;
+			found->sync_announcement = incoming.summary;
 			recorded = true;
 			build_inbox::publish({
 				.id = incoming.id,
@@ -816,6 +848,14 @@ auto gse::ide::agent::accept_phase_reports(data& d) -> bool {
 			}
 		}
 
+		if (!policy_of(from).read_only && !edits_settled(d, *found)) {
+			refuse(std::format(
+				"your edits are not built: {} - call gse_build for each of those targets (target: editor for edits under Editor/; the default game target otherwise), then report again. An editor build relaunches the editor with this chat intact, which is expected and never a reason to skip or defer it. If the build fails only on errors other chats own, that attempt counts - say so in your summary and report again",
+				unbuilt_label(*found)
+			));
+			continue;
+		}
+
 		if (!incoming.next.empty()) {
 			goal_verdict verdict{};
 			if (!enum_from_string(incoming.next, verdict)) {
@@ -843,10 +883,20 @@ auto gse::ide::agent::accept_phase_reports(data& d) -> bool {
 				refuse(std::format("this chat already pursues the goal recorded in '{}' - propose changes to it with `next: escalate` from a steering run instead", found->goal->record.generic_display_string()));
 				continue;
 			}
+			const std::filesystem::path project_root = config::worktree_for(found->cwd).project_root;
+			std::filesystem::path record = incoming.goal.is_absolute()
+				? incoming.goal.lexically_normal()
+				: (project_root / incoming.goal).lexically_normal();
+			if (std::error_code ec; !std::filesystem::is_directory(record.parent_path(), ec)) {
+				refuse(std::format(
+					"goal record folder '{}' does not exist under the project root '{}' - pass a path relative to the project root, e.g. docs/<name>_goal.md",
+					record.parent_path().generic_display_string(),
+					project_root.generic_display_string()
+				));
+				continue;
+			}
 			found->goal = goal_state{
-				.record = incoming.goal.is_absolute()
-					? incoming.goal.lexically_normal()
-					: (config::worktree_for(found->cwd).project_root / incoming.goal).lexically_normal(),
+				.record = std::move(record),
 				.stage = goal_stage::proposed,
 			};
 		}
@@ -954,7 +1004,7 @@ auto gse::ide::agent::wake_in(const await_condition& waiting) -> time {
 	return seconds(static_cast<float>(std::max<std::int64_t>(waiting.deadline - unix_now(), 0)));
 }
 
-auto gse::ide::agent::fired_condition(await_condition& waiting) -> std::optional<std::string> {
+auto gse::ide::agent::fired_condition(await_condition& waiting, const file_stamp* observed) -> std::optional<std::string> {
 	if (waiting.process) {
 		awaited_process& process = *waiting.process;
 		if (!process.handle.valid()) {
@@ -968,7 +1018,7 @@ auto gse::ide::agent::fired_condition(await_condition& waiting) -> std::optional
 			return std::format("process {} exited with code {:#x}", process.pid, *code);
 		}
 	}
-	if (waiting.file && stamp_of(waiting.file->path) != waiting.file->baseline) {
+	if (waiting.file && observed && *observed != waiting.file->baseline) {
 		return std::format("'{}' changed", waiting.file->path.generic_display_string());
 	}
 	if (unix_now() >= waiting.deadline) {
@@ -977,10 +1027,10 @@ auto gse::ide::agent::fired_condition(await_condition& waiting) -> std::optional
 	return std::nullopt;
 }
 
-auto gse::ide::agent::accept_awaits(data& d) -> bool {
+auto gse::ide::agent::accept_awaits(data& d, std::vector<build_inbox::await_request>& awaits) -> bool {
 	bool recorded = false;
 
-	for (build_inbox::await_request& incoming : build_inbox::peek_awaits()) {
+	for (build_inbox::await_request& incoming : awaits) {
 		session* found = claimed_session(d, incoming.agent, incoming.cwd);
 		if (!found) {
 			continue;
@@ -1057,10 +1107,10 @@ auto gse::ide::agent::accept_awaits(data& d) -> bool {
 	return recorded;
 }
 
-auto gse::ide::agent::accept_questions(data& d) -> bool {
+auto gse::ide::agent::accept_questions(data& d, std::vector<build_inbox::ask_request>& asks) -> bool {
 	bool recorded = false;
 
-	for (build_inbox::ask_request& incoming : build_inbox::peek_ask_requests()) {
+	for (build_inbox::ask_request& incoming : asks) {
 		session* found = claimed_session(d, incoming.agent, incoming.cwd);
 		if (!found) {
 			continue;
@@ -1114,10 +1164,10 @@ auto gse::ide::agent::accept_questions(data& d) -> bool {
 	return recorded;
 }
 
-auto gse::ide::agent::accept_draws(data& d) -> bool {
+auto gse::ide::agent::accept_draws(data& d, std::vector<build_inbox::draw_request>& draws) -> bool {
 	bool drew = false;
 
-	for (build_inbox::draw_request& incoming : build_inbox::peek_draw_requests()) {
+	for (build_inbox::draw_request& incoming : draws) {
 		session* caller = claimed_session(d, incoming.agent, incoming.cwd);
 		if (!caller) {
 			continue;
@@ -1224,10 +1274,10 @@ auto gse::ide::agent::accept_draws(data& d) -> bool {
 	return drew;
 }
 
-auto gse::ide::agent::accept_step_reports(data& d) -> bool {
+auto gse::ide::agent::accept_step_reports(data& d, std::vector<build_inbox::step_request>& reports) -> bool {
 	bool recorded = false;
 
-	for (build_inbox::step_request& incoming : build_inbox::peek_step_requests()) {
+	for (build_inbox::step_request& incoming : reports) {
 		session* found = claimed_session(d, incoming.agent, incoming.cwd);
 		if (!found) {
 			continue;
@@ -1307,6 +1357,7 @@ auto gse::ide::agent::wake_goal(session& s, const std::string_view fired) -> voi
 			.from = task_phase::steer,
 			.summary = summary,
 			.verdict = goal_verdict::escalate,
+			.first_row = static_cast<std::uint32_t>(s.rows.size()),
 		};
 		return;
 	}
@@ -1317,7 +1368,7 @@ auto gse::ide::agent::wake_goal(session& s, const std::string_view fired) -> voi
 	}
 }
 
-auto gse::ide::agent::service_awaits(data& d) -> bool {
+auto gse::ide::agent::service_awaits(data& d, const std::span<const std::pair<std::filesystem::path, file_stamp>> stamps) -> bool {
 	bool woke = false;
 
 	for (session& s : d.sessions) {
@@ -1331,7 +1382,11 @@ auto gse::ide::agent::service_awaits(data& d) -> bool {
 			stop_session(s);
 		}
 
-		if (const std::optional<std::string> fired = fired_condition(*s.goal->waiting)) {
+		const await_condition& waiting = *s.goal->waiting;
+		const auto seen = waiting.file
+			? std::ranges::find(stamps, waiting.file->path, &std::pair<std::filesystem::path, file_stamp>::first)
+			: stamps.end();
+		if (const std::optional<std::string> fired = fired_condition(*s.goal->waiting, seen != stamps.end() ? &seen->second : nullptr)) {
 			wake_goal(s, *fired);
 			woke = true;
 		}
@@ -1374,28 +1429,28 @@ auto gse::ide::agent::pause_goal(session& s) -> void {
 		.from = task_phase::steer,
 		.summary = summary,
 		.verdict = goal_verdict::escalate,
+		.first_row = static_cast<std::uint32_t>(s.rows.size()),
 	};
 }
 
 auto gse::ide::agent::awaiting_answer(const session& s) -> bool {
-	return s.question && !s.question->answered;
+	return s.question && !s.question->answer;
 }
 
 auto gse::ide::agent::answer_question(session& s, const std::string_view note) -> void {
-	pending_question& asked = *s.question;
-	asked.answered = true;
-	asked.note.assign(note);
+	s.question->answer.emplace(note);
 }
 
 auto gse::ide::agent::service_questions(data& d) -> bool {
 	bool delivered = false;
 
 	for (session& s : d.sessions) {
-		if (!s.question || !s.question->answered || is_busy(s)) {
+		if (!s.question || !s.question->answer || is_busy(s)) {
 			continue;
 		}
 
 		const pending_question asked = *std::exchange(s.question, std::nullopt);
+		const std::string& note = *asked.answer;
 
 		std::string chosen;
 		for (const question_option& option : asked.options) {
@@ -1413,14 +1468,14 @@ auto gse::ide::agent::service_questions(data& d) -> bool {
 			answer = std::format(
 				"The owner read your question - \"{}\" - and picked none of the options you offered. They answered in their own words instead:\n\n{}",
 				asked.question,
-				asked.note
+				note
 			);
 			answer += "\n\nThat is steering, not a verdict. Follow what they actually said: if they are asking you to go deeper on an option, answer that - with gse_ask again once you have better options, or in a plain reply - rather than picking for them. Do not treat it as a decision already made.";
 		}
 		else {
 			answer = std::format("The owner answered your question - \"{}\" - and chose: {}", asked.question, chosen);
-			if (!asked.note.empty()) {
-				answer += "\n\nThey also said:\n\n" + asked.note;
+			if (!note.empty()) {
+				answer += "\n\nThey also said:\n\n" + note;
 			}
 			answer += "\n\nThat is the decision. Act on it now and carry on with the work - do not ask it again, and do not relitigate it.";
 		}
@@ -1429,7 +1484,7 @@ auto gse::ide::agent::service_questions(data& d) -> bool {
 		resume_with(s, std::move(answer), transcript_row{
 			.kind = row_kind::answer,
 			.text = asked.question,
-			.detail = asked.note,
+			.detail = note,
 			.options = asked.options,
 		});
 		delivered = true;
@@ -1438,10 +1493,10 @@ auto gse::ide::agent::service_questions(data& d) -> bool {
 	return delivered;
 }
 
-auto gse::ide::agent::accept_gap_reports(data& d) -> bool {
+auto gse::ide::agent::accept_gap_reports(data& d, std::vector<build_inbox::gap_report>& gaps) -> bool {
 	bool recorded = false;
 
-	for (build_inbox::gap_report& incoming : build_inbox::peek_gap_reports()) {
+	for (build_inbox::gap_report& incoming : gaps) {
 		session* found = claimed_session(d, incoming.agent, incoming.cwd);
 		if (!found) {
 			continue;

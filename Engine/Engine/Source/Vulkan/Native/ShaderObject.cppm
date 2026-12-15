@@ -1,12 +1,11 @@
 export module gse.vulkan:shader_object;
 
+import gse.core;
+import gse.gpu_backend;
 import std;
 import vulkan;
 
-import gse.gpu_backend;
 import :types;
-
-import gse.core;
 
 export namespace gse::vulkan {
 	struct shader_spec_scratch {

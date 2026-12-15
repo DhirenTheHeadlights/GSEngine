@@ -74,7 +74,7 @@ export namespace gse::ide::analysis {
 			.hint = "The analyzer was stopped before it finished, so this file kept its previous state. It will be analyzed again.",
 			.color = 0x9ca5b8,
 			.routine = true,
-		}]]
+		}]],
 	};
 
 	auto status_info(
@@ -136,11 +136,14 @@ namespace gse::ide::analysis {
 }
 
 auto gse::ide::analysis::status_info(const diagnostics_status status) -> diagnostics_status_info {
-	return annotation_from_enum<diagnostics_status_info>(status, {
-		.label = "analysis state unknown",
-		.hint = "No explanation was recorded for this analysis state.",
-		.color = 0x9ca5b8,
-	});
+	return annotation_from_enum<diagnostics_status_info>(
+		status,
+		{
+			.label = "analysis state unknown",
+			.hint = "No explanation was recorded for this analysis state.",
+			.color = 0x9ca5b8,
+		}
+	);
 }
 
 auto gse::ide::analysis::status_color(const diagnostics_status_info& info) -> vec4f {
@@ -163,9 +166,12 @@ auto gse::ide::analysis::failure_detail(const std::span<const gse::analysis::dia
 		while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back()))) {
 			text.remove_suffix(1);
 		}
-		detail = text.empty()
-			? std::string("The compiler produced no output before it exited.")
-			: std::string(text.substr(0, std::min(text.size(), captured_limit)));
+		if (text.empty()) {
+			detail = std::string("The compiler produced no output before it exited.");
+		}
+		else {
+			detail = std::string(text.substr(0, std::min(text.size(), captured_limit)));
+		}
 	}
 	if (run) {
 		detail += std::format("\nCompiler exit code {}.", *run);
@@ -182,17 +188,17 @@ auto gse::ide::analysis::normalize_diagnostic_files(const std::span<diagnostic> 
 			diagnostic.file = directory / diagnostic.file;
 		}
 		std::error_code ec;
-		const std::filesystem::path canonical = std::filesystem::weakly_canonical(diagnostic.file, ec);
+		const std::filesystem::path canonical = std::filesystem::weakly_canonical(
+			diagnostic.file,
+			ec
+		);
 		diagnostic.file = ec ? diagnostic.file.lexically_normal() : canonical;
 	}
 }
 
 auto gse::ide::analysis::run_diagnostics(const diagnostics_request& request, const std::stop_token& stop) -> diagnostics_result {
 	const time started = system_clock::now<time>();
-	diagnostics_result out{
-		.document_id = request.document_id,
-		.revision = request.revision,
-	};
+	diagnostics_result out{ .document_id = request.document_id, .revision = request.revision };
 	auto read_file = [](const std::filesystem::path& path) -> std::string {
 		std::ifstream in(path, std::ios::binary);
 		if (!in) {
@@ -203,15 +209,24 @@ auto gse::ide::analysis::run_diagnostics(const diagnostics_request& request, con
 		return stream.str();
 	};
 
-	const std::shared_ptr<const compilation_database> database = load_compilation_database(request.compile_commands);
+	const std::shared_ptr<const compilation_database> database = load_compilation_database(
+		request.compile_commands
+	);
 	const compilation_entry* entry = database ? database->find(request.file) : nullptr;
 	if (!database) {
 		out.status = diagnostics_status::database_unavailable;
-		out.failure_output = std::format("Looked for {}", request.compile_commands.generic_display_string());
+		out.failure_output = std::format(
+			"Looked for {}",
+			request.compile_commands.generic_display_string()
+		);
 	}
 	else if (!entry) {
 		out.status = diagnostics_status::entry_unavailable;
-		out.failure_output = std::format("{} has no entry in {}", request.file.generic_display_string(), request.compile_commands.filename().generic_display_string());
+		out.failure_output = std::format(
+			"{} has no entry in {}",
+			request.file.generic_display_string(),
+			request.compile_commands.filename().generic_display_string()
+		);
 	}
 	else if (const std::expected<void, std::string> module_graph = validate_module_graph(*entry); !module_graph) {
 		out.status = diagnostics_status::module_unavailable;
@@ -219,19 +234,23 @@ auto gse::ide::analysis::run_diagnostics(const diagnostics_request& request, con
 	}
 	else {
 		const std::filesystem::path sarif_temp = process::temporary_path("diagnostics", "sarif");
-		const auto _ = make_scope_exit([&sarif_temp] {
-			std::error_code ec;
-			std::filesystem::remove(sarif_temp, ec);
-		});
+		const auto _ = make_scope_exit(
+			[&sarif_temp] {
+				std::error_code ec;
+				std::filesystem::remove(sarif_temp, ec);
+			}
+		);
 
 		std::string command_line = entry->command.command_line;
 		std::filesystem::path token_temp;
-		const auto _ = make_scope_exit([&token_temp] {
-			if (!token_temp.empty()) {
-				std::error_code ec;
-				std::filesystem::remove(token_temp, ec);
+		const auto _ = make_scope_exit(
+			[&token_temp] {
+				if (!token_temp.empty()) {
+					std::error_code ec;
+					std::filesystem::remove(token_temp, ec);
+				}
 			}
-		});
+		);
 		std::error_code plugin_ec;
 		const bool plugin_missing = request.plugin.empty() || !std::filesystem::exists(request.plugin, plugin_ec);
 		if (!plugin_missing) {
@@ -255,15 +274,22 @@ auto gse::ide::analysis::run_diagnostics(const diagnostics_request& request, con
 
 		const std::string sarif = read_file(sarif_temp);
 		const std::vector<gse::analysis::diagnostic> compiled = gse::analysis::parse_sarif(sarif);
-		out.diagnostics = compiled | std::views::transform([](const gse::analysis::diagnostic& d) -> diagnostic {
-			return { d };
-		}) | std::ranges::to<std::vector>();
+		out.diagnostics = compiled | std::views::transform(
+			[](const gse::analysis::diagnostic& d) -> diagnostic {
+				return { d };
+			}
+		) | std::ranges::to<std::vector>();
 
 		if (!run && run.error() == process::run_error::cancelled) {
 			out.status = diagnostics_status::cancelled;
 		}
 		else if (!run) {
-			out.status = run.error() == process::run_error::timed_out ? diagnostics_status::timed_out : diagnostics_status::launch_failed;
+			if (run.error() == process::run_error::timed_out) {
+				out.status = diagnostics_status::timed_out;
+			}
+			else {
+				out.status = diagnostics_status::launch_failed;
+			}
 		}
 		else if (gcc_diagnostics::is_module_unavailable(compiled)) {
 			out.status = diagnostics_status::module_unavailable;
@@ -276,9 +302,15 @@ auto gse::ide::analysis::run_diagnostics(const diagnostics_request& request, con
 		}
 
 		if (out.status == diagnostics_status::plugin_unavailable) {
-			out.failure_output = request.plugin.empty()
-				? std::string("No token plugin path is configured.")
-				: std::format("Looked for {}", request.plugin.generic_display_string());
+			if (request.plugin.empty()) {
+				out.failure_output = std::string("No token plugin path is configured.");
+			}
+			else {
+				out.failure_output = std::format(
+					"Looked for {}",
+					request.plugin.generic_display_string()
+				);
+			}
 		}
 		else if (out.status != diagnostics_status::success) {
 			out.failure_output = failure_detail(compiled, sarif, run);
@@ -287,9 +319,14 @@ auto gse::ide::analysis::run_diagnostics(const diagnostics_request& request, con
 		if (!token_temp.empty()) {
 			const std::string token_text = read_file(token_temp);
 			out.tokens = gse::analysis::parse_semantic_tokens(token_text);
-			out.model = std::make_shared<const gse::complete::model>(gse::complete::parse_model(token_text));
+			out.model = std::make_shared<const gse::complete::model>(
+				gse::complete::parse_model(token_text)
+			);
 
-			symbol_set symbols = symbol_tokens::parse(token_text, request.file.generic_native_encoded_string());
+			symbol_set symbols = symbol_tokens::parse(
+				token_text,
+				request.file.generic_native_encoded_string()
+			);
 			out.symbols = std::move(symbols.symbols);
 			out.refs = std::move(symbols.refs);
 			out.params = std::move(symbols.params);

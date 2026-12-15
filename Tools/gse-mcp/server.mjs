@@ -9,7 +9,7 @@
 //
 // No dependencies beyond node. Protocol: JSON-RPC 2.0, one message per line, MCP 2025-06-18.
 
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -156,7 +156,37 @@ const await_exits = async (pids, since, timeout) => {
 	};
 };
 
-const build = async (args, run_only = false) => {
+const snapshot_name = (value) => String(value ?? '').replace(/[\r\n\t ]+/g, '').trim();
+
+const read_test_report = (body) => {
+	const path = /^report (.+)$/m.exec(body)?.[1]?.trim();
+	if (!path) {
+		return undefined;
+	}
+	let text;
+	try {
+		text = readFileSync(path, 'utf8');
+	}
+	catch {
+		return { error: 'the test run exited without writing its report - it died before the tally, so read output_tail and the log' };
+	}
+	const lines = text.split('\n');
+	const count = (key) => Number((lines.find((line) => line.startsWith(`${key} `)) ?? '').slice(key.length + 1));
+	const names = (key) => lines.filter((line) => line.startsWith(`${key} `)).map((line) => line.slice(key.length + 1));
+	return {
+		passed: count('passed'),
+		failed: count('failed'),
+		skipped: count('skipped'),
+		failed_tests: names('failed_test'),
+		skipped_tests: names('skipped_test'),
+	};
+};
+
+const build_targets = ['game', 'editor', 'installer', 'setup', 'launcher', 'packer'];
+
+const build = async (args, kind = 'build') => {
+	const run_only = kind === 'run';
+	const pinning = kind === 'snapshot';
 	const project = args.project ? windows_path(args.project) : project_of(process.cwd());
 	if (!agent) {
 		return text_result(header(project, {
@@ -164,19 +194,50 @@ const build = async (args, run_only = false) => {
 		}), true);
 	}
 	const id = new_id();
-	const target = run_only ? 'game' : args.target === 'editor' ? 'editor' : 'game';
+	const target = run_only ? 'game' : build_targets.includes(args.target) ? args.target : 'game';
 	const timeout = Math.max(1, Number(args.timeout ?? 1800));
-	const wait = Math.max(1, Number(args.wait ?? (run_only ? 600 : 30)));
+	const wait = Math.max(1, Number(args.wait ?? (run_only || pinning ? 600 : 30)));
 	const settings = (Array.isArray(args.settings) ? args.settings : [])
 		.map((assignment) => String(assignment).replace(/[\r\n\t]+/g, ' ').trim())
 		.filter((assignment) => assignment.includes('=') && assignment.indexOf('.') < assignment.indexOf('='));
 	const scenario = String(args.scenario ?? '').replace(/[\r\n\t"]+/g, '').trim();
 	const seconds = Number(args.seconds ?? 0);
 	const launching = run_only || Boolean(args.run);
+	const tests = run_only && args.tests !== undefined && args.tests !== null && args.tests !== false
+		? (typeof args.tests === 'object' ? args.tests : {})
+		: null;
+	const snapshot = run_only ? snapshot_name(args.snapshot) : '';
+	const pin = pinning ? snapshot_name(args.name) : '';
+	const pin_from = pinning && !args.drop ? snapshot_name(args.from) : '';
 
-	if (launching && !scenario && !(seconds > 0)) {
+	if (pinning && !pin) {
 		return text_result(header(project, {
-			error: 'a run needs a bound. Pass scenario: "<name>" - a scenario drives the world through a scripted sequence and exits on its own, which is what makes a run worth watching. The catalogue is Sandbox/Sandbox/Source/Sandbox/Scenarios.cppm. If you genuinely need the plain game (a boot crash, or a bug that only shows under the owner\'s settings - a scenario reads neither ini), pass seconds: N instead.',
+			error: 'a snapshot needs a name: letters, digits, "_" and "-". Pass name to pin the current build under it, name with from to copy an existing snapshot, or name with drop: true to delete one.',
+		}), true);
+	}
+
+	if (tests && (scenario || seconds > 0)) {
+		return text_result(header(project, {
+			error: 'a run is the engine tests, a scenario or a timed run - pass one of tests, scenario and seconds.',
+		}), true);
+	}
+
+	if (launching && !tests && !scenario && !(seconds > 0)) {
+		return text_result(header(project, {
+			error: 'a run needs a bound. Pass scenario: "<name>" - a scenario drives the world through a scripted sequence and exits on its own, which is what makes a run worth watching. The catalogue is Sandbox/Sandbox/Source/Sandbox/Scenarios.cppm. Pass tests: {} to run the engine test suite instead. If you genuinely need the plain game (a boot crash, or a bug that only shows under the owner\'s settings - a scenario reads neither ini), pass seconds: N instead.',
+		}), true);
+	}
+
+	if (snapshot && !tests && !scenario) {
+		return text_result(header(project, {
+			error: 'a snapshot runs a scenario or the engine tests only: a free run would write the owner\'s settings from a pinned binary.',
+		}), true);
+	}
+
+	const exclusive = Boolean(args.exclusive);
+	if (exclusive && !(run_only && scenario)) {
+		return text_result(header(project, {
+			error: 'exclusive is only for gse_run with a scenario: the quiet-machine lease is for reproducible benchmark measurements, not builds or free runs, and the scenario must be declared .bench = true in Scenarios.cppm.',
 		}), true);
 	}
 
@@ -189,6 +250,7 @@ const build = async (args, run_only = false) => {
 		`run ${run_only || args.run ? 1 : 0}`,
 		`run_only ${run_only ? 1 : 0}`,
 		`standalone ${launching && args.standalone ? 1 : 0}`,
+		`exclusive ${exclusive ? 1 : 0}`,
 		`tree ${args.tree ?? ''}`,
 		`profile ${args.profile ?? ''}`,
 		`config ${String(args.config ?? '').replace(/[\r\n]+/g, '').trim()}`,
@@ -196,6 +258,16 @@ const build = async (args, run_only = false) => {
 		`project ${project}`,
 		...(scenario ? [`scenario ${scenario}`] : []),
 		...(!scenario && seconds > 0 ? [`exit_after ${seconds} s`] : []),
+		...(tests ? [
+			'tests 1',
+			`test_filter ${String(tests.filter ?? '').replace(/[\r\n\t ]+/g, '')}`,
+			`test_tags ${String(tests.tags ?? '').replace(/[\r\n\t ]+/g, '')}`,
+			`test_repeat ${Math.max(1, Math.floor(Number(tests.repeat ?? 1)) || 1)}`,
+		] : []),
+		...(snapshot ? [`snapshot ${snapshot}`] : []),
+		...(pin && args.drop ? [`snapshot_drop ${pin}`] : []),
+		...(pin && !args.drop ? [`snapshot_take ${pin}`] : []),
+		...(pin_from ? [`snapshot_from ${pin_from}`] : []),
 		...settings.map((assignment) => `setting ${assignment}`),
 		'',
 	].join('\n'));
@@ -229,16 +301,38 @@ const build = async (args, run_only = false) => {
 				if (result.status === 'ok' && launching && !args.detach) {
 					const pids = result.body.split('\n').map((line) => /^pid (\d+)$/.exec(line.trim())?.[1]).filter(Boolean);
 					if (pids.length > 0) {
+						const exited = await await_exits(pids, launched_at, Math.max(1, timeout - waited));
 						return text_result(header(project, {
 							id,
 							target,
 							outcome: 'exited',
-							...(await await_exits(pids, launched_at, Math.max(1, timeout - waited))),
+							quiet: exclusive,
+							...(snapshot ? { snapshot } : {}),
+							...(tests ? { tests: read_test_report(result.body) } : {}),
+							...exited,
 						}));
 					}
 				}
+				if (result.status === 'ok' && pinning) {
+					const field = (key) => new RegExp(`^${key} (.+)$`, 'm').exec(result.body)?.[1]?.trim();
+					return text_result(header(project, args.drop
+						? { id, outcome: 'dropped', name: pin }
+						: {
+							id,
+							outcome: 'pinned',
+							name: pin,
+							from: pin_from || 'the live build',
+							directory: field('snapshot'),
+							resources: field('resources'),
+							project_copy: field('project'),
+							files: Number(field('files')),
+							size: field('size'),
+							next: `Run it with gse_run { scenario or tests, snapshot: "${pin}" }. For a shader-only control, edit the .slang under resources (engine shaders) or project_copy/Assets (project shaders) in this copy - nothing in the live tree reaches it. Drop it with gse_snapshot { name, drop: true } when the comparison is done; each one is a full copy.`,
+						}));
+				}
 				const ok = run_only ? 'launched' : 'succeeded';
 				const outcome = result.status === 'ok' ? ok
+					: result.status === 'failed' && result.body.startsWith('nothing was built') ? 'refused'
 					: result.status === 'failed' ? (result.owned > 0 ? 'failed_yours' : 'failed_not_yours')
 					: `editor_refused:${result.status}`;
 				return text_result(header(project, {
@@ -1306,15 +1400,29 @@ const report_gap = async (args) => {
 	}
 	const kind = args.kind === 'capability' ? 'capability' : 'lookup';
 	const id = new_id();
+	const flat_need = need.replace(/[\r\n\t]+/g, ' ');
+	const tried = String(args.tried ?? '').trim().replace(/[\r\n\t]+/g, ' ');
+	const cwd = windows_path(process.cwd());
+	const at = new Date().toISOString();
 	write_atomically(join(inbox, 'gaps'), id, [
 		`id ${id}`,
 		`agent ${agent}`,
 		`kind ${kind}`,
-		`need ${need.replace(/[\r\n\t]+/g, ' ')}`,
-		`tried ${String(args.tried ?? '').trim().replace(/[\r\n\t]+/g, ' ')}`,
-		`cwd ${windows_path(process.cwd())}`,
+		`need ${flat_need}`,
+		`tried ${tried}`,
+		`cwd ${cwd}`,
 		`project ${project}`,
-		`at ${new Date().toISOString()}`,
+		`at ${at}`,
+		'',
+	].join('\n'));
+
+	const ledger_dir = join(project, '.gse', 'data');
+	mkdirSync(ledger_dir, { recursive: true });
+	appendFileSync(join(ledger_dir, 'gaps.md'), [
+		`- ${at} · ${kind} gap \`${id}\` · agent \`${agent}\``,
+		`  need: ${flat_need}`,
+		...(tried ? [`  tried: ${tried}`] : []),
+		`  cwd: ${cwd}`,
 		'',
 	].join('\n'));
 
@@ -1644,23 +1752,47 @@ const delete_file = async (args) => {
 	catch {
 		return text_result(header(project, { file_path: path, error: 'no such file.' }), true);
 	}
+	if (stat.isDirectory()) {
+		if (readdirSync(path).length > 0) {
+			return text_result(header(project, { file_path: path, error: 'directory is not empty; delete its files first (each is recoverable), then the directory.' }), true);
+		}
+		rmdirSync(path);
+		return text_result(header(project, {
+			file_path: path,
+			outcome: 'deleted',
+			kind: 'directory',
+			restore: 'git does not track empty directories; recreate it with mkdir, or by writing a file into it.',
+		}));
+	}
 	if (!stat.isFile()) {
-		return text_result(header(project, { file_path: path, error: 'not a regular file; directories and links are not deleted by this tool.' }), true);
+		return text_result(header(project, { file_path: path, error: 'not a regular file or directory; links are not deleted by this tool.' }), true);
 	}
 
 	let git_state;
 	try {
-		git_state = execFileSync('git', ['status', '--porcelain', '--ignored', '--', basename(path)], { cwd: dirname(path), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+		git_state = execFileSync('git', ['status', '--porcelain', '--ignored', '--', basename(path)], { cwd: dirname(path), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trimEnd();
 	}
 	catch (error) {
 		return text_result(header(project, { file_path: path, error: `git could not vouch for this file, so a delete would not be recoverable: ${String(error?.stderr ?? error?.message ?? error).trim()}` }), true);
 	}
-	if (git_state) {
-		return text_result(header(project, {
-			file_path: path,
-			git_status: git_state.slice(0, 2),
-			error: 'only clean, committed files are deleted: this one is untracked, ignored, or has uncommitted changes, so git could not bring it back. Ask the user to delete it.',
-		}), true);
+	const git_status = git_state.slice(0, 2);
+	if (git_status === '!!') {
+		return text_result(header(project, { file_path: path, git_status, error: 'ignored files are build products or local configuration, not source; ask the user to delete it.' }), true);
+	}
+
+	let restore = `git checkout -- ${basename(path)}`;
+	let blob;
+	if (git_status) {
+		try {
+			const git = (argv) => execFileSync('git', argv, { cwd: dirname(path), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+			blob = git(['hash-object', '-w', '--no-filters', '--', basename(path)]);
+			const git_dir = resolve(dirname(path), git(['rev-parse', '--git-dir']));
+			appendFileSync(join(git_dir, 'gse-deleted.jsonl'), `${JSON.stringify({ stamp: new Date().toISOString(), path, rel, git_status, blob })}\n`);
+		}
+		catch (error) {
+			return text_result(header(project, { file_path: path, git_status, error: `git could not save this file's content, so a delete would not be recoverable: ${String(error?.stderr ?? error?.message ?? error).trim()}` }), true);
+		}
+		restore = `cmd /c "git cat-file blob ${blob} > ${basename(path)}"`;
 	}
 
 	const text = readFileSync(path, 'utf8');
@@ -1672,6 +1804,9 @@ const delete_file = async (args) => {
 		outcome: 'deleted',
 		bytes: stat.size,
 		lines: text.split('\n').length,
+		git_status: git_status || undefined,
+		blob,
+		restore: `run in ${dirname(path)}: ${restore}`,
 		module: declared,
 		next: declared
 			? `It declared module '${declared}'. Remove every import of it before building: an importer you did not edit fails as an error that is not attributed to you.`
@@ -1718,7 +1853,7 @@ const tools = {
 	},
 	gse_delete_file: {
 		description:
-			'Delete one file from the project or engine source tree. Use this instead of rm, del or Remove-Item: the deletion shows in the editor\'s agent panel with the file path, and the editor counts it as an unbuilt edit of the chats working in that tree, so gse_hibernate wakes on the build that covers it. Build errors in files that imported it are still blamed per file and will not come back as yours. Only deletes clean, committed files, so every delete is recoverable with git checkout: untracked, ignored and modified files are refused, as are directories, links, anything under out/ or .git/, and paths outside the project and engine roots. Creating a file needs no tool - use Write. If the file declared a C++ module, the response names it: remove its imports before you build.',
+			'Delete one file from the project or engine source tree. Use this instead of rm, del or Remove-Item: the deletion shows in the editor\'s agent panel with the file path, and the editor counts it as an unbuilt edit of the chats working in that tree, so gse_hibernate wakes on the build that covers it. Build errors in files that imported it are still blamed per file and will not come back as yours. Clean, modified and untracked files are deleted; a modified or untracked file\'s exact content is first written into git\'s object store and logged to <git-dir>/gse-deleted.jsonl, and the response gives the command that restores it (unreferenced blobs survive until git gc prunes them, about two weeks). An empty directory is deleted too; a non-empty one is refused, so delete its files first (each recoverably) and then the directory. Ignored files are refused, as are links, anything under out/ or .git/, and paths outside the project and engine roots. Creating a file needs no tool - use Write. If the file declared a C++ module, the response names it: remove its imports before you build.',
 		schema: {
 			type: 'object',
 			properties: {
@@ -1823,7 +1958,7 @@ const tools = {
 		schema: {
 			type: 'object',
 			properties: {
-				target: { type: 'string', enum: ['game', 'editor'], description: 'game (default) builds the project; editor rebuilds the running editor, which relaunches itself.' },
+				target: { type: 'string', enum: build_targets, description: 'game (default) builds the project; editor rebuilds the running editor, which relaunches itself; installer, setup, launcher and packer build those desktop tools in the editor\'s build tree (build only, nothing is launched).' },
 				run: { type: 'boolean', description: 'Launch a play session after a successful game build. Like gse_run, it must be bounded: pass scenario, or seconds for a free run.' },
 				scenario: { type: 'string', description: 'With run: the scenario to launch afterwards. See gse_run.' },
 				seconds: { type: 'number', description: 'With run: bound a free run to this long. See gse_run.' },
@@ -1885,7 +2020,7 @@ const tools = {
 	},
 	gse_run: {
 		description:
-			'Launch the existing game executable through the editor, without building it. Use it to observe real behaviour - a crash, a log, a startup failure - rather than reasoning about it from source. Every run must be bounded, so pass either `scenario` or `seconds`. A scenario is the form to reach for: it is a named script that settles the world, drives it through a fixed sequence on a fixed-step clock, and exits on its own with a profile, a percentile summary and a world-state hash - a launch with nobody at the keyboard otherwise just sits in an empty scene until something kills it. Read Sandbox/Sandbox/Source/Sandbox/Scenarios.cppm for the catalogue; a scenario run is hermetic, so it reads neither ini. `seconds` is the escape hatch for the two things a scenario cannot do: a crash during boot, and a bug that only appears under the owner\'s saved settings. It does NOT build: whatever is on disk is what runs, so if you have edited since the last build, call gse_build first or you will be watching stale code. If a build is already in flight your run waits for it and then starts the new executable, so you never race a half-written binary. An attached run also waits while another chat\'s attached game is still running, since taking the viewport would wreck that run; a standalone run starts beside it. `settings` applies setting overrides to this run only, as command-line arguments - nothing is written to the ini and the next run is unaffected, so this is how you turn on a diagnostic like validation for one reproduction. Blocks until the game exits, then returns each process\'s exit code, the last lines of its output (stderr included) and the exe/run key of its log for gse_log_query - so a crash, an _Exit or an early abort is visible here. Pass `detach: true` to return as soon as the game starts instead. Pass `standalone: true` to launch it as its own window rather than embedded in the editor viewport - needed for fullscreen, display-mode or window-level behaviour, and for timing without the editor\'s embed cost; it opens a real window on the owner\'s desktop, so only use it when the attached form cannot show what you need. Only the game can be launched - the editor is the process answering you.',
+			'Launch the existing game executable through the editor, without building it. Use it to observe real behaviour - a crash, a log, a startup failure - rather than reasoning about it from source. Every run must be bounded, so pass `scenario`, `tests` or `seconds`. `tests: {}` runs the engine test suite with no window and returns the counts and the failing names; `snapshot` runs a pinned build taken with gse_snapshot instead of the live one. The game is never launched from a shell - a run the editor did not start opens windows on the owner\'s desktop and is invisible to the quiet lease. A scenario is the form to reach for: it is a named script that settles the world, drives it through a fixed sequence on a fixed-step clock, and exits on its own with a profile, a percentile summary and a world-state hash - a launch with nobody at the keyboard otherwise just sits in an empty scene until something kills it. Read Sandbox/Sandbox/Source/Sandbox/Scenarios.cppm for the catalogue; a scenario run is hermetic, so it reads neither ini. `seconds` is the escape hatch for the two things a scenario cannot do: a crash during boot, and a bug that only appears under the owner\'s saved settings. It does NOT build: whatever is on disk is what runs, so if you have edited since the last build, call gse_build first or you will be watching stale code. If a build is already in flight your run waits for it and then starts the new executable, so you never race a half-written binary. An attached run also waits while another chat\'s attached game is still running, since taking the viewport would wreck that run; a standalone run starts beside it. `settings` applies setting overrides to this run only, as command-line arguments - nothing is written to the ini and the next run is unaffected, so this is how you turn on a diagnostic like validation for one reproduction. Blocks until the game exits, then returns each process\'s exit code, the last lines of its output (stderr included) and the exe/run key of its log for gse_log_query - so a crash, an _Exit or an early abort is visible here. Pass `detach: true` to return as soon as the game starts instead. Pass `standalone: true` to launch it as its own window rather than embedded in the editor viewport - needed for fullscreen, display-mode or window-level behaviour, and for timing without the editor\'s embed cost; it opens a real window on the owner\'s desktop, so only use it when the attached form cannot show what you need. Only the game can be launched - the editor is the process answering you.',
 		schema: {
 			type: 'object',
 			properties: {
@@ -1899,13 +2034,43 @@ const tools = {
 				config: { type: 'string', description: 'Configure preset name from CMakePresets.json whose executable to run, e.g. "x64-mingw-gcc-Release-portable-simd". Omit to run the editor\'s own configuration.' },
 				detach: { type: 'boolean', description: 'Return once the game has started instead of waiting for it to exit.' },
 				standalone: { type: 'boolean', description: 'Launch as a standalone window instead of attached to the editor viewport. Opens a window on the owner\'s desktop.' },
+				exclusive: { type: 'boolean', description: 'Take the quiet-machine lease for a benchmark measurement: the editor waits for running builds and games to finish and for its own indexing to stop, holds every other chat\'s builds and runs while yours runs, and labels the result quiet. Only with a scenario declared .bench = true in Scenarios.cppm - any other scenario exits at boot. Capped at 10 minutes, after which the run is killed; at most 3 exclusive runs per chat may be queued. Use it only when the numbers are the point of the run, never for a correctness check.' },
+				tests: {
+					type: 'object',
+					description: 'Run the engine test suite instead of the game: the same runner as --engine-test-all, launched with no window and never attached, so it neither takes nor waits for the viewport. Pass {} for every test, or narrow it. The result carries tests: { passed, failed, skipped, failed_tests, skipped_tests } beside the exit code. Not combined with scenario or seconds.',
+					properties: {
+						filter: { type: 'string', description: 'Only tests whose name contains this text.' },
+						tags: { type: 'string', description: 'Only tests carrying one of these comma-separated tags, e.g. "units,math".' },
+						repeat: { type: 'number', description: 'Run the selection this many times (default 1); a soak for the interleaving-dependent tests.' },
+					},
+				},
+				snapshot: { type: 'string', description: 'Run from a pinned snapshot taken with gse_snapshot instead of the live build: its own executable, shaders, baked assets and project assets, untouched by later builds and edits. Only with scenario or tests. This is how a before/after or a shader-only control runs; never launch the game from a shell for that.' },
 				tree: { type: 'string', description: 'Worktree name to run; defaults to the one owning your working directory.' },
 				project: { type: 'string', description: 'Project directory; defaults to the nearest .gseproj above the current directory.' },
 				wait: { type: 'number', description: 'Seconds to wait for an in-flight build before giving up and returning "deferred" (default 600).' },
 				timeout: { type: 'number', description: 'Seconds to wait for the editor overall (default 1800).' },
 			},
 		},
-		run: (args) => build(args, true),
+		run: (args) => build(args, 'run'),
+	},
+	gse_snapshot: {
+		description:
+			'Pin the current game build under a name, so later runs can use exactly this binary and these resources whatever is built or edited afterwards. A snapshot is a self-contained copy: the game executable and its DLLs, the engine shaders and resources, the baked assets, and the project\'s assets, baked assets and config. Take one before an edit and one after to compare the two with gse_run { snapshot }, alternating them under exclusive for a timing. Pass `from` to copy an existing snapshot instead of the live build - the way to make two controls that share one binary and differ by one shader line, which you then edit inside the copy. Pass `drop: true` to delete one; each is a full copy of several hundred megabytes, so drop them when the comparison is done. Taking one waits for a running build, so it never copies a half-linked executable. Snapshots live under the game build folder, per worktree and configuration.',
+		schema: {
+			type: 'object',
+			properties: {
+				name: { type: 'string', description: 'The snapshot\'s name: letters, digits, "_" and "-". Taking a name that already exists is refused; drop it first.' },
+				from: { type: 'string', description: 'Copy this existing snapshot rather than the live build.' },
+				drop: { type: 'boolean', description: 'Delete the named snapshot. Refused while a game started from it is still running.' },
+				config: { type: 'string', description: 'Configure preset name whose build to pin or whose snapshot to address. Omit for the editor\'s own configuration.' },
+				tree: { type: 'string', description: 'Worktree name; defaults to the one owning your working directory.' },
+				project: { type: 'string', description: 'Project directory; defaults to the nearest .gseproj above the current directory.' },
+				wait: { type: 'number', description: 'Seconds to wait for an in-flight build before giving up and returning "deferred" (default 600).' },
+				timeout: { type: 'number', description: 'Seconds to wait for the editor overall (default 1800).' },
+			},
+			required: ['name'],
+		},
+		run: (args) => build(args, 'snapshot'),
 	},
 	gse_ask: {
 		description:

@@ -40,7 +40,7 @@ export namespace gse::animation {
 		) const = default;
 	};
 
-	struct [[= system_state<"ClipPlayer">{}, = settings::category<"Animation">{}]] data {
+	struct [[= system_state<"ClipPlayer">{}, = requires_setting<^^launch::data::simulate_world, true>{}, = settings::category<"Animation">{}]] data {
 		[[= settings::describe<"Advance clip playback each frame.">{}]] bool play = true;
 
 		std::flat_map<clip_binding_key, clip_binding> bindings;

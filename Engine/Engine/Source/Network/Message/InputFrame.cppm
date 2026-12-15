@@ -1,11 +1,10 @@
 export module gse.network:input_frame;
 
+import gse.math;
+import gse.time;
 import std;
 
 import :message;
-
-import gse.math;
-import gse.time;
 
 export namespace gse::network {
 	struct axes1_pair {
@@ -15,7 +14,8 @@ export namespace gse::network {
 
 	struct axes2_pair {
 		std::uint16_t id;
-		float x, y;
+		float x;
+		float y;
 	};
 
 	struct [[= network_message{}]] input_frame {

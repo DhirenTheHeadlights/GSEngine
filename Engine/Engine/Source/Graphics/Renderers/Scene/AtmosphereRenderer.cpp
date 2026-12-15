@@ -1,21 +1,19 @@
 module gse.graphics:atmosphere_renderer_impl;
 
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.math;
+import gse.meta;
 import std;
 
 import :atmosphere_renderer;
 import :camera_latch_renderer;
 import :camera_system;
 import :shared_shaders;
-
-
-import gse.gpu;
-import gse.gpu_record;
-import gse.core;
-import gse.containers;
-import gse.concurrency;
-import gse.ecs;
-import gse.math;
-import gse.meta;
 
 namespace gse::renderer::atmosphere {
 	struct transmittance_bindings {
@@ -256,9 +254,7 @@ auto gse::renderer::atmosphere::init(context& ctx, const shared_view<gpu::contex
 
 	d.atmosphere_ubo_buffer = gpu_s.device->create_buffer<atmosphere_data>(
 		1,
-		{
-			.usage = gpu::buffer_flag::storage,
-		},
+		{ .usage = gpu::buffer_flag::storage },
 		"atmosphere_ubo"
 	);
 
@@ -300,12 +296,11 @@ auto gse::renderer::atmosphere::frame(const context& ctx, shared_view<gpu::conte
 	}
 
 	if (!d.luts_ready) {
-		auto rec = co_await gpu::pass<^^transmittance_pass>(pass_out).pipeline(d.transmittance_pipeline);
+		auto rec = co_await gpu::pass<^^transmittance_pass>(pass_out).pipeline(
+			d.transmittance_pipeline
+		);
 		rec.dispatch<transmittance_entry>(
-			{
-				.transmittance_out = d.transmittance_lut,
-				.atmosphere_ubo = d.atmosphere_ubo_buffer,
-			},
+			{ .transmittance_out = d.transmittance_lut, .atmosphere_ubo = d.atmosphere_ubo_buffer },
 			gpu::group_count<transmittance_entry>(transmittance_lut_size)
 		);
 
@@ -325,10 +320,7 @@ auto gse::renderer::atmosphere::frame(const context& ctx, shared_view<gpu::conte
 
 	auto rec = co_await gpu::pass<^^sky_view_pass>(pass_out).pipeline(d.sky_view_pipeline).after<^^multiscatter_pass>();
 	rec.dispatch<sky_view_entry>(
-		{
-			.sun_direction = d.sun_direction,
-			.camera_altitude = d.camera_altitude,
-		},
+		{ .sun_direction = d.sun_direction, .camera_altitude = d.camera_altitude },
 		{
 			.transmittance_in = d.transmittance_lut,
 			.multiscatter_in = d.multiscatter_lut,
@@ -341,10 +333,7 @@ auto gse::renderer::atmosphere::frame(const context& ctx, shared_view<gpu::conte
 
 	rec = co_await gpu::pass<^^ap_compute_pass>(pass_out).pipeline(d.ap_pipeline).after<^^multiscatter_pass, ^^camera_latch::frame>();
 	rec.dispatch<ap_entry>(
-		{
-			.sun_direction = d.sun_direction,
-			.camera_altitude = d.camera_altitude,
-		},
+		{ .sun_direction = d.sun_direction, .camera_altitude = d.camera_altitude },
 		{
 			.camera_ubo = latch_s.camera_buffers[gpu_s.render_graph->current_frame()],
 			.transmittance_in = d.transmittance_lut,

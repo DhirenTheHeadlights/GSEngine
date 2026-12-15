@@ -9,14 +9,14 @@ import :bindless;
 export namespace gse::gpu {
 	enum class video_codec : std::uint8_t {
 		av1,
-		h265
+		h265,
 	};
 
 	enum class encode_rate_control : std::uint8_t {
 		driver_default,
 		disabled,
 		constant_bitrate,
-		variable_bitrate
+		variable_bitrate,
 	};
 
 	struct encode_capabilities {

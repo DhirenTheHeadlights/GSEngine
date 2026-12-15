@@ -15,7 +15,11 @@ import :types;
 import :ui_renderer;
 
 gse::gui::menu::menu(std::string_view tag, const menu_data& data)
-	: identifiable(tag), identifiable_owned(data.parent_id), rect(data.rect), dock_split_ratio(data.dock_split_ratio), docked_to(data.docked_to) {
+	: identifiable(tag)
+	, identifiable_owned(data.parent_id)
+	, rect(data.rect)
+	, dock_split_ratio(data.dock_split_ratio)
+	, docked_to(data.docked_to) {
 	tab_contents.emplace_back(tag);
 }
 
@@ -30,7 +34,8 @@ auto gse::gui::dock::space::select(const vec2f point) -> location {
 	return hot;
 }
 
-gse::gui::draw_context::draw_context(draw_context_init init, const input::state& input) : draw_context_init(std::move(init)), m_input(input) {}
+gse::gui::draw_context::draw_context(draw_context_init init, const input::state& input)
+	: draw_context_init(std::move(init)), m_input(input) {}
 
 auto gse::gui::image_attachments::remove(const std::size_t index) -> void {
 	items.erase(items.begin() + static_cast<std::ptrdiff_t>(index));
@@ -407,22 +412,26 @@ auto gse::gui::draw_context::next_row(const resource::handle<font>& font, const 
 		return {};
 	}
 
-	const float row_height =
-		(font.resolve()->line_height(style.font_size) + style.padding * style.widget_height_padding) * height_multiplier;
+	const float row_height = (font.resolve()->line_height(style.font_size) + style.padding * style.widget_height_padding) * height_multiplier;
 	const rectf content_rect = current_menu->rect.inset({ style.padding, style.padding });
 
-	const rectf row =
-		rectf::from_position_size(
-			{ content_rect.left(), layout_cursor.y() },
-			{ content_rect.width(), row_height }
-		);
+	const rectf row = rectf::from_position_size(
+		{ content_rect.left(), layout_cursor.y() },
+		{ content_rect.width(), row_height }
+	);
 
 	layout_cursor.y() -= row_height + style.padding + style.item_spacing;
 	return row;
 }
 
 auto gse::gui::draw_context::animated_color(const id& widget_id, const vec4f target, const inverse_time speed) const -> vec4f {
-	return motion.sample(widget_id, motion_channel::color, target, target, { .duration = 1.f / speed });
+	return motion.sample(
+		widget_id,
+		motion_channel::color,
+		target,
+		target,
+		{ .duration = 1.f / speed }
+	);
 }
 
 auto gse::gui::draw_context::presence(const id& widget_id, const bool present, const motion_spec& spec) const -> float {
@@ -433,10 +442,7 @@ auto gse::gui::draw_context::presence(const id& widget_id, const bool present, c
 auto gse::gui::draw_context::animated_rect(const id& widget_id, const rectf& target, const motion_spec& spec) const -> rectf {
 	const vec4f packed{ target.min().x(), target.min().y(), target.max().x(), target.max().y() };
 	const vec4f value = motion.sample(widget_id, motion_channel::rect, packed, packed, spec);
-	return rectf({
-		.min = { value.x(), value.y() },
-		.max = { value.z(), value.w() },
-	});
+	return rectf({ .min = { value.x(), value.y() }, .max = { value.z(), value.w() } });
 }
 
 auto gse::gui::draw_context::motion_counts() const -> motion_stats {
@@ -444,20 +450,35 @@ auto gse::gui::draw_context::motion_counts() const -> motion_stats {
 }
 
 gse::gui::scroll_handle::scroll_handle(draw_context& ctx, scroll_state& state, const rectf& visible_rect, const float saved_layout_y, const scroll_config& config) noexcept
-	: m_ctx(&ctx), m_state(&state), m_visible_rect(visible_rect), m_saved_menu_rect(ctx.current_menu ? ctx.current_menu->rect : rectf{}), m_saved_layout_y(saved_layout_y), m_content_start_y(visible_rect.top() + state.y.offset), m_config(config), m_active(true) {
+	: m_ctx(&ctx)
+	, m_state(&state)
+	, m_visible_rect(visible_rect)
+	, m_saved_menu_rect(ctx.current_menu ? ctx.current_menu->rect : rectf{})
+	, m_saved_layout_y(saved_layout_y)
+	, m_content_start_y(visible_rect.top() + state.y.offset)
+	, m_config(config)
+	, m_active(true) {
 	ctx.layout_cursor.y() = m_content_start_y;
 	ctx.clip_stack.push_back(visible_rect);
 	if (ctx.current_menu) {
 		const rectf shrunk = rectf({
 			.min = ctx.current_menu->rect.min(),
-			.max = { ctx.current_menu->rect.max().x() - config.scrollbar_width, ctx.current_menu->rect.max().y() }
+			.max = { ctx.current_menu->rect.max().x() - config.scrollbar_width, ctx.current_menu->rect.max().y() },
 		});
 		ctx.current_menu->rect = shrunk;
 	}
 }
 
 gse::gui::scroll_handle::scroll_handle(scroll_handle&& other) noexcept
-	: m_ctx(other.m_ctx), m_state(other.m_state), m_visible_rect(other.m_visible_rect), m_saved_menu_rect(other.m_saved_menu_rect), m_saved_layout_y(other.m_saved_layout_y), m_content_start_y(other.m_content_start_y), m_content_width(other.m_content_width), m_config(other.m_config), m_active(other.m_active) {
+	: m_ctx(other.m_ctx)
+	, m_state(other.m_state)
+	, m_visible_rect(other.m_visible_rect)
+	, m_saved_menu_rect(other.m_saved_menu_rect)
+	, m_saved_layout_y(other.m_saved_layout_y)
+	, m_content_start_y(other.m_content_start_y)
+	, m_content_width(other.m_content_width)
+	, m_config(other.m_config)
+	, m_active(other.m_active) {
 	other.m_active = false;
 }
 
@@ -466,7 +487,14 @@ auto gse::gui::scroll_handle::operator=(scroll_handle&& other) noexcept -> scrol
 		return *this;
 	}
 	if (m_active) {
-		run_scroll_end(*m_ctx, *m_state, m_visible_rect, m_content_start_y, m_content_width, m_config);
+		run_scroll_end(
+			*m_ctx,
+			*m_state,
+			m_visible_rect,
+			m_content_start_y,
+			m_content_width,
+			m_config
+		);
 		m_ctx->clip_stack.pop_back();
 		if (m_ctx->current_menu) {
 			m_ctx->current_menu->rect = m_saved_menu_rect;
@@ -536,7 +564,10 @@ gse::gui::layer_scope::layer_scope(const draw_context& ctx, const render_layer l
 }
 
 gse::gui::layer_scope::layer_scope(layer_scope&& other) noexcept
-	: m_ctx(other.m_ctx), m_saved(other.m_saved), m_saved_z(other.m_saved_z), m_active(other.m_active) {
+	: m_ctx(other.m_ctx)
+	, m_saved(other.m_saved)
+	, m_saved_z(other.m_saved_z)
+	, m_active(other.m_active) {
 	other.m_active = false;
 }
 

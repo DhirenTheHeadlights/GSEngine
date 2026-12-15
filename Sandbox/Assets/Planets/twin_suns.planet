@@ -1,0 +1,54 @@
+# A test planet that circles two stars. It describes no real system: the numbers
+# are chosen so that the two stars differ clearly in mass and brightness, both
+# orbits are mildly eccentric, and everything lies in one plane, which lets
+# Tools/weather_probe.py check the energy arriving from each star by hand.
+#
+# The two stars orbit their common centre and the planet orbits that centre.
+# [Companion] gives the second star's orbit relative to the first.
+
+[Star]
+mass = 1.6e30 kg
+luminosity = 2.4e26 W
+
+[Companion]
+mass = 0.9e30 kg
+luminosity = 0.6e26 W
+semi_major_axis = 0.12 au
+eccentricity = 0.1
+inclination = 0 deg
+ascending_node = 0 deg
+periapsis_argument = 40 deg
+mean_anomaly_at_epoch = 0 deg
+
+[Orbit]
+semi_major_axis = 0.9 au
+eccentricity = 0.05
+inclination = 0 deg
+ascending_node = 0 deg
+periapsis_argument = 0 deg
+mean_anomaly_at_epoch = 0 deg
+
+[Spin]
+tilt = 15 deg
+pole_longitude = 60 deg
+rotation_period = 30 hr
+meridian_at_epoch = 0 deg
+
+[Planet]
+mass = 5.0e24 kg
+radius = 6100 km
+
+[Atmosphere]
+specific_gas_constant = 287.05287 J/(kg-K)
+specific_heat = 1004.685 J/(kg-K)
+greenhouse = 1
+mass = 5.1480e18 kg
+
+[Ocean]
+surface_layer_depth = 50 m
+
+[Sources]
+all = chosen for the test, not measured; the planet's orbit is 7.5 times the stars' separation, well outside the range in which a circumbinary orbit is unstable
+planet_radius = chosen for the test; with the mass above it gives a surface gravity of 8.97 m/s^2
+atmosphere = Earth's air, as in earth.planet, so that only the stars, the orbit, the spin and the gravity differ from Earth
+ocean = Earth's mixed-layer depth, as in earth.planet

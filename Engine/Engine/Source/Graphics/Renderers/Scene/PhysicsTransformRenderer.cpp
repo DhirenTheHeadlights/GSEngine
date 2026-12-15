@@ -1,22 +1,20 @@
 module gse.graphics:physics_transform_renderer_impl;
 
-import std;
-
-import :physics_transform_renderer;
-import :geometry_collector;
-
-
-import gse.os;
 import gse.assets;
-import gse.gpu;
-import gse.gpu_record;
-import gse.core;
-import gse.containers;
-import gse.time;
 import gse.concurrency;
+import gse.containers;
+import gse.core;
 import gse.diag;
 import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.os;
 import gse.physics;
+import gse.time;
+import std;
+
+import :geometry_collector;
+import :physics_transform_renderer;
 
 namespace gse::renderer::physics_transform {
 	struct [[= shaders::shader_struct]] push_constants {
@@ -101,7 +99,11 @@ auto gse::renderer::physics_transform::frame(context& ctx, shared_view<gpu::cont
 	if (!d.body_views[frame_index].valid()) {
 		d.body_views[frame_index] = gpu_s.device->allocate_buffer_slot();
 	}
-	gpu_s.device->write_storage_buffer(d.body_views[frame_index].slot(), info.snapshot, info.body_count * info.body_stride);
+	gpu_s.device->write_storage_buffer(
+		d.body_views[frame_index].slot(),
+		info.snapshot,
+		info.body_count * info.body_stride
+	);
 
 	auto rec = co_await gpu::pass<^^frame>(pass_out)
 		.pipeline(d.pipeline)

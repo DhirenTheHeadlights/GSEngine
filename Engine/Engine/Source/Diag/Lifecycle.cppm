@@ -1,12 +1,11 @@
 export module gse.diag:lifecycle;
 
-import std;
-
 import gse.assert;
 import gse.log;
 import gse.math;
 import gse.meta;
 import gse.time;
+import std;
 
 export namespace gse {
 	struct lifecycle_edges {
@@ -112,15 +111,11 @@ consteval auto gse::lifecycle_state_mask(const std::initializer_list<std::uint64
 }
 
 consteval auto gse::entered_from(const std::initializer_list<std::uint64_t> states) -> lifecycle_edges {
-	return {
-		.from = lifecycle_state_mask(states),
-	};
+	return { .from = lifecycle_state_mask(states) };
 }
 
 consteval auto gse::returns_to(const std::initializer_list<std::uint64_t> states) -> lifecycle_returns {
-	return {
-		.to = lifecycle_state_mask(states),
-	};
+	return { .to = lifecycle_state_mask(states) };
 }
 
 consteval auto gse::reentered() -> lifecycle_reentry {
@@ -140,13 +135,26 @@ constexpr auto gse::lifecycle_edge_declared(const E from, const E to) -> bool {
 }
 
 template <typename E>
-gse::lifecycle<E>::lifecycle(const std::string_view machine, const log::category category) : m_machine(machine), m_category(category) {}
+gse::lifecycle<E>::lifecycle(const std::string_view machine, const log::category category)
+	: m_machine(machine), m_category(category) {}
 
 template <typename E>
 auto gse::lifecycle<E>::enter(const E next) -> void {
-	assert(lifecycle_edge_declared(m_state, next), "{}: {} -> {} is not a declared edge", m_machine, enum_to_string(m_state), enum_to_string(next));
+	assert(
+		lifecycle_edge_declared(m_state, next),
+		"{}: {} -> {} is not a declared edge",
+		m_machine,
+		enum_to_string(m_state),
+		enum_to_string(next)
+	);
 
-	report_lifecycle_transition(m_machine, m_category, enum_to_string(m_state), enum_to_string(next), m_entered.reset());
+	report_lifecycle_transition(
+		m_machine,
+		m_category,
+		enum_to_string(m_state),
+		enum_to_string(next),
+		m_entered.reset()
+	);
 	m_state = next;
 }
 
@@ -159,7 +167,8 @@ template <typename E>
 gse::atomic_lifecycle<E>::atomic_lifecycle(const E initial) : m_state(initial) {}
 
 template <typename E>
-gse::atomic_lifecycle<E>::atomic_lifecycle(atomic_lifecycle&& other) noexcept : m_state(other.state()) {}
+gse::atomic_lifecycle<E>::atomic_lifecycle(atomic_lifecycle&& other) noexcept
+	: m_state(other.state()) {}
 
 template <typename E>
 auto gse::atomic_lifecycle<E>::operator=(atomic_lifecycle&& other) noexcept -> atomic_lifecycle& {
@@ -170,15 +179,34 @@ auto gse::atomic_lifecycle<E>::operator=(atomic_lifecycle&& other) noexcept -> a
 template <typename E>
 auto gse::atomic_lifecycle<E>::enter(const E next) -> void {
 	const E previous = m_state.exchange(next, std::memory_order_acq_rel);
-	assert(lifecycle_edge_declared(previous, next), "{}::{}: {} -> {} is not a declared edge", meta::namespace_name<E>(), meta::unqualified_name<E>(), enum_to_string(previous), enum_to_string(next));
+	assert(
+		lifecycle_edge_declared(previous, next),
+		"{}::{}: {} -> {} is not a declared edge",
+		meta::namespace_name<E>(),
+		meta::unqualified_name<E>(),
+		enum_to_string(previous),
+		enum_to_string(next)
+	);
 }
 
 template <typename E>
 auto gse::atomic_lifecycle<E>::try_enter(const E from, const E next) -> bool {
-	assert(lifecycle_edge_declared(from, next), "{}::{}: {} -> {} is not a declared edge", meta::namespace_name<E>(), meta::unqualified_name<E>(), enum_to_string(from), enum_to_string(next));
+	assert(
+		lifecycle_edge_declared(from, next),
+		"{}::{}: {} -> {} is not a declared edge",
+		meta::namespace_name<E>(),
+		meta::unqualified_name<E>(),
+		enum_to_string(from),
+		enum_to_string(next)
+	);
 
 	E expected = from;
-	return m_state.compare_exchange_strong(expected, next, std::memory_order_acq_rel, std::memory_order_relaxed);
+	return m_state.compare_exchange_strong(
+		expected,
+		next,
+		std::memory_order_acq_rel,
+		std::memory_order_relaxed
+	);
 }
 
 template <typename E>

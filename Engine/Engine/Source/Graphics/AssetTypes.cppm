@@ -1,6 +1,5 @@
 export module gse.graphics:asset_types;
 
-
 import gse.assets;
 import gse.containers;
 

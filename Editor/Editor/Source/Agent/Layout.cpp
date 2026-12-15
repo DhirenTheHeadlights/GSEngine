@@ -1,8 +1,8 @@
 module gse.ide.agent:layout_impl;
 
-import std;
 import gse;
 import gse.ide.highlight;
+import std;
 
 import :layout;
 import :model;
@@ -73,20 +73,29 @@ auto gse::ide::agent::push_table(transcript_view& v, const gui::style& sty, cons
 	const markdown::table_plan plan = markdown::plan_table(rows, look, markdown::family::monospace);
 
 	std::vector<gui::text_run> tinted;
-	const markdown::display_style base = markdown::style_of(markdown::kind::body, markdown::family::monospace, sty, cursor.prefix_color);
+	const markdown::display_style base = markdown::style_of(
+		markdown::kind::body,
+		markdown::family::monospace,
+		sty,
+		cursor.prefix_color
+	);
 
 	for (const auto [index, row] : std::views::enumerate(plan.rows)) {
 		style_runs(row.text.runs, sty, base, tinted);
 		const auto line = static_cast<std::uint32_t>(v.buffer.lines.size());
 		const auto column = static_cast<std::uint32_t>(cursor.indent.size());
 
-		push_markup_line(v, {
-			.text = row.text.text,
-			.runs = tinted,
-			.base = base,
-		}, metrics, cursor);
+		push_markup_line(
+			v,
+			{ .text = row.text.text, .runs = tinted, .base = base },
+			metrics,
+			cursor
+		);
 
-		const float origin = metrics.face.width(v.buffer.line(line).substr(0, column), metrics.scale);
+		const float origin = metrics.face.width(
+			v.buffer.line(line).substr(0, column),
+			metrics.scale
+		);
 		for (const auto [c, start] : std::views::enumerate(row.starts)) {
 			v.stops.push_back({
 				.line = line,
@@ -183,29 +192,37 @@ auto gse::ide::agent::highlight_runs(const std::span<const gui::text_span> spans
 }
 
 auto gse::ide::agent::push_markup_line(transcript_view& v, const markup_line& parsed, const transcript_metrics& metrics, transcript_cursor& cursor) -> void {
-	const bool mixed = std::ranges::any_of(parsed.runs, [](const gui::text_run& run) {
-		return family_of(run.face) == markdown::family::monospace;
-	});
+	const bool mixed = std::ranges::any_of(
+		parsed.runs,
+		[](const gui::text_run& run) {
+			return family_of(run.face) == markdown::family::monospace;
+		}
+	);
 	const bool proportional = family_of(parsed.base.face) == markdown::family::proportional;
 	const font& face = proportional && !mixed ? metrics.body : metrics.face;
 
 	const auto opened = static_cast<std::uint32_t>(v.buffer.lines.size());
 	const std::size_t lead = cursor.first ? cursor.prefix.size() : cursor.indent.size();
-	const std::size_t rows = gui::append_wrapped(v.buffer, v.spans, {
-		.text = parsed.text,
-		.runs = parsed.runs,
-		.color = parsed.base.color,
-		.face = parsed.base.face,
-		.scale = parsed.base.scale,
-	}, {
-		.face = face,
-		.size = metrics.scale,
-		.width = cursor.available,
-		.lead = cursor.first ? cursor.prefix : std::string_view(cursor.indent),
-		.indent = cursor.indent,
-		.lead_color = cursor.prefix_color,
-		.wrap = cursor.wrap,
-	});
+	const std::size_t rows = gui::append_wrapped(
+		v.buffer,
+		v.spans,
+		{
+			.text = parsed.text,
+			.runs = parsed.runs,
+			.color = parsed.base.color,
+			.face = parsed.base.face,
+			.scale = parsed.base.scale,
+		},
+		{
+			.face = face,
+			.size = metrics.scale,
+			.width = cursor.available,
+			.lead = cursor.first ? cursor.prefix : std::string_view(cursor.indent),
+			.indent = cursor.indent,
+			.lead_color = cursor.prefix_color,
+			.wrap = cursor.wrap,
+		}
+	);
 
 	v.line_rows.insert(v.line_rows.end(), rows, cursor.row);
 	cursor.first = cursor.first && rows == 0;
@@ -213,7 +230,9 @@ auto gse::ide::agent::push_markup_line(transcript_view& v, const markup_line& pa
 	std::size_t offset = 0;
 	for (std::uint32_t line = opened; line < opened + rows && !parsed.links.empty(); ++line) {
 		const std::size_t column = line == opened ? lead : cursor.indent.size();
-		const std::string_view segment = std::string_view(v.buffer.lines[line]).substr(std::min(column, v.buffer.lines[line].size()));
+		const std::string_view segment = std::string_view(v.buffer.lines[line]).substr(
+			std::min(column, v.buffer.lines[line].size())
+		);
 		offset = std::min(parsed.text.find(segment, offset), parsed.text.size());
 		for (const markdown::rendered_link& link : parsed.links) {
 			const std::size_t from = std::max(link.start, offset);
@@ -250,13 +269,12 @@ auto gse::ide::agent::push_transcript_line(transcript_view& v, const gui::style&
 
 	if (!line.markdown) {
 		for (const std::string& row : sources) {
-			push_markup_line(v, {
-				.text = row,
-				.base = {
-					.color = line.color,
-					.face = line.face,
-				},
-			}, metrics, cursor);
+			push_markup_line(
+				v,
+				{ .text = row, .base = { .color = line.color, .face = line.face } },
+				metrics,
+				cursor
+			);
 		}
 		return;
 	}
@@ -297,10 +315,13 @@ auto gse::ide::agent::push_transcript_line(transcript_view& v, const gui::style&
 			while (last + 1 < sources.size() && classified[last + 1].shape == markdown::block::code) {
 				++last;
 			}
-			push_code_block(v, std::span(sources).subspan(i, last - i + 1), {
-				.color = sty.color_text,
-				.face = gui::text_face::code,
-			}, metrics, cursor);
+			push_code_block(
+				v,
+				std::span(sources).subspan(i, last - i + 1),
+				{ .color = sty.color_text, .face = gui::text_face::code },
+				metrics,
+				cursor
+			);
 			i = last;
 			continue;
 		}
@@ -308,12 +329,12 @@ auto gse::ide::agent::push_transcript_line(transcript_view& v, const gui::style&
 		const markdown::display_style base = line_base_style(sty, classified[i], line.color);
 		markdown::render_line(views[i], classified[i], scratch, rendered);
 		style_runs(rendered.runs, sty, base, tinted);
-		push_markup_line(v, {
-			.text = rendered.text,
-			.runs = tinted,
-			.links = rendered.links,
-			.base = base,
-		}, metrics, cursor);
+		push_markup_line(
+			v,
+			{ .text = rendered.text, .runs = tinted, .links = rendered.links, .base = base },
+			metrics,
+			cursor
+		);
 	}
 }
 
@@ -331,11 +352,7 @@ auto gse::ide::agent::push_code_block(transcript_view& v, const std::span<const 
 
 	for (const auto [index, row] : std::views::enumerate(body)) {
 		highlight_runs(spans, static_cast<std::uint32_t>(index), tinted);
-		push_markup_line(v, {
-			.text = row,
-			.runs = tinted,
-			.base = base,
-		}, metrics, cursor);
+		push_markup_line(v, { .text = row, .runs = tinted, .base = base }, metrics, cursor);
 	}
 }
 
@@ -400,9 +417,12 @@ auto gse::ide::agent::link_at(const transcript_view& v, const std::uint32_t line
 
 auto gse::ide::agent::target_at(const transcript_view& v, const std::uint32_t line, const std::uint32_t column) -> const target_marker* {
 	const auto on_line = std::ranges::equal_range(v.targets, line, {}, &target_marker::line);
-	const auto found = std::ranges::find_if(on_line, [column](const target_marker& t) {
-		return column >= t.start_col && column < t.end_col;
-	});
+	const auto found = std::ranges::find_if(
+		on_line,
+		[column](const target_marker& t) {
+			return column >= t.start_col && column < t.end_col;
+		}
+	);
 	return found == on_line.end() ? nullptr : &*found;
 }
 
@@ -499,15 +519,18 @@ auto gse::ide::agent::update_diff_scroll(const gui::draw_context& ctx, transcrip
 		.auto_hide_scrollbar = false,
 		.middle_click_auto_scroll = false,
 	};
-	const gui::text_area_layout geometry = gui::text_area_layout_of(ctx, {
-		.buffer = v.buffer,
-		.state = v.state,
-		.rect = area,
-		.spans = v.spans,
-		.stops = v.stops,
-		.blocks = v.blocks,
-		.indent_width = transcript_tab_width,
-	});
+	const gui::text_area_layout geometry = gui::text_area_layout_of(
+		ctx,
+		{
+			.buffer = v.buffer,
+			.state = v.state,
+			.rect = area,
+			.spans = v.spans,
+			.stops = v.stops,
+			.blocks = v.blocks,
+			.indent_width = transcript_tab_width,
+		}
+	);
 	std::optional<std::uint32_t> stale;
 
 	for (diff_view& view : v.diffs) {
@@ -534,7 +557,13 @@ auto gse::ide::agent::update_diff_scroll(const gui::draw_context& ctx, transcrip
 			{ static_cast<float>(view.width - diff_indent) * advance, top - bottom }
 		);
 
-		gui::scroll_area(ctx, view.scroll, body, { body.width() + static_cast<float>(view.overflow) * advance, body.height() }, bar);
+		gui::scroll_area(
+			ctx,
+			view.scroll,
+			body,
+			{ body.width() + static_cast<float>(view.overflow) * advance, body.height() },
+			bar
+		);
 
 		if (const auto columns = static_cast<std::size_t>(std::max(0.f, view.scroll.x.offset) / advance); columns != view.columns) {
 			view.columns = columns;
@@ -648,7 +677,9 @@ auto gse::ide::agent::push_diff(transcript_view& v, const gui::style& sty, trans
 	for (std::size_t i = 0; split && i < pairs; ++i) {
 		const std::string left = i < row.removed.size() ? expand_tabs(row.removed[i]) : std::string{};
 		const std::string right = i < row.added.size() ? expand_tabs(row.added[i]) : std::string{};
-		view.overflow = std::max({ view.overflow, column_overflow(left, side), column_overflow(right, side) });
+		view.overflow = std::max(
+			{ view.overflow, column_overflow(left, side), column_overflow(right, side) }
+		);
 
 		const std::array<diff_cell, 2> cells = {
 			diff_cell{
@@ -739,9 +770,12 @@ auto gse::ide::agent::toggle_marker(session& s, transcript_view& v, const group_
 	v.state.tail_pinned = false;
 
 	truncate_transcript(v, line);
-	std::erase_if(v.groups, [line](const group_marker& held) {
-		return held.line >= line;
-	});
+	std::erase_if(
+		v.groups,
+		[line](const group_marker& held) {
+			return held.line >= line;
+		}
+	);
 	v.flushed_rows = row;
 
 	for (transcript_view* sibling : views_of(s)) {
@@ -772,9 +806,12 @@ auto gse::ide::agent::truncate_transcript(transcript_view& v, const std::uint32_
 	while (!v.targets.empty() && v.targets.back().line >= line) {
 		v.targets.pop_back();
 	}
-	std::erase_if(v.previews, [line](const group_marker& held) {
-		return held.line >= line;
-	});
+	std::erase_if(
+		v.previews,
+		[line](const group_marker& held) {
+			return held.line >= line;
+		}
+	);
 	for (diff_view& view : v.diffs) {
 		if (view.line != unplaced_line && view.line >= line) {
 			view.line = unplaced_line;
@@ -790,25 +827,35 @@ auto gse::ide::agent::truncate_transcript(transcript_view& v, const std::uint32_
 
 auto gse::ide::agent::push_answer(transcript_view& v, const gui::style& sty, const transcript_row& row, const std::uint32_t index, const transcript_metrics& metrics) -> void {
 	for (const question_option& option : row.options) {
-		push_transcript_line(v, sty, {
-			.prefix = option.chosen ? "[x] " : "[ ] ",
-			.text = option.label,
-			.color = option.chosen ? sty.color_accent : sty.color_text_secondary,
-			.face = gui::text_face::text,
-			.row = index,
-			.wrap_width = metrics.width * chat_wrap_fraction,
-		}, metrics);
+		push_transcript_line(
+			v,
+			sty,
+			{
+				.prefix = option.chosen ? "[x] " : "[ ] ",
+				.text = option.label,
+				.color = option.chosen ? sty.color_accent : sty.color_text_secondary,
+				.face = gui::text_face::text,
+				.row = index,
+				.wrap_width = metrics.width * chat_wrap_fraction,
+			},
+			metrics
+		);
 	}
 
 	if (!row.detail.empty()) {
-		push_transcript_line(v, sty, {
-			.prefix = "",
-			.text = row.detail,
-			.color = sty.color_text,
-			.face = gui::text_face::text,
-			.row = index,
-			.wrap_width = metrics.width * chat_wrap_fraction,
-		}, metrics);
+		push_transcript_line(
+			v,
+			sty,
+			{
+				.prefix = "",
+				.text = row.detail,
+				.color = sty.color_text,
+				.face = gui::text_face::text,
+				.row = index,
+				.wrap_width = metrics.width * chat_wrap_fraction,
+			},
+			metrics
+		);
 	}
 }
 
@@ -823,15 +870,20 @@ auto gse::ide::agent::push_row(session& s, transcript_view& v, const gui::style&
 	const auto opened = static_cast<std::uint32_t>(v.buffer.lines.size());
 	const row_style look = style_of(row.kind);
 
-	push_transcript_line(v, sty, {
-		.prefix = look.prefix,
-		.text = row.text,
-		.color = sty.*look.color,
-		.face = gui::text_face::text,
-		.row = index,
-		.wrap_width = chat && row.kind != row_kind::text ? metrics.width * chat_wrap_fraction : 0.f,
-		.markdown = row.kind == row_kind::text,
-	}, metrics);
+	push_transcript_line(
+		v,
+		sty,
+		{
+			.prefix = look.prefix,
+			.text = row.text,
+			.color = sty.*look.color,
+			.face = gui::text_face::text,
+			.row = index,
+			.wrap_width = chat && row.kind != row_kind::text ? metrics.width * chat_wrap_fraction : 0.f,
+			.markdown = row.kind == row_kind::text,
+		},
+		metrics
+	);
 
 	const bool edit = !row.added.empty() || !row.removed.empty();
 	const bool compact = edit && v.filter != row_filter::changes;
@@ -843,14 +895,19 @@ auto gse::ide::agent::push_row(session& s, transcript_view& v, const gui::style&
 		push_change_summary(v, sty, row, index);
 	}
 	else if (!row.detail.empty()) {
-		push_transcript_line(v, sty, {
-			.prefix = "    ",
-			.text = row.detail,
-			.color = row.file.empty() ? sty.color_text_secondary : sty.color_file,
-			.face = verbatim_detail(row) ? gui::text_face::code : gui::text_face::text,
-			.row = index,
-			.markdown = row.kind == row_kind::phase,
-		}, metrics);
+		push_transcript_line(
+			v,
+			sty,
+			{
+				.prefix = "    ",
+				.text = row.detail,
+				.color = row.file.empty() ? sty.color_text_secondary : sty.color_file,
+				.face = verbatim_detail(row) ? gui::text_face::code : gui::text_face::text,
+				.row = index,
+				.markdown = row.kind == row_kind::phase,
+			},
+			metrics
+		);
 	}
 
 	if (!row.file.empty()) {
@@ -869,8 +926,7 @@ auto gse::ide::agent::push_row(session& s, transcript_view& v, const gui::style&
 		push_canvas(s, v, row, index, metrics);
 	}
 
-	const bool previewable = row.kind == row_kind::user
-		|| (row.kind == row_kind::tool && !edit);
+	const bool previewable = row.kind == row_kind::user || (row.kind == row_kind::tool && !edit);
 	if (previewable && v.buffer.lines.size() - opened > row_preview_lines) {
 		const bool expanded = group_expanded(s, index);
 		if (!expanded) {
@@ -878,24 +934,26 @@ auto gse::ide::agent::push_row(session& s, transcript_view& v, const gui::style&
 		}
 
 		const auto toggle = static_cast<std::uint32_t>(v.buffer.lines.size());
-		push_transcript_line(v, sty, {
-			.prefix = "",
-			.text = expanded ? "show less" : "show more",
-			.color = sty.color_accent,
-			.face = gui::text_face::text,
-			.row = index,
-		}, metrics);
+		push_transcript_line(
+			v,
+			sty,
+			{
+				.prefix = "",
+				.text = expanded ? "show less" : "show more",
+				.color = sty.color_accent,
+				.face = gui::text_face::text,
+				.row = index,
+			},
+			metrics
+		);
 
-		v.previews.push_back({
-			.row = index,
-			.line = entered,
-			.rows = 1,
-			.toggle_line = toggle,
-		});
+		v.previews.push_back({ .row = index, .line = entered, .rows = 1, .toggle_line = toggle });
 	}
 
 	if (chat && v.buffer.lines.size() > opened) {
-		v.blocks.push_back(chat_bubble(sty, row, opened, static_cast<std::uint32_t>(v.buffer.lines.size()) - 1));
+		v.blocks.push_back(
+			chat_bubble(sty, row, opened, static_cast<std::uint32_t>(v.buffer.lines.size()) - 1)
+		);
 	}
 }
 
@@ -954,12 +1012,17 @@ auto gse::ide::agent::sync_transcript(session& s, transcript_view& v, const gui:
 
 		if (v.filter == row_filter::changes) {
 			if (const std::optional<std::string> section = run_section_of(s, row_index)) {
-				push_transcript_line(v, sty, {
-					.text = *section,
-					.color = sty.color_text_secondary,
-					.face = gui::text_face::text,
-					.row = row_index,
-				}, metrics);
+				push_transcript_line(
+					v,
+					sty,
+					{
+						.text = *section,
+						.color = sty.color_text_secondary,
+						.face = gui::text_face::text,
+						.row = row_index,
+					},
+					metrics
+				);
 			}
 		}
 
@@ -988,13 +1051,18 @@ auto gse::ide::agent::sync_transcript(session& s, transcript_view& v, const gui:
 		const bool expanded = group_expanded(s, group.row);
 		group.toggle_line = group.line;
 
-		push_transcript_line(v, sty, {
-			.prefix = expanded ? "- " : "+ ",
-			.text = group_summary(group),
-			.color = sty.*style_of(row_kind::tool).color,
-			.face = gui::text_face::text,
-			.row = group.row,
-		}, metrics);
+		push_transcript_line(
+			v,
+			sty,
+			{
+				.prefix = expanded ? "- " : "+ ",
+				.text = group_summary(group),
+				.color = sty.*style_of(row_kind::tool).color,
+				.face = gui::text_face::text,
+				.row = group.row,
+			},
+			metrics
+		);
 
 		if (!expanded) {
 			continue;

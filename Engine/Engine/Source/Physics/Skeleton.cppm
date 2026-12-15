@@ -1,5 +1,7 @@
 export module gse.physics:skeleton;
 
+import gse.math;
+import gse.meta;
 import std;
 
 import :bounding_box;
@@ -7,9 +9,6 @@ import :convex_hull;
 import :joint_spec;
 import :motion_component;
 import :muscle_component;
-
-import gse.math;
-import gse.meta;
 
 export namespace gse::physics {
 	constexpr std::uint16_t no_bone = std::numeric_limits<std::uint16_t>::max();
@@ -92,24 +91,32 @@ auto gse::physics::bone_index_of(const skeleton& s, const std::string_view name)
 auto gse::physics::volume_of(const bone_shape& shape, const convex_hull* hull) -> volume {
 	volume result;
 	match(shape)
-		.if_is([&](const box_shape& s) {
-			result = s.size.x() * s.size.y() * s.size.z();
-		})
-		.else_if_is([&](const sphere_shape& s) {
-			const float k = 4.f / 3.f * std::numbers::pi_v<float>;
-			result = k * s.radius * s.radius * s.radius;
-		})
-		.else_if_is([&](const capsule_shape& s) {
-			const float pi = std::numbers::pi_v<float>;
-			const auto cylinder = 2.f * pi * s.radius * s.radius * s.half_height;
-			const auto caps = 4.f / 3.f * pi * s.radius * s.radius * s.radius;
-			result = cylinder + caps;
-		})
-		.else_if_is([&](const hull_shape&) {
-			if (hull != nullptr && hull->valid()) {
-				result = integrate_hull(*hull).total_volume;
+		.if_is(
+			[&](const box_shape& s) {
+				result = s.size.x() * s.size.y() * s.size.z();
 			}
-		});
+		)
+		.else_if_is(
+			[&](const sphere_shape& s) {
+				const float k = 4.f / 3.f * std::numbers::pi_v<float>;
+				result = k * s.radius * s.radius * s.radius;
+			}
+		)
+		.else_if_is(
+			[&](const capsule_shape& s) {
+				const float pi = std::numbers::pi_v<float>;
+				const auto cylinder = 2.f * pi * s.radius * s.radius * s.half_height;
+				const auto caps = 4.f / 3.f * pi * s.radius * s.radius * s.radius;
+				result = cylinder + caps;
+			}
+		)
+		.else_if_is(
+			[&](const hull_shape&) {
+				if (hull != nullptr && hull->valid()) {
+					result = integrate_hull(*hull).total_volume;
+				}
+			}
+		);
 	return result;
 }
 

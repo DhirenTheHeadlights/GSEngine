@@ -1,0 +1,50 @@
+# The Aqua-Planet Experiment's planet, for the fixed-sea CONTROL diagnostic only.
+# It is aquaplanet.planet with the experiment's sunlight: no tilt and a circular
+# orbit, so every day is an equinox, and a star whose light at the orbit is the
+# experiment's 1365 W/m^2. The sea under it is held at the analytic CONTROL
+# profile by the ape_control benchmark, which no bake takes; this planet is not
+# a planet the game bakes a climate for.
+
+[Epoch]
+utc = 2026-01-01T00:00:00Z
+
+[Star]
+mass = 1.98840987e30 kg
+luminosity = 3.83878103e26 W
+
+[Orbit]
+semi_major_axis = 1 au
+eccentricity = 0
+inclination = 0 deg
+ascending_node = 0 deg
+periapsis_argument = 0 deg
+mean_anomaly_at_epoch = 0 deg
+
+[Spin]
+tilt = 0 deg
+pole_longitude = 0 deg
+rotation_period = 86164.0989036903 s
+meridian_at_epoch = 0 deg
+
+[Planet]
+mass = 5.97217e24 kg
+radius = 6371.0088 km
+
+[Atmosphere]
+specific_gas_constant = 287.05287 J/(kg-K)
+specific_heat = 1004.685 J/(kg-K)
+greenhouse = 1
+mass = 5.1480e18 kg
+
+[Ocean]
+surface_layer_depth = 50 m
+
+[Sources]
+experiment = R. B. Neale and B. J. Hoskins, A standard test for AGCMs including their physical parametrizations: I: the proposal, Atmospheric Science Letters 1, 101-107, 2000: perpetual equinox, no tilt, a circular orbit, a solar constant of 1365 W/m^2 and the CONTROL sea temperature 27 (1 - sin^2(3 phi / 2)) deg C equatorward of 60 deg and 0 deg C poleward of it, with no sea ice; from memory, not re-read when this was written
+star_luminosity = 1365 W/m^2 times 4 pi (1 au)^2, with the IAU 2012 astronomical unit 149597870700 m: 3.83878103e26 W
+star_mass = aquaplanet.planet's, which sets only the length of the year
+orbit = a circle of radius 1 au, every angle zero; with no tilt the angles place nothing the weather reads
+spin = aquaplanet.planet's rotation period, the axis normal to the orbit
+planet_and_atmosphere = aquaplanet.planet's, sources there
+surface_layer_depth = aquaplanet.planet's; the benchmark replaces it with its own held depth
+left_out = the experiment's ozone and its 348 ppmv of carbon dioxide: the weather model has no ozone and its gases are the single greenhouse number

@@ -1,7 +1,7 @@
 export module sandbox:audio_fixtures;
 
-import std;
 import gse;
+import std;
 
 import :archetypes;
 import :periodic_hop;
@@ -64,7 +64,10 @@ export namespace sandbox {
 		audio_modal_material::glass,
 	};
 
-	using audio_modal_material_set = std::array<std::shared_ptr<const gse::acoustic_material>, audio_modal_materials.size()>;
+	using audio_modal_material_set = std::array<
+		std::shared_ptr<const gse::acoustic_material>,
+		audio_modal_materials.size()
+	>;
 
 	constexpr int audio_modal_flat_bars = 5;
 	constexpr int audio_modal_bars = audio_modal_flat_bars + 1;
@@ -288,7 +291,11 @@ auto sandbox::audio_probe_scene_setup(gse::scene& s) -> void {
 		std::string(audio_probe_emitter),
 		audio_emitter_archetype{
 			.transform = {
-				.position = gse::vec3<gse::position>(gse::meters(0.f), gse::meters(0.f), gse::meters(-2.f)),
+				.position = gse::vec3<gse::position>(
+					gse::meters(0.f),
+					gse::meters(0.f),
+					gse::meters(-2.f)
+				),
 			},
 		}
 	);
@@ -304,7 +311,11 @@ auto sandbox::audio_occlusion_emitter_position(const audio_occlusion_station sta
 }
 
 auto sandbox::audio_occlusion_scene_setup(gse::scene& s) -> void {
-	const auto toward_listener = gse::vec3<gse::displacement>(gse::meters(1.f), gse::meters(0.f), gse::meters(4.f));
+	const auto toward_listener = gse::vec3<gse::displacement>(
+		gse::meters(1.f),
+		gse::meters(0.f),
+		gse::meters(4.f)
+	);
 	const auto midway = [&](const audio_occlusion_station station) {
 		return audio_occlusion_emitter_position(station) + toward_listener;
 	};
@@ -328,12 +339,26 @@ auto sandbox::audio_occlusion_scene_setup(gse::scene& s) -> void {
 	s.spawn(
 		"AudioOcclusionFloor",
 		static_collider(
-			midway(audio_occlusion_station::floor) + gse::vec3<gse::displacement>(gse::meters(0.f), gse::meters(-0.75f), gse::meters(0.f)),
+			midway(audio_occlusion_station::floor) + gse::vec3<gse::displacement>(
+				gse::meters(0.f),
+				gse::meters(-0.75f),
+				gse::meters(0.f)
+			),
 			gse::vec3<gse::length>(gse::meters(20.f), gse::meters(1.f), gse::meters(20.f))
 		)
 	);
-	s.spawn("AudioOcclusionSphere", static_sphere(midway(audio_occlusion_station::sphere), gse::meters(1.5f)));
-	s.spawn("AudioOcclusionCapsule", static_capsule(midway(audio_occlusion_station::capsule), gse::meters(1.f), gse::meters(1.5f)));
+	s.spawn(
+		"AudioOcclusionSphere",
+		static_sphere(midway(audio_occlusion_station::sphere), gse::meters(1.5f))
+	);
+	s.spawn(
+		"AudioOcclusionCapsule",
+		static_capsule(
+			midway(audio_occlusion_station::capsule),
+			gse::meters(1.f),
+			gse::meters(1.5f)
+		)
+	);
 
 	const auto prism_half_height = gse::meters(2.f);
 	const std::array<gse::vec2<gse::length>, 3> prism_outline{
@@ -349,28 +374,24 @@ auto sandbox::audio_occlusion_scene_setup(gse::scene& s) -> void {
 	s.spawn(
 		std::string(audio_occlusion_hull),
 		hull_archetype{
-			.transform = {
-				.position = midway(audio_occlusion_station::hull),
-			},
-			.motion = {
-				.body = gse::physics::static_body{},
-			},
+			.transform = { .position = midway(audio_occlusion_station::hull) },
+			.motion = { .body = gse::physics::static_body{} },
 			.collision = {
 				.shape = gse::physics::box_shape{
-					.size = gse::vec3<gse::length>(gse::meters(4.f), prism_half_height * 2.f, gse::meters(3.6f)),
+					.size = gse::vec3<gse::length>(
+						gse::meters(4.f),
+						prism_half_height * 2.f,
+						gse::meters(3.6f)
+					),
 				},
 			},
-			.hull = {
-				.points = std::move(prism),
-			},
+			.hull = { .points = std::move(prism) },
 		}
 	);
 }
 
 auto sandbox::audio_contact_sound() -> gse::audio::contact_sound_component {
-	return {
-		.clip = gse::find_or_generate_id(audio_contact_clip),
-	};
+	return { .clip = gse::find_or_generate_id(audio_contact_clip) };
 }
 
 auto sandbox::audio_contact_faller_name(const int index) -> std::string {
@@ -387,7 +408,11 @@ auto sandbox::spawn_audio_contact_faller(gse::scene& s, const int index) -> void
 	const auto faller = s.spawn(
 		audio_contact_faller_name(index),
 		box(
-			gse::vec3<gse::position>(spacing * static_cast<float>(index), audio_contact_faller_height(index) + side * 0.5f, gse::meters(0.f)),
+			gse::vec3<gse::position>(
+				spacing * static_cast<float>(index),
+				audio_contact_faller_height(index) + side * 0.5f,
+				gse::meters(0.f)
+			),
 			gse::vec3<gse::length>(side, side, side),
 			gse::kilograms(20.f)
 		)
@@ -411,7 +436,11 @@ auto sandbox::audio_contact_scene_setup(gse::scene& s) -> void {
 		"AudioContactListener",
 		audio_listener_archetype{
 			.transform = {
-				.position = gse::vec3<gse::position>(gse::meters(3.f), gse::meters(1.5f), gse::meters(8.f)),
+				.position = gse::vec3<gse::position>(
+					gse::meters(3.f),
+					gse::meters(1.5f),
+					gse::meters(8.f)
+				),
 			},
 		}
 	);
@@ -419,7 +448,11 @@ auto sandbox::audio_contact_scene_setup(gse::scene& s) -> void {
 		const auto resting = s.spawn(
 			std::format("AudioContactStack_{}", level),
 			box(
-				gse::vec3<gse::position>(gse::meters(-4.f), side * (static_cast<float>(level) + 0.5f), gse::meters(0.f)),
+				gse::vec3<gse::position>(
+					gse::meters(-4.f),
+					side * (static_cast<float>(level) + 0.5f),
+					gse::meters(0.f)
+				),
 				gse::vec3<gse::length>(side, side, side),
 				gse::kilograms(20.f)
 			)
@@ -435,7 +468,10 @@ auto sandbox::audio_modal_bar_name(const int index) -> std::string {
 
 auto sandbox::audio_modal_bar_height(const int index) -> gse::length {
 	const auto oblique_drop = gse::meters(0.8f);
-	return index < audio_modal_flat_bars ? gse::meters(0.2f) * std::pow(2.f, static_cast<float>(index)) : oblique_drop;
+	if (index < audio_modal_flat_bars) {
+		return gse::meters(0.2f) * std::pow(2.f, static_cast<float>(index));
+	}
+	return oblique_drop;
 }
 
 auto sandbox::audio_modal_bar_tilt(const int index) -> gse::angle {
@@ -481,9 +517,7 @@ auto sandbox::spawn_ringing_box(gse::scene& s, const ringing_box& placed, const 
 		)
 	);
 	s.build(ringer)
-		.with<gse::audio::acoustic_material_component>({
-			.material = material.id(),
-		});
+		.with<gse::audio::acoustic_material_component>({ .material = material.id() });
 	return ringer;
 }
 
@@ -494,7 +528,10 @@ auto sandbox::spawn_audio_modal_bar(gse::scene& s, const int index, const gse::a
 			.name = audio_modal_bar_name(index),
 			.position = audio_modal_bar_position(index),
 			.size = audio_modal_bar_size(),
-			.orientation = gse::from_axis_angle(gse::vec3f(0.f, 0.f, 1.f), audio_modal_bar_tilt(index)),
+			.orientation = gse::from_axis_angle(
+				gse::vec3f(0.f, 0.f, 1.f),
+				audio_modal_bar_tilt(index)
+			),
 		},
 		material
 	);
@@ -529,7 +566,11 @@ auto sandbox::spawn_audio_modal_field(gse::scene& s, const audio_modal_material_
 		s.build(bar)
 			.with<periodic_hop::component>({
 				.period = hop_period,
-				.kick = gse::vec3<gse::velocity>(gse::meters_per_second(0.f), hop_lift, gse::meters_per_second(0.f)),
+				.kick = gse::vec3<gse::velocity>(
+					gse::meters_per_second(0.f),
+					hop_lift,
+					gse::meters_per_second(0.f)
+				),
 				.waited = hop_period * (static_cast<float>(index) / static_cast<float>(audio_modal_field_bars)),
 			});
 	}
@@ -562,9 +603,7 @@ auto sandbox::spawn_audio_yard_ringers(gse::scene& s, const audio_modal_material
 			material
 		);
 		s.build(bar)
-			.with<periodic_hop::component>({
-				.period = bar_period + offset,
-			});
+			.with<periodic_hop::component>({ .period = bar_period + offset });
 
 		const auto plate = spawn_ringing_box(
 			s,
@@ -577,9 +616,7 @@ auto sandbox::spawn_audio_yard_ringers(gse::scene& s, const audio_modal_material
 			material
 		);
 		s.build(plate)
-			.with<periodic_hop::component>({
-				.period = plate_period + offset,
-			});
+			.with<periodic_hop::component>({ .period = plate_period + offset });
 	}
 
 	const auto still = gse::meters_per_second(0.f);
@@ -594,7 +631,11 @@ auto sandbox::spawn_audio_yard_ringers(gse::scene& s, const audio_modal_material
 		s,
 		{
 			.name = "AudioYardSlider",
-			.position = gse::vec3<gse::position>(gse::meters(2.f), plate_size.y() * 0.5f + clearance, slide_row),
+			.position = gse::vec3<gse::position>(
+				gse::meters(2.f),
+				plate_size.y() * 0.5f + clearance,
+				slide_row
+			),
 			.size = plate_size,
 		},
 		steel
@@ -634,9 +675,7 @@ auto sandbox::spawn_audio_yard_ringers(gse::scene& s, const audio_modal_material
 		steel
 	);
 	s.build(shed_bar)
-		.with<periodic_hop::component>({
-			.period = bar_period,
-		});
+		.with<periodic_hop::component>({ .period = bar_period });
 }
 
 auto sandbox::audio_modal_scene_setup(gse::scene& s) -> void {
@@ -651,7 +690,11 @@ auto sandbox::audio_modal_scene_setup(gse::scene& s) -> void {
 		"AudioModalListener",
 		audio_listener_archetype{
 			.transform = {
-				.position = gse::vec3<gse::position>(gse::meters(0.f), gse::meters(1.5f), gse::meters(0.f)),
+				.position = gse::vec3<gse::position>(
+					gse::meters(0.f),
+					gse::meters(1.5f),
+					gse::meters(0.f)
+				),
 			},
 		}
 	);
@@ -687,7 +730,10 @@ auto sandbox::spawn_audio_slide_plate(gse::scene& s, const gse::acoustic_materia
 		s,
 		{
 			.name = std::string(audio_slide_plate),
-			.position = audio_slide_ramp_center() + gse::rotate_vector(audio_slide_tilt(), gse::vec3<gse::displacement>(up_the_slope, above, gse::meters(0.f))),
+			.position = audio_slide_ramp_center() + gse::rotate_vector(
+				audio_slide_tilt(),
+				gse::vec3<gse::displacement>(up_the_slope, above, gse::meters(0.f))
+			),
 			.size = size,
 			.orientation = audio_slide_tilt(),
 		},
@@ -698,9 +744,7 @@ auto sandbox::spawn_audio_slide_plate(gse::scene& s, const gse::acoustic_materia
 auto sandbox::spawn_rolling_ball(gse::scene& s, const rolling_ball& placed, const gse::acoustic_material& material) -> gse::id {
 	const auto ball = s.spawn(placed.name, sphere(placed.position, placed.radius));
 	s.build(ball)
-		.with<gse::audio::acoustic_material_component>({
-			.material = material.id(),
-		});
+		.with<gse::audio::acoustic_material_component>({ .material = material.id() });
 	return ball;
 }
 
@@ -718,12 +762,19 @@ auto sandbox::spawn_audio_roll_ball(gse::scene& s, const gse::acoustic_material&
 }
 
 auto sandbox::audio_slide_scene_setup(gse::scene& s) -> void {
-	s.spawn("AudioSlideRamp", static_collider(audio_slide_ramp_center(), audio_slide_ramp_size(), audio_slide_tilt()));
+	s.spawn(
+		"AudioSlideRamp",
+		static_collider(audio_slide_ramp_center(), audio_slide_ramp_size(), audio_slide_tilt())
+	);
 	s.spawn(
 		"AudioSlideListener",
 		audio_listener_archetype{
 			.transform = {
-				.position = audio_slide_ramp_center() + gse::vec3<gse::displacement>(gse::meters(-2.7f), gse::meters(1.5f), gse::meters(3.f)),
+				.position = audio_slide_ramp_center() + gse::vec3<gse::displacement>(
+					gse::meters(-2.7f),
+					gse::meters(1.5f),
+					gse::meters(3.f)
+				),
 			},
 		}
 	);
@@ -741,7 +792,11 @@ auto sandbox::audio_roll_scene_setup(gse::scene& s) -> void {
 		"AudioRollListener",
 		audio_listener_archetype{
 			.transform = {
-				.position = gse::vec3<gse::position>(gse::meters(0.f), gse::meters(1.5f), gse::meters(3.f)),
+				.position = gse::vec3<gse::position>(
+					gse::meters(0.f),
+					gse::meters(1.5f),
+					gse::meters(3.f)
+				),
 			},
 		}
 	);
@@ -765,10 +820,26 @@ auto sandbox::spawn_lined_room(gse::scene& s, const lined_room& room) -> void {
 	const auto beyond_z = half.z() + thickness * 0.5f;
 
 	std::vector<room_slab> slabs{
-		room_slab{ .side = "Ceiling", .offset = { level, beyond_y, level }, .size = { outer_x, thickness, outer_z } },
-		room_slab{ .side = "West", .offset = { -beyond_x, level, level }, .size = { thickness, interior.y(), outer_z } },
-		room_slab{ .side = "East", .offset = { beyond_x, level, level }, .size = { thickness, interior.y(), outer_z } },
-		room_slab{ .side = "North", .offset = { level, level, -beyond_z }, .size = { interior.x(), interior.y(), thickness } },
+		room_slab{
+			.side = "Ceiling",
+			.offset = { level, beyond_y, level },
+			.size = { outer_x, thickness, outer_z },
+		},
+		room_slab{
+			.side = "West",
+			.offset = { -beyond_x, level, level },
+			.size = { thickness, interior.y(), outer_z },
+		},
+		room_slab{
+			.side = "East",
+			.offset = { beyond_x, level, level },
+			.size = { thickness, interior.y(), outer_z },
+		},
+		room_slab{
+			.side = "North",
+			.offset = { level, level, -beyond_z },
+			.size = { interior.x(), interior.y(), thickness },
+		},
 	};
 	if (floor != room_floor::ground) {
 		slabs.push_back({
@@ -782,12 +853,28 @@ auto sandbox::spawn_lined_room(gse::scene& s, const lined_room& room) -> void {
 		const auto beside = (interior.x() - doorway) * 0.5f;
 		const auto beside_at = (interior.x() + doorway) * 0.25f;
 		const auto above = interior.y() - door_height;
-		slabs.push_back({ .side = "SouthWest", .offset = { -beside_at, level, beyond_z }, .size = { beside, interior.y(), thickness } });
-		slabs.push_back({ .side = "SouthEast", .offset = { beside_at, level, beyond_z }, .size = { beside, interior.y(), thickness } });
-		slabs.push_back({ .side = "Lintel", .offset = { level, half.y() - above * 0.5f, beyond_z }, .size = { doorway, above, thickness } });
+		slabs.push_back({
+			.side = "SouthWest",
+			.offset = { -beside_at, level, beyond_z },
+			.size = { beside, interior.y(), thickness },
+		});
+		slabs.push_back({
+			.side = "SouthEast",
+			.offset = { beside_at, level, beyond_z },
+			.size = { beside, interior.y(), thickness },
+		});
+		slabs.push_back({
+			.side = "Lintel",
+			.offset = { level, half.y() - above * 0.5f, beyond_z },
+			.size = { doorway, above, thickness },
+		});
 	}
 	else {
-		slabs.push_back({ .side = "South", .offset = { level, level, beyond_z }, .size = { interior.x(), interior.y(), thickness } });
+		slabs.push_back({
+			.side = "South",
+			.offset = { level, level, beyond_z },
+			.size = { interior.x(), interior.y(), thickness },
+		});
 	}
 
 	for (const auto& [side, offset, size, lined] : slabs) {
@@ -820,11 +907,19 @@ auto sandbox::audio_reverb_lining(const audio_reverb_station station) -> std::st
 }
 
 auto sandbox::audio_reverb_listener_position(const audio_reverb_station station) -> gse::vec3<gse::position> {
-	return audio_reverb_station_center(station) + gse::vec3<gse::displacement>(gse::meters(-1.3f), gse::meters(-0.3f), gse::meters(0.4f));
+	return audio_reverb_station_center(station) + gse::vec3<gse::displacement>(
+		gse::meters(-1.3f),
+		gse::meters(-0.3f),
+		gse::meters(0.4f)
+	);
 }
 
 auto sandbox::audio_reverb_emitter_position(const audio_reverb_station station) -> gse::vec3<gse::position> {
-	return audio_reverb_station_center(station) + gse::vec3<gse::displacement>(gse::meters(0.7f), gse::meters(0.2f), gse::meters(0.3f));
+	return audio_reverb_station_center(station) + gse::vec3<gse::displacement>(
+		gse::meters(0.7f),
+		gse::meters(0.2f),
+		gse::meters(0.3f)
+	);
 }
 
 auto sandbox::audio_reverb_scene_setup(gse::scene& s) -> void {
@@ -847,7 +942,11 @@ auto sandbox::audio_reverb_scene_setup(gse::scene& s) -> void {
 	s.spawn(
 		"AudioReverbOpenFloor",
 		static_collider(
-			open + gse::vec3<gse::displacement>(gse::meters(0.f), -(audio_reverb_room_size().y() + slab) * 0.5f, gse::meters(0.f)),
+			open + gse::vec3<gse::displacement>(
+				gse::meters(0.f),
+				-(audio_reverb_room_size().y() + slab) * 0.5f,
+				gse::meters(0.f)
+			),
 			gse::vec3<gse::length>(open_floor, slab, open_floor)
 		)
 	);
@@ -855,17 +954,13 @@ auto sandbox::audio_reverb_scene_setup(gse::scene& s) -> void {
 	s.spawn(
 		"AudioReverbListener",
 		audio_listener_archetype{
-			.transform = {
-				.position = audio_reverb_listener_position(audio_reverb_station::wood),
-			},
+			.transform = { .position = audio_reverb_listener_position(audio_reverb_station::wood) },
 		}
 	);
 	s.spawn(
 		std::string(audio_reverb_emitter),
 		audio_emitter_archetype{
-			.transform = {
-				.position = audio_reverb_emitter_position(audio_reverb_station::wood),
-			},
+			.transform = { .position = audio_reverb_emitter_position(audio_reverb_station::wood) },
 		}
 	);
 }
@@ -893,9 +988,7 @@ auto sandbox::audio_reverb_hall_scene_setup(gse::scene& s) -> void {
 	s.spawn(
 		"AudioReverbHallListener",
 		audio_listener_archetype{
-			.transform = {
-				.position = audio_reverb_hall_listener_position(),
-			},
+			.transform = { .position = audio_reverb_hall_listener_position() },
 		}
 	);
 }
@@ -921,20 +1014,36 @@ auto sandbox::spawn_audio_yard_shed(gse::scene& s) -> void {
 }
 
 auto sandbox::audio_doorway_room() -> lined_room {
-	return audio_shed("AudioDoorwayRoom", gse::vec3<gse::position>(gse::meters(0.f), gse::meters(1.25f), gse::meters(0.f)), false);
+	return audio_shed(
+		"AudioDoorwayRoom",
+		gse::vec3<gse::position>(gse::meters(0.f), gse::meters(1.25f), gse::meters(0.f)),
+		false
+	);
 }
 
 auto sandbox::audio_doorway_listener_position() -> gse::vec3<gse::position> {
-	return audio_doorway_room().center + gse::vec3<gse::displacement>(gse::meters(0.6f), gse::meters(0.25f), gse::meters(-0.5f));
+	return audio_doorway_room().center + gse::vec3<gse::displacement>(
+		gse::meters(0.6f),
+		gse::meters(0.25f),
+		gse::meters(-0.5f)
+	);
 }
 
 auto sandbox::audio_doorway_emitter_position() -> gse::vec3<gse::position> {
-	return audio_doorway_room().center + gse::vec3<gse::displacement>(gse::meters(-0.8f), gse::meters(-0.05f), gse::meters(-1.f));
+	return audio_doorway_room().center + gse::vec3<gse::displacement>(
+		gse::meters(-0.8f),
+		gse::meters(-0.05f),
+		gse::meters(-1.f)
+	);
 }
 
 auto sandbox::audio_doorway_threshold() -> gse::vec3<gse::position> {
 	const auto room = audio_doorway_room();
-	return room.center + gse::vec3<gse::displacement>(gse::meters(0.f), gse::meters(0.25f), room.interior.z() * 0.5f);
+	return room.center + gse::vec3<gse::displacement>(
+		gse::meters(0.f),
+		gse::meters(0.25f),
+		room.interior.z() * 0.5f
+	);
 }
 
 auto sandbox::audio_doorway_scene_setup(gse::scene& s) -> void {
@@ -951,18 +1060,10 @@ auto sandbox::audio_doorway_scene_setup(gse::scene& s) -> void {
 	spawn_lined_room(s, audio_doorway_room());
 	s.spawn(
 		"AudioDoorwayListener",
-		audio_listener_archetype{
-			.transform = {
-				.position = audio_doorway_listener_position(),
-			},
-		}
+		audio_listener_archetype{ .transform = { .position = audio_doorway_listener_position() } }
 	);
 	s.spawn(
 		std::string(audio_doorway_emitter),
-		audio_emitter_archetype{
-			.transform = {
-				.position = audio_doorway_emitter_position(),
-			},
-		}
+		audio_emitter_archetype{ .transform = { .position = audio_doorway_emitter_position() } }
 	);
 }

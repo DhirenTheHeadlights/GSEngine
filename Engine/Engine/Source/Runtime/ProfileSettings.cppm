@@ -1,11 +1,10 @@
 export module gse.runtime:profile_settings;
 
-import std;
-
 import gse.concurrency;
 import gse.diag;
 import gse.ecs;
 import gse.meta;
+import std;
 
 export namespace gse::profile_settings {
 	struct [[= system_state<"ProfileSettings">{}, = settings::category<"Dev">{}]] data {
@@ -21,10 +20,12 @@ export namespace gse::profile_settings {
 		bool profile_frame_recording = false;
 
 		[[
-			= settings::describe<"Frames to discard before the profiler starts accumulating. Boot and "
-									  "first-use pipeline warmup produce multi-millisecond frames that would "
-									  "otherwise pin every peak for the rest of the run. Editing this re-arms "
-									  "the countdown, so it doubles as a way to restart a capture.">{},
+			= settings::describe<
+				"Frames to discard before the profiler starts accumulating. Boot and "
+				"first-use pipeline warmup produce multi-millisecond frames that would "
+				"otherwise pin every peak for the rest of the run. Editing this re-arms "
+				"the countdown, so it doubles as a way to restart a capture."
+			>{},
 			= settings::range<0, 2000>{}
 		]]
 		int profile_warmup_frames = static_cast<int>(profile::default_warmup_frames);
@@ -51,7 +52,9 @@ auto gse::profile_settings::run(data& d) -> async::task<> {
 	}
 	if (d.profile_warmup_frames != d.last_profile_warmup_frames) {
 		profile::reset();
-		profile::set_warmup_frames(static_cast<std::uint64_t>(std::max(d.profile_warmup_frames, 0)));
+		profile::set_warmup_frames(
+			static_cast<std::uint64_t>(std::max(d.profile_warmup_frames, 0))
+		);
 		d.last_profile_warmup_frames = d.profile_warmup_frames;
 	}
 

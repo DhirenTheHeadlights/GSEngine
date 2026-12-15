@@ -1,8 +1,7 @@
 module gse.sdk:pack_impl;
 
-import std;
-
 import gse.win32;
+import std;
 
 import :pack;
 

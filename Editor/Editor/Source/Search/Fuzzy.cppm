@@ -1,8 +1,7 @@
 export module gse.ide.search:fuzzy;
 
-import std;
-
 import gse.complete;
+import std;
 
 import :types;
 
@@ -23,7 +22,12 @@ auto gse::ide::search::fuzzy_match_path(const std::string_view query_lower, cons
 	const std::size_t base = sep == std::string_view::npos ? 0 : sep + 1;
 
 	if (base < rel_lower.size()) {
-		score_result name = fuzzy_match(query_lower, rel.substr(base), rel_lower.substr(base), capture_ranges);
+		score_result name = fuzzy_match(
+			query_lower,
+			rel.substr(base),
+			rel_lower.substr(base),
+			capture_ranges
+		);
 		if (name.matched) {
 			for (match_range& range : name.ranges) {
 				range.start += static_cast<std::uint32_t>(base);

@@ -1,9 +1,8 @@
 module gse.runtime:attached_link;
 
-import std;
-
 import gse.core;
 import gse.gpu;
+import std;
 
 import :engine;
 

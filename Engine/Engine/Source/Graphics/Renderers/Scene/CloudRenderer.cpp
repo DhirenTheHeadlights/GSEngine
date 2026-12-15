@@ -1,23 +1,21 @@
 module gse.graphics:cloud_renderer_impl;
 
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.math;
+import gse.meta;
 import std;
 
-import :cloud_renderer;
 import :atmosphere_renderer;
 import :camera_latch_renderer;
 import :camera_system;
+import :cloud_renderer;
 import :depth_prepass_renderer;
 import :shared_shaders;
-
-
-import gse.gpu;
-import gse.gpu_record;
-import gse.core;
-import gse.containers;
-import gse.concurrency;
-import gse.ecs;
-import gse.math;
-import gse.meta;
 
 namespace gse::renderer::cloud {
 	struct shape_bake_pass {};
@@ -143,11 +141,23 @@ namespace gse::renderer::cloud {
 
 	using bake_pass = gpu::specs<gpu::helpers<"Clouds/cloud_common">, gpu::threads<8, 8, 1>>;
 
-	using shape_bake_entry = gpu::compute_entry<gpu::body_path<"Compute/cloud_shape_bake">, gpu::bindings<shape_bake_bindings>, bake_pass>;
+	using shape_bake_entry = gpu::compute_entry<
+		gpu::body_path<"Compute/cloud_shape_bake">,
+		gpu::bindings<shape_bake_bindings>,
+		bake_pass
+	>;
 
-	using detail_bake_entry = gpu::compute_entry<gpu::body_path<"Compute/cloud_detail_bake">, gpu::bindings<detail_bake_bindings>, bake_pass>;
+	using detail_bake_entry = gpu::compute_entry<
+		gpu::body_path<"Compute/cloud_detail_bake">,
+		gpu::bindings<detail_bake_bindings>,
+		bake_pass
+	>;
 
-	using weather_bake_entry = gpu::compute_entry<gpu::body_path<"Compute/cloud_weather_bake">, gpu::bindings<weather_bake_bindings>, bake_pass>;
+	using weather_bake_entry = gpu::compute_entry<
+		gpu::body_path<"Compute/cloud_weather_bake">,
+		gpu::bindings<weather_bake_bindings>,
+		bake_pass
+	>;
 
 	using raymarch_entry = gpu::compute_entry<
 		gpu::body_path<"Compute/cloud_raymarch">,
@@ -286,9 +296,18 @@ auto gse::renderer::cloud::recreate_cloud_target(const shared_view<gpu::context:
 	const auto previous_resolve_active = d.layer.extent;
 	d.applied_target_divisor = std::max(d.target_divisor, 1);
 	d.applied_resolve_divisor = effective_resolve_divisor(d);
-	d.layer.extent = compute_cloud_target_extent(gpu_s.render_graph->extent(), d.applied_resolve_divisor);
-	d.layer.allocated_extent = compute_cloud_target_extent(gpu_s.render_graph->allocated_extent(), d.applied_resolve_divisor);
-	d.cloud_target_allocated_extent = trace_extent_for(d.layer.allocated_extent, static_cast<std::uint32_t>(d.applied_target_divisor / d.applied_resolve_divisor));
+	d.layer.extent = compute_cloud_target_extent(
+		gpu_s.render_graph->extent(),
+		d.applied_resolve_divisor
+	);
+	d.layer.allocated_extent = compute_cloud_target_extent(
+		gpu_s.render_graph->allocated_extent(),
+		d.applied_resolve_divisor
+	);
+	d.cloud_target_allocated_extent = trace_extent_for(
+		d.layer.allocated_extent,
+		static_cast<std::uint32_t>(d.applied_target_divisor / d.applied_resolve_divisor)
+	);
 
 	if (d.layer.extent != previous_resolve_active) {
 		d.frames_since_history_invalid = 0;
@@ -442,17 +461,13 @@ auto gse::renderer::cloud::init(context& ctx, const shared_view<gpu::context::da
 
 	d.cloud_ubo_buffer = gpu_s.device->create_buffer<cloud_data>(
 		1,
-		{
-			.usage = gpu::buffer_flag::storage,
-		},
+		{ .usage = gpu::buffer_flag::storage },
 		"cloud_ubo"
 	);
 
 	d.shadow_ubo_buffer = gpu_s.device->create_buffer<cloud_shadow_data>(
 		1,
-		{
-			.usage = gpu::buffer_flag::storage,
-		},
+		{ .usage = gpu::buffer_flag::storage },
 		"cloud_shadow_ubo"
 	);
 
@@ -498,14 +513,14 @@ auto gse::renderer::cloud::frame(const context& ctx, shared_view<gpu::context::d
 		recreate_shadow_map(gpu_s, d);
 	}
 
-	const bool shadows_active = d.enabled
-		&& cam_state.world_visible
-		&& d.shadow_strength > 0.f
-		&& d.shadow_map.valid()
-		&& d.shadow_ubo_buffer.valid()
-		&& atm_state.atmosphere_ubo_buffer.valid();
+	const bool shadows_active = d.enabled && cam_state.world_visible && d.shadow_strength > 0.f && d.shadow_map.valid() && d.shadow_ubo_buffer.valid() && atm_state.atmosphere_ubo_buffer.valid();
 
-	const cloud_shadow_data shadow_payload = build_cloud_shadow_data(d, atm_state.sun_direction, atm_state.camera_altitude, shadows_active);
+	const cloud_shadow_data shadow_payload = build_cloud_shadow_data(
+		d,
+		atm_state.sun_direction,
+		atm_state.camera_altitude,
+		shadows_active
+	);
 
 	if (d.shadow_ubo_buffer.valid()) {
 		d.shadow_ubo_buffer.host_write(shadow_payload);
@@ -526,25 +541,19 @@ auto gse::renderer::cloud::frame(const context& ctx, shared_view<gpu::context::d
 	if (!d.noises_ready) {
 		auto rec = co_await gpu::pass<^^shape_bake_pass>(pass_out).pipeline(d.shape_bake_pipeline);
 		rec.dispatch<shape_bake_entry>(
-			{
-				.cloud_shape_out = d.shape_noise,
-			},
+			{ .cloud_shape_out = d.shape_noise },
 			gpu::group_count<shape_bake_entry>(shape_noise_size)
 		);
 
 		rec = co_await gpu::pass<^^detail_bake_pass>(pass_out).pipeline(d.detail_bake_pipeline).after<^^shape_bake_pass>();
 		rec.dispatch<detail_bake_entry>(
-			{
-				.cloud_detail_out = d.detail_noise,
-			},
+			{ .cloud_detail_out = d.detail_noise },
 			gpu::group_count<detail_bake_entry>(detail_noise_size)
 		);
 
 		rec = co_await gpu::pass<^^weather_bake_pass>(pass_out).pipeline(d.weather_bake_pipeline).after<^^detail_bake_pass>();
 		rec.dispatch<weather_bake_entry>(
-			{
-				.cloud_weather_out = d.weather_map,
-			},
+			{ .cloud_weather_out = d.weather_map },
 			gpu::group_count<weather_bake_entry>(weather_map_size)
 		);
 
@@ -602,9 +611,7 @@ auto gse::renderer::cloud::frame(const context& ctx, shared_view<gpu::context::d
 		co_return;
 	}
 
-	const view_snapshot current_view{
-		.jitter_ndc = cam_state.jitter_ndc,
-	};
+	const view_snapshot current_view{ .jitter_ndc = cam_state.jitter_ndc };
 
 	const auto sun_irradiance = vec3<irradiance>{
 		atm_state.sun_intensity * atm_state.sun_color.x(),
@@ -621,7 +628,9 @@ auto gse::renderer::cloud::frame(const context& ctx, shared_view<gpu::context::d
 	const auto previous_view = history_ready ? d.previous_view : current_view;
 	d.previous_view = current_view;
 
-	const auto trace_ratio = static_cast<std::uint32_t>(d.applied_target_divisor / d.applied_resolve_divisor);
+	const auto trace_ratio = static_cast<std::uint32_t>(
+		d.applied_target_divisor / d.applied_resolve_divisor
+	);
 	const auto block_size = trace_ratio * (history_ready ? raymarch_interleave_divisor : 1u);
 	const auto slot = sample_slot(d.frame_counter, block_size * block_size);
 	const auto sample_offset = vec2u{ slot % block_size, slot / block_size };
@@ -653,7 +662,9 @@ auto gse::renderer::cloud::frame(const context& ctx, shared_view<gpu::context::d
 			.trace_extent = trace_extent,
 			.sample_offset = sample_offset,
 			.march_quality = static_cast<std::int32_t>(d.march_quality),
-			.footprint_taps = upsample_reach_resolve_pixels * static_cast<std::uint32_t>(d.applied_resolve_divisor),
+			.footprint_taps = upsample_reach_resolve_pixels * static_cast<std::uint32_t>(
+				d.applied_resolve_divisor
+			),
 		},
 		{
 			.transmittance_in = atm_state.transmittance_lut,

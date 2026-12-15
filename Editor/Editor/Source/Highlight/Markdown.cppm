@@ -27,10 +27,7 @@ export namespace gse::ide::markdown {
 			.ui_color = &gui::style::color_section_header,
 			.face = &face_set::strong,
 		}]],
-		marker [[= kind_info{
-			.color = 0x2a7195,
-			.ui_color = &gui::style::color_border,
-		}]],
+		marker [[= kind_info{ .color = 0x2a7195, .ui_color = &gui::style::color_border }]],
 		strong [[= kind_info{
 			.color = 0xe8edf7,
 			.ui_color = &gui::style::color_text,
@@ -46,27 +43,15 @@ export namespace gse::ide::markdown {
 			.ui_color = &gui::style::color_file,
 			.face = &face_set::fixed,
 		}]],
-		link_text [[= kind_info{
-			.color = 0x4fa3c7,
-			.ui_color = &gui::style::color_folder,
-		}]],
-		link_url [[= kind_info{
-			.color = 0x4b5b7e,
-			.ui_color = &gui::style::color_folder,
-		}]],
+		link_text [[= kind_info{ .color = 0x4fa3c7, .ui_color = &gui::style::color_folder }]],
+		link_url [[= kind_info{ .color = 0x4b5b7e, .ui_color = &gui::style::color_folder }]],
 		quote [[= kind_info{
 			.color = 0x4b5b7e,
 			.ui_color = &gui::style::color_text_secondary,
 			.face = &face_set::slanted,
 		}]],
-		rule [[= kind_info{
-			.color = 0x2b3959,
-			.ui_color = &gui::style::color_border,
-		}]],
-		strike [[= kind_info{
-			.color = 0x6b7590,
-			.ui_color = &gui::style::color_text_disabled,
-		}]],
+		rule [[= kind_info{ .color = 0x2b3959, .ui_color = &gui::style::color_border }]],
+		strike [[= kind_info{ .color = 0x6b7590, .ui_color = &gui::style::color_text_disabled }]],
 	};
 
 	struct fence_marker {
@@ -128,30 +113,13 @@ export namespace gse::ide::markdown {
 
 	enum class block : std::uint8_t {
 		blank,
-		front_matter [[= block_info{
-			.verbatim = true,
-			.tone = kind::quote,
-		}]],
-		fence [[= block_info{
-			.verbatim = true,
-			.tone = kind::marker,
-		}]],
-		code [[= block_info{
-			.verbatim = true,
-			.tone = kind::code,
-		}]],
-		rule [[= block_info{
-			.verbatim = true,
-			.tone = kind::rule,
-		}]],
-		heading [[= block_info{
-			.tone = kind::heading,
-		}]],
+		front_matter [[= block_info{ .verbatim = true, .tone = kind::quote }]],
+		fence [[= block_info{ .verbatim = true, .tone = kind::marker }]],
+		code [[= block_info{ .verbatim = true, .tone = kind::code }]],
+		rule [[= block_info{ .verbatim = true, .tone = kind::rule }]],
+		heading [[= block_info{ .tone = kind::heading }]],
 		table_row,
-		table_delimiter [[= block_info{
-			.verbatim = true,
-			.tone = kind::marker,
-		}]],
+		table_delimiter [[= block_info{ .verbatim = true, .tone = kind::marker }]],
 		quote,
 		list_item,
 		paragraph,
@@ -233,9 +201,7 @@ namespace gse::ide::markdown {
 }
 
 auto gse::ide::markdown::color_of(const kind k) -> vec4f {
-	const kind_info info = annotation_from_enum<kind_info>(k, {
-		.color = 0xc2cce0,
-	});
+	const kind_info info = annotation_from_enum<kind_info>(k, { .color = 0xc2cce0 });
 	return {
 		static_cast<float>((info.color >> 16) & 0xffu) / 255.f,
 		static_cast<float>((info.color >> 8) & 0xffu) / 255.f,
@@ -306,9 +272,12 @@ auto gse::ide::markdown::closes_fence(const std::string_view line, const fence_m
 	if (rest.size() < open.length) {
 		return false;
 	}
-	return std::ranges::all_of(rest, [&open](const char ch) {
-		return ch == open.kind;
-	});
+	return std::ranges::all_of(
+		rest,
+		[&open](const char ch) {
+			return ch == open.kind;
+		}
+	);
 }
 
 auto gse::ide::markdown::thematic_break(const std::string_view line) -> bool {
@@ -378,16 +347,19 @@ auto gse::ide::markdown::delimiter_row(const std::string_view line) -> bool {
 	if (row.ambiguous || row.cells.empty()) {
 		return false;
 	}
-	return std::ranges::all_of(row.cells, [](const std::string& cell) {
-		std::string_view body = cell;
-		if (body.starts_with(':')) {
-			body.remove_prefix(1);
+	return std::ranges::all_of(
+		row.cells,
+		[](const std::string& cell) {
+			std::string_view body = cell;
+			if (body.starts_with(':')) {
+				body.remove_prefix(1);
+			}
+			if (body.ends_with(':')) {
+				body.remove_suffix(1);
+			}
+			return !body.empty() && body.find_first_not_of('-') == std::string_view::npos;
 		}
-		if (body.ends_with(':')) {
-			body.remove_suffix(1);
-		}
-		return !body.empty() && body.find_first_not_of('-') == std::string_view::npos;
-	});
+	);
 }
 
 auto gse::ide::markdown::marker_extent(const std::string_view line) -> std::size_t {
@@ -399,14 +371,11 @@ auto gse::ide::markdown::marker_extent(const std::string_view line) -> std::size
 	if (rest.front() == '>') {
 		return lead + (rest.size() > 1 && rest[1] == ' ' ? 2 : 1);
 	}
-	if ((rest.front() == '-' || rest.front() == '*' || rest.front() == '+')
-		&& rest.size() > 1 && (rest[1] == ' ' || rest[1] == '\t')) {
+	if ((rest.front() == '-' || rest.front() == '*' || rest.front() == '+') && rest.size() > 1 && (rest[1] == ' ' || rest[1] == '\t')) {
 		return lead + 2;
 	}
 	const std::size_t digits = rest.find_first_not_of("0123456789");
-	if (digits != std::string_view::npos && digits > 0 && digits <= max_ordered_digits
-		&& (rest[digits] == '.' || rest[digits] == ')')
-		&& digits + 1 < rest.size() && (rest[digits + 1] == ' ' || rest[digits + 1] == '\t')) {
+	if (digits != std::string_view::npos && digits > 0 && digits <= max_ordered_digits && (rest[digits] == '.' || rest[digits] == ')') && digits + 1 < rest.size() && (rest[digits + 1] == ' ' || rest[digits + 1] == '\t')) {
 		return lead + digits + 2;
 	}
 	return lead;
@@ -431,11 +400,21 @@ auto gse::ide::markdown::scan(const std::string_view line, const std::size_t fro
 			const std::string ticks(length, '`');
 			if (const std::size_t close = line.find(ticks, i + length); close != std::string_view::npos && close + length <= to) {
 				flush(i);
-				out.push_back({ .start = i, .end = i + length, .tone = kind::code, .part = role::marker });
+				out.push_back({
+					.start = i,
+					.end = i + length,
+					.tone = kind::code,
+					.part = role::marker,
+				});
 				if (close > i + length) {
 					out.push_back({ .start = i + length, .end = close, .tone = kind::code });
 				}
-				out.push_back({ .start = close, .end = close + length, .tone = kind::code, .part = role::marker });
+				out.push_back({
+					.start = close,
+					.end = close + length,
+					.tone = kind::code,
+					.part = role::marker,
+				});
 				i = close + length;
 				plain = i;
 				continue;
@@ -453,11 +432,21 @@ auto gse::ide::markdown::scan(const std::string_view line, const std::size_t fro
 		if (line.compare(i, 2, "[[") == 0) {
 			if (const std::size_t close = line.find("]]", i + 2); close != std::string_view::npos && close + 2 <= to) {
 				flush(i);
-				out.push_back({ .start = i, .end = i + 2, .tone = kind::link_text, .part = role::marker });
+				out.push_back({
+					.start = i,
+					.end = i + 2,
+					.tone = kind::link_text,
+					.part = role::marker,
+				});
 				if (close > i + 2) {
 					out.push_back({ .start = i + 2, .end = close, .tone = kind::link_text });
 				}
-				out.push_back({ .start = close, .end = close + 2, .tone = kind::link_text, .part = role::marker });
+				out.push_back({
+					.start = close,
+					.end = close + 2,
+					.tone = kind::link_text,
+					.part = role::marker,
+				});
 				i = close + 2;
 				plain = i;
 				continue;
@@ -470,7 +459,12 @@ auto gse::ide::markdown::scan(const std::string_view line, const std::size_t fro
 				flush(i);
 				out.push_back({ .start = i, .end = i + 2, .tone = tone, .part = role::marker });
 				scan(line, i + 2, close, tone, context, out);
-				out.push_back({ .start = close, .end = close + 2, .tone = tone, .part = role::marker });
+				out.push_back({
+					.start = close,
+					.end = close + 2,
+					.tone = tone,
+					.part = role::marker,
+				});
 				i = close + 2;
 				plain = i;
 				continue;
@@ -479,9 +473,19 @@ auto gse::ide::markdown::scan(const std::string_view line, const std::size_t fro
 		if (line[i] == '*' && i + 1 < to && line[i + 1] != '*' && line[i + 1] != ' ') {
 			if (const std::size_t close = line.find('*', i + 1); close != std::string_view::npos && close < to && line[close - 1] != ' ') {
 				flush(i);
-				out.push_back({ .start = i, .end = i + 1, .tone = kind::emphasis, .part = role::marker });
+				out.push_back({
+					.start = i,
+					.end = i + 1,
+					.tone = kind::emphasis,
+					.part = role::marker,
+				});
 				scan(line, i + 1, close, kind::emphasis, context, out);
-				out.push_back({ .start = close, .end = close + 1, .tone = kind::emphasis, .part = role::marker });
+				out.push_back({
+					.start = close,
+					.end = close + 1,
+					.tone = kind::emphasis,
+					.part = role::marker,
+				});
 				i = close + 1;
 				plain = i;
 				continue;
@@ -489,15 +493,22 @@ auto gse::ide::markdown::scan(const std::string_view line, const std::size_t fro
 		}
 		if (line[i] == '_' && i + 1 < to && line[i + 1] != '_' && line[i + 1] != ' ' && (i == 0 || !syntax::is_ident_char(line[i - 1]))) {
 			const std::size_t close = line.find('_', i + 1);
-			const bool detached = close != std::string_view::npos
-				&& close < to
-				&& line[close - 1] != ' '
-				&& (close + 1 >= line.size() || !syntax::is_ident_char(line[close + 1]));
+			const bool detached = close != std::string_view::npos && close < to && line[close - 1] != ' ' && (close + 1 >= line.size() || !syntax::is_ident_char(line[close + 1]));
 			if (detached) {
 				flush(i);
-				out.push_back({ .start = i, .end = i + 1, .tone = kind::emphasis, .part = role::marker });
+				out.push_back({
+					.start = i,
+					.end = i + 1,
+					.tone = kind::emphasis,
+					.part = role::marker,
+				});
 				scan(line, i + 1, close, kind::emphasis, context, out);
-				out.push_back({ .start = close, .end = close + 1, .tone = kind::emphasis, .part = role::marker });
+				out.push_back({
+					.start = close,
+					.end = close + 1,
+					.tone = kind::emphasis,
+					.part = role::marker,
+				});
 				i = close + 1;
 				plain = i;
 				continue;
@@ -508,10 +519,25 @@ auto gse::ide::markdown::scan(const std::string_view line, const std::size_t fro
 			if (close != std::string_view::npos && line.compare(close + 1, 1, "(") == 0) {
 				if (const std::size_t target = line.find(')', close + 2); target != std::string_view::npos && target < to) {
 					flush(i);
-					out.push_back({ .start = i, .end = i + 1, .tone = kind::link_text, .part = role::marker });
+					out.push_back({
+						.start = i,
+						.end = i + 1,
+						.tone = kind::link_text,
+						.part = role::marker,
+					});
 					scan(line, i + 1, close, kind::link_text, context, out);
-					out.push_back({ .start = close, .end = close + 1, .tone = kind::link_text, .part = role::marker });
-					out.push_back({ .start = close + 1, .end = target + 1, .tone = kind::link_url, .part = role::marker });
+					out.push_back({
+						.start = close,
+						.end = close + 1,
+						.tone = kind::link_text,
+						.part = role::marker,
+					});
+					out.push_back({
+						.start = close + 1,
+						.end = target + 1,
+						.tone = kind::link_url,
+						.part = role::marker,
+					});
 					i = target + 1;
 					plain = i;
 					continue;
@@ -521,9 +547,19 @@ auto gse::ide::markdown::scan(const std::string_view line, const std::size_t fro
 		if (line[i] == '<' && line.compare(i + 1, 4, "http") == 0) {
 			if (const std::size_t close = line.find('>', i + 1); close != std::string_view::npos && close < to) {
 				flush(i);
-				out.push_back({ .start = i, .end = i + 1, .tone = kind::link_url, .part = role::marker });
+				out.push_back({
+					.start = i,
+					.end = i + 1,
+					.tone = kind::link_url,
+					.part = role::marker,
+				});
 				out.push_back({ .start = i + 1, .end = close, .tone = kind::link_url });
-				out.push_back({ .start = close, .end = close + 1, .tone = kind::link_url, .part = role::marker });
+				out.push_back({
+					.start = close,
+					.end = close + 1,
+					.tone = kind::link_url,
+					.part = role::marker,
+				});
 				i = close + 1;
 				plain = i;
 				continue;
@@ -539,9 +575,10 @@ auto gse::ide::markdown::verbatim(const block shape) -> bool {
 }
 
 auto gse::ide::markdown::base_tone(const line_info& info) -> kind {
-	return annotation_from_enum<block_info>(info.shape, {
-		.tone = info.quoted ? kind::quote : kind::body,
-	}).tone;
+	return annotation_from_enum<block_info>(
+		info.shape,
+		{ .tone = info.quoted ? kind::quote : kind::body }
+	).tone;
 }
 
 auto gse::ide::markdown::classify(const std::span<const std::string_view> lines) -> std::vector<line_info> {
@@ -556,10 +593,7 @@ auto gse::ide::markdown::classify(const std::span<const std::string_view> lines)
 			}
 		}
 		for (std::size_t i = 0; i < body; ++i) {
-			out[i] = {
-				.shape = block::front_matter,
-				.content = lines[i].size(),
-			};
+			out[i] = { .shape = block::front_matter, .content = lines[i].size() };
 		}
 	}
 
@@ -567,10 +601,7 @@ auto gse::ide::markdown::classify(const std::span<const std::string_view> lines)
 	for (std::size_t i = body; i < lines.size(); ++i) {
 		const std::string_view line = lines[i];
 		const std::size_t lead = lead_of(line).size();
-		line_info info{
-			.lead = lead,
-			.content = lead,
-		};
+		line_info info{ .lead = lead, .content = lead };
 
 		if (open) {
 			const bool closing = closes_fence(line, *open);
@@ -599,8 +630,7 @@ auto gse::ide::markdown::classify(const std::span<const std::string_view> lines)
 		else {
 			const std::string_view rest = trim(line);
 			const std::size_t hashes = rest.find_first_not_of('#');
-			if (hashes != std::string_view::npos && hashes > 0 && hashes <= max_heading_level
-				&& (rest[hashes] == ' ' || rest[hashes] == '\t')) {
+			if (hashes != std::string_view::npos && hashes > 0 && hashes <= max_heading_level && (rest[hashes] == ' ' || rest[hashes] == '\t')) {
 				info.shape = block::heading;
 				info.heading_level = hashes;
 				info.content = lead + hashes + 1;
@@ -613,7 +643,12 @@ auto gse::ide::markdown::classify(const std::span<const std::string_view> lines)
 			else {
 				info.quoted = rest.starts_with('>');
 				info.content = marker_extent(line);
-				info.shape = info.quoted ? block::quote : (info.content > lead ? block::list_item : block::paragraph);
+				if (info.quoted) {
+					info.shape = block::quote;
+				}
+				else {
+					info.shape = (info.content > lead ? block::list_item : block::paragraph);
+				}
 			}
 		}
 
@@ -636,7 +671,14 @@ auto gse::ide::markdown::inline_runs(const std::string_view line, const line_inf
 			.part = role::marker,
 		});
 	}
-	scan(line, info.content, line.size(), base_tone(info), { .table_row = info.shape == block::table_row }, out);
+	scan(
+		line,
+		info.content,
+		line.size(),
+		base_tone(info),
+		{ .table_row = info.shape == block::table_row },
+		out
+	);
 }
 
 auto gse::ide::markdown::emit_line(std::vector<gui::text_span>& out, const std::uint32_t index, const std::string_view line, const std::size_t from, const kind base, const std::span<const run> runs) -> void {

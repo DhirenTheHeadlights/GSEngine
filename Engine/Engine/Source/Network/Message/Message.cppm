@@ -1,16 +1,15 @@
 export module gse.network:message;
 
-import std;
-import gse.meta;
-import gse.core;
 import gse.assets;
+import gse.core;
+import gse.meta;
+import std;
 
 import :bitstream;
 
 namespace gse::network {
 	template <typename T>
-	concept dynamic_field = std::ranges::contiguous_range<T> && std::ranges::sized_range<T> &&
-		requires(T v, std::size_t n) { v.resize(n); } && is_trivially_copyable<std::ranges::range_value_t<T>>;
+	concept dynamic_field = std::ranges::contiguous_range<T> && std::ranges::sized_range<T> && requires(T v, std::size_t n) { v.resize(n); } && is_trivially_copyable<std::ranges::range_value_t<T>>;
 
 	template <typename T>
 	struct is_variant : std::false_type {};

@@ -1,11 +1,10 @@
 export module gse.json:reflect;
 
+import gse.meta;
 import std;
 
-import gse.meta;
-
-import :value;
 import :parse;
+import :value;
 import :write;
 
 export namespace gse::json {
@@ -402,10 +401,7 @@ auto gse::json::parse_as(const std::string_view text) -> std::expected<T, parse_
 
 	T out{};
 	if (!read(*root, out)) {
-		return std::unexpected(parse_error{
-			.code = error::type_mismatch,
-			.offset = 0,
-		});
+		return std::unexpected(parse_error{ .code = error::type_mismatch, .offset = 0 });
 	}
 	return out;
 }

@@ -153,14 +153,9 @@ namespace sandbox {
 }
 
 auto sandbox::position_tint(const gse::vec3<gse::position>& position) -> gse::vec3f {
-	std::uint64_t state = 0x9e3779b97f4a7c15ull;
-	for (const float component : { position.x().as<gse::meters>(), position.y().as<gse::meters>(), position.z().as<gse::meters>() }) {
-		state = (state ^ std::bit_cast<std::uint32_t>(component)) * 0xbf58476d1ce4e5b9ull;
-		state ^= state >> 31;
-	}
+	std::uint64_t state = gse::hash_of(position.x().as<gse::meters>(), position.y().as<gse::meters>(), position.z().as<gse::meters>());
 	const auto channel = [&state] -> float {
-		state = (state ^ (state >> 30)) * 0x94d049bb133111ebull;
-		state ^= state >> 27;
+		state = gse::hash_combine(state, 0);
 		return 0.3f + 0.7f * static_cast<float>(state >> 40) / static_cast<float>(1ull << 24);
 	};
 	const float r = channel();

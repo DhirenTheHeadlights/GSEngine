@@ -1,13 +1,12 @@
 export module gse.http:system;
 
-import std;
-
 import gse.concurrency;
 import gse.core;
 import gse.ecs;
 import gse.log;
 import gse.math;
 import gse.time;
+import std;
 
 import :client;
 import :request;
@@ -83,11 +82,7 @@ auto gse::http::enqueue(data& d, const fetch_request& req) -> void {
 		return;
 	}
 
-	d.queue.push_back({
-		.req = req.req,
-		.host = target->host,
-		.promise = req.promise,
-	});
+	d.queue.push_back({ .req = req.req, .host = target->host, .promise = req.promise });
 }
 
 auto gse::http::dispatch_ready(data& d) -> void {
@@ -125,7 +120,12 @@ auto gse::http::collect_completions(data& d) -> void {
 		}
 		else {
 			++d.failed;
-			log::println(log::level::warning, log::category::http, "request failed: {}", message(done.value.error()));
+			log::println(
+				log::level::warning,
+				log::category::http,
+				"request failed: {}",
+				message(done.value.error())
+			);
 		}
 
 		it->second.fulfill(std::move(done.value));
@@ -143,7 +143,12 @@ auto gse::http::run(data& d, const channel_read<fetch_request, throttle_request>
 			d.throttles[target->host].min_interval = req.min_interval;
 		}
 		else {
-			log::println(log::level::error, log::category::http, "throttle target '{}' is not a valid url", req.url);
+			log::println(
+				log::level::error,
+				log::category::http,
+				"throttle target '{}' is not a valid url",
+				req.url
+			);
 		}
 	}
 

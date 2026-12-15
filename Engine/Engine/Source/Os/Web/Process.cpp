@@ -1,14 +1,14 @@
 module gse.os:process_impl;
 
-import std;
-
 import gse.math;
+import std;
 
 import :process;
 
 gse::os::unique_handle::unique_handle(void* const handle) : m_handle(handle) {}
 
-gse::os::unique_handle::unique_handle(unique_handle&& other) noexcept : m_handle(std::exchange(other.m_handle, nullptr)) {}
+gse::os::unique_handle::unique_handle(unique_handle&& other) noexcept
+	: m_handle(std::exchange(other.m_handle, nullptr)) {}
 
 auto gse::os::unique_handle::operator=(unique_handle&& other) noexcept -> unique_handle& {
 	m_handle = std::exchange(other.m_handle, nullptr);
@@ -56,7 +56,7 @@ auto gse::os::create_output(const std::filesystem::path&) -> unique_handle {
 }
 
 auto gse::os::try_lock_file(const std::filesystem::path&) -> std::optional<unique_handle> {
-	return std::nullopt;
+	return unique_handle{};
 }
 
 auto gse::os::available_commit() -> byte_count {

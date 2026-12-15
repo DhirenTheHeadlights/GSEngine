@@ -1,5 +1,13 @@
 export module gse.graphics:raster_shadow_renderer;
 
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.math;
+import gse.physics;
 import std;
 
 import :atmosphere_renderer;
@@ -12,15 +20,6 @@ import :lighting_source;
 import :point_light;
 import :spot_light;
 
-import gse.concurrency;
-import gse.containers;
-import gse.core;
-import gse.ecs;
-import gse.gpu;
-import gse.gpu_record;
-import gse.math;
-import gse.physics;
-
 export namespace gse::renderer::raster_shadow {
 	constexpr std::uint32_t cascade_count = 4;
 	constexpr std::uint32_t cascade_extent = 2048;
@@ -32,8 +31,7 @@ export namespace gse::renderer::raster_shadow {
 	constexpr std::uint32_t max_tiles = cascade_count + local_tile_count;
 	constexpr std::size_t max_lights = 1024;
 
-	struct [[= shaders::shader_struct]]
-	tile_request {
+	struct [[= shaders::shader_struct]] tile_request {
 		std::uint32_t light_index;
 		std::uint32_t face;
 		vec2u atlas_offset;

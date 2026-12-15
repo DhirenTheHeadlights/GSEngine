@@ -1,0 +1,51 @@
+# The all-ocean planet of aquaplanet.planet with one round patch of land on the
+# equator. Every other value is aquaplanet.planet's, copied. It is the 1 bar half
+# of criterion 4's pressure experiment; aquaplanet_land_thin.planet is the same
+# planet with a tenth of the air, and the patch's day-to-night range of surface
+# temperature at 0.1 bar must be at least twice the range here.
+#
+# Every angle is given in the mean ecliptic and equinox of J2000, as in
+# aquaplanet.planet.
+
+[Epoch]
+utc = 2026-01-01T00:00:00Z
+
+[Star]
+mass = 1.98840987e30 kg
+luminosity = 3.828e26 W
+
+[Orbit]
+semi_major_axis = 1.0000040712 au
+eccentricity = 0.0166998108
+inclination = -0.0033814471 deg
+ascending_node = 0 deg
+periapsis_argument = 103.0217330835 deg
+mean_anomaly_at_epoch = 357.2804647446 deg
+
+[Spin]
+tilt = 23.4392785093 deg
+pole_longitude = 89.6361299052 deg
+rotation_period = 86164.0989036903 s
+meridian_at_epoch = 100.6615602653 deg
+
+[Planet]
+mass = 5.97217e24 kg
+radius = 6371.0088 km
+
+[Atmosphere]
+specific_gas_constant = 287.05287 J/(kg-K)
+specific_heat = 1004.685 J/(kg-K)
+greenhouse = 1
+mass = 5.1480e18 kg
+
+[Ocean]
+surface_layer_depth = 50 m
+
+[Land]
+centre_latitude = 0 deg
+centre_longitude = 0 deg
+radius = 20 deg
+
+[Sources]
+land = chosen for the experiment before any result, not fitted to one: a cap 20 deg in radius, about 10 cells of the global model across so that its middle is not coast, centred on the equator so that the seasons treat it alike from both hemispheres, at sea level because a planet description carries no heights yet, with the soil every land cell of the model has
+star_orbit_spin_planet_atmosphere_ocean = aquaplanet.planet's, sources there

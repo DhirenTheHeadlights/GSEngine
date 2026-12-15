@@ -1,8 +1,7 @@
 export module gse.introspection;
 
-import std;
-
 import gse.meta;
+import std;
 
 export namespace gse::introspection {
 	constexpr std::uint32_t system_graph_magic = 0x47535347;
@@ -25,11 +24,7 @@ export namespace gse::introspection {
 			.color = 0xd15959,
 			.alpha = 0.85f,
 		}]],
-		lend [[= edge_kind_info{
-			.label = "lends live state",
-			.color = 0xccb85a,
-			.alpha = 0.85f,
-		}]],
+		lend [[= edge_kind_info{ .label = "lends live state", .color = 0xccb85a, .alpha = 0.85f }]],
 		structural [[= edge_kind_info{
 			.label = "adds / removes",
 			.color = 0xa678d1,
@@ -49,7 +44,7 @@ export namespace gse::introspection {
 			.label = "channel (on select)",
 			.color = 0x66b87a,
 			.alpha = 0.85f,
-		}]]
+		}]],
 	};
 
 	constexpr std::size_t edge_kind_count = std::define_static_array(std::meta::enumerators_of(^^edge_kind)).size();
@@ -90,9 +85,8 @@ export namespace gse::introspection {
 }
 
 constexpr auto gse::introspection::edge_info(const edge_kind kind) -> edge_kind_info {
-	return annotation_from_enum(kind, edge_kind_info{
-		.label = "unknown",
-		.color = 0x808080,
-		.alpha = 0.8f,
-	});
+	return annotation_from_enum(
+		kind,
+		edge_kind_info{ .label = "unknown", .color = 0x808080, .alpha = 0.8f }
+	);
 }

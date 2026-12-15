@@ -307,9 +307,7 @@ auto gse::ide::profile_system::run(context& ctx, data& d, const channel_read<pro
 		profile::dump(summary);
 		profile::dump_report(request.path);
 
-		const captured_frame* pinned = request.pinned_generation != 0
-			? frame_for(d.frames, request.pinned_generation)
-			: nullptr;
+		const captured_frame* pinned = request.pinned_generation != 0 ? frame_for(d.frames, request.pinned_generation) : nullptr;
 		if (pinned) {
 			append_frame_breakdown(summary, *pinned);
 		}
@@ -337,9 +335,16 @@ auto gse::ide::profile_system::run(context& ctx, data& d, const channel_read<pro
 		if (request.path.empty()) {
 			continue;
 		}
-		std::expected<profile::report_file, archive_mismatch> loaded = profile::load_report(request.path);
+		std::expected<profile::report_file, archive_mismatch> loaded = profile::load_report(
+			request.path
+		);
 		if (!loaded) {
-			log::println(log::level::warning, log::category::general, "profile: could not read report '{}'", request.path);
+			log::println(
+				log::level::warning,
+				log::category::general,
+				"profile: could not read report '{}'",
+				request.path
+			);
 			continue;
 		}
 		d.report = std::move(*loaded);
@@ -425,7 +430,9 @@ auto gse::ide::lane_label(const std::uint32_t tid, const std::uint32_t main_tid,
 }
 
 auto gse::ide::lane_rank(const std::span<const std::uint32_t> tids, const std::uint32_t tid) -> std::size_t {
-	return static_cast<std::size_t>(std::ranges::distance(tids.begin(), std::ranges::find(tids, tid)));
+	return static_cast<std::size_t>(
+		std::ranges::distance(tids.begin(), std::ranges::find(tids, tid))
+	);
 }
 
 auto gse::ide::compute_depths(const captured_frame& frame, std::vector<std::uint32_t>& depth, std::vector<std::uint32_t>& stack) -> void {
@@ -463,17 +470,20 @@ auto gse::ide::build_lane_buckets(const captured_frame& frame, lane_buckets& out
 		}
 	}
 	const std::uint32_t main = trace::main_tid();
-	std::ranges::sort(out.tids, [main](const std::uint32_t a, const std::uint32_t b) {
-		const bool a_gpu = a >= trace::gpu_virtual_tid_min;
-		const bool b_gpu = b >= trace::gpu_virtual_tid_min;
-		if (a_gpu != b_gpu) {
-			return b_gpu;
+	std::ranges::sort(
+		out.tids,
+		[main](const std::uint32_t a, const std::uint32_t b) {
+			const bool a_gpu = a >= trace::gpu_virtual_tid_min;
+			const bool b_gpu = b >= trace::gpu_virtual_tid_min;
+			if (a_gpu != b_gpu) {
+				return b_gpu;
+			}
+			if ((a == main) != (b == main)) {
+				return a == main;
+			}
+			return a < b;
 		}
-		if ((a == main) != (b == main)) {
-			return a == main;
-		}
-		return a < b;
-	});
+	);
 
 	const std::size_t lane_count = out.tids.size();
 	out.offsets.assign(lane_count + 1, 0);
@@ -526,7 +536,10 @@ auto gse::ide::fitting_prefix(const gui::draw_context& ctx, const std::string_vi
 	if (full <= max_width) {
 		return text.size();
 	}
-	std::size_t fit = std::min(text.size(), static_cast<std::size_t>(static_cast<float>(text.size()) * max_width / full));
+	std::size_t fit = std::min(
+		text.size(),
+		static_cast<std::size_t>(static_cast<float>(text.size()) * max_width / full)
+	);
 	while (fit > 0 && code_view->width(text.substr(0, fit), font_sz) > max_width) {
 		--fit;
 	}
@@ -542,7 +555,11 @@ auto gse::ide::elide_label(const gui::draw_context& ctx, const std::string_view 
 	if (buffer.size() <= ellipsis.size()) {
 		return {};
 	}
-	const std::size_t room = fitting_prefix(ctx, text, max_width - code_view->width(ellipsis, ctx.style.font_size));
+	const std::size_t room = fitting_prefix(
+		ctx,
+		text,
+		max_width - code_view->width(ellipsis, ctx.style.font_size)
+	);
 	const std::size_t fit = std::min(room, buffer.size() - ellipsis.size());
 	if (fit == 0) {
 		return {};
@@ -564,7 +581,13 @@ auto gse::ide::draw_wrapped_label(const gui::draw_context& ctx, const rectf& rec
 		if (fit == 0) {
 			break;
 		}
-		draw_label(ctx, rect, { rect.left() + pad * 0.5f, y - row_h * 0.5f }, rest.substr(0, fit), color);
+		draw_label(
+			ctx,
+			rect,
+			{ rect.left() + pad * 0.5f, y - row_h * 0.5f },
+			rest.substr(0, fit),
+			color
+		);
 		rest.remove_prefix(fit);
 		y -= row_h;
 	}
@@ -578,8 +601,20 @@ auto gse::ide::draw_stat(const gui::draw_context& ctx, const rectf& rect, const 
 	const float row_h = row_height(ctx);
 	const float center_y = y - row_h * 0.5f;
 
-	draw_label(ctx, rect, { rect.left() + pad * 0.5f, center_y }, label, ctx.style.color_text_secondary);
-	draw_label(ctx, rect, { rect.right() - code_view->width(value, font_sz) - pad * 0.5f, center_y }, value, ctx.style.color_text);
+	draw_label(
+		ctx,
+		rect,
+		{ rect.left() + pad * 0.5f, center_y },
+		label,
+		ctx.style.color_text_secondary
+	);
+	draw_label(
+		ctx,
+		rect,
+		{ rect.right() - code_view->width(value, font_sz) - pad * 0.5f, center_y },
+		value,
+		ctx.style.color_text
+	);
 	return y - row_h;
 }
 
@@ -593,16 +628,22 @@ auto gse::ide::draw_pill(const gui::draw_context& ctx, const rectf& row, const f
 	const bool hovered = ctx.hovers(cell);
 	ctx.queue_sprite({
 		.rect = cell,
-		.color = gui::interaction::press{ .hovered = hovered, .selected = active }.select(ctx.style.tab.cell).fill,
+		.color = gui::interaction::press{
+			.hovered = hovered,
+			.selected = active,
+		}.select(ctx.style.tab.cell).fill,
 		.texture = ctx.blank_texture,
 		.clip_rect = row,
 		.corner_radius = ctx.style.corner_radius,
 	});
-	draw_label(ctx, cell, { cell.left() + pad * 0.5f, cell.center().y() }, caption, active ? ctx.style.color_text : ctx.style.color_text_secondary);
-	return {
-		.next_left = left + w + pad * 0.25f,
-		.pressed = ctx.clicked_in_rect(cell),
-	};
+	draw_label(
+		ctx,
+		cell,
+		{ cell.left() + pad * 0.5f, cell.center().y() },
+		caption,
+		active ? ctx.style.color_text : ctx.style.color_text_secondary
+	);
+	return { .next_left = left + w + pad * 0.25f, .pressed = ctx.clicked_in_rect(cell) };
 }
 
 template <typename Enum>
@@ -689,7 +730,13 @@ auto gse::ide::draw_header(gui::builder& ui, const rectf& outer, profile_view_st
 	if (state.source != profile_source::editor) {
 		return;
 	}
-	const pill_hit capture = draw_pill(ctx, rect, x + pad * 0.5f, state.enabled ? "stop" : "start", state.enabled);
+	const pill_hit capture = draw_pill(
+		ctx,
+		rect,
+		x + pad * 0.5f,
+		state.enabled ? "stop" : "start",
+		state.enabled
+	);
 	if (capture.pressed) {
 		state.enabled = !state.enabled;
 	}
@@ -715,13 +762,15 @@ auto gse::ide::draw_history_strip(const gui::draw_context& ctx, const rectf& rec
 		if (std::abs(wheel.y()) > 0.001f) {
 			const std::size_t shown = state.strip_visible == 0 ? frames.size() : state.strip_visible;
 			const double scaled = static_cast<double>(shown) * (wheel.y() > 0.f ? 0.8 : 1.25);
-			state.strip_visible = std::clamp(static_cast<std::size_t>(scaled + 0.5), min_strip_frames, frames.size());
+			state.strip_visible = std::clamp(
+				static_cast<std::size_t>(scaled + 0.5),
+				min_strip_frames,
+				frames.size()
+			);
 		}
 	}
 
-	const std::size_t visible = state.strip_visible == 0
-		? frames.size()
-		: std::clamp(state.strip_visible, min_strip_frames, frames.size());
+	const std::size_t visible = state.strip_visible == 0 ? frames.size() : std::clamp(state.strip_visible, min_strip_frames, frames.size());
 	const std::size_t first = frames.size() - visible;
 
 	time_t<double> peak = budget;
@@ -744,7 +793,10 @@ auto gse::ide::draw_history_strip(const gui::draw_context& ctx, const rectf& rec
 	for (std::size_t i = first; i < frames.size(); ++i) {
 		const captured_frame& frame = frames[i];
 		const float x = rect.left() + rect.width() * static_cast<float>(i - first) / count;
-		const rectf column = rectf::from_position_size({ x, rect.top() }, { column_w, rect.height() });
+		const rectf column = rectf::from_position_size(
+			{ x, rect.top() },
+			{ column_w, rect.height() }
+		);
 		const auto ratio = static_cast<float>(frame.elapsed / peak);
 		const float h = std::max(1.f, rect.height() * std::clamp(ratio, 0.f, 1.f));
 		const rectf bar = rectf::from_position_size({ x, rect.bottom() + h }, { column_w, h });
@@ -763,18 +815,21 @@ auto gse::ide::draw_history_strip(const gui::draw_context& ctx, const rectf& rec
 
 auto gse::ide::body_scroll_region(gui::builder& ui, const rectf& body, const std::string_view id, const float row_h) -> gui::scroll_handle {
 	ui.ctx.layout_cursor = { body.left(), body.top() };
-	return gui::scroll_region(ui.ctx, {
-		.id = id,
-		.size = { body.width(), body.height() },
-		.config = {
-			.scrollbar_width = 6.f,
-			.scrollbar_min_height = 20.f,
-			.scroll_speed = row_h * 3.f,
-			.smooth_factor = 0.2f,
-			.auto_hide_scrollbar = true,
-			.smooth_scrolling = true,
-		},
-	});
+	return gui::scroll_region(
+		ui.ctx,
+		{
+			.id = id,
+			.size = { body.width(), body.height() },
+			.config = {
+				.scrollbar_width = 6.f,
+				.scrollbar_min_height = 20.f,
+				.scroll_speed = row_h * 3.f,
+				.smooth_factor = 0.2f,
+				.auto_hide_scrollbar = true,
+				.smooth_scrolling = true,
+			},
+		}
+	);
 }
 
 auto gse::ide::draw_flame(gui::draw_context& ctx, const rectf& rect, const captured_frame& frame, profile_view_state& state) -> void {
@@ -794,7 +849,13 @@ auto gse::ide::draw_flame(gui::draw_context& ctx, const rectf& rect, const captu
 		const std::uint32_t tid = state.lanes.tids[rank];
 		const float rows_top = lane_top - row_h;
 		if (lane_top > rect.bottom() && rows_top < rect.top()) {
-			draw_label(ctx, rect, { rect.left() + pad * 0.5f, lane_top - row_h * 0.5f }, lane_label(tid, state.live_main_tid, buffer), ctx.style.color_text_secondary);
+			draw_label(
+				ctx,
+				rect,
+				{ rect.left() + pad * 0.5f, lane_top - row_h * 0.5f },
+				lane_label(tid, state.live_main_tid, buffer),
+				ctx.style.color_text_secondary
+			);
 		}
 
 		std::uint32_t drawable_depth = 0;
@@ -811,7 +872,10 @@ auto gse::ide::draw_flame(gui::draw_context& ctx, const rectf& rect, const captu
 			}
 			drawable_depth = std::max(drawable_depth, state.depth_scratch[index]);
 			const float bar_top = rows_top - static_cast<float>(state.depth_scratch[index]) * row_h;
-			const rectf bar = rectf::from_position_size({ x0, bar_top }, { w, std::max(1.f, row_h - 1.f) });
+			const rectf bar = rectf::from_position_size(
+				{ x0, bar_top },
+				{ w, std::max(1.f, row_h - 1.f) }
+			);
 			if (bar.bottom() > rect.top() || bar.top() < rect.bottom()) {
 				continue;
 			}
@@ -839,9 +903,20 @@ auto gse::ide::draw_flame(gui::draw_context& ctx, const rectf& rect, const captu
 			}
 			if (w > bar_label_min_width) {
 				std::array<char, label_buffer_size> label_buffer{};
-				const std::string_view label = elide_label(ctx, display_tag(n.id.tag()), w - pad * 0.75f, label_buffer);
+				const std::string_view label = elide_label(
+					ctx,
+					display_tag(n.id.tag()),
+					w - pad * 0.75f,
+					label_buffer
+				);
 				if (!label.empty()) {
-					draw_label(ctx, bar, { bar.left() + pad * 0.25f, bar.center().y() }, label, ctx.style.color_text);
+					draw_label(
+						ctx,
+						bar,
+						{ bar.left() + pad * 0.25f, bar.center().y() },
+						label,
+						ctx.style.color_text
+					);
 				}
 			}
 		}
@@ -879,10 +954,16 @@ auto gse::ide::format_cell(const profile_column column, const profile_row& row, 
 auto gse::ide::column_captions(const std::string_view unit, const std::span<std::array<char, number_buffer_size>> storage, const std::span<std::string_view> out) -> void {
 	std::size_t index = 0;
 	template for (constexpr auto enumerator : std::define_static_array(std::meta::enumerators_of(^^profile_column))) {
-		static constexpr view_label label = annotation_from_enum<view_label>([:enumerator:], { .text = "" });
-		out[index] = label.dimensioned
-			? format_into(storage[index], "{} {}", std::string_view(label.text), unit)
-			: std::string_view(label.text);
+		static constexpr view_label label = annotation_from_enum<view_label>(
+			[:enumerator:],
+			{ .text = "" }
+		);
+		if (label.dimensioned) {
+			out[index] = format_into(storage[index], "{} {}", std::string_view(label.text), unit);
+		}
+		else {
+			out[index] = std::string_view(label.text);
+		}
 		++index;
 	}
 }
@@ -895,7 +976,13 @@ auto gse::ide::measure_columns(const gui::draw_context& ctx, const std::span<con
 	for (const profile_row& row : rows) {
 		std::size_t index = 0;
 		template for (constexpr auto enumerator : std::define_static_array(std::meta::enumerators_of(^^profile_column))) {
-			const std::string_view text = format_cell([:enumerator:], row, frame_time, unit, buffer);
+			const std::string_view text = format_cell(
+				[:enumerator:],
+				row,
+				frame_time,
+				unit,
+				buffer
+			);
 			widths[index] = std::max(widths[index], code_view->width(text, font_sz));
 			++index;
 		}
@@ -929,13 +1016,25 @@ auto gse::ide::draw_row_section(const gui::draw_context& ctx, const rectf& rect,
 	};
 
 	if (visible(y)) {
-		draw_label(ctx, rect, { name_left, y - row_h * 0.5f }, title, ctx.style.color_section_header);
+		draw_label(
+			ctx,
+			rect,
+			{ name_left, y - row_h * 0.5f },
+			title,
+			ctx.style.color_section_header
+		);
 	}
 	y -= row_h;
 
 	if (rows.empty()) {
 		if (visible(y)) {
-			draw_label(ctx, rect, { name_left, y - row_h * 0.5f }, "no samples", ctx.style.color_text_secondary);
+			draw_label(
+				ctx,
+				rect,
+				{ name_left, y - row_h * 0.5f },
+				"no samples",
+				ctx.style.color_text_secondary
+			);
 		}
 		return y - row_h - pad * 0.5f;
 	}
@@ -944,11 +1043,18 @@ auto gse::ide::draw_row_section(const gui::draw_context& ctx, const rectf& rect,
 		std::array<std::array<char, number_buffer_size>, profile_column_count> caption_storage{};
 		std::array<std::string_view, profile_column_count> captions{};
 		column_captions(state.time_unit, caption_storage, captions);
-		const gui::column_header_result picked = gui::column_header(ctx, {
-			.area = rectf::from_position_size({ content.left(), y }, { content.width(), row_h }),
-			.captions = captions,
-			.active = static_cast<std::size_t>(state.sort_column),
-		}, state.columns);
+		const gui::column_header_result picked = gui::column_header(
+			ctx,
+			{
+				.area = rectf::from_position_size(
+					{ content.left(), y },
+					{ content.width(), row_h }
+				),
+				.captions = captions,
+				.active = static_cast<std::size_t>(state.sort_column),
+			},
+			state.columns
+		);
 		if (picked.activated) {
 			const auto column = static_cast<profile_column>(picked.index);
 			state.sort_descending = state.sort_column == column ? !state.sort_descending : true;
@@ -965,7 +1071,10 @@ auto gse::ide::draw_row_section(const gui::draw_context& ctx, const rectf& rect,
 			y -= row_h;
 			continue;
 		}
-		const rectf line = rectf::from_position_size({ content.left(), y }, { content.width(), row_h });
+		const rectf line = rectf::from_position_size(
+			{ content.left(), y },
+			{ content.width(), row_h }
+		);
 		if (row.id == state.selected) {
 			ctx.queue_sprite({
 				.rect = line,
@@ -978,16 +1087,32 @@ auto gse::ide::draw_row_section(const gui::draw_context& ctx, const rectf& rect,
 		const bool over_budget = frame_share(row, frame_time) >= over_budget_share;
 
 		const float name_limit = gui::column_cell(state.columns, line, 0).left() - name_left - pad * 0.5f;
-		draw_label(ctx, rect, { name_left, center_y }, elide_label(ctx, display_tag(row.tag), name_limit, label_buffer), ctx.style.color_text);
+		draw_label(
+			ctx,
+			rect,
+			{ name_left, center_y },
+			elide_label(ctx, display_tag(row.tag), name_limit, label_buffer),
+			ctx.style.color_text
+		);
 
 		std::size_t column_index = 0;
 		template for (constexpr auto enumerator : std::define_static_array(std::meta::enumerators_of(^^profile_column))) {
 			constexpr profile_column column = [:enumerator:];
-			const std::string_view text = format_cell(column, row, frame_time, state.time_unit, buffer);
-			const vec4f color = column == profile_column::share && over_budget
-				? color_over_budget
-				: (column == profile_column::per_frame ? ctx.style.color_text : ctx.style.color_text_secondary);
-			draw_label(ctx, rect, { value_at(gui::column_cell(state.columns, line, column_index), text), center_y }, text, color);
+			const std::string_view text = format_cell(
+				column,
+				row,
+				frame_time,
+				state.time_unit,
+				buffer
+			);
+			const vec4f color = column == profile_column::share && over_budget ? color_over_budget : (column == profile_column::per_frame ? ctx.style.color_text : ctx.style.color_text_secondary);
+			draw_label(
+				ctx,
+				rect,
+				{ value_at(gui::column_cell(state.columns, line, column_index), text), center_y },
+				text,
+				color
+			);
 			++column_index;
 		}
 		if (ctx.clicked_in_rect(line)) {
@@ -1096,7 +1221,13 @@ auto gse::ide::append_frame_breakdown(const std::filesystem::path& path, const c
 			return;
 		}
 		std::ranges::sort(rows, std::ranges::greater{}, &profile_row::per_frame);
-		out << std::format("\n=== {} (generation {}, span {:.3f:ms}, {} spans) ===\n", title, frame.generation, frame.span, frame.nodes.size());
+		out << std::format(
+			"\n=== {} (generation {}, span {:.3f:ms}, {} spans) ===\n",
+			title,
+			frame.generation,
+			frame.span,
+			frame.nodes.size()
+		);
 		out << std::format("{:<78} {:>13} {:>8} {:>13}\n", "tag", "self", "calls", "worst call");
 		for (const profile_row& row : rows) {
 			out << std::format(
@@ -1144,7 +1275,6 @@ auto gse::ide::refresh_rows(const profile::report_file& report, const captured_f
 	};
 	std::ranges::sort(state.cpu_display, by_column);
 	std::ranges::sort(state.gpu_display, by_column);
-
 }
 
 auto gse::ide::find_row(const profile_view_state& state, const id id) -> const profile_row* {
@@ -1195,8 +1325,26 @@ auto gse::ide::draw_table(gui::draw_context& ctx, const rectf& rect, profile_vie
 	);
 
 	float y = ctx.layout_cursor.y();
-	y = draw_row_section(ctx, rect, content, y, "cpu lexical scope self-time (parallel sum)", all_cpu, frame_time, state);
-	y = draw_row_section(ctx, rect, content, y, "gpu (per pass)", state.gpu_display, frame_time, state);
+	y = draw_row_section(
+		ctx,
+		rect,
+		content,
+		y,
+		"cpu lexical scope self-time (parallel sum)",
+		all_cpu,
+		frame_time,
+		state
+	);
+	y = draw_row_section(
+		ctx,
+		rect,
+		content,
+		y,
+		"gpu (per pass)",
+		state.gpu_display,
+		frame_time,
+		state
+	);
 	ctx.layout_cursor.y() = y;
 	return content_width;
 }
@@ -1216,35 +1364,101 @@ auto gse::ide::draw_detail(const gui::draw_context& ctx, const rectf& rect, cons
 	std::array<char, number_buffer_size> buffer{};
 	float y = rect.top() - pad * 0.5f;
 	const id focus = state.hovered.exists() ? state.hovered : state.selected;
-	y = draw_wrapped_label(ctx, rect, y, focus.exists() ? focus.tag() : "no selection", ctx.style.color_text);
+	y = draw_wrapped_label(
+		ctx,
+		rect,
+		y,
+		focus.exists() ? focus.tag() : "no selection",
+		ctx.style.color_text
+	);
 
 	if (focus.exists()) {
 		if (const profile_row* row = find_row(state, focus)) {
-			y = draw_stat(ctx, rect, y, "per/f", format_into(buffer, "{:.2f:{}}", row->per_frame, state.time_unit));
-			y = draw_stat(ctx, rect, y, "main/f", format_into(buffer, "{:.2f:{}}", row->main_per_frame, state.time_unit));
-			y = draw_stat(ctx, rect, y, "calls/f", format_into(buffer, "{:.2f}", row->calls_per_frame));
-			y = draw_stat(ctx, rect, y, "EMA", format_into(buffer, "{:.2f:{}}", row->ema, state.time_unit));
-			y = draw_stat(ctx, rect, y, "peak", format_into(buffer, "{:.2f:{}}", row->peak, state.time_unit));
-			y = draw_stat(ctx, rect, y, "last", format_into(buffer, "{:.2f:{}}", row->last, state.time_unit));
+			y = draw_stat(
+				ctx,
+				rect,
+				y,
+				"per/f",
+				format_into(buffer, "{:.2f:{}}", row->per_frame, state.time_unit)
+			);
+			y = draw_stat(
+				ctx,
+				rect,
+				y,
+				"main/f",
+				format_into(buffer, "{:.2f:{}}", row->main_per_frame, state.time_unit)
+			);
+			y = draw_stat(
+				ctx,
+				rect,
+				y,
+				"calls/f",
+				format_into(buffer, "{:.2f}", row->calls_per_frame)
+			);
+			y = draw_stat(
+				ctx,
+				rect,
+				y,
+				"EMA",
+				format_into(buffer, "{:.2f:{}}", row->ema, state.time_unit)
+			);
+			y = draw_stat(
+				ctx,
+				rect,
+				y,
+				"peak",
+				format_into(buffer, "{:.2f:{}}", row->peak, state.time_unit)
+			);
+			y = draw_stat(
+				ctx,
+				rect,
+				y,
+				"last",
+				format_into(buffer, "{:.2f:{}}", row->last, state.time_unit)
+			);
 			y = draw_stat(ctx, rect, y, "hits", format_into(buffer, "{}", row->sample_count));
 		}
 	}
 
 	y -= pad * 0.5f;
 	if (frame) {
-		y = draw_stat(ctx, rect, y, "frame", format_into(buffer, "{:.2f:{}}", frame->span, state.time_unit));
+		y = draw_stat(
+			ctx,
+			rect,
+			y,
+			"frame",
+			format_into(buffer, "{:.2f:{}}", frame->span, state.time_unit)
+		);
 		y = draw_stat(ctx, rect, y, "spans", format_into(buffer, "{}", frame->nodes.size()));
 	}
 	y = draw_stat(ctx, rect, y, "history", format_into(buffer, "{}", frames.size()));
 	if (state.source == profile_source::editor) {
 		y = draw_stat(ctx, rect, y, "dropped", format_into(buffer, "{}", trace::dropped_events()));
-		y = draw_stat(ctx, rect, y, "abandoned", format_into(buffer, "{}", trace::abandoned_spans()));
+		y = draw_stat(
+			ctx,
+			rect,
+			y,
+			"abandoned",
+			format_into(buffer, "{}", trace::abandoned_spans())
+		);
 	}
 	if (state.pinned_generation != 0) {
-		draw_label(ctx, rect, { rect.left() + pad * 0.5f, y - row_h * 0.5f }, "pinned (right click to resume)", ctx.style.color_accent);
+		draw_label(
+			ctx,
+			rect,
+			{ rect.left() + pad * 0.5f, y - row_h * 0.5f },
+			"pinned (right click to resume)",
+			ctx.style.color_accent
+		);
 	}
 	else if (state.enabled) {
-		draw_label(ctx, rect, { rect.left() + pad * 0.5f, y - row_h * 0.5f }, "live", ctx.style.color_accent);
+		draw_label(
+			ctx,
+			rect,
+			{ rect.left() + pad * 0.5f, y - row_h * 0.5f },
+			"live",
+			ctx.style.color_accent
+		);
 	}
 
 	const auto worst = std::ranges::max_element(frames, {}, &captured_frame::span);
@@ -1259,14 +1473,34 @@ auto gse::ide::draw_detail(const gui::draw_context& ctx, const rectf& rect, cons
 	const bool hovered = ctx.hovers(button);
 	ctx.queue_sprite({
 		.rect = button,
-		.color = gui::interaction::press{ .hovered = hovered, .selected = active }.select(ctx.style.tab.cell).fill,
+		.color = gui::interaction::press{
+			.hovered = hovered,
+			.selected = active,
+		}.select(ctx.style.tab.cell).fill,
 		.texture = ctx.blank_texture,
 		.clip_rect = rect,
 		.corner_radius = ctx.style.corner_radius,
 	});
-	const std::string_view worst_value = format_into(buffer, "{:.2f:{}}", worst->span, state.time_unit);
-	draw_label(ctx, button, { button.left() + pad * 0.5f, button.center().y() }, "worst frame", ctx.style.color_text);
-	draw_label(ctx, button, { button.right() - code_view->width(worst_value, font_sz) - pad * 0.5f, button.center().y() }, worst_value, ctx.style.color_text_secondary);
+	const std::string_view worst_value = format_into(
+		buffer,
+		"{:.2f:{}}",
+		worst->span,
+		state.time_unit
+	);
+	draw_label(
+		ctx,
+		button,
+		{ button.left() + pad * 0.5f, button.center().y() },
+		"worst frame",
+		ctx.style.color_text
+	);
+	draw_label(
+		ctx,
+		button,
+		{ button.right() - code_view->width(worst_value, font_sz) - pad * 0.5f, button.center().y() },
+		worst_value,
+		ctx.style.color_text_secondary
+	);
 	if (ctx.clicked_in_rect(button)) {
 		state.pinned_generation = worst->generation;
 	}
@@ -1287,20 +1521,29 @@ auto gse::ide::draw_profile_panel(gui::builder& ui, const rectf& rect, profile_v
 	);
 	draw_header(ui, header_rect, state);
 
-	const float strip_h = std::min(row_h * 3.f, std::max(0.f, (rect.height() - header_rect.height()) * 0.3f));
+	const float strip_h = std::min(
+		row_h * 3.f,
+		std::max(0.f, (rect.height() - header_rect.height()) * 0.3f)
+	);
 	const rectf strip_rect = rectf::from_position_size(
 		{ rect.left(), header_rect.bottom() - pad * 0.25f },
 		{ rect.width(), strip_h }
 	);
 	draw_history_strip(ctx, strip_rect, frames, state);
 
-	const float body_h = std::max(0.f, rect.height() - header_rect.height() - strip_h - pad * 0.75f);
+	const float body_h = std::max(
+		0.f,
+		rect.height() - header_rect.height() - strip_h - pad * 0.75f
+	);
 	const rectf split_area = rectf::from_position_size(
 		{ rect.left(), strip_rect.bottom() - pad * 0.5f },
 		{ rect.width(), body_h }
 	);
 	if (state.detail_width <= 0.f) {
-		state.detail_width = std::min(code_view->width("pinned (right click to resume)", font_sz) + pad * 1.5f, rect.width() * 0.35f);
+		state.detail_width = std::min(
+			code_view->width("pinned (right click to resume)", font_sz) + pad * 1.5f,
+			rect.width() * 0.35f
+		);
 	}
 
 	const float divider_thickness = std::max(6.f, ctx.style.resize_border_thickness) * 2.f;
@@ -1334,7 +1577,10 @@ auto gse::ide::draw_profile_panel(gui::builder& ui, const rectf& rect, profile_v
 		state.live_generation = frames.back().generation;
 	}
 
-	const captured_frame* frame = frame_for(frames, state.pinned_generation != 0 ? state.pinned_generation : state.live_generation);
+	const captured_frame* frame = frame_for(
+		frames,
+		state.pinned_generation != 0 ? state.pinned_generation : state.live_generation
+	);
 
 	refresh_rows(report, frame, state);
 
@@ -1351,9 +1597,7 @@ auto gse::ide::draw_profile_panel(gui::builder& ui, const rectf& rect, profile_v
 	}
 	else {
 		const auto text_view = ctx.fonts.text.resolve();
-		const std::string_view message = state.source == profile_source::editor
-			? "Press start to capture editor frames"
-			: "The game report loads here when the game exits";
+		const std::string_view message = state.source == profile_source::editor ? "Press start to capture editor frames" : "The game report loads here when the game exits";
 		ctx.queue_text({
 			.font = ctx.fonts.text,
 			.text = message,
@@ -1370,8 +1614,6 @@ auto gse::ide::draw_profile_panel(gui::builder& ui, const rectf& rect, profile_v
 	draw_detail(ctx, detail_rect, frames, frame, state);
 
 	if (state.wants_resize_cursor) {
-		channels.push<set_cursor_shape_request>({
-			.shape = cursor_shape::resize_ew,
-		});
+		channels.push<set_cursor_shape_request>({ .shape = cursor_shape::resize_ew });
 	}
 }

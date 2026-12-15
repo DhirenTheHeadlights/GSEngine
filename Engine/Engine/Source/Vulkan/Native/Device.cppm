@@ -350,7 +350,8 @@ export namespace gse::vulkan {
 		) -> void;
 
 		auto retire(
-			gpu::handle<gpu::image> image
+			gpu::handle<gpu::image> image,
+			gpu::handle<gpu::image_view> view
 		) -> void;
 
 		auto retire(
@@ -794,6 +795,7 @@ export namespace gse::vulkan {
 		std::unordered_map<std::uint64_t, live_image> m_live_images;
 		std::vector<gpu::retired_resource> m_retired_buffers;
 		std::vector<gpu::retired_resource> m_retired_images;
+		std::vector<gpu::retired_resource> m_retired_views;
 		gpu::resource_arena<vk_resource_manifest> m_owned;
 		std::vector<transient_command_pool> m_transient_pools;
 		std::uint64_t m_resource_frame = 0;

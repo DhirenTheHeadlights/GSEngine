@@ -1,10 +1,9 @@
 module gse.physics:ray_query_impl;
 
-import std;
-
 import gse.core;
 import gse.ecs;
 import gse.math;
+import std;
 
 import :bounding_box;
 import :collision_component;
@@ -41,14 +40,18 @@ auto gse::physics::gather_ray_targets(const read<transform_component>& transform
 
 auto gse::physics::targets_within(const std::span<const ray_target> targets, const aabb& region, std::vector<ray_target>& out) -> void {
 	out.clear();
-	std::ranges::copy_if(targets, std::back_inserter(out), [&region](const ray_target& target) {
-		for (std::size_t axis = 0; axis < 3; ++axis) {
-			if (target.box.max[axis] < region.min[axis] || target.box.min[axis] > region.max[axis]) {
-				return false;
+	std::ranges::copy_if(
+		targets,
+		std::back_inserter(out),
+		[&region](const ray_target& target) {
+			for (std::size_t axis = 0; axis < 3; ++axis) {
+				if (target.box.max[axis] < region.min[axis] || target.box.min[axis] > region.max[axis]) {
+					return false;
+				}
 			}
+			return true;
 		}
-		return true;
-	});
+	);
 }
 
 auto gse::physics::nearest_hit(const std::span<const ray_target> targets, const vec3<position>& from, const vec3<position>& to, const std::span<const id> ignored) -> std::optional<ray_hit> {
@@ -64,11 +67,7 @@ auto gse::physics::nearest_hit(const std::span<const ray_target> targets, const 
 		}
 		const auto hit = shape_first_hit(target, from, to);
 		if (hit && (!nearest || hit->distance < nearest->distance)) {
-			nearest = {
-				.owner = target.owner,
-				.distance = hit->distance,
-				.normal = hit->normal,
-			};
+			nearest = { .owner = target.owner, .distance = hit->distance, .normal = hit->normal };
 		}
 	}
 	return nearest;
@@ -122,10 +121,7 @@ auto gse::physics::sphere_first_hit(const transform_component& tc, const sphere_
 	if (!entry || shape.radius * *entry > magnitude(reach)) {
 		return std::nullopt;
 	}
-	return segment_hit{
-		.distance = shape.radius * *entry,
-		.normal = origin + direction * *entry,
-	};
+	return segment_hit{ .distance = shape.radius * *entry, .normal = origin + direction * *entry };
 }
 
 auto gse::physics::capsule_first_hit(const transform_component& tc, const capsule_shape& shape, const vec3<position>& from, const vec3<position>& to) -> std::optional<segment_hit> {
@@ -180,37 +176,44 @@ auto gse::physics::capsule_first_hit(const transform_component& tc, const capsul
 	if (!entry || shape.radius * *entry > magnitude(reach)) {
 		return std::nullopt;
 	}
-	return segment_hit{
-		.distance = shape.radius * *entry,
-		.normal = normalize(normal),
-	};
+	return segment_hit{ .distance = shape.radius * *entry, .normal = normalize(normal) };
 }
 
 auto gse::physics::shape_first_hit(const ray_target& target, const vec3<position>& from, const vec3<position>& to) -> std::optional<segment_hit> {
 	std::optional<segment_hit> result;
 	match(target.shape)
-		.if_is([&](const box_shape& s) {
-			if (const auto hit = narrow_phase_collision::segment_obb_first_hit(bounding_box(target.transform, s), from, to)) {
-				result = {
-					.distance = hit->distance,
-					.normal = hit->normal,
-				};
+		.if_is(
+			[&](const box_shape& s) {
+				if (const auto hit = narrow_phase_collision::segment_obb_first_hit(bounding_box(target.transform, s), from, to)) {
+					result = { .distance = hit->distance, .normal = hit->normal };
+				}
 			}
-		})
-		.else_if_is([&](const sphere_shape& s) {
-			result = sphere_first_hit(target.transform, s, from, to);
-		})
-		.else_if_is([&](const capsule_shape& s) {
-			result = capsule_first_hit(target.transform, s, from, to);
-		})
-		.else_if_is([&](const hull_shape&) {
-			if (target.hull != nullptr && target.hull->valid()) {
-				const hull_pose pose{
-					.center = target.transform.position,
-					.orientation = target.transform.orientation,
-				};
-				result = segment_polytope_first_hit(hull_polytope(*target.hull), pose, from, to);
+		)
+		.else_if_is(
+			[&](const sphere_shape& s) {
+				result = sphere_first_hit(target.transform, s, from, to);
 			}
-		});
+		)
+		.else_if_is(
+			[&](const capsule_shape& s) {
+				result = capsule_first_hit(target.transform, s, from, to);
+			}
+		)
+		.else_if_is(
+			[&](const hull_shape&) {
+				if (target.hull != nullptr && target.hull->valid()) {
+					const hull_pose pose{
+						.center = target.transform.position,
+						.orientation = target.transform.orientation,
+					};
+					result = segment_polytope_first_hit(
+						hull_polytope(*target.hull),
+						pose,
+						from,
+						to
+					);
+				}
+			}
+		);
 	return result;
 }

@@ -1,10 +1,9 @@
 module sandbox:grass_system_impl;
 
-import std;
-
 import gse;
 import gse.gpu;
 import gse.gpu_record;
+import std;
 
 import :grass_field;
 import :grass_system;
@@ -178,7 +177,10 @@ auto sandbox::grass::create_field_buffers(gpu::device& device, const grass_field
 	);
 
 	const auto extent = field_extent(field);
-	fb.cells_per_side = std::max(1u, static_cast<std::uint32_t>(std::ceil(static_cast<float>(extent / grid_cell_size()))));
+	fb.cells_per_side = std::max(
+		1u,
+		static_cast<std::uint32_t>(std::ceil(static_cast<float>(extent / grid_cell_size())))
+	);
 	const auto cells = static_cast<std::size_t>(fb.cells_per_side) * fb.cells_per_side;
 	fb.grid = device.create_buffer(
 		{
@@ -272,7 +274,9 @@ auto sandbox::grass::collect(context& ctx, data& d, const shared_view<physics::d
 			continue;
 		}
 		if (d.reaction_routes.empty()) {
-			d.reaction_routes.resize(std::ranges::max(phys.id_to_body_index | std::views::values) + 1);
+			d.reaction_routes.resize(
+				std::ranges::max(phys.id_to_body_index | std::views::values) + 1
+			);
 			std::ranges::iota(d.reaction_routes, 0u);
 		}
 		d.reaction_routes[from->second] = to->second;
@@ -288,11 +292,17 @@ auto sandbox::grass::collect(context& ctx, data& d, const shared_view<physics::d
 }
 
 auto sandbox::grass::frame(context& ctx, const shared_view<gpu::context::data> gpu_s, data& d, const channel_read<gpu_solver_frame_info> solver_in, const channel_write<gpu::render_pass_request> pass_out) -> async::task<> {
-	std::erase_if(d.buffers, [&](const auto& entry) {
-		return std::ranges::none_of(d.fields, [&](const field_instance& f) {
-			return f.owner == entry.first;
-		});
-	});
+	std::erase_if(
+		d.buffers,
+		[&](const auto& entry) {
+			return std::ranges::none_of(
+				d.fields,
+				[&](const field_instance& f) {
+					return f.owner == entry.first;
+				}
+			);
+		}
+	);
 
 	if (d.fields.empty()) {
 		co_return;
@@ -308,7 +318,11 @@ auto sandbox::grass::frame(context& ctx, const shared_view<gpu::context::data> g
 		if (!d.solver_body_views[frame_index].valid()) {
 			d.solver_body_views[frame_index] = gpu_s.device->allocate_buffer_slot();
 		}
-		gpu_s.device->write_storage_buffer(d.solver_body_views[frame_index].slot(), solver_info->snapshot, solver_info->body_count * solver_info->body_stride);
+		gpu_s.device->write_storage_buffer(
+			d.solver_body_views[frame_index].slot(),
+			solver_info->snapshot,
+			solver_info->body_count * solver_info->body_stride
+		);
 		source = {
 			.slot = d.solver_body_views[frame_index].slot(),
 			.count = solver_info->body_count,
@@ -331,10 +345,7 @@ auto sandbox::grass::frame(context& ctx, const shared_view<gpu::context::data> g
 		if (cpu_count > 0) {
 			d.cpu_body_buffers[frame_index].host_write(d.cpu_bodies);
 		}
-		source = {
-			.slot = d.cpu_body_buffers[frame_index].slot(),
-			.count = cpu_count,
-		};
+		source = { .slot = d.cpu_body_buffers[frame_index].slot(), .count = cpu_count };
 	}
 
 	const auto copy_bytes = std::max<std::size_t>(source.count, 1) * sizeof(vbd::body_state);
@@ -351,10 +362,7 @@ auto sandbox::grass::frame(context& ctx, const shared_view<gpu::context::data> g
 		);
 		d.body_copy_capacity[frame_index] = copy_bytes;
 	}
-	d.bodies = {
-		.slot = d.body_copies[frame_index].slot(),
-		.count = source.count,
-	};
+	d.bodies = { .slot = d.body_copies[frame_index].slot(), .count = source.count };
 
 	const auto passthrough_bytes = d.passthrough_bits.size() * sizeof(std::uint32_t);
 	if (d.passthrough_capacity[frame_index] < passthrough_bytes) {
@@ -396,13 +404,25 @@ auto sandbox::grass::frame(context& ctx, const shared_view<gpu::context::data> g
 	if (solver_info && solver_info->external_force[frame_index]) {
 		reaction_bodies = std::min(solver_info->body_count, d.bodies.count);
 		reaction_stamp_word = solver_info->external_force_stamp_word;
-		gpu_s.device->write_storage_buffer(d.reaction_views[frame_index].slot(), solver_info->external_force[frame_index], (static_cast<std::size_t>(reaction_stamp_word) + 1) * sizeof(std::uint32_t));
+		gpu_s.device->write_storage_buffer(
+			d.reaction_views[frame_index].slot(),
+			solver_info->external_force[frame_index],
+			(static_cast<std::size_t>(reaction_stamp_word) + 1) * sizeof(std::uint32_t)
+		);
 	}
 	else {
-		gpu_s.device->write_storage_buffer(d.reaction_views[frame_index].slot(), d.route_buffers[frame_index].handle(), d.route_capacity[frame_index]);
+		gpu_s.device->write_storage_buffer(
+			d.reaction_views[frame_index].slot(),
+			d.route_buffers[frame_index].handle(),
+			d.route_capacity[frame_index]
+		);
 	}
 
-	const auto world_gravity = vec3<acceleration>(meters_per_second_squared(0.f), -vbd::gravity_magnitude(), meters_per_second_squared(0.f));
+	const auto world_gravity = vec3<acceleration>(
+		meters_per_second_squared(0.f),
+		-vbd::gravity_magnitude(),
+		meters_per_second_squared(0.f)
+	);
 
 	std::vector<id> active;
 	active.reserve(d.fields.size());
@@ -548,11 +568,7 @@ auto sandbox::grass::frame(context& ctx, const shared_view<gpu::context::data> g
 	for (const auto owner : active) {
 		const auto& fb = d.buffers.at(owner);
 		sim_rec.dispatch<settle_entry>(
-			{
-				.params_data = fb.params[frame_index],
-				.tile_data = fb.tiles,
-				.slot_data = fb.slots,
-			},
+			{ .params_data = fb.params[frame_index], .tile_data = fb.tiles, .slot_data = fb.slots },
 			vec3u{ (layout.grass_slot_count + 63) / 64, 1u, 1u }
 		);
 	}

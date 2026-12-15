@@ -1,10 +1,9 @@
 export module gse.gpu_backend:frame_recorder;
 
+import gse.core;
 import std;
 
 import :core;
-
-import gse.core;
 
 export namespace gse::gpu {
 	using frame_record_fn = std::move_only_function<void(command_buffer_handle)>;

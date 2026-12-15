@@ -121,6 +121,22 @@ export namespace gse::config {
 	auto profile_dir() -> const std::filesystem::path&;
 
 	auto captures_dir() -> const std::filesystem::path&;
+
+	auto screenshots_dir() -> std::filesystem::path;
+
+	using retention_filter = std::function<bool(const std::filesystem::directory_entry&)>;
+
+	auto prune_oldest(
+		const std::filesystem::path& dir,
+		std::size_t keep,
+		const retention_filter& filter
+	) -> void;
+
+	auto prune_older_than(
+		const std::filesystem::path& dir,
+		std::filesystem::file_time_type cutoff,
+		const retention_filter& filter
+	) -> void;
 }
 
 namespace gse::config {

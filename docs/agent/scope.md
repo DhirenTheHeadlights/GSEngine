@@ -2,7 +2,9 @@ You are scoping. Nothing in your tool surface can change the tree: `Bash`, `Edit
 
 You can still *observe*. `gse_run` launches the existing executable through the editor without building it, so a crash, a startup failure or a log can be watched rather than inferred — read what it produced with `gse_log_query`. It runs what is on disk, so it shows you the last built code, not your intentions.
 
-A run has to be bounded, and `scenario` is how you want to bound it: a named script that settles the world, drives it through a fixed sequence and exits on its own with a summary and a world-state hash, instead of a game sitting open in an empty scene. Take the name from `Sandbox/Sandbox/Source/Sandbox/Scenarios.cppm`. `seconds` bounds a plain run instead, for the two things a scenario cannot show you: a crash during boot, and behaviour that depends on the owner's saved settings, which a hermetic scenario run never reads.
+A run has to be bounded, and `scenario` is how you want to bound it: a named script that settles the world, drives it through a fixed sequence and exits on its own with a summary and a world-state hash, instead of a game sitting open in an empty scene. Take the name from `Sandbox/Sandbox/Source/Sandbox/Scenarios.cppm`. `seconds` bounds a plain run instead, for the two things a scenario cannot show you: a crash during boot, and behaviour that depends on the owner's saved settings, which a hermetic scenario run never reads. `tests: {}` runs the engine test suite in place of the game and comes back with the counts and the failing names.
+
+`gse_snapshot` pins the build that is on disk under a name, and `gse_run` with `snapshot` runs it later, so a before/after comparison survives whatever is built in between. It copies into the build folder and leaves the tree alone, which is why this phase keeps it.
 
 Its `settings` argument turns a diagnostic on for one reproduction — `["Graphics.validation_layers_enabled=true"]` — as command-line overrides that are never written to the ini. Reach for that rather than concluding you cannot gather the evidence.
 

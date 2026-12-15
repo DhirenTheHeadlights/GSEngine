@@ -1,17 +1,16 @@
 export module gse.graphics:bloom_renderer;
 
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.math;
+import gse.meta;
 import std;
 
 import :taa_renderer;
-
-import gse.gpu;
-import gse.core;
-import gse.containers;
-import gse.concurrency;
-import gse.ecs;
-import gse.meta;
-import gse.math;
-import gse.gpu_record;
 
 export namespace gse::renderer::bloom {
 	constexpr std::uint32_t max_mip_count = 7;
@@ -35,8 +34,7 @@ export namespace gse::renderer::bloom {
 		quality_level bloom_quality = quality_level::medium;
 
 		[[
-			= settings::
-				describe<"Bloom intensity. Additive scale applied when compositing bloom into the HDR target.">{},
+			= settings::describe<"Bloom intensity. Additive scale applied when compositing bloom into the HDR target.">{},
 			= settings::range<0.f, 0.25f>{},
 			= shared
 		]]

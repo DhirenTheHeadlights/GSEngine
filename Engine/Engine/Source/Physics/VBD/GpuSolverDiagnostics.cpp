@@ -1,12 +1,11 @@
 module gse.physics:vbd_gpu_solver_diagnostics_impl;
 
-import std;
-
-import gse.core;
-import gse.math;
 import gse.concurrency;
+import gse.core;
 import gse.ecs;
 import gse.log;
+import gse.math;
+import std;
 
 import :system;
 import :vbd_constraints;

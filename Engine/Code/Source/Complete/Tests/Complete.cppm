@@ -1,10 +1,9 @@
 export module gse.tests.complete;
 
-import std;
-
 import gse.complete;
 import gse.syntax;
 import gse.test;
+import std;
 
 export namespace gse::tests::complete {
 	[[= test::unit{ .tags = "complete" }]]
@@ -217,7 +216,10 @@ auto gse::tests::complete::module_exports_are_namespaced(test::context& ctx) -> 
 auto gse::tests::complete::context_reads_member_chain(test::context& ctx) -> void {
 	const std::vector<std::string_view> lines = sample_lines();
 
-	const gse::complete::context dot = gse::complete::context_at(lines, { .line = 4, .column = 16 });
+	const gse::complete::context dot = gse::complete::context_at(
+		lines,
+		{ .line = 4, .column = 16 }
+	);
 	ctx.expect(dot.kind == gse::complete::trigger::member);
 	ctx.expect(dot.op == gse::complete::access_op::dot);
 	if (ctx.expect_eq(dot.receiver.size(), 2uz)) {
@@ -226,18 +228,27 @@ auto gse::tests::complete::context_reads_member_chain(test::context& ctx) -> voi
 		ctx.expect(dot.receiver[1].postfixes == std::vector{ gse::complete::postfix::call });
 	}
 
-	const gse::complete::context arrow = gse::complete::context_at(lines, { .line = 5, .column = 14 });
+	const gse::complete::context arrow = gse::complete::context_at(
+		lines,
+		{ .line = 5, .column = 14 }
+	);
 	ctx.expect(arrow.op == gse::complete::access_op::arrow);
 	ctx.expect_eq(arrow.receiver.size(), 2uz);
 
-	const gse::complete::context typed = gse::complete::context_at(lines, { .line = 3, .column = 7 });
+	const gse::complete::context typed = gse::complete::context_at(
+		lines,
+		{ .line = 3, .column = 7 }
+	);
 	ctx.expect(typed.kind == gse::complete::trigger::identifier);
 	ctx.expect_eq(typed.prefix, std::string("sha"));
 	ctx.expect_eq(typed.replace_from.column, 4u);
 	ctx.expect_eq(typed.replace_to.column, 9u);
 
 	const std::array scoped = std::to_array<std::string_view>({ "std::ranges::so" });
-	const gse::complete::context scope = gse::complete::context_at(scoped, { .line = 0, .column = 15 });
+	const gse::complete::context scope = gse::complete::context_at(
+		scoped,
+		{ .line = 0, .column = 15 }
+	);
 	ctx.expect(scope.kind == gse::complete::trigger::scope);
 	ctx.expect_eq(scope.prefix, std::string("so"));
 	ctx.expect_eq(scope.receiver.size(), 2uz);
@@ -252,11 +263,26 @@ auto gse::tests::complete::context_is_silent_in_literals(test::context& ctx) -> 
 		"/* open",
 		"still.",
 	});
-	ctx.expect(gse::complete::context_at(lines, { .line = 0, .column = 14 }).kind == gse::complete::trigger::none);
-	ctx.expect(gse::complete::context_at(lines, { .line = 1, .column = 15 }).kind == gse::complete::trigger::none);
-	ctx.expect(gse::complete::context_at(lines, { .line = 2, .column = 13 }).kind == gse::complete::trigger::none);
-	ctx.expect(gse::complete::context_at(lines, { .line = 3, .column = 16 }).kind == gse::complete::trigger::member);
-	ctx.expect(gse::complete::context_at(lines, { .line = 5, .column = 6 }).kind == gse::complete::trigger::none);
+	ctx.expect(gse::complete::context_at(
+		lines,
+		{ .line = 0, .column = 14 }
+	).kind == gse::complete::trigger::none);
+	ctx.expect(gse::complete::context_at(
+		lines,
+		{ .line = 1, .column = 15 }
+	).kind == gse::complete::trigger::none);
+	ctx.expect(gse::complete::context_at(
+		lines,
+		{ .line = 2, .column = 13 }
+	).kind == gse::complete::trigger::none);
+	ctx.expect(gse::complete::context_at(
+		lines,
+		{ .line = 3, .column = 16 }
+	).kind == gse::complete::trigger::member);
+	ctx.expect(gse::complete::context_at(
+		lines,
+		{ .line = 5, .column = 6 }
+	).kind == gse::complete::trigger::none);
 }
 
 auto gse::tests::complete::context_finds_call_argument(test::context& ctx) -> void {
@@ -275,22 +301,27 @@ auto gse::tests::complete::member_completion_follows_types(test::context& ctx) -
 	const std::array<const gse::complete::model*, 1> models{ &m };
 	const std::vector<std::string_view> lines = sample_lines();
 	const gse::complete::usage_table usage;
-	const gse::complete::sources from{
-		.models = models,
-		.lines = lines,
-		.usage = usage,
-	};
+	const gse::complete::sources from{ .models = models, .lines = lines, .usage = usage };
 
-	const std::vector<std::string> through_call = labels_of(gse::complete::complete_at(from, { .line = 4, .column = 16 }));
+	const std::vector<std::string> through_call = labels_of(gse::complete::complete_at(
+		from,
+		{ .line = 4, .column = 16 }
+	));
 	ctx.expect(contains(through_call, "x"));
 	ctx.expect(contains(through_call, "length"));
 	ctx.expect(!contains(through_call, "secret"));
 
-	const std::vector<std::string> through_pointer = labels_of(gse::complete::complete_at(from, { .line = 5, .column = 14 }));
+	const std::vector<std::string> through_pointer = labels_of(gse::complete::complete_at(
+		from,
+		{ .line = 5, .column = 14 }
+	));
 	ctx.expect(contains(through_pointer, "corner"));
 	ctx.expect(contains(through_pointer, "parent"));
 
-	const gse::complete::completion scoped = gse::complete::complete_at(from, { .line = 7, .column = 4 });
+	const gse::complete::completion scoped = gse::complete::complete_at(
+		from,
+		{ .line = 7, .column = 4 }
+	);
 	ctx.expect(kind_of(scoped, "s") == gse::complete::entity_kind::variable);
 	ctx.expect(kind_of(scoped, "scale") == gse::complete::entity_kind::function);
 	ctx.expect(kind_of(scoped, "later") == gse::complete::entity_kind::word);
@@ -313,19 +344,24 @@ auto gse::tests::complete::lexical_completion_uses_buffer_and_usings(test::conte
 		"v.push_back(1); v.",
 	});
 	gse::complete::usage_table usage;
-	const gse::complete::sources from{
-		.models = models,
-		.lines = lines,
-		.usage = usage,
-	};
+	const gse::complete::sources from{ .models = models, .lines = lines, .usage = usage };
 
-	const gse::complete::completion vec = gse::complete::complete_at(from, { .line = 2, .column = 3 });
+	const gse::complete::completion vec = gse::complete::complete_at(
+		from,
+		{ .line = 2, .column = 3 }
+	);
 	ctx.expect(!vec.items.empty() && vec.items.front().label == "vector");
 
-	const std::vector<std::string> cou = labels_of(gse::complete::complete_at(from, { .line = 3, .column = 3 }));
+	const std::vector<std::string> cou = labels_of(gse::complete::complete_at(
+		from,
+		{ .line = 3, .column = 3 }
+	));
 	ctx.expect(contains(cou, "counter"));
 
-	const std::vector<std::string> members = labels_of(gse::complete::complete_at(from, { .line = 4, .column = 18 }));
+	const std::vector<std::string> members = labels_of(gse::complete::complete_at(
+		from,
+		{ .line = 4, .column = 18 }
+	));
 	ctx.expect(contains(members, "push_back"));
 	ctx.expect(!contains(members, "counter"));
 }
@@ -335,13 +371,12 @@ auto gse::tests::complete::signature_tracks_argument(test::context& ctx) -> void
 	const std::array<const gse::complete::model*, 1> models{ &m };
 	const std::vector<std::string_view> lines = sample_lines();
 	const gse::complete::usage_table usage;
-	const gse::complete::sources from{
-		.models = models,
-		.lines = lines,
-		.usage = usage,
-	};
+	const gse::complete::sources from{ .models = models, .lines = lines, .usage = usage };
 
-	const std::optional<gse::complete::signature_help> help = gse::complete::signature_at(from, { .line = 6, .column = 23 });
+	const std::optional<gse::complete::signature_help> help = gse::complete::signature_at(
+		from,
+		{ .line = 6, .column = 23 }
+	);
 	if (!ctx.expect(help.has_value()) || !ctx.expect_eq(help->overloads.size(), 1uz)) {
 		return;
 	}
@@ -349,7 +384,10 @@ auto gse::tests::complete::signature_tracks_argument(test::context& ctx) -> void
 	const gse::complete::signature& s = help->overloads[0];
 	ctx.expect_eq(s.label, std::string("scale(const point& p, double factor) -> point"));
 	if (ctx.expect_eq(s.parameters.size(), 2uz)) {
-		ctx.expect_eq(s.label.substr(s.parameters[1].start, s.parameters[1].length), std::string("double factor"));
+		ctx.expect_eq(
+			s.label.substr(s.parameters[1].start, s.parameters[1].length),
+			std::string("double factor")
+		);
 	}
 }
 
@@ -358,32 +396,44 @@ auto gse::tests::complete::session_opens_refines_and_accepts(test::context& ctx)
 	const std::array<const gse::complete::model*, 1> models{ &m };
 	const std::vector<std::string_view> lines = sample_lines();
 	const gse::complete::usage_table usage;
-	const gse::complete::sources from{
-		.models = models,
-		.lines = lines,
-		.usage = usage,
-	};
+	const gse::complete::sources from{ .models = models, .lines = lines, .usage = usage };
 
 	gse::complete::session s;
-	gse::complete::update(s, { .from = from, .caret = { .line = 4, .column = 16 }, .edited = true });
+	gse::complete::update(
+		s,
+		{ .from = from, .caret = { .line = 4, .column = 16 }, .edited = true }
+	);
 	ctx.expect(s.open);
 	const std::vector<std::string> labels = labels_of(s.current);
 	ctx.expect(contains(labels, "length"));
 
-	gse::complete::update(s, { .from = from, .caret = { .line = 4, .column = 16 }, .generation = 1 });
+	gse::complete::update(
+		s,
+		{ .from = from, .caret = { .line = 4, .column = 16 }, .generation = 1 }
+	);
 	ctx.expect(s.open);
 
-	const auto length = std::ranges::find(s.current.items, std::string("length"), &gse::complete::candidate::label);
+	const auto length = std::ranges::find(
+		s.current.items,
+		std::string("length"),
+		&gse::complete::candidate::label
+	);
 	if (!ctx.expect(length != s.current.items.end())) {
 		return;
 	}
-	const std::optional<gse::complete::accept_edit> edit = gse::complete::accept(s, static_cast<std::size_t>(length - s.current.items.begin()));
+	const std::optional<gse::complete::accept_edit> edit = gse::complete::accept(
+		s,
+		static_cast<std::size_t>(length - s.current.items.begin())
+	);
 	if (ctx.expect(edit.has_value())) {
 		ctx.expect_eq(edit->text, std::string("length("));
 	}
 	ctx.expect(!s.open);
 
-	gse::complete::update(s, { .from = from, .caret = { .line = 4, .column = 16 }, .edited = true });
+	gse::complete::update(
+		s,
+		{ .from = from, .caret = { .line = 4, .column = 16 }, .edited = true }
+	);
 	gse::complete::update(s, { .from = from, .caret = { .line = 0, .column = 0 } });
 	ctx.expect(!s.open);
 }
@@ -393,19 +443,25 @@ auto gse::tests::complete::session_ignores_its_own_accept(test::context& ctx) ->
 	const std::array<const gse::complete::model*, 1> models{ &m };
 	const std::vector<std::string_view> lines = sample_lines();
 	const gse::complete::usage_table usage;
-	const gse::complete::sources from{
-		.models = models,
-		.lines = lines,
-		.usage = usage,
-	};
+	const gse::complete::sources from{ .models = models, .lines = lines, .usage = usage };
 
 	gse::complete::session s;
-	gse::complete::update(s, { .from = from, .caret = { .line = 4, .column = 16 }, .edited = true });
-	const auto x = std::ranges::find(s.current.items, std::string("x"), &gse::complete::candidate::label);
+	gse::complete::update(
+		s,
+		{ .from = from, .caret = { .line = 4, .column = 16 }, .edited = true }
+	);
+	const auto x = std::ranges::find(
+		s.current.items,
+		std::string("x"),
+		&gse::complete::candidate::label
+	);
 	if (!ctx.expect(s.open) || !ctx.expect(x != s.current.items.end())) {
 		return;
 	}
-	const std::optional<gse::complete::accept_edit> edit = gse::complete::accept(s, static_cast<std::size_t>(x - s.current.items.begin()));
+	const std::optional<gse::complete::accept_edit> edit = gse::complete::accept(
+		s,
+		static_cast<std::size_t>(x - s.current.items.begin())
+	);
 	if (!ctx.expect(edit.has_value())) {
 		return;
 	}
@@ -418,12 +474,11 @@ auto gse::tests::complete::session_ignores_its_own_accept(test::context& ctx) ->
 		"    shape s;",
 		"    s.corner(0).x;",
 	});
-	const gse::complete::sources after{
-		.models = models,
-		.lines = accepted,
-		.usage = usage,
-	};
-	gse::complete::update(s, { .from = after, .caret = { .line = 4, .column = 17 }, .edited = true });
+	const gse::complete::sources after{ .models = models, .lines = accepted, .usage = usage };
+	gse::complete::update(
+		s,
+		{ .from = after, .caret = { .line = 4, .column = 17 }, .edited = true }
+	);
 	ctx.expect(!s.open);
 }
 
@@ -435,13 +490,12 @@ auto gse::tests::complete::exact_match_outranks_longer_words(test::context& ctx)
 	});
 	gse::complete::usage_table usage;
 	gse::complete::count_words(lines, usage);
-	const gse::complete::sources from{
-		.models = {},
-		.lines = lines,
-		.usage = usage,
-	};
+	const gse::complete::sources from{ .models = {}, .lines = lines, .usage = usage };
 
-	const gse::complete::completion result = gse::complete::complete_at(from, { .line = 2, .column = 4 });
+	const gse::complete::completion result = gse::complete::complete_at(
+		from,
+		{ .line = 2, .column = 4 }
+	);
 	if (ctx.expect(!result.items.empty())) {
 		ctx.expect_eq(result.items.front().label, std::string("else"));
 	}
@@ -456,11 +510,7 @@ auto gse::tests::complete::matching_case_ranks_within_prefix_tier(test::context&
 	});
 	gse::complete::usage_table usage;
 	gse::complete::count_words(lines, usage);
-	const gse::complete::sources from{
-		.models = {},
-		.lines = lines,
-		.usage = usage,
-	};
+	const gse::complete::sources from{ .models = {}, .lines = lines, .usage = usage };
 
 	auto ranked_above = [](const std::vector<std::string>& labels, const std::string_view higher, const std::string_view lower) {
 		const auto a = std::ranges::find(labels, higher);
@@ -468,10 +518,16 @@ auto gse::tests::complete::matching_case_ranks_within_prefix_tier(test::context&
 		return a != labels.end() && b != labels.end() && a < b;
 	};
 
-	const std::vector<std::string> cou = labels_of(gse::complete::complete_at(from, { .line = 2, .column = 3 }));
+	const std::vector<std::string> cou = labels_of(gse::complete::complete_at(
+		from,
+		{ .line = 2, .column = 3 }
+	));
 	ctx.expect(ranked_above(cou, "counter", "COUNT"));
 
-	const std::vector<std::string> size = labels_of(gse::complete::complete_at(from, { .line = 3, .column = 4 }));
+	const std::vector<std::string> size = labels_of(gse::complete::complete_at(
+		from,
+		{ .line = 3, .column = 4 }
+	));
 	ctx.expect(ranked_above(size, "SIZE", "max_size"));
 }
 
@@ -480,13 +536,12 @@ auto gse::tests::complete::hover_describes_entities(test::context& ctx) -> void 
 	const std::array<const gse::complete::model*, 1> models{ &m };
 	const std::vector<std::string_view> lines = sample_lines();
 	const gse::complete::usage_table usage;
-	const gse::complete::sources from{
-		.models = models,
-		.lines = lines,
-		.usage = usage,
-	};
+	const gse::complete::sources from{ .models = models, .lines = lines, .usage = usage };
 
-	const std::optional<gse::complete::hover_info> local = gse::complete::describe_at(from, { .line = 4, .column = 4 });
+	const std::optional<gse::complete::hover_info> local = gse::complete::describe_at(
+		from,
+		{ .line = 4, .column = 4 }
+	);
 	if (ctx.expect(local.has_value())) {
 		ctx.expect(local->kind == gse::complete::entity_kind::variable);
 		ctx.expect_eq(local->title, std::string("shape s"));
@@ -495,21 +550,33 @@ auto gse::tests::complete::hover_describes_entities(test::context& ctx) -> void 
 		ctx.expect(local->to == gse::complete::position{ .line = 4, .column = 5 });
 	}
 
-	const std::optional<gse::complete::hover_info> method = gse::complete::describe_at(from, { .line = 4, .column = 8 });
+	const std::optional<gse::complete::hover_info> method = gse::complete::describe_at(
+		from,
+		{ .line = 4, .column = 8 }
+	);
 	if (ctx.expect(method.has_value())) {
 		ctx.expect_eq(method->title, std::string("corner(int index) -> point"));
 		ctx.expect_eq(method->detail, std::string("method of shape"));
 	}
 
-	const std::optional<gse::complete::hover_info> field = gse::complete::describe_at(from, { .line = 5, .column = 7 });
+	const std::optional<gse::complete::hover_info> field = gse::complete::describe_at(
+		from,
+		{ .line = 5, .column = 7 }
+	);
 	if (ctx.expect(field.has_value())) {
 		ctx.expect_eq(field->title, std::string("shape * parent"));
 		ctx.expect_eq(field->detail, std::string("field of shape"));
 	}
 
-	const std::optional<gse::complete::hover_info> function = gse::complete::describe_at(from, { .line = 6, .column = 4 });
+	const std::optional<gse::complete::hover_info> function = gse::complete::describe_at(
+		from,
+		{ .line = 6, .column = 4 }
+	);
 	if (ctx.expect(function.has_value())) {
-		ctx.expect_eq(function->title, std::string("scale(const point& p, double factor) -> point"));
+		ctx.expect_eq(
+			function->title,
+			std::string("scale(const point& p, double factor) -> point")
+		);
 		ctx.expect_eq(function->detail, std::string("function"));
 	}
 
@@ -518,10 +585,6 @@ auto gse::tests::complete::hover_describes_entities(test::context& ctx) -> void 
 	ctx.expect(!gse::complete::describe_at(from, { .line = 4, .column = 13 }).has_value());
 
 	const std::array commented = std::to_array<std::string_view>({ "int x; // s" });
-	const gse::complete::sources in_comment{
-		.models = models,
-		.lines = commented,
-		.usage = usage,
-	};
+	const gse::complete::sources in_comment{ .models = models, .lines = commented, .usage = usage };
 	ctx.expect(!gse::complete::describe_at(in_comment, { .line = 0, .column = 10 }).has_value());
 }

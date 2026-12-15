@@ -2,6 +2,7 @@ export module gse.ide.workspace:workspace;
 
 import gse;
 import gse.ide.alloc;
+import gse.ide.analysis;
 import gse.ide.docs;
 import gse.ide.highlight;
 import gse.ide.navigation;
@@ -85,6 +86,26 @@ export namespace gse::ide {
 		std::vector<fs_node> children;
 	};
 
+	struct directory_listing_entry {
+		std::filesystem::path path;
+		std::string name;
+		std::uint64_t key = 0;
+		bool is_dir = false;
+	};
+
+	struct directory_listing {
+		std::uint64_t key = 0;
+		std::filesystem::file_time_type scanned_from{};
+		std::filesystem::file_time_type write_time{};
+		std::vector<directory_listing_entry> entries;
+	};
+
+	struct explorer_scan_target {
+		std::uint64_t key = 0;
+		std::filesystem::path path;
+		std::filesystem::file_time_type write_time{};
+	};
+
 	struct explorer_target {
 		std::filesystem::path path;
 		std::uint64_t key = 0;
@@ -131,6 +152,9 @@ export namespace gse::ide {
 			vec2f game_cursor{ 0.f, 0.f };
 			vec2f game_input_scale{ 1.f, 1.f };
 			file_watcher watcher;
+			interval_timer<> watcher_poll_timer{ milliseconds(500.f) };
+			task::pending<std::vector<std::filesystem::path>> watcher_poll;
+			std::vector<std::filesystem::path> watcher_changed;
 
 			fs_node fs_root;
 			gui::tree_selection explorer_selection;
@@ -140,6 +164,7 @@ export namespace gse::ide {
 			std::optional<explorer_reveal> pending_reveal;
 			std::vector<std::uint64_t> explorer_load_requests;
 			interval_timer<> explorer_scan_timer{ milliseconds(500.f) };
+			task::pending<std::vector<directory_listing>> explorer_scan;
 			bool commit_name_requested = false;
 			bool cancel_name_requested = false;
 			std::string explorer_error;
@@ -287,6 +312,10 @@ export namespace gse::ide {
 			data& d
 		) -> void;
 
+		static auto update_watcher(
+			data& d
+		) -> void;
+
 		static auto reload_document_from_disk(
 			data& d,
 			const std::filesystem::path& path
@@ -311,9 +340,23 @@ namespace gse::ide {
 		const std::filesystem::path& path
 	) -> void;
 
-	auto sync_directory_changes(
-		fs_node& node
+	auto list_directory(
+		const std::filesystem::path& path
+	) -> directory_listing;
+
+	auto apply_listing(
+		fs_node& node,
+		directory_listing&& listing
 	) -> void;
+
+	auto collect_scan_targets(
+		const fs_node& node,
+		std::vector<explorer_scan_target>& out
+	) -> void;
+
+	auto scan_directories(
+		std::span<const explorer_scan_target> targets
+	) -> std::vector<directory_listing>;
 
 	auto normalized_path(
 		const std::filesystem::path& path
@@ -414,13 +457,86 @@ auto gse::ide::refresh_directory(workspace::data& d, const std::filesystem::path
 	}
 }
 
-auto gse::ide::sync_directory_changes(fs_node& node) -> void {
-	if (node.is_dir && node.loaded && !node.path.empty() && file_write_time(node.path).value_or(std::filesystem::file_time_type{}) != node.write_time) {
-		workspace::load_children(node);
+auto gse::ide::list_directory(const std::filesystem::path& path) -> directory_listing {
+	directory_listing listing{
+		.write_time = file_write_time(path).value_or(std::filesystem::file_time_type{}),
+	};
+
+	std::error_code ec;
+	std::vector<std::pair<std::filesystem::path, bool>> entries;
+	for (const auto& entry : std::filesystem::directory_iterator(path, std::filesystem::directory_options::skip_permission_denied, ec)) {
+		std::error_code entry_ec;
+		entries.emplace_back(entry.path(), entry.is_directory(entry_ec));
 	}
-	for (fs_node& child : node.children) {
-		sync_directory_changes(child);
+
+	std::ranges::sort(entries, [](const auto& a, const auto& b) {
+		if (a.second != b.second) {
+			return a.second;
+		}
+		return a.first.filename().generic_display_string() < b.first.filename().generic_display_string();
+	});
+
+	listing.entries.reserve(entries.size());
+	for (const auto& [entry_path, is_dir] : entries) {
+		const std::filesystem::path normalized = normalized_path(entry_path);
+		listing.entries.push_back({
+			.path = normalized,
+			.name = entry_path.filename().generic_display_string(),
+			.key = fs_node_key(normalized),
+			.is_dir = is_dir,
+		});
 	}
+	return listing;
+}
+
+auto gse::ide::apply_listing(fs_node& node, directory_listing&& listing) -> void {
+	node.loaded = true;
+	node.write_time = listing.write_time;
+
+	std::vector<fs_node> previous = std::exchange(node.children, {});
+	node.children.reserve(listing.entries.size());
+	for (directory_listing_entry& entry : listing.entries) {
+		const auto existing = std::ranges::find_if(previous, [&entry](const fs_node& n) {
+			return n.key == entry.key && n.is_dir == entry.is_dir;
+		});
+		if (existing != previous.end()) {
+			node.children.push_back(std::move(*existing));
+			continue;
+		}
+		node.children.push_back({
+			.path = std::move(entry.path),
+			.name = std::move(entry.name),
+			.key = entry.key,
+			.is_dir = entry.is_dir,
+		});
+	}
+}
+
+auto gse::ide::collect_scan_targets(const fs_node& node, std::vector<explorer_scan_target>& out) -> void {
+	if (node.is_dir && node.loaded && !node.path.empty()) {
+		out.push_back({
+			.key = node.key,
+			.path = node.path,
+			.write_time = node.write_time,
+		});
+	}
+	for (const fs_node& child : node.children) {
+		collect_scan_targets(child, out);
+	}
+}
+
+auto gse::ide::scan_directories(const std::span<const explorer_scan_target> targets) -> std::vector<directory_listing> {
+	std::vector<directory_listing> changed;
+	for (const explorer_scan_target& target : targets) {
+		if (file_write_time(target.path).value_or(std::filesystem::file_time_type{}) == target.write_time) {
+			continue;
+		}
+		directory_listing listing = list_directory(target.path);
+		listing.key = target.key;
+		listing.scanned_from = target.write_time;
+		changed.push_back(std::move(listing));
+	}
+	return changed;
 }
 
 auto gse::ide::normalized_path(const std::filesystem::path& path) -> std::filesystem::path {
@@ -687,6 +803,7 @@ auto gse::ide::workspace::open_file(data& d, const std::filesystem::path& path) 
 
 	document doc;
 	doc.path = key;
+	doc.identity = analysis::canonical_path_id(key).second;
 	doc.tab_name = unique_tab_name(d, key);
 	doc.buffer = std::move(loaded->buffer);
 	doc.language = language_of(key);
@@ -694,7 +811,7 @@ auto gse::ide::workspace::open_file(data& d, const std::filesystem::path& path) 
 
 	const id id = d.documents.add(std::move(doc));
 	d.watcher.watch(key, [&d](const std::filesystem::path& changed_path) {
-		workspace::reload_document_from_disk(d, changed_path);
+		d.watcher_changed.push_back(changed_path);
 	});
 
 	d.explorer_error.clear();
@@ -816,7 +933,7 @@ auto gse::ide::workspace::save_document(data& d, const id document_id, const doc
 
 auto gse::ide::workspace::reload_document_from_disk(data& d, const std::filesystem::path& path) -> void {
 	for (document& doc : std::views::values(d.documents)) {
-		if (doc.path.empty() || !same_navigation_path(doc.path, path)) {
+		if (doc.path != path) {
 			continue;
 		}
 		if (doc.persistence != document_persistence::clean) {
@@ -952,42 +1069,7 @@ auto gse::ide::workspace::load_children(fs_node& node) -> void {
 		return;
 	}
 
-	node.loaded = true;
-	node.write_time = file_write_time(node.path).value_or(std::filesystem::file_time_type{});
-
-	std::error_code ec;
-	std::vector<std::pair<std::filesystem::path, bool>> entries;
-	for (const auto& entry : std::filesystem::directory_iterator(node.path, std::filesystem::directory_options::skip_permission_denied, ec)) {
-		std::error_code entry_ec;
-		entries.emplace_back(entry.path(), entry.is_directory(entry_ec));
-	}
-
-	std::ranges::sort(entries, [](const auto& a, const auto& b) {
-		if (a.second != b.second) {
-			return a.second;
-		}
-		return a.first.filename().generic_display_string() < b.first.filename().generic_display_string();
-	});
-
-	std::vector<fs_node> previous = std::exchange(node.children, {});
-	node.children.reserve(entries.size());
-	for (const auto& [path, is_dir] : entries) {
-		const std::filesystem::path normalized = normalized_path(path);
-		const std::uint64_t key = fs_node_key(normalized);
-		const auto existing = std::ranges::find_if(previous, [key, is_dir](const fs_node& n) {
-			return n.key == key && n.is_dir == is_dir;
-		});
-		if (existing != previous.end()) {
-			node.children.push_back(std::move(*existing));
-			continue;
-		}
-		node.children.push_back({
-			.path = normalized,
-			.name = path.filename().generic_display_string(),
-			.key = key,
-			.is_dir = is_dir,
-		});
-	}
+	apply_listing(node, list_directory(node.path));
 }
 
 auto gse::ide::workspace::find_node(fs_node& root, const std::uint64_t key) -> fs_node* {
@@ -1003,17 +1085,18 @@ auto gse::ide::workspace::find_node(fs_node& root, const std::uint64_t key) -> f
 }
 
 auto gse::ide::workspace::reveal_nodes(data& d, const std::filesystem::path& path) -> explorer_reveal {
+	const std::filesystem::path target = normalized_path(path);
 	for (fs_node& root : d.fs_root.children) {
-		if (!path_within(root.path, path)) {
+		const std::filesystem::path rel = target.lexically_relative(root.path);
+		if (rel.empty() || *rel.begin() == "..") {
 			continue;
 		}
 
 		explorer_reveal reveal;
 		fs_node* current = &root;
-		while (current) {
-			if (same_navigation_path(current->path, path)) {
-				reveal.key = current->key;
-				return reveal;
+		for (const std::filesystem::path& component : rel) {
+			if (component == ".") {
+				continue;
 			}
 
 			reveal.expand.push_back(current->key);
@@ -1021,10 +1104,19 @@ auto gse::ide::workspace::reveal_nodes(data& d, const std::filesystem::path& pat
 				load_children(*current);
 			}
 
-			const auto child = std::ranges::find_if(current->children, [&path](const fs_node& n) {
-				return path_within(n.path, path);
+			const auto child = std::ranges::find_if(current->children, [&component](const fs_node& n) {
+				return n.path.filename() == component;
 			});
-			current = child == current->children.end() ? nullptr : &*child;
+			if (child == current->children.end()) {
+				current = nullptr;
+				break;
+			}
+			current = &*child;
+		}
+
+		if (current) {
+			reveal.key = current->key;
+			return reveal;
 		}
 	}
 
@@ -1185,8 +1277,9 @@ auto gse::ide::workspace::commit_pending_name(data& d) -> void {
 
 			d.watcher.unwatch(doc.path);
 			doc.path = *next_path;
+			doc.identity = analysis::canonical_path_id(doc.path).second;
 			d.watcher.watch(doc.path, [&d](const std::filesystem::path& changed_path) {
-				workspace::reload_document_from_disk(d, changed_path);
+				d.watcher_changed.push_back(changed_path);
 			});
 			doc.language = language_of(doc.path);
 			doc.tab_name.clear();
@@ -1287,6 +1380,18 @@ auto gse::ide::workspace::request_children(data& d, const std::uint64_t key) -> 
 	}
 }
 
+auto gse::ide::workspace::update_watcher(data& d) -> void {
+	for (const std::filesystem::path& changed : d.watcher_poll.take().value_or(std::vector<std::filesystem::path>{})) {
+		reload_document_from_disk(d, changed);
+	}
+	if (!d.watcher_poll.active() && d.watcher_poll_timer.tick()) {
+		d.watcher_poll.start([&d] {
+			d.watcher.poll_now();
+			return std::exchange(d.watcher_changed, {});
+		}, trace_id<"workspace::watcher_poll">(), task::lane::io);
+	}
+}
+
 auto gse::ide::workspace::update_explorer(data& d) -> void {
 	std::vector<std::uint64_t> load_requests = std::exchange(d.explorer_load_requests, {});
 	for (const std::uint64_t key : load_requests) {
@@ -1294,8 +1399,17 @@ auto gse::ide::workspace::update_explorer(data& d) -> void {
 			load_children(*node);
 		}
 	}
-	if (d.explorer_scan_timer.tick()) {
-		sync_directory_changes(d.fs_root);
+	for (directory_listing& listing : d.explorer_scan.take().value_or(std::vector<directory_listing>{})) {
+		if (fs_node* node = find_node(d.fs_root, listing.key); node && node->is_dir && node->loaded && node->write_time == listing.scanned_from) {
+			apply_listing(*node, std::move(listing));
+		}
+	}
+	if (!d.explorer_scan.active() && d.explorer_scan_timer.tick()) {
+		std::vector<explorer_scan_target> targets;
+		collect_scan_targets(d.fs_root, targets);
+		d.explorer_scan.start([targets = std::move(targets)] {
+			return scan_directories(targets);
+		}, trace_id<"workspace::explorer_scan">(), task::lane::io);
 	}
 	if (d.cancel_name_requested) {
 		d.cancel_name_requested = false;

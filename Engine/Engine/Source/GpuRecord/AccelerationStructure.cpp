@@ -1,12 +1,11 @@
 module gse.gpu_record:acceleration_structure_impl;
 
+import gse.concurrency;
+import gse.gpu;
 import std;
 
 import :acceleration_structure;
 import :recording_context;
-
-import gse.gpu;
-import gse.concurrency;
 
 auto gse::gpu::make_blas_geometry(const blas_geometry_desc& desc) -> acceleration_structure_geometry {
 	return acceleration_structure_geometry{
@@ -38,9 +37,7 @@ auto gse::gpu::build_blas_in_place(device& device, const acceleration_structure 
 		.scratch_address = scratch_addr,
 	};
 
-	const acceleration_structure_build_range_info range{
-		.primitive_count = prim_count,
-	};
+	const acceleration_structure_build_range_info range{ .primitive_count = prim_count };
 	const acceleration_structure_build_range_info* range_ptr = &range;
 
 	rec.build_acceleration_structure(
@@ -54,9 +51,7 @@ auto gse::gpu::build_blas_in_place(device& device, const acceleration_structure 
 		.dst_stages = pipeline_stage_flag::acceleration_structure_build,
 		.dst_access = { access_flag::acceleration_structure_read, access_flag::acceleration_structure_write },
 	};
-	rec.pipeline_barrier(dependency_info{
-		.memory_barriers = std::span(&post_barrier, 1)
-	});
+	rec.pipeline_barrier(dependency_info{ .memory_barriers = std::span(&post_barrier, 1) });
 }
 
 auto gse::gpu::build_tlas(device& device, const std::uint32_t max_instances) -> tlas {
@@ -71,7 +66,10 @@ auto gse::gpu::rebuild_tlas(device& device, tlas& t, const std::span<const tlas_
 	}
 
 	if (!packed_instances.empty()) {
-		t.instance_buffer().host_write(packed_instances.data(), packed_instances.size() * sizeof(acceleration_structure_instance));
+		t.instance_buffer().host_write(
+			packed_instances.data(),
+			packed_instances.size() * sizeof(acceleration_structure_instance)
+		);
 	}
 
 	const auto instance_addr = t.instance_buffer().device_address();
@@ -93,17 +91,12 @@ auto gse::gpu::rebuild_tlas(device& device, tlas& t, const std::span<const tlas_
 			.dst_access = access_flag::acceleration_structure_read,
 		},
 	};
-	rec.pipeline_barrier(dependency_info{
-		.memory_barriers = pre_barriers
-	});
+	rec.pipeline_barrier(dependency_info{ .memory_barriers = pre_barriers });
 	t.instance_buffer().clear_host_dirty();
 
 	const acceleration_structure_geometry geometry{
 		.type = acceleration_structure_geometry_type::instances,
-		.instances = {
-			.array_of_pointers = false,
-			.data = instance_addr,
-		},
+		.instances = { .array_of_pointers = false, .data = instance_addr },
 	};
 
 	const acceleration_structure_build_geometry_info build_info{
@@ -131,9 +124,7 @@ auto gse::gpu::rebuild_tlas(device& device, tlas& t, const std::span<const tlas_
 		.dst_stages = { pipeline_stage_flag::acceleration_structure_build, pipeline_stage_flag::fragment_shader, pipeline_stage_flag::compute_shader },
 		.dst_access = { access_flag::acceleration_structure_read, access_flag::acceleration_structure_write },
 	};
-	rec.pipeline_barrier(dependency_info{
-		.memory_barriers = std::span(&barrier, 1)
-	});
+	rec.pipeline_barrier(dependency_info{ .memory_barriers = std::span(&barrier, 1) });
 }
 
 auto gse::gpu::write_tlas_instances(tlas& t, const std::span<const tlas_instance_desc> instances) -> void {
@@ -144,7 +135,10 @@ auto gse::gpu::write_tlas_instances(tlas& t, const std::span<const tlas_instance
 	}
 
 	if (!packed_instances.empty()) {
-		t.instance_buffer().host_write(packed_instances.data(), packed_instances.size() * sizeof(acceleration_structure_instance));
+		t.instance_buffer().host_write(
+			packed_instances.data(),
+			packed_instances.size() * sizeof(acceleration_structure_instance)
+		);
 	}
 }
 
@@ -180,17 +174,12 @@ auto gse::gpu::build_tlas_in_place(device& device, tlas& t, const std::uint32_t 
 			.dst_access = access_flag::shader_read,
 		},
 	};
-	rec.pipeline_barrier(dependency_info{
-		.memory_barriers = pre_barriers,
-	});
+	rec.pipeline_barrier(dependency_info{ .memory_barriers = pre_barriers });
 	t.instance_buffer().clear_host_dirty();
 
 	const acceleration_structure_geometry geometry{
 		.type = acceleration_structure_geometry_type::instances,
-		.instances = {
-			.array_of_pointers = false,
-			.data = instance_addr,
-		},
+		.instances = { .array_of_pointers = false, .data = instance_addr },
 	};
 
 	const acceleration_structure_build_geometry_info build_info{
@@ -202,9 +191,7 @@ auto gse::gpu::build_tlas_in_place(device& device, tlas& t, const std::uint32_t 
 		.scratch_address = scratch_addr,
 	};
 
-	const acceleration_structure_build_range_info range{
-		.primitive_count = instance_count,
-	};
+	const acceleration_structure_build_range_info range{ .primitive_count = instance_count };
 	const acceleration_structure_build_range_info* range_ptr = &range;
 
 	rec.build_acceleration_structure(
@@ -218,7 +205,5 @@ auto gse::gpu::build_tlas_in_place(device& device, tlas& t, const std::uint32_t 
 		.dst_stages = { pipeline_stage_flag::acceleration_structure_build, pipeline_stage_flag::fragment_shader, pipeline_stage_flag::compute_shader },
 		.dst_access = { access_flag::acceleration_structure_read, access_flag::acceleration_structure_write },
 	};
-	rec.pipeline_barrier(dependency_info{
-		.memory_barriers = std::span(&post_barrier, 1)
-	});
+	rec.pipeline_barrier(dependency_info{ .memory_barriers = std::span(&post_barrier, 1) });
 }

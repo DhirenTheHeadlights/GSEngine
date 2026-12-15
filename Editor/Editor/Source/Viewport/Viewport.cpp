@@ -182,18 +182,18 @@ auto gse::ide::viewport::frame(const context& ctx, const shared_view<gpu::contex
 	}
 
 	std::erase_if(d.pending, [&build_d](const pending_session& p) {
-		return !build_runner::session_for(build_d, p.generation, p.instance);
+		return !build_runner::session_for(build_d.viewport, p.generation, p.instance);
 	});
 	for (const imported_session& session : d.imported) {
-		if (!build_runner::session_for(build_d, session.generation, session.instance)) {
+		if (!build_runner::session_for(build_d.viewport, session.generation, session.instance)) {
 			reset_session(d, session.generation, session.instance, frame_count);
 			break;
 		}
 	}
 
-	for (const build_runner::attached_surface_ready& ready : surface_in.of<build_runner::attached_surface_ready>()) {
-		if (!build_runner::session_for(build_d, ready.generation, ready.instance)) {
-			continue;
+	const auto accept_surface = [&](const build_runner::attached_surface_ready& ready) {
+		if (!build_runner::session_for(build_d.viewport, ready.generation, ready.instance)) {
+			return;
 		}
 		if (!ready.message) {
 			surface_out.push<build_runner::attached_surface_rejected>({
@@ -201,13 +201,13 @@ auto gse::ide::viewport::frame(const context& ctx, const shared_view<gpu::contex
 				.instance = ready.instance,
 				.reason = "The game never described its shared surface.",
 			});
-			continue;
+			return;
 		}
 		const auto same = [&ready](const auto& e) {
 			return e.generation == ready.generation && e.instance == ready.instance && e.revision == ready.revision;
 		};
 		if (std::ranges::any_of(d.pending, same) || std::ranges::any_of(d.imported, same)) {
-			continue;
+			return;
 		}
 		if (ready.message->backend != gpu::active_backend) {
 			log::println(
@@ -235,6 +235,17 @@ auto gse::ide::viewport::frame(const context& ctx, const shared_view<gpu::contex
 				.revision = ready.revision,
 				.message = ready.message,
 			});
+		}
+	};
+
+	for (const build_runner::attached_surface_ready& ready : surface_in.of<build_runner::attached_surface_ready>()) {
+		accept_surface(ready);
+	}
+	if (const build_runner::viewport_attached* attached = std::get_if<build_runner::viewport_attached>(&build_d.viewport)) {
+		for (const std::optional<build_runner::attached_surface_ready>& surface : attached->surfaces) {
+			if (surface) {
+				accept_surface(*surface);
+			}
 		}
 	}
 
@@ -322,6 +333,7 @@ auto gse::ide::viewport::frame(const context& ctx, const shared_view<gpu::contex
 			surface_out.push<build_runner::attached_surface_imported>({
 				.generation = pending.generation,
 				.instance = pending.instance,
+				.revision = pending.revision,
 			});
 			log::println(log::category::render, "Editor viewport: imported surface ring {}x{} for instance {}", pending.message->extent.x(), pending.message->extent.y(), pending.instance);
 		}

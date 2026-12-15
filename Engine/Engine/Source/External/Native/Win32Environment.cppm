@@ -1,7 +1,7 @@
 export module gse.win32.environment;
 
-import std;
 import gse.win32;
+import std;
 
 #ifdef _WIN32
 export namespace gse::win32 {
@@ -34,7 +34,9 @@ export namespace gse::win32 {
 namespace gse::win32 {
 	constexpr std::size_t environment_value_capacity = 32768;
 
-	auto environment_character(const wchar_t value) -> wchar_t;
+	auto environment_character(
+		const wchar_t value
+	) -> wchar_t;
 
 	auto environment_less(
 		std::wstring_view lhs,
@@ -151,7 +153,10 @@ auto gse::win32::environment_with_path_prefix(const std::wstring_view path) -> s
 			constexpr std::size_t value_offset = 5;
 			const std::wstring_view value(*existing);
 			const std::size_t separator = value.find(L';', value_offset);
-			const std::wstring_view first = value.substr(value_offset, separator == std::wstring_view::npos ? separator : separator - value_offset);
+			const std::wstring_view first = value.substr(
+				value_offset,
+				separator == std::wstring_view::npos ? separator : separator - value_offset
+			);
 			if (!same_environment_path(first, path)) {
 				*existing = L"PATH=" + std::wstring(path) + L';' + existing->substr(value_offset);
 			}
@@ -199,7 +204,11 @@ auto gse::win32::user_environment_value(const std::wstring_view name) -> std::ws
 	}
 
 	std::vector<wchar_t> expanded(environment_value_capacity);
-	const DWORD written = ExpandEnvironmentStringsW(value.c_str(), expanded.data(), static_cast<DWORD>(expanded.size()));
+	const DWORD written = ExpandEnvironmentStringsW(
+		value.c_str(),
+		expanded.data(),
+		static_cast<DWORD>(expanded.size())
+	);
 	return written > 0 && written <= expanded.size() ? std::wstring(expanded.data()) : value;
 }
 
@@ -207,12 +216,26 @@ auto gse::win32::widen(const std::string_view text) -> std::wstring {
 	if (text.empty()) {
 		return {};
 	}
-	const int length = MultiByteToWideChar(cp_utf8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
+	const int length = MultiByteToWideChar(
+		cp_utf8,
+		0,
+		text.data(),
+		static_cast<int>(text.size()),
+		nullptr,
+		0
+	);
 	if (length <= 0) {
 		return {};
 	}
 	std::wstring wide(static_cast<std::size_t>(length), L'\0');
-	MultiByteToWideChar(cp_utf8, 0, text.data(), static_cast<int>(text.size()), wide.data(), length);
+	MultiByteToWideChar(
+		cp_utf8,
+		0,
+		text.data(),
+		static_cast<int>(text.size()),
+		wide.data(),
+		length
+	);
 	return wide;
 }
 
@@ -220,12 +243,30 @@ auto gse::win32::narrow(const std::wstring_view text) -> std::string {
 	if (text.empty()) {
 		return {};
 	}
-	const int length = WideCharToMultiByte(cp_utf8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
+	const int length = WideCharToMultiByte(
+		cp_utf8,
+		0,
+		text.data(),
+		static_cast<int>(text.size()),
+		nullptr,
+		0,
+		nullptr,
+		nullptr
+	);
 	if (length <= 0) {
 		return {};
 	}
 	std::string narrowed(static_cast<std::size_t>(length), '\0');
-	WideCharToMultiByte(cp_utf8, 0, text.data(), static_cast<int>(text.size()), narrowed.data(), length, nullptr, nullptr);
+	WideCharToMultiByte(
+		cp_utf8,
+		0,
+		text.data(),
+		static_cast<int>(text.size()),
+		narrowed.data(),
+		length,
+		nullptr,
+		nullptr
+	);
 	return narrowed;
 }
 

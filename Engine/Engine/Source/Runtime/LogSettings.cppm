@@ -1,11 +1,10 @@
 export module gse.runtime:log_settings;
 
-import std;
-
-import gse.log;
-import gse.ecs;
-import gse.meta;
 import gse.concurrency;
+import gse.ecs;
+import gse.log;
+import gse.meta;
+import std;
 
 export namespace gse::log_settings {
 	struct [[= system_state<"LogSettings">{}, = settings::category<"Dev">{}]] data {
@@ -140,9 +139,7 @@ namespace gse::log_settings {
 
 consteval auto gse::log_settings::category_field(const std::string_view member, const std::string_view category) -> bool {
 	constexpr std::string_view suffix = "_level";
-	return member.size() == category.size() + suffix.size()
-		&& member.starts_with(category)
-		&& member.ends_with(suffix);
+	return member.size() == category.size() + suffix.size() && member.starts_with(category) && member.ends_with(suffix);
 }
 
 consteval auto gse::log_settings::every_category_has_a_field() -> bool {

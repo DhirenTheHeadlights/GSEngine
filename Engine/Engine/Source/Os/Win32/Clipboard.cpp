@@ -1,11 +1,10 @@
 module gse.os:clipboard_impl;
 
-import std;
-
 import gse.log;
 import gse.math;
 import gse.win32;
 import gse.win32.environment;
+import std;
 
 import :clipboard;
 import :window;
@@ -32,7 +31,10 @@ namespace gse::clipboard {
 auto gse::clipboard::write_text(const win32::HWND owner, const std::string& value) -> bool {
 	const std::wstring wide = win32::widen(value);
 
-	const win32::HGLOBAL memory = win32::GlobalAlloc(win32::gmem_moveable, (wide.size() + 1) * sizeof(wchar_t));
+	const win32::HGLOBAL memory = win32::GlobalAlloc(
+		win32::gmem_moveable,
+		(wide.size() + 1) * sizeof(wchar_t)
+	);
 	if (memory == nullptr) {
 		return false;
 	}
@@ -57,7 +59,12 @@ auto gse::clipboard::write_text(const win32::HWND owner, const std::string& valu
 
 	if (!placed) {
 		win32::GlobalFree(memory);
-		log::println(log::level::warning, log::category::general, "[clipboard] could not place text on the clipboard: win32 error {}", win32::GetLastError());
+		log::println(
+			log::level::warning,
+			log::category::general,
+			"[clipboard] could not place text on the clipboard: win32 error {}",
+			win32::GetLastError()
+		);
 	}
 	return placed;
 }
@@ -91,7 +98,9 @@ auto gse::clipboard::read_dib() -> std::optional<image> {
 		return std::nullopt;
 	}
 
-	const auto* memory = static_cast<const std::byte*>(win32::GlobalLock(static_cast<win32::HGLOBAL>(handle)));
+	const auto* memory = static_cast<const std::byte*>(
+		win32::GlobalLock(static_cast<win32::HGLOBAL>(handle))
+	);
 	if (!memory) {
 		return std::nullopt;
 	}
@@ -103,8 +112,7 @@ auto gse::clipboard::read_dib() -> std::optional<image> {
 	const std::int32_t height = signed_height < 0 ? -signed_height : signed_height;
 	const std::uint32_t bits = header->biBitCount;
 	const bool top_down = signed_height < 0;
-	const bool layout_supported = (bits == 24 || bits == 32)
-		&& (header->biCompression == win32::bi_rgb || header->biCompression == win32::bi_bitfields);
+	const bool layout_supported = (bits == 24 || bits == 32) && (header->biCompression == win32::bi_rgb || header->biCompression == win32::bi_bitfields);
 
 	if (width <= 0 || height <= 0 || !layout_supported) {
 		win32::GlobalUnlock(static_cast<win32::HGLOBAL>(handle));
@@ -124,7 +132,9 @@ auto gse::clipboard::read_dib() -> std::optional<image> {
 	}
 
 	const std::size_t source_pixel = bits / 8;
-	std::vector<std::byte> pixels(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4);
+	std::vector<std::byte> pixels(
+		static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4
+	);
 	bool any_opaque = false;
 
 	for (std::int32_t y = 0; y < height; ++y) {
@@ -187,9 +197,13 @@ auto gse::clipboard::read_file() -> std::optional<image> {
 
 		std::filesystem::path path(name);
 		std::string extension = path.extension().display_string();
-		std::ranges::transform(extension, extension.begin(), [](const char c) {
-			return static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-		});
+		std::ranges::transform(
+			extension,
+			extension.begin(),
+			[](const char c) {
+				return static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+			}
+		);
 		if (std::ranges::contains(image_extensions, extension)) {
 			return image{ .path = std::move(path) };
 		}
@@ -224,8 +238,7 @@ auto gse::clipboard::sync_text(const win32::HWND owner) -> void {
 
 auto gse::clipboard::sync_image() -> void {
 	state.image_present.store(
-		win32::IsClipboardFormatAvailable(win32::cf_dibv5) != 0
-			|| win32::IsClipboardFormatAvailable(win32::cf_dib) != 0,
+		win32::IsClipboardFormatAvailable(win32::cf_dibv5) != 0 || win32::IsClipboardFormatAvailable(win32::cf_dib) != 0,
 		std::memory_order_release
 	);
 

@@ -23,10 +23,17 @@ auto gse::fs::resolve_links(const std::filesystem::path& path) -> std::expected<
 		return std::unexpected(std::format("could not open {}", path.generic_display_string()));
 	}
 	std::wstring resolved(static_cast<std::size_t>(win32::max_path), L'\0');
-	const win32::DWORD length = win32::GetFinalPathNameByHandleW(handle, resolved.data(), static_cast<win32::DWORD>(resolved.size()), 0);
+	const win32::DWORD length = win32::GetFinalPathNameByHandleW(
+		handle,
+		resolved.data(),
+		static_cast<win32::DWORD>(resolved.size()),
+		0
+	);
 	win32::CloseHandle(handle);
 	if (length == 0 || length >= resolved.size()) {
-		return std::unexpected(std::format("could not resolve the final path of {}", path.generic_display_string()));
+		return std::unexpected(
+			std::format("could not resolve the final path of {}", path.generic_display_string())
+		);
 	}
 	resolved.resize(length);
 	if (resolved.starts_with(extended_prefix)) {

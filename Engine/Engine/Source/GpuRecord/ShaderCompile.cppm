@@ -1,11 +1,10 @@
 module gse.gpu_record:shader_compile;
 
-import std;
-
 import gse.config;
 import gse.gpu;
 import gse.gpu_backend;
 import gse.meta;
+import std;
 
 import :pipeline_builder;
 
@@ -57,5 +56,8 @@ auto gse::gpu::wgsl_pack_dir() -> std::filesystem::path {
 }
 
 auto gse::gpu::wgsl_pack_file(const std::string_view body_path, const std::string_view entry_point, const std::string_view wrapper_source) -> std::filesystem::path {
-	return wgsl_pack_dir() / std::format("{:016x}.wgsl", hash_of(shader_source_digest(), body_path, entry_point, wrapper_source));
+	return wgsl_pack_dir() / std::format(
+		"{:016x}.wgsl",
+		hash_of(shader_source_digest(), body_path, entry_point, wrapper_source)
+	);
 }

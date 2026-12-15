@@ -43,7 +43,7 @@ auto gse::trace::begin_async(const id id, const std::uint64_t key) -> void {
 		.parent_eid = current_eid(),
 		.tid = make_tid(),
 		.ts = system_clock::now<tick_step>(),
-		.key = key
+		.key = key,
 	});
 }
 
@@ -57,7 +57,7 @@ auto gse::trace::end_async(const id id, const std::uint64_t key) -> void {
 		.id = id,
 		.tid = make_tid(),
 		.ts = system_clock::now<tick_step>(),
-		.key = key
+		.key = key,
 	});
 }
 
@@ -75,7 +75,7 @@ auto gse::trace::mark(const id id) -> void {
 		.id = id,
 		.parent_eid = current_eid(),
 		.tid = make_tid(),
-		.ts = system_clock::now<tick_step>()
+		.ts = system_clock::now<tick_step>(),
 	});
 }
 
@@ -89,7 +89,7 @@ auto gse::trace::counter(const id id, const double value) -> void {
 		.id = id,
 		.tid = make_tid(),
 		.ts = system_clock::now<tick_step>(),
-		.value = value
+		.value = value,
 	});
 }
 
@@ -98,13 +98,7 @@ auto gse::trace::begin_async_at(const id id, const std::uint64_t key, const std:
 		return;
 	}
 
-	emit({
-		.type = event_type::async_begin,
-		.id = id,
-		.tid = tid,
-		.ts = ts,
-		.key = key
-	});
+	emit({ .type = event_type::async_begin, .id = id, .tid = tid, .ts = ts, .key = key });
 }
 
 auto gse::trace::end_async_at(const id id, const std::uint64_t key, const std::uint32_t tid, const time_t<std::uint64_t> ts) -> void {
@@ -112,13 +106,7 @@ auto gse::trace::end_async_at(const id id, const std::uint64_t key, const std::u
 		return;
 	}
 
-	emit({
-		.type = event_type::async_end,
-		.id = id,
-		.tid = tid,
-		.ts = ts,
-		.key = key
-	});
+	emit({ .type = event_type::async_end, .id = id, .tid = tid, .ts = ts, .key = key });
 }
 
 auto gse::trace::counter_at(const id id, const double value, const std::uint32_t tid, const time_t<std::uint64_t> ts) -> void {
@@ -126,13 +114,7 @@ auto gse::trace::counter_at(const id id, const double value, const std::uint32_t
 		return;
 	}
 
-	emit({
-		.type = event_type::counter,
-		.id = id,
-		.tid = tid,
-		.ts = ts,
-		.value = value
-	});
+	emit({ .type = event_type::counter, .id = id, .tid = tid, .ts = ts, .value = value });
 }
 
 auto gse::trace::register_virtual_thread(const std::uint32_t tid, const std::string_view name) -> void {
@@ -329,7 +311,7 @@ auto gse::trace::close_span(const id id, const std::uint64_t eid, const std::uin
 		.eid = eid,
 		.parent_eid = parent,
 		.tid = tid,
-		.ts = system_clock::now<tick_step>()
+		.ts = system_clock::now<tick_step>(),
 	});
 }
 
@@ -371,7 +353,7 @@ auto gse::trace::absorb_events(const std::span<const event> events) -> void {
 					.t1 = {},
 					.parent = e.parent_eid,
 					.opened_frame = build_frame_index,
-					.lexical = false
+					.lexical = false,
 				}
 			);
 			continue;
@@ -388,7 +370,7 @@ auto gse::trace::absorb_events(const std::span<const event> events) -> void {
 					.parent = e.parent_eid,
 					.opened_frame = build_frame_index,
 					.lexical = e.lexical,
-					.kind = e.kind
+					.kind = e.kind,
 				}
 			);
 			continue;
@@ -416,11 +398,7 @@ auto gse::trace::absorb_events(const std::span<const event> events) -> void {
 		auto info = it->second;
 		info.t1 = std::max(e.ts, info.t0);
 
-		closed_spans.push_back({
-			.eid = eid,
-			.info = info,
-			.open = false
-		});
+		closed_spans.push_back({ .eid = eid, .info = info, .open = false });
 
 		open_spans.erase(it);
 	}
@@ -435,9 +413,12 @@ auto gse::trace::evict_stale_open_spans() -> void {
 	);
 
 	abandoned_span_count.fetch_add(erased, std::memory_order_relaxed);
-	std::erase_if(open_async_spans, [](const auto& entry) {
-		return !open_spans.contains(entry.second);
-	});
+	std::erase_if(
+		open_async_spans,
+		[](const auto& entry) {
+			return !open_spans.contains(entry.second);
+		}
+	);
 }
 
 auto gse::trace::collect_frame_spans(std::vector<frame_span>& out) -> void {
@@ -446,11 +427,7 @@ auto gse::trace::collect_frame_spans(std::vector<frame_span>& out) -> void {
 	out.insert(out.end(), closed_spans.begin(), closed_spans.end());
 
 	for (const auto& [eid, info] : open_spans) {
-		out.push_back({
-			.eid = eid,
-			.info = info,
-			.open = true
-		});
+		out.push_back({ .eid = eid, .info = info, .open = true });
 	}
 
 	std::ranges::sort(out, {}, &frame_span::eid);
@@ -490,7 +467,7 @@ auto gse::trace::build_frame(frame_storage& fs) -> void {
 			.children_count = 0,
 			.open = sp.open,
 			.lexical = sp.info.lexical,
-			.kind = sp.info.kind
+			.kind = sp.info.kind,
 		});
 	}
 
@@ -546,10 +523,7 @@ auto gse::trace::compute_self_times(frame_storage& fs, std::vector<seg>& segs) -
 			const auto a = std::max(child.start, n.start);
 			const auto b = std::min(child.stop, n.stop);
 			if (b > a) {
-				segs.push_back({
-					.a = a,
-					.b = b
-				});
+				segs.push_back({ .a = a, .b = b });
 			}
 		}
 
@@ -580,7 +554,8 @@ auto gse::trace::compute_self_times(frame_storage& fs, std::vector<seg>& segs) -
 	}
 }
 
-gse::trace::open_span::open_span(const id id, const std::uint64_t parent) : m_id(id), m_parent(parent < first_span_eid ? 0 : parent) {
+gse::trace::open_span::open_span(const id id, const std::uint64_t parent)
+	: m_id(id), m_parent(parent < first_span_eid ? 0 : parent) {
 	if (paused() || !m_id.exists()) {
 		return;
 	}
@@ -594,7 +569,7 @@ gse::trace::open_span::open_span(const id id, const std::uint64_t parent) : m_id
 		.eid = m_eid,
 		.parent_eid = m_parent,
 		.tid = m_tid,
-		.ts = system_clock::now<tick_step>()
+		.ts = system_clock::now<tick_step>(),
 	});
 }
 
@@ -602,7 +577,8 @@ gse::trace::open_span::~open_span() {
 	close();
 }
 
-gse::trace::open_span::open_span(open_span&& other) noexcept : m_id(other.m_id), m_eid(other.m_eid), m_parent(other.m_parent), m_tid(other.m_tid) {
+gse::trace::open_span::open_span(open_span&& other) noexcept
+	: m_id(other.m_id), m_eid(other.m_eid), m_parent(other.m_parent), m_tid(other.m_tid) {
 	other.m_eid = 0;
 }
 
@@ -673,7 +649,7 @@ auto gse::trace::scope_guard::enter(std::uint64_t parent) -> void {
 		.tid = m_tid,
 		.ts = system_clock::now<tick_step>(),
 		.lexical = true,
-		.kind = m_kind
+		.kind = m_kind,
 	});
 
 	tls.stack.push_back(m_eid);

@@ -82,8 +82,6 @@ export namespace gse::vbd {
 		std::uint32_t feature_side_shift = gse::feature_side_shift;
 		std::uint32_t feature_index_shift = gse::feature_index_shift;
 		std::uint32_t feature_type_shift = gse::feature_type_shift;
-		std::uint32_t sat_axis_face = 0;
-		std::uint32_t sat_axis_cross = 1;
 		std::uint32_t shape_box = 0;
 		std::uint32_t shape_sphere = 1;
 		std::uint32_t shape_capsule = 2;
@@ -299,6 +297,7 @@ export namespace gse::vbd {
 		std::uint32_t body_index = 0;
 
 		vec3<velocity> delta_velocity;
+		vec3<angular_velocity> delta_angular_velocity;
 	};
 
 	struct [[= shaders::shader_struct]] joint_constraint {

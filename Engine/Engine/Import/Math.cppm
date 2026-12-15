@@ -2,26 +2,26 @@ export module gse.math;
 
 import std;
 
+export import :circle;
 export import :dimension;
+export import :easing;
 export import :libm;
 export import :matrix;
 export import :matrix_math;
+export import :matrix_types;
+export import :mixed_mat;
+export import :mixed_vec;
 export import :primitive_math_shared;
+export import :quant;
 export import :quat;
 export import :quat_math;
-export import :quant;
 export import :rectangle;
-export import :circle;
 export import :segment;
 export import :simd;
 export import :units;
 export import :vector;
-export import :vector_parse;
 export import :vector_math;
-export import :mixed_vec;
-export import :mixed_mat;
-export import :matrix_types;
-export import :easing;
+export import :vector_parse;
 
 export namespace gse {
 	using rectf = rect_t<vec2f>;
@@ -47,7 +47,6 @@ export namespace gse {
 	auto random_value(
 		const NumberType& max
 	) -> NumberType;
-
 }
 
 namespace gse {

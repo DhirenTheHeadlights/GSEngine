@@ -100,7 +100,7 @@ auto gse::ide::agent::facts_of(const data& d, const session& s) -> chrome_facts 
 		.state = state_of(d, s),
 		.steps = phase_timeline(s),
 		.status = status_label(d, s),
-		.failure = s.info.failure,
+		.failure = s.info.failure.value_or(std::string{}),
 		.findings = held ? s.gate->findings : 0,
 		.plan_steps = held ? std::span<const build_inbox::plan_step>(s.gate->steps) : std::span<const build_inbox::plan_step>{},
 		.plan_summary = gate_summary(s),
@@ -110,7 +110,7 @@ auto gse::ide::agent::facts_of(const data& d, const session& s) -> chrome_facts 
 		.busy = busy,
 		.gate_held = held,
 		.stale = s.stale,
-		.failed = !s.blame.empty() || !s.info.failure.empty(),
+		.failed = !s.blame.empty() || s.info.failure,
 		.summary_ready = summary_ready(s),
 	};
 
@@ -160,8 +160,15 @@ auto gse::ide::agent::facts_of(const data& d, const session& s) -> chrome_facts 
 	return facts;
 }
 
+auto gse::ide::agent::discussed_gate(const session& s) -> bool {
+	if (!s.gate) {
+		return false;
+	}
+	return s.gate->from == task_phase::scope || (s.gate->from == task_phase::steer && s.gate->verdict == goal_verdict::escalate);
+}
+
 auto gse::ide::agent::followup_of(const session& s) -> std::optional<std::uint32_t> {
-	if (!s.gate || s.gate->from != task_phase::scope || gate_approved(s) || (s.gate->steps.empty() && s.gate->summary.empty())) {
+	if (!discussed_gate(s) || gate_approved(s) || (s.gate->steps.empty() && s.gate->summary.empty())) {
 		return std::nullopt;
 	}
 	if (!std::ranges::contains(s.rows | std::views::drop(s.gate->first_row), row_kind::user, &transcript_row::kind)) {
@@ -171,7 +178,7 @@ auto gse::ide::agent::followup_of(const session& s) -> std::optional<std::uint32
 }
 
 auto gse::ide::agent::gate_summary(const session& s) -> std::string_view {
-	return s.gate && s.gate->from == task_phase::scope ? std::string_view(s.gate->summary) : std::string_view{};
+	return discussed_gate(s) ? std::string_view(s.gate->summary) : std::string_view{};
 }
 
 auto gse::ide::agent::scope_pages(const std::string_view summary, const std::size_t steps) -> std::vector<summary_page> {
@@ -347,26 +354,38 @@ auto gse::ide::agent::summary_ready(const session& s) -> bool {
 	return has_content(std::nullopt) || std::ranges::any_of(std::views::iota(std::uint32_t{ 1 }, std::max(count, std::uint32_t{ 1 })), has_content);
 }
 
-auto gse::ide::agent::fresh_page(const summary_page& page, const std::int64_t since) -> bool {
-	return since > 0 && page.run && page.run->started > since;
+auto gse::ide::agent::fresh_page(const summary_page& page, const std::optional<std::int64_t> since) -> bool {
+	return since && page.run && page.run->started > *since;
 }
 
-auto gse::ide::agent::since_of(const session& s, const std::int64_t since, const std::int64_t until) -> since_digest {
-	since_digest out{ .since = since };
-	if (since <= 0) {
-		return out;
+auto gse::ide::agent::since_for(const session& s) -> since_digest {
+	if (s.visit) {
+		return since_of(s, s.visit->unseen_since, s.visit->entered);
 	}
+	return since_of(s, last_seen(s), std::nullopt);
+}
+
+auto gse::ide::agent::last_seen(const session& s) -> std::optional<std::int64_t> {
+	return s.seen > 0 ? std::optional(s.seen) : std::nullopt;
+}
+
+auto gse::ide::agent::since_of(const session& s, const std::optional<std::int64_t> anchor, const std::optional<std::int64_t> until) -> since_digest {
+	if (!anchor) {
+		return {};
+	}
+	const std::int64_t since = *anchor;
+	since_digest out{ .since = since };
 	const auto unseen = [since](const phase_run& run) {
 		return run.started > since;
 	};
 	const auto away = [since, until](const std::int64_t stamp) {
-		return stamp > since && (until <= 0 || stamp <= until);
+		return stamp > since && (!until || stamp <= *until);
 	};
 	out.stages = static_cast<std::size_t>(std::ranges::count_if(s.runs, [&](const phase_run& run) { return away(run.started); }));
 	out.verdicts = static_cast<std::size_t>(std::ranges::count_if(s.runs, [&](const phase_run& run) {
 		return away(run.started) && run.phase == task_phase::steer && run.verdict;
 	}));
-	const bool open_question = s.question && !s.question->answered;
+	const bool open_question = awaiting_answer(s);
 	for (const transcript_row& row : s.rows | std::views::filter([&](const transcript_row& r) { return away(r.stamped); })) {
 		out.questions = row.kind == row_kind::question && open_question ? 1 : out.questions;
 		out.failures += row.kind == row_kind::failure ? 1 : 0;
@@ -729,7 +748,7 @@ auto gse::ide::agent::plan_from(const chrome_facts& facts) -> chrome_plan {
 		.fork_allowed = !facts.busy,
 		.summary_ready = facts.summary_ready,
 		.toggle_shown = facts.summary_ready,
-		.transcript_on_send = phased && facts.phase != task_phase::scope && facts.phase != task_phase::settled,
+		.transcript_on_send = phased && facts.phase != task_phase::settled && (facts.phase != task_phase::scope || !facts.gate_held),
 		.tab = {
 			.dirty = state.waits || facts.gate_held,
 			.busy = facts.busy,
@@ -759,6 +778,14 @@ auto gse::ide::agent::plan_from(const chrome_facts& facts) -> chrome_plan {
 		plan.footer += plan.footer.empty() ? "broke " + facts.blame : " · broke " + facts.blame;
 	}
 
+	if (facts.gate_held) {
+		plan.plan_shown = !facts.plan_steps.empty() || !facts.plan_summary.empty();
+		plan.plan_steps = facts.plan_steps;
+		plan.plan_summary = facts.plan_summary;
+		plan.plan_split = plan.plan_shown && facts.followup_row.has_value();
+		plan.followup_row = facts.followup_row.value_or(0);
+	}
+
 	if (facts.state == agent_state::awaiting_answer) {
 		plan.action = chrome_action::answer;
 		plan.action_label = answer_label;
@@ -766,11 +793,6 @@ auto gse::ide::agent::plan_from(const chrome_facts& facts) -> chrome_plan {
 	else if (facts.gate_held) {
 		plan.action = chrome_action::approve;
 		plan.action_label = facts.gate_action;
-		plan.plan_shown = !facts.plan_steps.empty() || !facts.plan_summary.empty();
-		plan.plan_steps = facts.plan_steps;
-		plan.plan_summary = facts.plan_summary;
-		plan.plan_split = plan.plan_shown && facts.followup_row.has_value();
-		plan.followup_row = facts.followup_row.value_or(0);
 	}
 	else {
 		plan.action = chrome_action::stop;
@@ -855,14 +877,18 @@ auto gse::ide::agent::plan_chrome(const data& d, const session& s) -> chrome_pla
 	return plan_from(facts_of(d, s));
 }
 
-auto gse::ide::agent::entry_mode(const chrome_plan& plan, const transcript_mode mode, const bool sent_transcript, const bool entering) -> transcript_mode {
-	if (plan.action == chrome_action::approve && plan.summary_ready && (entering || sent_transcript)) {
+auto gse::ide::agent::entry_mode(const chrome_plan& plan, const transcript_mode chosen) -> transcript_mode {
+	if (plan.action == chrome_action::approve && plan.summary_ready) {
 		return transcript_mode::summary;
 	}
-	if (entering && sent_transcript) {
-		return transcript_mode::summary;
+	return chosen;
+}
+
+auto gse::ide::agent::view_of(const session& s, const bool ready) -> transcript_mode {
+	if (s.chosen_view == transcript_mode::summary && (!ready || (s.visit && s.visit->send_switched))) {
+		return transcript_mode::transcript;
 	}
-	return mode;
+	return s.chosen_view;
 }
 
 auto gse::ide::agent::excluded_by(const chat_kind kind, const bool goal, const task_phase phase, const agent_state state) -> std::string_view {
@@ -1176,7 +1202,11 @@ auto gse::ide::agent::draw_chrome_gallery(const canvas_frame& frame, const drawa
 	held.summary_ready = true;
 	held.plan_summary = gallery_plan_summary;
 	const chrome_plan held_plan = plan_from(held);
-	draw_cell(std::format("view \xC2\xB7 gate held, transcript chosen mid-visit \xC2\xB7 {}, approve in the input row", enum_to_string(entry_mode(held_plan, transcript_mode::transcript, false, false))), held_plan);
+	const session picked{
+		.chosen_view = transcript_mode::transcript,
+		.visit = chat_visit{},
+	};
+	draw_cell(std::format("view \xC2\xB7 gate held, transcript chosen mid-visit \xC2\xB7 {}, approve in the input row", enum_to_string(view_of(picked, held_plan.summary_ready))), held_plan);
 
 	const auto stage_page = [](const session& chat, const task_phase stage) {
 		const lifecycle life = lifecycle_at(chat, std::nullopt);
@@ -1475,6 +1505,9 @@ auto gse::ide::agent::draw_chrome_gallery(const canvas_frame& frame, const drawa
 	plan_cell("split \xC2\xB7 gate held, no follow-up", gated, pages, 1, {}, {}, std::nullopt);
 	plan_cell("split \xC2\xB7 followed up, steps", split, pages, 1, {}, {}, std::nullopt);
 	plan_cell("split \xC2\xB7 followed up, summary", split, pages, 0, {}, {}, std::nullopt);
+	chrome_facts escalated = followed;
+	escalated.plan_steps = {};
+	plan_cell("split \xC2\xB7 escalated goal, followed up", plan_from(escalated), unstepped, 0, {}, {}, std::nullopt);
 	plan_cell("apply \xC2\xB7 unreported", approved, pages, page_of(page_kind::changes), unreported, edits, std::nullopt);
 	plan_cell("apply \xC2\xB7 mid-way, current step", approved, pages, page_of(page_kind::changes), attributed, edits, std::nullopt);
 	plan_cell("apply \xC2\xB7 ended, partial marks", approved, pages, page_of(page_kind::changes), progress_of(sample.size(), midway, edits, true), edits, std::nullopt);
@@ -1492,7 +1525,7 @@ auto gse::ide::agent::draw_chrome_gallery(const canvas_frame& frame, const drawa
 	goal_scoped.plan_steps = sample;
 	goal_scoped.summary_ready = true;
 	const chrome_plan goal_gated = plan_from(goal_scoped);
-	plan_cell(std::format("opening \xC2\xB7 goal scope held, entered in transcript \xC2\xB7 {}", enum_to_string(entry_mode(goal_gated, transcript_mode::transcript, false, true))), goal_gated, pages, 0, {}, {}, std::nullopt);
+	plan_cell(std::format("opening \xC2\xB7 goal scope held, entered in transcript \xC2\xB7 {}", enum_to_string(entry_mode(goal_gated, transcript_mode::transcript))), goal_gated, pages, 0, {}, {}, std::nullopt);
 
 	const review_loop clean{ .cycles = { { .found = gallery_review_clean, .reviewed = true } } };
 	const review_loop revised{ .cycles = {

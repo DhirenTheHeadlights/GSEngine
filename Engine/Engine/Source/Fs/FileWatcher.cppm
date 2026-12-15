@@ -100,6 +100,8 @@ export namespace gse {
 
 		auto destroy_completion_port() -> void;
 
-		auto poll_locked() -> std::size_t;
+		auto poll_locked(
+			std::unique_lock<std::mutex>& lock
+		) -> std::size_t;
 	};
 }

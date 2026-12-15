@@ -862,22 +862,21 @@ auto gse::audio::write_sink(const data& d) -> void {
 	}
 
 	const auto& [path, samples] = d.sink;
-	if (path.empty()) {
-		log::println(log::level::error, log::category::general, "audio: offline render mixed {} frames but no sink was named, so no WAV was written", samples.size() / output_channels);
-		return;
-	}
-
-	const auto written = write_wav(path, samples, { .channels = output_channels, .frame_rate = output_frame_rate });
-	if (!written) {
-		log::println(log::level::error, log::category::general, "audio: offline render could not write {}: {}", path.generic_display_string(), written.error());
-		return;
+	std::string destination = "no WAV (none requested)";
+	if (!path.empty()) {
+		const auto written = write_wav(path, samples, { .channels = output_channels, .frame_rate = output_frame_rate });
+		if (!written) {
+			log::println(log::level::error, log::category::general, "audio: offline render could not write {}: {}", path.generic_display_string(), written.error());
+			return;
+		}
+		destination = std::format("wrote {}", path.generic_display_string());
 	}
 
 	const std::string_view bytes(reinterpret_cast<const char*>(samples.data()), samples.size() * sizeof(float));
 	log::println(
 		log::category::general,
-		"audio: offline render wrote {}, {} frames, sample hash {:#018x}, {} voices started, peak {} voices",
-		path.generic_display_string(),
+		"audio: offline render {}, {} frames, sample hash {:#018x}, {} voices started, peak {} voices",
+		destination,
 		samples.size() / output_channels,
 		stable_id(bytes),
 		d.voices_started,

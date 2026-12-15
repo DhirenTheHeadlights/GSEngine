@@ -1,21 +1,20 @@
 module gse.graphics:font_compiler_impl;
 
-import std;
-
-import gse.os;
-import gse.config;
-import gse.assets;
-import gse.gpu;
 import gse.assert;
-import gse.log;
-import gse.core;
-import gse.containers;
-import gse.time;
+import gse.assets;
 import gse.concurrency;
+import gse.config;
+import gse.containers;
+import gse.core;
 import gse.diag;
 import gse.ecs;
 import gse.freetype;
+import gse.gpu;
+import gse.log;
 import gse.msdfgen;
+import gse.os;
+import gse.time;
+import std;
 
 import :font;
 import :font_compiler;
@@ -30,7 +29,12 @@ auto gse::bake(const std::filesystem::path& src, font::baked& out) -> bool {
 	FT_Face ft_face;
 	const std::string source_path = src.native_encoded_string();
 	if (FT_New_Face(ft_lib, source_path.c_str(), 0, &ft_face)) {
-		log::println(log::level::error, log::category::assets, "Failed to load font face from '{}'", src.generic_display_string());
+		log::println(
+			log::level::error,
+			log::category::assets,
+			"Failed to load font face from '{}'",
+			src.generic_display_string()
+		);
 		FT_Done_FreeType(ft_lib);
 		return false;
 	}
@@ -38,7 +42,12 @@ auto gse::bake(const std::filesystem::path& src, font::baked& out) -> bool {
 	msdfgen::FreetypeHandle* ft_handle = msdfgen::initializeFreetype();
 	msdfgen::FontHandle* font_handle = loadFont(ft_handle, source_path.c_str());
 	if (!font_handle) {
-		log::println(log::level::error, log::category::assets, "Failed to load font into msdfgen: {}", src.generic_display_string());
+		log::println(
+			log::level::error,
+			log::category::assets,
+			"Failed to load font into msdfgen: {}",
+			src.generic_display_string()
+		);
 		FT_Done_Face(ft_face);
 		FT_Done_FreeType(ft_lib);
 		msdfgen::deinitializeFreetype(ft_handle);
@@ -62,9 +71,13 @@ auto gse::bake(const std::filesystem::path& src, font::baked& out) -> bool {
 
 	std::vector<char32_t> codepoints;
 	codepoints.reserve(requested.size());
-	std::ranges::copy_if(requested, std::back_inserter(codepoints), [ft_face](const char32_t cp) {
-		return FT_Get_Char_Index(ft_face, static_cast<FT_UInt>(cp)) != 0;
-	});
+	std::ranges::copy_if(
+		requested,
+		std::back_inserter(codepoints),
+		[ft_face](const char32_t cp) {
+			return FT_Get_Char_Index(ft_face, static_cast<FT_UInt>(cp)) != 0;
+		}
+	);
 
 	const int glyph_count = static_cast<int>(codepoints.size());
 	constexpr int cell = 192;
@@ -101,18 +114,21 @@ auto gse::bake(const std::filesystem::path& src, font::baked& out) -> bool {
 		const int cell_x = col * cell;
 		const int cell_y = row * cell;
 
-		FT_Load_Glyph(ft_face, FT_Get_Char_Index(ft_face, static_cast<FT_UInt>(cp)), freetype_load_no_scale);
+		FT_Load_Glyph(
+			ft_face,
+			FT_Get_Char_Index(ft_face, static_cast<FT_UInt>(cp)),
+			freetype_load_no_scale
+		);
 		const FT_GlyphSlot ft_glyph = ft_face->glyph;
 		const float x_advance_em = static_cast<float>(ft_glyph->advance.x / units_per_em);
 		const auto ft_index = FT_Get_Char_Index(ft_face, static_cast<FT_UInt>(cp));
 
 		msdfgen::Shape shape;
-		const bool loaded =
-			msdfgen::loadGlyph(
-				shape,
-				font_handle,
-				static_cast<msdfgen::unicode_t>(cp),
-				msdfgen_consts::em_normalized
+		const bool loaded = msdfgen::loadGlyph(
+			shape,
+			font_handle,
+			static_cast<msdfgen::unicode_t>(cp),
+			msdfgen_consts::em_normalized
 			);
 
 		bool has_geometry = loaded && !shape.contours.empty();
@@ -197,7 +213,9 @@ auto gse::bake(const std::filesystem::path& src, font::baked& out) -> bool {
 				const std::size_t idx = (static_cast<std::size_t>(atlas_y) * atlas_width + atlas_x) * channels;
 				const auto* px = mtsdf(x, y);
 				for (std::uint32_t channel = 0; channel < channels; ++channel) {
-					atlas_data[idx + channel] = static_cast<std::byte>(std::clamp(px[channel], 0.f, 1.f) * 255.f);
+					atlas_data[idx + channel] = static_cast<std::byte>(
+						std::clamp(px[channel], 0.f, 1.f) * 255.f
+					);
 				}
 			}
 		}
@@ -254,7 +272,13 @@ auto gse::bake(const std::filesystem::path& src, font::baked& out) -> bool {
 				continue;
 			}
 			FT_Vector value{};
-			FT_Get_Kerning(ft_face, previous.ft_glyph_index(), next.ft_glyph_index(), freetype_kerning_unscaled, &value);
+			FT_Get_Kerning(
+				ft_face,
+				previous.ft_glyph_index(),
+				next.ft_glyph_index(),
+				freetype_kerning_unscaled,
+				&value
+			);
 			const float normalized = static_cast<float>(value.x) / static_cast<float>(units_per_em);
 			if (normalized != 0.0f) {
 				const std::uint64_t key = (static_cast<std::uint64_t>(previous.ft_glyph_index()) << 32) | next.ft_glyph_index();

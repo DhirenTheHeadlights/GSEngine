@@ -1,19 +1,18 @@
 export module gse.graphics:graph_canvas_widget;
 
-import std;
-
-import gse.os;
 import gse.assets;
 import gse.core;
 import gse.math;
+import gse.os;
+import std;
 
 import :font;
-import :ui_renderer;
-import :styles;
-import :types;
 import :ids;
 import :interaction;
+import :styles;
 import :surface_paint;
+import :types;
+import :ui_renderer;
 import :widget_skin;
 
 export namespace gse::gui {
@@ -80,17 +79,11 @@ auto gse::gui::graph_canvas::draw(const draw_context& ctx, params p, id& hot, id
 	});
 
 	const auto draw_seg = [&](const vec2f a, const vec2f b, const vec4f color, const float thick) {
-		const segment_t<vec2f> s{
-			.start = a,
-			.end = b,
-		};
+		const segment_t<vec2f> s{ .start = a, .end = b };
 		const vec2f mid = s.midpoint();
 		const vec2f hs{ s.length() * 0.5f + thick, thick };
 		ctx.queue_sprite({
-			.rect = rectf({
-				.min = mid - hs,
-				.max = mid + hs,
-			}),
+			.rect = rectf({ .min = mid - hs, .max = mid + hs }),
 			.color = color,
 			.texture = ctx.blank_texture,
 			.clip_rect = clip,
@@ -107,7 +100,10 @@ auto gse::gui::graph_canvas::draw(const draw_context& ctx, params p, id& hot, id
 	for (const group& g : p.groups) {
 		const id gid = ids::make_from_key(g.key);
 		const float header_h = std::min(g.rect.height(), label_font + 8.f);
-		const rectf header = rectf::from_position_size({ g.rect.left(), g.rect.top() }, { g.rect.width(), header_h });
+		const rectf header = rectf::from_position_size(
+			{ g.rect.left(), g.rect.top() },
+			{ g.rect.width(), header_h }
+		);
 		const bool hovered = p.area.contains(mouse) && ctx.hovers(header);
 		const bool pressed = hovered && ctx.mouse_pressed_for(header);
 		interaction::mark_hot(hot, gid, hovered);
@@ -142,10 +138,7 @@ auto gse::gui::graph_canvas::draw(const draw_context& ctx, params p, id& hot, id
 	for (const edge& e : p.edges) {
 		draw_seg(e.from, e.to, e.color, 1.0f);
 		const vec2f delta = e.to - e.from;
-		const segment_t<vec2f> segment{
-			.start = e.from,
-			.end = e.to,
-		};
+		const segment_t<vec2f> segment{ .start = e.from, .end = e.to };
 		const float len = segment.length();
 		if (len > 3.f) {
 			const vec2f u = delta * (1.f / len);
@@ -165,7 +158,10 @@ auto gse::gui::graph_canvas::draw(const draw_context& ctx, params p, id& hot, id
 		const vec2f mid = (e.from + e.to) * 0.5f;
 		const float tw = fnt_view->width(e.label, edge_font);
 		const float th = fnt_view->line_height(edge_font);
-		const rectf pill = rectf::from_position_size({ mid.x() - tw * 0.5f - 4.f, mid.y() + th * 0.5f + 1.f }, { tw + 8.f, th + 2.f });
+		const rectf pill = rectf::from_position_size(
+			{ mid.x() - tw * 0.5f - 4.f, mid.y() + th * 0.5f + 1.f },
+			{ tw + 8.f, th + 2.f }
+		);
 		ctx.queue_sprite({
 			.rect = pill,
 			.color = { p.background.x(), p.background.y(), p.background.z(), 0.85f },
@@ -206,9 +202,7 @@ auto gse::gui::graph_canvas::draw(const draw_context& ctx, params p, id& hot, id
 		surface node_surface = ctx.style.graph_node;
 		node_surface.fill = fill;
 
-		draw::fill_surface(ctx, n.rect, node_surface, {
-			.clip_rect = clip,
-		});
+		draw::fill_surface(ctx, n.rect, node_surface, { .clip_rect = clip });
 
 		const rectf label_clip = rectf({
 			.min = { std::max(n.rect.left(), clip.left()), std::max(n.rect.bottom(), clip.bottom()) },
@@ -216,12 +210,8 @@ auto gse::gui::graph_canvas::draw(const draw_context& ctx, params p, id& hot, id
 		});
 		const float fill_alpha = std::clamp(fill.w(), 0.f, 1.f);
 		const float behind = 1.f - fill_alpha;
-		const float luminance = 0.2126f * (fill.x() * fill_alpha + p.background.x() * behind)
-			+ 0.7152f * (fill.y() * fill_alpha + p.background.y() * behind)
-			+ 0.0722f * (fill.z() * fill_alpha + p.background.z() * behind);
-		const vec4f label_color = luminance > 0.30f
-			? vec4f{ 0.05f, 0.06f, 0.09f, 1.f }
-			: vec4f{ 0.94f, 0.95f, 0.98f, 1.f };
+		const float luminance = 0.2126f * (fill.x() * fill_alpha + p.background.x() * behind) + 0.7152f * (fill.y() * fill_alpha + p.background.y() * behind) + 0.0722f * (fill.z() * fill_alpha + p.background.z() * behind);
+		const vec4f label_color = luminance > 0.30f ? vec4f{ 0.05f, 0.06f, 0.09f, 1.f } : vec4f{ 0.94f, 0.95f, 0.98f, 1.f };
 		ctx.queue_text({
 			.font = fnt,
 			.text = n.label,

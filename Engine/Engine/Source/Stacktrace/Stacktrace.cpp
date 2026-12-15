@@ -22,10 +22,22 @@ auto gse::clean_symbol(std::string symbol) -> std::string {
 		}
 	};
 
-	replace_all("std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >", "std::string");
-	replace_all("std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char>>", "std::string");
-	replace_all("std::basic_string<char, std::char_traits<char>, std::allocator<char> >", "std::string");
-	replace_all("std::basic_string<char, std::char_traits<char>, std::allocator<char>>", "std::string");
+	replace_all(
+		"std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >",
+		"std::string"
+	);
+	replace_all(
+		"std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char>>",
+		"std::string"
+	);
+	replace_all(
+		"std::basic_string<char, std::char_traits<char>, std::allocator<char> >",
+		"std::string"
+	);
+	replace_all(
+		"std::basic_string<char, std::char_traits<char>, std::allocator<char>>",
+		"std::string"
+	);
 	replace_all("std::basic_string_view<char, std::char_traits<char> >", "std::string_view");
 	replace_all("std::basic_string_view<char, std::char_traits<char>>", "std::string_view");
 	replace_all("[abi:cxx11]", "");

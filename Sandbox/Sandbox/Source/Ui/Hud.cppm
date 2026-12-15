@@ -19,7 +19,7 @@ export namespace sandbox::hud {
 		gse::channel_write<gse::gui::hud_content, gse::reset_active_scene_request> ui_out,
 		gse::shared_view<gse::actions::data> actions_d,
 		gse::shared_view<gse::gui::data> gui_d,
-		gse::shared_view<gse::window::data> window_d,
+		std::optional<gse::shared_view<gse::window::data>> window_d,
 		gse::shared_view<gse::world_system::data> world_d,
 		gse::shared_view<crosshair::data> crosshair_d,
 		std::optional<gse::shared_view<gse::renderer::capture::data>> capture_d
@@ -95,7 +95,7 @@ auto sandbox::hud::hud_resettable(const gse::shared_view<gse::world_system::data
 	return world_s.active_scene.has_value() && !world_s.networked;
 }
 
-auto sandbox::hud::run(gse::context& ctx, data& d, const gse::channel_write<gse::gui::hud_content, gse::reset_active_scene_request> ui_out, const gse::shared_view<gse::actions::data> actions_d, const gse::shared_view<gse::gui::data> gui_d, const gse::shared_view<gse::window::data> window_d, const gse::shared_view<gse::world_system::data> world_d, const gse::shared_view<crosshair::data> crosshair_d, const std::optional<gse::shared_view<gse::renderer::capture::data>> capture_d) -> gse::async::task<> {
+auto sandbox::hud::run(gse::context& ctx, data& d, const gse::channel_write<gse::gui::hud_content, gse::reset_active_scene_request> ui_out, const gse::shared_view<gse::actions::data> actions_d, const gse::shared_view<gse::gui::data> gui_d, const std::optional<gse::shared_view<gse::window::data>> window_d, const gse::shared_view<gse::world_system::data> world_d, const gse::shared_view<crosshair::data> crosshair_d, const std::optional<gse::shared_view<gse::renderer::capture::data>> capture_d) -> gse::async::task<> {
 	const bool resettable = hud_resettable(world_d);
 	const bool recording = capture_d && (*capture_d).recording && (*capture_d).recording->active.load();
 
@@ -139,7 +139,7 @@ auto sandbox::hud::run(gse::context& ctx, data& d, const gse::channel_write<gse:
 		},
 	});
 
-	if (recording && window_d.primary.shown) {
+	if (recording && (!window_d || window_d->primary.shown)) {
 		ui_out.push<gse::gui::hud_content>({
 			.name = "sandbox.recording",
 			.build = [](gse::gui::builder& ui) {

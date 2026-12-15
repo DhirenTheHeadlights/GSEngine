@@ -1,13 +1,12 @@
 module gse.graphics:mountain_ring_impl;
 
+import gse.math;
 import std;
 
 import :material;
 import :mesh;
 import :mountain_ring;
 import :primitive_specs;
-
-import gse.math;
 
 namespace gse {
 	auto mountain_ring_hash(
@@ -154,7 +153,12 @@ auto gse::build_mountain_ring_meshes(const mountain_ring_shape& shape) -> std::v
 		const angle theta = degrees(360.0f) * around;
 		const float cos_theta = cos(theta);
 		const float sin_theta = sin(theta);
-		const float massif = mountain_ring_noise(around * static_cast<float>(massif_cells), 0.5f, massif_cells, shape.seed + 613u);
+		const float massif = mountain_ring_noise(
+			around * static_cast<float>(massif_cells),
+			0.5f,
+			massif_cells,
+			shape.seed + 613u
+		);
 		const float massif_scale = (1.0f - massif_depth) + massif_depth * massif;
 
 		for (const auto j : std::views::iota(0u, stride)) {
@@ -162,7 +166,13 @@ auto gse::build_mountain_ring_meshes(const mountain_ring_shape& shape) -> std::v
 			const length radius = shape.inner_radius + span * across;
 			const angle sweep = degrees(180.0f) * across;
 			const float falloff = std::pow(sin(sweep), 0.8f);
-			const float ridge = mountain_ring_ridge(around * static_cast<float>(cells), across * static_cast<float>(radial_cells), cells, shape.seed, octaves);
+			const float ridge = mountain_ring_ridge(
+				around * static_cast<float>(cells),
+				across * static_cast<float>(radial_cells),
+				cells,
+				shape.seed,
+				octaves
+			);
 			const float relief = ridge_base + (1.0f - ridge_base) * ridge;
 			const float rise = falloff * relief * massif_scale;
 			const length height = shape.peak_height * rise;
@@ -212,7 +222,12 @@ auto gse::build_mountain_ring_meshes(const mountain_ring_shape& shape) -> std::v
 
 	for (std::size_t v = 0; v < vertices.size(); ++v) {
 		const float length_of = magnitude(accumulated[v]);
-		vertices[v].normal = length_of > 0.0f ? accumulated[v] / length_of : vec3f(0.0f, 1.0f, 0.0f);
+		if (length_of > 0.0f) {
+			vertices[v].normal = accumulated[v] / length_of;
+		}
+		else {
+			vertices[v].normal = vec3f(0.0f, 1.0f, 0.0f);
+		}
 	}
 
 	const float snow_line = std::clamp(shape.snow_line, 0.0f, 1.0f);

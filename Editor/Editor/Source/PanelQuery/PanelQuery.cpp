@@ -33,7 +33,11 @@ auto gse::ide::field(std::vector<std::string>& out, const std::string_view key, 
 
 auto gse::ide::count(std::vector<std::string>& out, const std::string_view key, const std::size_t value) -> void {
 	const std::string opened = std::format("section {}", key);
-	assert(std::ranges::find(out, opened) == out.end(), "panel report emits '{}' as both a report-level count and a section; the flat grammar resolves that by overwrite, so one of them would silently never reach the agent", key);
+	assert(
+		std::ranges::find(out, opened) == out.end(),
+		"panel report emits '{}' as both a report-level count and a section; the flat grammar resolves that by overwrite, so one of them would silently never reach the agent",
+		key
+	);
 
 	out.push_back(std::format("count {} {}", key, value));
 }
@@ -45,10 +49,12 @@ auto gse::ide::section(std::vector<std::string>& out, const std::string_view nam
 
 	bool report_level = true;
 	for (const std::string& line : out) {
-		const bool collides = line == opened
-			|| line.starts_with(scalar_count)
-			|| (report_level && line.starts_with(scalar_field));
-		assert(!collides, "panel report emits '{}' as both a section and a report-level key; the flat grammar resolves that by overwrite, so one of them would silently never reach the agent", name);
+		const bool collides = line == opened || line.starts_with(scalar_count) || (report_level && line.starts_with(scalar_field));
+		assert(
+			!collides,
+			"panel report emits '{}' as both a section and a report-level key; the flat grammar resolves that by overwrite, so one of them would silently never reach the agent",
+			name
+		);
 		report_level = report_level && !line.starts_with("section ");
 	}
 
@@ -139,13 +145,22 @@ auto gse::ide::report_for(const std::string_view name) -> const panel_report* {
 	}
 
 	const auto equal_fold = [](const std::string_view lhs, const std::string_view rhs) {
-		return std::ranges::equal(lhs, rhs, [](const char a, const char b) {
-			return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
-		});
+		return std::ranges::equal(
+			lhs,
+			rhs,
+			[](const char a, const char b) {
+				return std::tolower(static_cast<unsigned char>(a)) == std::tolower(
+					static_cast<unsigned char>(b)
+				);
+			}
+		);
 	};
-	const auto folded = std::ranges::find_if(table, [name, &equal_fold](const panel_report& entry) {
-		return equal_fold(entry.name, name);
-	});
+	const auto folded = std::ranges::find_if(
+		table,
+		[name, &equal_fold](const panel_report& entry) {
+			return equal_fold(entry.name, name);
+		}
+	);
 	return folded != table.end() ? &*folded : nullptr;
 }
 
@@ -163,9 +178,7 @@ auto gse::ide::panel_visibility(const panel_sources& src, const panel_report& en
 	for (const dock_view& view : src.app.views) {
 		if (contains_panel(view.tree, desc->id)) {
 			const dock_node* leaf = view.tree.nodes.try_get(find_leaf(view.tree, desc->id));
-			const bool active = leaf
-				&& leaf->active_panel < leaf->panels.size()
-				&& leaf->panels[leaf->active_panel] == desc->id;
+			const bool active = leaf && leaf->active_panel < leaf->panels.size() && leaf->panels[leaf->active_panel] == desc->id;
 			return active ? "visible" : "behind_tab";
 		}
 	}
@@ -268,7 +281,10 @@ auto gse::ide::write_code(const panel_sources& src, const std::uint32_t rows, st
 }
 
 auto gse::ide::write_problems(const panel_sources& src, const std::uint32_t rows, std::vector<std::string>& out) -> void {
-	const std::vector<problem_row> collected = collect_problems(src.workspace.problems, src.workspace.ws);
+	const std::vector<problem_row> collected = collect_problems(
+		src.workspace.problems,
+		src.workspace.ws
+	);
 
 	field(out, "show_errors", src.workspace.problems.show_errors ? "1" : "0");
 	field(out, "show_warnings", src.workspace.problems.show_warnings ? "1" : "0");
@@ -375,6 +391,9 @@ auto gse::ide::write_source_control(const panel_sources& src, const std::uint32_
 	}
 	if (!src.workspace.source_control.sync_root.empty()) {
 		field(out, "syncing", src.workspace.source_control.sync_root.generic_display_string());
+	}
+	if (!src.workspace.source_control.held_on.empty()) {
+		field(out, "sync_waiting_on", src.workspace.source_control.held_on);
 	}
 	if (!src.workspace.source_control.sync_summary.empty()) {
 		field(out, "last_sync", src.workspace.source_control.sync_summary);
@@ -486,15 +505,29 @@ auto gse::ide::write_agent(const panel_sources& src, const std::uint32_t rows, s
 	count(out, "motion_live", src.chats.motion.live);
 	count(out, "motion_moving", src.chats.motion.animating);
 	const std::uint32_t sync_open = src.chats.sync_open;
-	const bool sync_shown = std::ranges::any_of(src.chats.sessions, [&](const agent::session& s) {
-		return s.sync && s.id == sync_open;
-	});
+	const bool sync_shown = std::ranges::any_of(
+		src.chats.sessions,
+		[&](const agent::session& s) {
+			return s.sync && s.id == sync_open;
+		}
+	);
 	field(out, "sync_open", sync_shown ? std::format("{}", sync_open) : std::string("none"));
-	count(out, "sync_history", static_cast<std::size_t>(std::ranges::count_if(src.chats.sessions, [](const agent::session& s) {
-		return s.sync.has_value();
-	})));
+	count(
+		out,
+		"sync_history",
+		static_cast<std::size_t>(std::ranges::count_if(
+			src.chats.sessions,
+			[](const agent::session& s) {
+				return s.sync.has_value();
+			}
+		))
+	);
 	for (const agent::split_kind kind : enum_values<agent::split_kind>()) {
-		field(out, std::format("split_{}", annotation_from_enum<agent::split_style>(kind, {}).label), std::format("{:.3f}", agent::split_ratio(src.chats.splits, kind)));
+		field(
+			out,
+			std::format("split_{}", annotation_from_enum<agent::split_style>(kind, {}).label),
+			std::format("{:.3f}", agent::split_ratio(src.chats.splits, kind))
+		);
 	}
 
 	std::uint32_t emitted = 0;
@@ -522,7 +555,7 @@ auto gse::ide::write_agent(const panel_sources& src, const std::uint32_t rows, s
 			field(out, "syncing", chat.sync->root.generic_display_string());
 			field(out, "sync_state", chat.id == sync_open ? "open" : "closed");
 		}
-		field(out, "transcript_mode", enum_to_string(chat.mode));
+		field(out, "transcript_mode", enum_to_string(chat.chosen_view));
 		const bool ready = agent::summary_ready(chat);
 		field(out, "summary", ready ? "ready" : "none");
 		field(out, "goal_chat", agent::goal_chat(chat) ? "1" : "0");
@@ -530,7 +563,7 @@ auto gse::ide::write_agent(const panel_sources& src, const std::uint32_t rows, s
 		if (chat.goal) {
 			field(out, "goal_stage", enum_to_string(chat.goal->stage));
 		}
-		field(out, "view", chat.mode == agent::transcript_mode::summary && ready ? "summary" : chat.mode == agent::transcript_mode::everything ? "everything" : "transcript");
+		field(out, "view", enum_to_string(agent::view_of(chat, ready)));
 		field(out, "toggle", ready ? "shown" : "hidden");
 		if (!chat.model_id.empty()) {
 			field(out, "model", chat.model_id);
@@ -544,7 +577,7 @@ auto gse::ide::write_agent(const panel_sources& src, const std::uint32_t rows, s
 			field(out, "awaiting_gate", enum_to_string(chat.gate->from));
 			field(out, "gate_stage", enum_to_string(chat.gate->stage));
 		}
-		if (chat.question && !chat.question->answered) {
+		if (agent::awaiting_answer(chat)) {
 			field(out, "awaiting_answer", chat.question->question);
 		}
 		field(out, "unbuilt_files", std::format("{}", chat.unbuilt.size()));
@@ -553,8 +586,8 @@ auto gse::ide::write_agent(const panel_sources& src, const std::uint32_t rows, s
 		field(out, "turns", std::format("{}", chat.info.turns));
 		field(out, "cost", std::format("{:.4f}", chat.info.cost));
 		field(out, "context_used", std::format("{}", chat.info.context_used));
-		if (!chat.info.failure.empty()) {
-			field(out, "failure", chat.info.failure);
+		if (chat.info.failure) {
+			field(out, "failure", *chat.info.failure);
 		}
 		++emitted;
 	}
@@ -567,21 +600,30 @@ auto gse::ide::write_agent(const panel_sources& src, const std::uint32_t rows, s
 			if (drawn >= rows) {
 				break;
 			}
-			const auto row = std::ranges::find_if(chat.rows, [&canvas](const agent::transcript_row& r) {
-				return r.kind == agent::row_kind::canvas && r.text == canvas.name;
-			});
-			const agent::transcript_view& view = chat.mode == agent::transcript_mode::everything ? chat.everything : chat.full;
-			const auto placed = row == chat.rows.end()
-				? view.canvases.end()
-				: std::ranges::find(view.canvases, static_cast<std::uint32_t>(std::distance(chat.rows.begin(), row)), &agent::canvas_view::row);
+			const auto row = std::ranges::find_if(
+				chat.rows,
+				[&canvas](const agent::transcript_row& r) {
+					return r.kind == agent::row_kind::canvas && r.text == canvas.name;
+				}
+			);
+			const agent::transcript_view& view = chat.chosen_view == agent::transcript_mode::everything ? chat.everything : chat.full;
+			const auto placed = row == chat.rows.end() ? view.canvases.end() : std::ranges::find(view.canvases, static_cast<std::uint32_t>(std::distance(chat.rows.begin(), row)), &agent::canvas_view::row);
 
 			item(out);
 			field(out, "chat", std::format("{}", chat.id));
 			field(out, "name", canvas.name);
 			field(out, "commands", std::format("{}", canvas.steps.size()));
 			field(out, "size", std::format("{}", canvas.size));
-			field(out, "row", row == chat.rows.end() ? std::string("unhydrated") : std::format("{}", std::distance(chat.rows.begin(), row)));
-			field(out, "line", placed == view.canvases.end() || placed->first_line == agent::unplaced_line ? std::string("unplaced") : std::format("{}", placed->first_line));
+			field(
+				out,
+				"row",
+				row == chat.rows.end() ? std::string("unhydrated") : std::format("{}", std::distance(chat.rows.begin(), row))
+			);
+			field(
+				out,
+				"line",
+				placed == view.canvases.end() || placed->first_line == agent::unplaced_line ? std::string("unplaced") : std::format("{}", placed->first_line)
+			);
 			const agent::canvas_tally tally = placed == view.canvases.end() ? agent::canvas_tally{} : placed->tally;
 			field(out, "sprites", std::format("{}", tally.sprites));
 			field(out, "texts", std::format("{}", tally.texts));
@@ -594,8 +636,16 @@ auto gse::ide::write_agent(const panel_sources& src, const std::uint32_t rows, s
 					sketches.push_back(step.origin);
 				}
 			}
-			field(out, "sketches", sketches.empty() ? std::string("none") : sketches | std::views::join_with(',') | std::ranges::to<std::string>());
-			field(out, "viewing", row != chat.rows.end() && view.viewing_canvas == static_cast<std::uint32_t>(std::distance(chat.rows.begin(), row)) ? "true" : "false");
+			field(
+				out,
+				"sketches",
+				sketches.empty() ? std::string("none") : sketches | std::views::join_with(',') | std::ranges::to<std::string>()
+			);
+			field(
+				out,
+				"viewing",
+				row != chat.rows.end() && view.viewing_canvas == static_cast<std::uint32_t>(std::distance(chat.rows.begin(), row)) ? "true" : "false"
+			);
 			++drawn;
 		}
 	}
@@ -604,7 +654,7 @@ auto gse::ide::write_agent(const panel_sources& src, const std::uint32_t rows, s
 	std::uint32_t answered = 0;
 	section(out, "answers");
 	for (const agent::session& chat : src.chats.sessions) {
-		const agent::transcript_view& view = chat.mode == agent::transcript_mode::everything ? chat.everything : chat.full;
+		const agent::transcript_view& view = chat.chosen_view == agent::transcript_mode::everything ? chat.everything : chat.full;
 		std::uint32_t suppressed = 0;
 		for (std::size_t at = 0; at < chat.rows.size(); ++at) {
 			const agent::transcript_row& row = chat.rows[at];
@@ -625,7 +675,11 @@ auto gse::ide::write_agent(const panel_sources& src, const std::uint32_t rows, s
 			field(out, "row", std::format("{}", at));
 			field(out, "question", row.text);
 			field(out, "options", std::format("{}", row.options.size()));
-			field(out, "picked", picked.empty() ? std::string("none") : picked | std::views::join_with(',') | std::ranges::to<std::string>());
+			field(
+				out,
+				"picked",
+				picked.empty() ? std::string("none") : picked | std::views::join_with(',') | std::ranges::to<std::string>()
+			);
 			field(out, "steering", row.detail.empty() ? "false" : "true");
 			++answered;
 		}
@@ -663,22 +717,59 @@ auto gse::ide::write_agent(const panel_sources& src, const std::uint32_t rows, s
 		};
 		item(out);
 		field(out, "chat", std::format("{}", chat.id));
-		field(out, "pages", life.pages | std::views::transform(page_name) | std::views::join_with(',') | std::ranges::to<std::string>());
-		field(out, "page", std::format("{}/{} {}", paging.page, paging.pages, page_name(paging.shown)));
+		field(
+			out,
+			"pages",
+			life.pages | std::views::transform(page_name) | std::views::join_with(',') | std::ranges::to<std::string>()
+		);
+		field(
+			out,
+			"page",
+			std::format("{}/{} {}", paging.page, paging.pages, page_name(paging.shown))
+		);
 		field(out, "scope_steps", std::format("{}", life.steps.size()));
 		field(out, "progress", life.progress.reported ? "reported" : "unreported");
 		field(out, "run", life.progress.ended ? "ended" : "live");
 		field(out, "split", agent::followup_of(chat) ? "on" : "off");
-		const agent::summary_anchor opening = agent::opening_page(chat, agent::since_of(chat, chat.arrived, chat.entered));
-		field(out, "cycles", std::format("{}", std::max<std::size_t>(agent::goal_cycles(chat).size(), 1)));
-		field(out, "cycle", life.cycle.shown ? std::format("{}", life.cycle.position) : std::string("1"));
-		const agent::lifecycle opened = agent::lifecycle_at(chat, agent::goal_chat(chat) || opening.position > 0 ? std::optional(opening.position) : std::nullopt);
+		const agent::summary_anchor opening = agent::opening_page(chat, agent::since_for(chat));
+		field(
+			out,
+			"cycles",
+			std::format("{}", std::max<std::size_t>(agent::goal_cycles(chat).size(), 1))
+		);
+		field(
+			out,
+			"cycle",
+			life.cycle.shown ? std::format("{}", life.cycle.position) : std::string("1")
+		);
+		const agent::lifecycle opened = agent::lifecycle_at(
+			chat,
+			agent::goal_chat(chat) || opening.position > 0 ? std::optional(opening.position) : std::nullopt
+		);
 		const agent::plan_paging landed = agent::paging_of(opened.pages, opening.page);
-		field(out, "opening", std::format("cycle {} page {}/{} {}", opening.position, landed.page, landed.pages, page_name(landed.shown)));
+		field(
+			out,
+			"opening",
+			std::format(
+				"cycle {} page {}/{} {}",
+				opening.position,
+				landed.page,
+				landed.pages,
+				page_name(landed.shown)
+			)
+		);
 		field(out, "waiting", chat.wait_shown.empty() ? std::string("none") : chat.wait_shown);
 		const agent::lifecycle newest = agent::lifecycle_at(chat, std::nullopt);
-		field(out, "live", newest.live ? enum_to_string(newest.live->phase) : std::string_view("none"));
-		field(out, "from", newest.live ? std::format("{}", newest.live->from) : std::string("none"));
+		field(
+			out,
+			"live",
+			newest.live ? enum_to_string(newest.live->phase) : std::string_view("none")
+		);
+		field(
+			out,
+			"from",
+			newest.live ? std::format("{}", newest.live->from) : std::string("none")
+		);
 	}
 
 	std::uint32_t tracked = 0;
@@ -729,7 +820,11 @@ auto gse::ide::write_agent(const panel_sources& src, const std::uint32_t rows, s
 			field(out, "cycle", std::format("{}", at + 1));
 			field(out, "findings", std::format("{}", cycle.findings));
 			field(out, "reviewed", cycle.reviewed ? "true" : "false");
-			field(out, "revised", cycle.revise_begun ? (cycle.revise_reported ? "reported" : "running") : "no");
+			field(
+				out,
+				"revised",
+				cycle.revise_begun ? (cycle.revise_reported ? "reported" : "running") : "no"
+			);
 			field(out, "edits", std::format("{}", cycle.edits));
 			field(out, "open", loop.capped && at + 1 == loop.cycles.size() ? "capped" : "false");
 			++cycled;
@@ -763,7 +858,11 @@ auto gse::ide::write_agent(const panel_sources& src, const std::uint32_t rows, s
 		item(out);
 		field(out, "chat", std::format("{}", chat.id));
 		field(out, "head", agent::errors_head(fix));
-		field(out, "errors", fix ? std::format("{}", fix->errors.size()) : std::string("unrecorded"));
+		field(
+			out,
+			"errors",
+			fix ? std::format("{}", fix->errors.size()) : std::string("unrecorded")
+		);
 		field(out, "denied", fix ? std::format("{}", fix->denied.size()) : std::string("0"));
 		field(out, "strip_lines", std::format("{}", agent::error_strip(fix).size()));
 		field(out, "diagnosis", fix && !fix->diagnosis.empty() ? "on" : "off");
@@ -822,7 +921,10 @@ auto gse::ide::write_agent(const panel_sources& src, const std::uint32_t rows, s
 		}
 		for (std::size_t at = 0; at < cycles.size() && cycled_goals < rows; ++at) {
 			const agent::goal_cycle& cycle = cycles[at];
-			const agent::lifecycle life = agent::lifecycle_at(chat, static_cast<std::uint32_t>(at + 1));
+			const agent::lifecycle life = agent::lifecycle_at(
+				chat,
+				static_cast<std::uint32_t>(at + 1)
+			);
 			const auto stage_name = [](const agent::summary_page& page) {
 				return std::format("{}:{}", enum_to_string(page.phase), enum_to_string(page.kind));
 			};
@@ -831,10 +933,18 @@ auto gse::ide::write_agent(const panel_sources& src, const std::uint32_t rows, s
 			field(out, "index", std::format("{}", at + 1));
 			field(out, "started", std::format("{}", cycle.started));
 			field(out, "runs", std::format("{}", cycle.runs.size()));
-			field(out, "verdict", cycle.verdict ? enum_to_string(*cycle.verdict) : std::string_view("none recorded"));
+			field(
+				out,
+				"verdict",
+				cycle.verdict ? enum_to_string(*cycle.verdict) : std::string_view("none recorded")
+			);
 			field(out, "findings", std::format("{}", cycle.findings));
 			field(out, "edits", std::format("{}", cycle.edits));
-			field(out, "stages", life.pages | std::views::transform(stage_name) | std::views::join_with(',') | std::ranges::to<std::string>());
+			field(
+				out,
+				"stages",
+				life.pages | std::views::transform(stage_name) | std::views::join_with(',') | std::ranges::to<std::string>()
+			);
 			++cycled_goals;
 		}
 	}
@@ -843,19 +953,41 @@ auto gse::ide::write_agent(const panel_sources& src, const std::uint32_t rows, s
 	section(out, "seen");
 	for (const agent::session& chat : src.chats.sessions) {
 		const agent::lifecycle life = agent::lifecycle_of(chat);
-		const agent::since_digest since = agent::since_of(chat, chat.arrived, chat.entered);
+		const agent::since_digest since = agent::since_for(chat);
 		item(out);
 		field(out, "chat", std::format("{}", chat.id));
 		field(out, "seen", std::format("{}", chat.seen));
-		field(out, "arrived", std::format("{}", chat.arrived));
-		field(out, "entered", std::format("{}", chat.entered));
-		field(out, "cursor", life.cycle.shown ? agent::cycle_label(life.cycle) : std::string("task"));
-		field(out, "anchor", since.anchor ? std::format("cycle {} page {}", since.anchor->position, since.anchor->page + 1) : std::string("none"));
-		field(out, "digest", agent::digest_line(since).empty() ? std::string("none") : agent::digest_line(since));
-		field(out, "fork", chat.fork.process ? (chat.fork.process->verdict == agent::inquiry_verdict::pending ? std::string("asking") : std::string("answered")) : chat.fork.open ? std::string("open") : std::string("off"));
-		if (chat.fork.process) {
-			field(out, "fork_about", chat.fork.about);
-			field(out, "fork_answer_chars", std::format("{}", chat.fork.process->answer.size()));
+		field(
+			out,
+			"arrived",
+			!chat.visit ? std::string("away") : chat.visit->unseen_since ? std::format("{}", *chat.visit->unseen_since) : std::string("caught_up")
+		);
+		field(
+			out,
+			"entered",
+			chat.visit ? std::format("{}", chat.visit->entered) : std::string("away")
+		);
+		field(
+			out,
+			"cursor",
+			life.cycle.shown ? agent::cycle_label(life.cycle) : std::string("task")
+		);
+		field(
+			out,
+			"anchor",
+			since.anchor ? std::format("cycle {} page {}", since.anchor->position, since.anchor->page + 1) : std::string("none")
+		);
+		field(
+			out,
+			"digest",
+			agent::digest_line(since).empty() ? std::string("none") : agent::digest_line(since)
+		);
+		const agent::fork_asked* asked = std::get_if<agent::fork_asked>(&chat.fork);
+		const std::string_view fork = asked ? (asked->process.verdict == agent::inquiry_verdict::pending ? "asking" : "answered") : std::holds_alternative<agent::fork_composing>(chat.fork) ? "open" : "off";
+		field(out, "fork", std::string(fork));
+		if (asked) {
+			field(out, "fork_about", asked->about);
+			field(out, "fork_answer_chars", std::format("{}", asked->process.answer.size()));
 		}
 	}
 
@@ -877,33 +1009,53 @@ auto gse::ide::write_agent(const panel_sources& src, const std::uint32_t rows, s
 }
 
 auto gse::ide::write_game(const panel_sources& src, std::uint32_t, std::vector<std::string>& out) -> void {
-	field(out, "building", src.build.building_session ? "1" : "0");
+	constexpr std::array<std::string_view, std::variant_size_v<build_runner::viewport_state>> viewport_names = { "idle", "launching", "attached", "failed" };
+	const build_runner::viewport_state& viewport = src.build.viewport;
+	const build_runner::viewport_launching* launching = std::get_if<build_runner::viewport_launching>(
+		&viewport
+	);
+	const build_runner::viewport_attached* attached = std::get_if<build_runner::viewport_attached>(
+		&viewport
+	);
+	field(out, "viewport", std::string(viewport_names[viewport.index()]));
+	if (launching || attached) {
+		field(out, "owner", enum_to_string(launching ? launching->owner : attached->owner));
+	}
+	field(out, "building", launching ? "1" : "0");
 	field(out, "clients", std::format("{}", src.build.session.clients));
 	field(out, "dedicated_server", src.build.session.dedicated_server ? "1" : "0");
 	field(out, "attached", src.build.session.attached ? "1" : "0");
 	field(out, "base_port", std::format("{}", src.build.session.base_port));
 	field(out, "generation", std::format("{}", src.build.game_generation));
-	if (!src.build.session_error.empty()) {
-		field(out, "error", src.build.session_error);
+	if (const build_runner::viewport_failed* failed = std::get_if<build_runner::viewport_failed>(&viewport)) {
+		field(out, "error", failed->reason);
 	}
 	field(out, "server_running", src.build.server.running ? "1" : "0");
 	if (src.build.server.running) {
 		field(out, "server_port", std::format("{}", src.build.server.port));
 	}
 
-	count(out, "live_instances", static_cast<std::size_t>(std::ranges::count_if(src.build.sessions, [](const build_runner::attached_session& session) {
-		return session.generation != 0;
-	})));
+	const std::array<build_runner::instance_stage, build_runner::max_attached_instances> stages = attached ? attached->instances : std::array<build_runner::instance_stage, build_runner::max_attached_instances>{};
+	count(
+		out,
+		"live_instances",
+		static_cast<std::size_t>(std::ranges::count_if(
+			stages,
+			[](const build_runner::instance_stage stage) {
+				return stage != build_runner::instance_stage::ended;
+			}
+		))
+	);
 
 	section(out, "instances");
-	for (const build_runner::attached_session& session : src.build.sessions) {
-		if (session.generation == 0) {
+	for (std::uint32_t instance = 0; instance < build_runner::max_attached_instances; ++instance) {
+		if (stages[instance] == build_runner::instance_stage::ended) {
 			continue;
 		}
 		item(out);
-		field(out, "instance", std::format("{}", session.instance));
-		field(out, "generation", std::format("{}", session.generation));
-		field(out, "status", enum_to_string(session.status));
+		field(out, "instance", std::format("{}", instance));
+		field(out, "generation", std::format("{}", attached->generation));
+		field(out, "status", enum_to_string(stages[instance]));
 	}
 }
 
@@ -929,9 +1081,12 @@ auto gse::ide::write_profile(const panel_sources& src, const std::uint32_t rows,
 		for (const profile::report_record& record : records) {
 			ordered.push_back(&record);
 		}
-		std::ranges::sort(ordered, [](const profile::report_record* a, const profile::report_record* b) {
-			return a->per_frame > b->per_frame;
-		});
+		std::ranges::sort(
+			ordered,
+			[](const profile::report_record* a, const profile::report_record* b) {
+				return a->per_frame > b->per_frame;
+			}
+		);
 
 		section(out, name);
 		std::uint32_t emitted = 0;
@@ -960,7 +1115,11 @@ auto gse::ide::write_alloc(const panel_sources& src, const std::uint32_t rows, s
 	std::ranges::sort(sites, std::ranges::greater{}, &alloc::site::live);
 
 	field(out, "sampling", alloc::enabled() ? "on" : "paused");
-	field(out, "private_committed_bytes", std::format("{:.0f}", usage.private_committed.as<bytes>()));
+	field(
+		out,
+		"private_committed_bytes",
+		std::format("{:.0f}", usage.private_committed.as<bytes>())
+	);
 	field(out, "image_bytes", std::format("{:.0f}", usage.image.as<bytes>()));
 	field(out, "mapped_bytes", std::format("{:.0f}", usage.mapped.as<bytes>()));
 	field(out, "reserved_bytes", std::format("{:.0f}", usage.reserved.as<bytes>()));
@@ -975,7 +1134,11 @@ auto gse::ide::write_alloc(const panel_sources& src, const std::uint32_t rows, s
 		item(out);
 		field(out, "pc", std::format("{:#x}", site.pc));
 		const auto cached = view.labels.find(site.pc);
-		field(out, "label", cached != view.labels.end() ? cached->second : alloc::label_of(site.pc));
+		field(
+			out,
+			"label",
+			cached != view.labels.end() ? cached->second : alloc::label_of(site.pc)
+		);
 		field(out, "live_bytes", std::format("{:.0f}", site.live.as<bytes>()));
 		field(out, "since_mark_bytes", std::format("{:.0f}", site.since_mark.as<bytes>()));
 		field(out, "samples", std::format("{}", site.live_samples));
@@ -1058,15 +1221,6 @@ auto gse::ide::answer_panel_query(const panel_sources& src, const build_inbox::p
 }
 
 auto gse::ide::panel_query_system::run(context&, data& d, const shared_view<editor_app::data> app_d, const shared_view<workspace_system::data> workspace_d, const shared_view<terminal::data> terminal_d, const shared_view<agent::data> agent_d, const shared_view<build_runner::data> build_d, const shared_view<profile_system::data> profile_d, const shared_view<search_system::data> search_d) -> async::task<> {
-	if (!d.poll.tick()) {
-		co_return;
-	}
-
-	const std::vector<build_inbox::panel_query> queries = build_inbox::peek_panel_queries();
-	if (queries.empty()) {
-		co_return;
-	}
-
 	const panel_sources src{
 		.app = app_d,
 		.workspace = workspace_d,
@@ -1077,16 +1231,30 @@ auto gse::ide::panel_query_system::run(context&, data& d, const shared_view<edit
 		.search = search_d,
 	};
 
-	for (const build_inbox::panel_query& query : queries) {
-		if (!config::owns_request(query.cwd, query.project)) {
-			continue;
-		}
+	for (const build_inbox::panel_query& query : d.scan.take().value_or(std::vector<build_inbox::panel_query>{})) {
 		build_inbox::consume_panel_query(query.id);
 		build_inbox::publish({
 			.id = query.id,
 			.outcome = build_inbox::status::ok,
 			.lines = answer_panel_query(src, query),
 		});
+	}
+
+	if (!d.scan.active() && d.poll.tick()) {
+		d.scan.start(
+			[] {
+				std::vector<build_inbox::panel_query> owned = build_inbox::peek_panel_queries();
+				std::erase_if(
+					owned,
+					[](const build_inbox::panel_query& query) {
+						return !config::owns_request(query.cwd, query.project);
+					}
+				);
+				return owned;
+			},
+			trace_id<"panel_query::scan">(),
+			task::lane::io
+		);
 	}
 	co_return;
 }

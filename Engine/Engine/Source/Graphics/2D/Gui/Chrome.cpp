@@ -29,10 +29,10 @@ import :layout;
 import :menu_stack;
 import :render_layer;
 import :styles;
+import :surface_paint;
 import :symbols;
 import :tab_strip;
 import :texture;
-import :surface_paint;
 import :types;
 import :ui_renderer;
 import :widget_context;
@@ -58,13 +58,14 @@ auto gse::gui::popout_close_button_rect(const rectf& title_bar_rect, const style
 	const float top = title_bar_rect.top() - vertical_pad;
 	return rectf(rectf::min_max_params{
 		.min = vec2f{ left, top - button_size },
-		.max = vec2f{ left + button_size, top }
+		.max = vec2f{ left + button_size, top },
 	});
 }
 
 auto gse::gui::window_caption_buttons::extent() const -> float {
-	return std::max({ minimize.right(), maximize.right(), close.right() }) -
-		std::min({ minimize.left(), maximize.left(), close.left() });
+	return std::max({ minimize.right(), maximize.right(), close.right() }) - std::min(
+		{ minimize.left(), maximize.left(), close.left() }
+	);
 }
 
 auto gse::gui::window_caption_buttons_for(const rectf& title_bar_rect, const style& sty) -> window_caption_buttons {
@@ -76,11 +77,7 @@ auto gse::gui::window_caption_buttons_for(const rectf& title_bar_rect, const sty
 			{ button_w, button_h }
 		);
 	};
-	return {
-		.minimize = slot(3.f),
-		.maximize = slot(2.f),
-		.close = slot(1.f),
-	};
+	return { .minimize = slot(3.f), .maximize = slot(2.f), .close = slot(1.f) };
 }
 
 auto gse::gui::draw_window_caption_buttons(data& d, viewport_state& vp, const input::state& input_state, const menu& current_menu, const rectf& title_bar_rect, const render_layer layer) -> void {
@@ -93,11 +90,12 @@ auto gse::gui::draw_window_caption_buttons(data& d, viewport_state& vp, const in
 	auto button = [&](const rectf& rect, const std::string_view key, const std::span<const symbol::stroke> glyph, const icon_button_skin& skin) {
 		const bool hovered = rect.contains(mouse_pos);
 		const id widget_id = ids::make_from_key(hash_of(current_menu.id().number(), key));
-		const auto btn = interaction::press_from(vp.hot_widget_id, vp.active_widget_id, widget_id, {
-			.hovered = hovered,
-			.pressed_on_widget = hovered && pressed,
-			.released = released,
-		});
+		const auto btn = interaction::press_from(
+			vp.hot_widget_id,
+			vp.active_widget_id,
+			widget_id,
+			{ .hovered = hovered, .pressed_on_widget = hovered && pressed, .released = released }
+		);
 
 		d.sprite_commands.push_back({
 			.rect = rect,
@@ -106,12 +104,18 @@ auto gse::gui::draw_window_caption_buttons(data& d, viewport_state& vp, const in
 			.layer = layer,
 		});
 
-		symbol::draw(d.sprite_commands, d.blank_texture, glyph, rect, {
-			.color = btn.select(skin.icon_colors),
-			.extent = sty.icon_extent,
-			.layer = layer,
-			.clip_rect = rect,
-		});
+		symbol::draw(
+			d.sprite_commands,
+			d.blank_texture,
+			glyph,
+			rect,
+			{
+				.color = btn.select(skin.icon_colors),
+				.extent = sty.icon_extent,
+				.layer = layer,
+				.clip_rect = rect,
+			}
+		);
 
 		return btn.activated;
 	};
@@ -156,9 +160,7 @@ auto gse::gui::draw_dock_space(data& d, const style& sty, const dock::space& spa
 			continue;
 		}
 
-		const interaction::press target{
-			.selected = &area == hot,
-		};
+		const interaction::press target{ .selected = &area == hot };
 		const surface target_surface = target.select(sty.dock.target);
 
 		d.sprite_commands.push_back({
@@ -180,7 +182,11 @@ auto gse::gui::draw_dock_space(data& d, const style& sty, const dock::space& spa
 		});
 
 		d.sprite_commands.push_back({
-			.rect = layout::dock_target_rect(area.rect.inset({ inset, inset }), area.dock_location, 0.5f),
+			.rect = layout::dock_target_rect(
+				area.rect.inset({ inset, inset }),
+				area.dock_location,
+				0.5f
+			),
 			.color = target.select(sty.dock.marker_colors),
 			.texture = d.blank_texture,
 			.layer = render_layer::overlay,
@@ -205,12 +211,17 @@ auto gse::gui::remove_tab_from_host(viewport_state& vp, const std::string_view m
 	}
 
 	const auto tab_it = std::ranges::find(host->tab_contents, menu_name);
-	const auto removed_idx = static_cast<std::uint32_t>(std::distance(host->tab_contents.begin(), tab_it));
+	const auto removed_idx = static_cast<std::uint32_t>(
+		std::distance(host->tab_contents.begin(), tab_it)
+	);
 	host->tab_contents.erase(tab_it);
 
-	const bool host_has_children = std::ranges::any_of(vp.menus.items(), [host_id](const menu& m) {
-		return m.owner_id() == host_id;
-	});
+	const bool host_has_children = std::ranges::any_of(
+		vp.menus.items(),
+		[host_id](const menu& m) {
+			return m.owner_id() == host_id;
+		}
+	);
 
 	if (host->tab_contents.empty() && !host_has_children) {
 		if (host->docked_to != dock::location::none) {
@@ -235,13 +246,17 @@ auto gse::gui::draw_menu_chrome(data& d, viewport_state& vp, const input::state&
 	const bool is_floating = is_floating_menu(current_menu);
 	const float menu_radius = is_floating ? sty.corner_radius_menu : 0.f;
 
-	const float top_inset = menu_chrome_height(d.fonts, current_menu, vp.fstate.sty, display_rect.width());
+	const float top_inset = menu_chrome_height(
+		d.fonts,
+		current_menu,
+		vp.fstate.sty,
+		display_rect.width()
+	);
 
-	const rectf title_bar_rect =
-		rectf::from_position_size(
-			display_rect.top_left(),
-			{ display_rect.width(), top_inset }
-		);
+	const rectf title_bar_rect = rectf::from_position_size(
+		display_rect.top_left(),
+		{ display_rect.width(), top_inset }
+	);
 
 	const float body_height = std::max(0.f, display_rect.height() - top_inset);
 	const rectf body_rect = rectf::from_position_size(
@@ -265,7 +280,7 @@ auto gse::gui::draw_menu_chrome(data& d, viewport_state& vp, const input::state&
 			.color = menu_style.shadow.fill,
 			.texture = d.blank_texture,
 			.layer = layer,
-			.corner_radius = menu_radius + 2.f
+			.corner_radius = menu_radius + 2.f,
 		});
 	}
 
@@ -278,7 +293,7 @@ auto gse::gui::draw_menu_chrome(data& d, viewport_state& vp, const input::state&
 			.layer = layer,
 			.corner_radius = menu_radius + edge,
 			.shape = renderer::sprite_shape::ring,
-			.stroke_thickness = edge * 0.5f
+			.stroke_thickness = edge * 0.5f,
 		});
 	}
 
@@ -288,7 +303,7 @@ auto gse::gui::draw_menu_chrome(data& d, viewport_state& vp, const input::state&
 		.texture = d.blank_texture,
 		.layer = layer,
 		.corner_radius = menu_radius,
-		.sample_scene_snapshot = true
+		.sample_scene_snapshot = true,
 	});
 
 	if (current_menu.bare) {
@@ -297,30 +312,44 @@ auto gse::gui::draw_menu_chrome(data& d, viewport_state& vp, const input::state&
 			.color = menu_style.accent_bar.fill,
 			.texture = d.blank_texture,
 			.layer = layer,
-			.corner_radius = menu_radius
+			.corner_radius = menu_radius,
 		});
 		if (display_rect.left() > 1.f) {
 			d.sprite_commands.push_back({
-				.rect = rectf::from_position_size(display_rect.top_left(), { sty.separator_thickness, display_rect.height() }),
+				.rect = rectf::from_position_size(
+					display_rect.top_left(),
+					{ sty.separator_thickness, display_rect.height() }
+				),
 				.color = border_surface.fill,
 				.texture = d.blank_texture,
-				.layer = layer
+				.layer = layer,
 			});
 		}
 	}
 	else if (current_menu.tab_contents.size() > 1) {
 		const float grab_extent = tab_group_grab_extent(current_menu, sty);
 		d.sprite_commands.push_back({
-			.rect = rectf::from_position_size(title_bar_rect.top_left(), { title_bar_rect.width(), grab_extent }),
+			.rect = rectf::from_position_size(
+				title_bar_rect.top_left(),
+				{ title_bar_rect.width(), grab_extent }
+			),
 			.color = menu_style.accent_bar.fill,
 			.texture = d.blank_texture,
 			.layer = layer,
-			.corner_radius = menu_radius
+			.corner_radius = menu_radius,
 		});
-		draw_tab_bar(d, vp, input_state, current_menu, rectf::from_position_size(
-			{ title_bar_rect.left(), title_bar_rect.top() - grab_extent },
-			{ title_bar_rect.width(), std::max(0.f, title_bar_rect.height() - grab_extent) }
-		), layer, translucent);
+		draw_tab_bar(
+			d,
+			vp,
+			input_state,
+			current_menu,
+			rectf::from_position_size(
+				{ title_bar_rect.left(), title_bar_rect.top() - grab_extent },
+				{ title_bar_rect.width(), std::max(0.f, title_bar_rect.height() - grab_extent) }
+			),
+			layer,
+			translucent
+		);
 	}
 	else {
 		d.sprite_commands.push_back({
@@ -329,7 +358,7 @@ auto gse::gui::draw_menu_chrome(data& d, viewport_state& vp, const input::state&
 			.texture = d.blank_texture,
 			.layer = layer,
 			.corner_radius = menu_radius,
-			.sample_scene_snapshot = translucent
+			.sample_scene_snapshot = translucent,
 		});
 
 		if (d.fonts.text.valid() && !current_menu.tab_contents.empty()) {
@@ -339,7 +368,7 @@ auto gse::gui::draw_menu_chrome(data& d, viewport_state& vp, const input::state&
 				.position = { title_bar_rect.left() + sty.padding, title_bar_rect.center().y() + d.fonts.text.resolve()->vertical_center_offset(sty.font_size) },
 				.scale = sty.font_size,
 				.clip_rect = title_bar_rect,
-				.layer = layer
+				.layer = layer,
 			});
 		}
 	}
@@ -348,10 +377,13 @@ auto gse::gui::draw_menu_chrome(data& d, viewport_state& vp, const input::state&
 		const float bar_width = accent_bar_extent(sty);
 		const float bar_left = current_menu.accent_edge == panel_edge::right ? display_rect.right() - bar_width : display_rect.left();
 		d.sprite_commands.push_back({
-			.rect = rectf::from_position_size({ bar_left, display_rect.top() }, { bar_width, display_rect.height() }),
+			.rect = rectf::from_position_size(
+				{ bar_left, display_rect.top() },
+				{ bar_width, display_rect.height() }
+			),
 			.color = menu_style.accent_bar.fill,
 			.texture = d.blank_texture,
-			.layer = layer
+			.layer = layer,
 		});
 	}
 
@@ -370,11 +402,12 @@ auto gse::gui::draw_menu_chrome(data& d, viewport_state& vp, const input::state&
 		const bool released = input_state.mouse_button_released(mouse_button::button_1);
 
 		const id close_id = ids::make_from_key(hash_of(current_menu.id().number(), "popout_close"));
-		const auto btn = interaction::press_from(vp.hot_widget_id, vp.active_widget_id, close_id, {
-			.hovered = hovered,
-			.pressed_on_widget = hovered && pressed,
-			.released = released,
-		});
+		const auto btn = interaction::press_from(
+			vp.hot_widget_id,
+			vp.active_widget_id,
+			close_id,
+			{ .hovered = hovered, .pressed_on_widget = hovered && pressed, .released = released }
+		);
 
 		d.sprite_commands.push_back({
 			.rect = close_rect,
@@ -384,12 +417,18 @@ auto gse::gui::draw_menu_chrome(data& d, viewport_state& vp, const input::state&
 			.corner_radius = close_rect.width() * 0.5f,
 		});
 
-		symbol::draw(d.sprite_commands, d.blank_texture, symbol::close(), close_rect, {
-			.color = btn.select(sty.window_caption.icon_colors),
-			.extent = sty.icon_extent,
-			.layer = layer,
-			.clip_rect = close_rect,
-		});
+		symbol::draw(
+			d.sprite_commands,
+			d.blank_texture,
+			symbol::close(),
+			close_rect,
+			{
+				.color = btn.select(sty.window_caption.icon_colors),
+				.extent = sty.icon_extent,
+				.layer = layer,
+				.clip_rect = close_rect,
+			}
+		);
 
 		if (btn.activated) {
 			vp.pending_popout_close_ids.push_back(current_menu.id());
@@ -406,7 +445,7 @@ auto gse::gui::draw_tab_bar(data& d, viewport_state& vp, const input::state& inp
 		.color = title_bar_surface.fill,
 		.texture = d.blank_texture,
 		.layer = layer,
-		.sample_scene_snapshot = translucent
+		.sample_scene_snapshot = translucent,
 	});
 
 	if (current_menu.tab_contents.empty() || !d.fonts.text.valid()) {
@@ -424,23 +463,33 @@ auto gse::gui::draw_tab_bar(data& d, viewport_state& vp, const input::state& inp
 	}
 
 	vec2f dummy_cursor{};
-	widget_context ctx{ widget_context_init(d, vp, layer, current_menu.z_order, {
-		.current_menu = current_menu,
-		.style = vp.fstate.sty,
-		.layout_cursor = dummy_cursor,
-		.clip = title_bar_rect,
-	}), input_state };
+	widget_context ctx{ widget_context_init(
+		d,
+		vp,
+		layer,
+		current_menu.z_order,
+		{
+			.current_menu = current_menu,
+			.style = vp.fstate.sty,
+			.layout_cursor = dummy_cursor,
+			.clip = title_bar_rect,
+		}
+	), input_state };
 
-	const tab_strip_result tabs = tab_strip(ctx, {
-		.area = title_bar_rect,
-		.tabs = descs,
-		.active = generate_temp_id(current_menu.active_tab_index + 1),
-		.orientation = tab_orientation::horizontal,
-		.overflow = tab_overflow::wrap,
-		.allow_reorder = true,
-		.min_tab_extent = 60.f,
-		.max_tab_extent = 200.f,
-	}, current_menu.tab_bar);
+	const tab_strip_result tabs = tab_strip(
+		ctx,
+		{
+			.area = title_bar_rect,
+			.tabs = descs,
+			.active = generate_temp_id(current_menu.active_tab_index + 1),
+			.orientation = tab_orientation::horizontal,
+			.overflow = tab_overflow::wrap,
+			.allow_reorder = true,
+			.min_tab_extent = 60.f,
+			.max_tab_extent = 200.f,
+		},
+		current_menu.tab_bar
+	);
 
 	if (tabs.activated.exists()) {
 		current_menu.active_tab_index = static_cast<std::uint32_t>(tabs.activated.number() - 1);
@@ -455,7 +504,10 @@ auto gse::gui::draw_tab_bar(data& d, viewport_state& vp, const input::state& inp
 			const auto begin = current_menu.tab_contents.begin();
 			std::string moved = std::move(current_menu.tab_contents[from]);
 			current_menu.tab_contents.erase(begin + static_cast<std::ptrdiff_t>(from));
-			current_menu.tab_contents.insert(current_menu.tab_contents.begin() + static_cast<std::ptrdiff_t>(to), std::move(moved));
+			current_menu.tab_contents.insert(
+				current_menu.tab_contents.begin() + static_cast<std::ptrdiff_t>(to),
+				std::move(moved)
+			);
 			current_menu.active_tab_index = static_cast<std::uint32_t>(to);
 		}
 	}
@@ -478,14 +530,20 @@ auto gse::gui::menu_chrome_height(const font_set& fonts, const menu& m, const st
 		descs.push_back({ .caption = tag });
 	}
 
-	const tab_strip_metrics metrics = tab_strip_measure(sty, {
-		.font = fonts.text,
-		.tabs = descs,
-		.available_extent = available_width,
-		.min_tab_extent = 60.f,
-		.max_tab_extent = 200.f,
-	});
-	const std::uint32_t rows = std::max(1u, std::min(metrics.required_rows, std::max(1u, m.tab_bar.visible_rows)));
+	const tab_strip_metrics metrics = tab_strip_measure(
+		sty,
+		{
+			.font = fonts.text,
+			.tabs = descs,
+			.available_extent = available_width,
+			.min_tab_extent = 60.f,
+			.max_tab_extent = 200.f,
+		}
+	);
+	const std::uint32_t rows = std::max(
+		1u,
+		std::min(metrics.required_rows, std::max(1u, m.tab_bar.visible_rows))
+	);
 	return tab_group_grab_extent(m, sty) + tab_strip_extent(metrics, rows) + 4.f * sty.scale_factor;
 }
 
@@ -497,10 +555,7 @@ auto gse::gui::tab_index_at(const font_set& fonts, const menu& m, const style& s
 	std::vector<tab_desc> descs;
 	descs.reserve(m.tab_contents.size());
 	for (std::size_t i = 0; i < m.tab_contents.size(); ++i) {
-		descs.push_back({
-			.tab_id = generate_temp_id(i + 1),
-			.caption = m.tab_contents[i],
-		});
+		descs.push_back({ .tab_id = generate_temp_id(i + 1), .caption = m.tab_contents[i] });
 	}
 
 	const float grab_extent = tab_group_grab_extent(m, sty);
@@ -521,17 +576,25 @@ auto gse::gui::caption_button(builder& b, const rectf& rect, const std::string& 
 	const draw_context& ctx = b.ctx;
 	const id widget_id = ids::make(key);
 
-	const auto btn = interaction::press_in_rect(ctx, b.hot_widget_id, b.active_widget_id, widget_id, {
-		.rect = rect,
-		.enabled = enabled,
-	});
+	const auto btn = interaction::press_in_rect(
+		ctx,
+		b.hot_widget_id,
+		b.active_widget_id,
+		widget_id,
+		{ .rect = rect, .enabled = enabled }
+	);
 
 	draw::fill_surface(ctx, rect, btn.select(skin.surfaces), {});
 
-	symbol::draw(ctx, glyph, rect, {
-		.color = btn.select(skin.icon_colors),
-		.extent = std::min(ctx.style.icon_extent, std::min(rect.width(), rect.height())),
-	});
+	symbol::draw(
+		ctx,
+		glyph,
+		rect,
+		{
+			.color = btn.select(skin.icon_colors),
+			.extent = std::min(ctx.style.icon_extent, std::min(rect.width(), rect.height())),
+		}
+	);
 
 	return btn.activated;
 }

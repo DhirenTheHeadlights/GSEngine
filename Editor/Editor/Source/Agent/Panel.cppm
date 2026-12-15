@@ -1,10 +1,9 @@
 export module gse.ide.agent:panel;
 
-import std;
 import gse;
-
 import gse.ide.build;
 import gse.ide.navigation;
+import std;
 
 import :chrome;
 import :model;
@@ -84,7 +83,11 @@ namespace gse::ide::agent {
 		const session_info& info
 	) -> std::string;
 
-	auto draw_token_prompt(gui::builder& ui, data& d, const rectf& body) -> void;
+	auto draw_token_prompt(
+		gui::builder& ui,
+		data& d,
+		const rectf& body
+	) -> void;
 
 	auto draw_session_info(
 		gui::builder& ui,
@@ -236,6 +239,12 @@ namespace gse::ide::agent {
 		const plan_paging& paging,
 		float room
 	) -> float;
+
+	auto approve_in_plan(
+		const session& s,
+		const chrome_plan& plan,
+		const lifecycle& life
+	) -> bool;
 
 	auto draw_lifecycle(
 		gui::builder& ui,

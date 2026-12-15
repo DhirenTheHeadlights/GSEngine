@@ -94,6 +94,27 @@ float cloud_shadow_at(float3 pos_world, float3 camera_world) {
     return lerp(1.0, transmittance, cloud_shadow_ubo.strength);
 }
 
+void apply_surface_cover(float3 pos_world, inout float3 base_color, inout float roughness, inout float3 F0, inout float3 world_n, inout float3 normal_vs) {
+    float2 uv = (pos_world.xz - pc.cover_min) / pc.cover_size;
+    if (any(uv < 0.0) || any(uv > 1.0)) {
+        return;
+    }
+    uint2 cell = min(uint2(uv * float2(pc.cover_cells)), pc.cover_cells - 1u);
+    cover_cell cover = surface_cover_in[cell.x + cell.y * pc.cover_cells.x];
+    float upward = saturate(world_n.y * 2.0 - 0.6);
+    float splash_zone = saturate(1.0 - (pos_world.y - cover.top) / 0.3);
+    float wet = saturate(cover.wetness) * splash_zone;
+    float puddle = saturate((cover.held - 0.002) / 0.004) * upward * saturate(1.0 - abs(pos_world.y - cover.bed) / 0.05);
+    float snow = saturate(cover.lying / 0.02) * upward;
+    base_color *= lerp(1.0, 0.45, wet);
+    roughness = lerp(lerp(roughness, 0.08, wet), 0.02, puddle);
+    world_n = normalize(lerp(world_n, float3(0.0, 1.0, 0.0), puddle));
+    base_color = lerp(base_color, float3(0.9, 0.92, 0.95), snow);
+    roughness = lerp(roughness, 0.85, snow);
+    F0 = lerp(F0, float3(0.02, 0.02, 0.02), max(puddle, snow));
+    normal_vs = normalize(mul(camera_ubo.view, float4(world_n, 0.0)).xyz);
+}
+
 float4 shade_surface(MeshOutput input) {
     float3 normal_vs = normalize(input.view_normal);
     float3 pos_vs = input.view_pos;
@@ -106,6 +127,11 @@ float4 shade_surface(MeshOutput input) {
         : material_diffuse(mat.diffuse_index, input.tex_coord);
     float3 base_color = tex_sample * mat.base_color * inst.tint.rgb;
     float3 F0 = lerp(float3(0.04), base_color, mat.metallic);
+    float roughness = mat.roughness;
+    float3 world_n = normalize(input.world_normal);
+    if (pc.cover_enabled != 0u) {
+        apply_surface_cover(pos_world, base_color, roughness, F0, world_n, normal_vs);
+    }
 
     float3 V = normalize(-pos_vs);
     float3 result = float3(0.0, 0.0, 0.0);
@@ -118,7 +144,6 @@ float4 shade_surface(MeshOutput input) {
     uint list_offset = tile_info.x;
     uint tile_count = tile_info.y;
 
-    float3 world_n = normalize(input.world_normal);
     float2 pixel = input.clip_pos.xy;
     float view_dist = length(pos_vs);
 
@@ -168,7 +193,7 @@ float4 shade_surface(MeshOutput input) {
         }
 
         float3 F;
-        float3 brdf = evaluate_pbr(normal_vs, V, L, base_color, mat.roughness, mat.metallic, F0, F);
+        float3 brdf = evaluate_pbr(normal_vs, V, L, base_color, roughness, mat.metallic, F0, F);
         float3 Lo = brdf * light_color * light_intensity * attenuation;
         result += Lo * shadow;
     }
@@ -176,11 +201,11 @@ float4 shade_surface(MeshOutput input) {
     result += base_color * pc.sun_color * pc.sun_ambient * ao;
 
     reflection_config rcfg = get_reflection_config(clamp(pc.reflection_quality, 0, 3));
-    if (rcfg.max_samples > 0 && mat.roughness <= rcfg.max_roughness) {
+    if (rcfg.max_samples > 0 && roughness <= rcfg.max_roughness) {
         float3 world_V = normalize(cam_world - pos_world);
         float NdotV_world = max(dot(world_n, world_V), 0.0);
-        float3 F_refl = env_brdf(F0, mat.roughness, NdotV_world);
-        result += lighting_technique::reflection(pos_world, world_n, world_V, mat.roughness, pixel, rcfg, view_dist, F_refl);
+        float3 F_refl = env_brdf(F0, roughness, NdotV_world);
+        result += lighting_technique::reflection(pos_world, world_n, world_V, roughness, pixel, rcfg, view_dist, F_refl);
     }
 
     if (pc.gi_enabled != 0) {

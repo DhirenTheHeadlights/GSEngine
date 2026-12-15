@@ -1,14 +1,13 @@
 export module gse.graphics:texture;
 
-import std;
-
+import gse.assets;
+import gse.concurrency;
+import gse.containers;
 import gse.core;
+import gse.gpu;
 import gse.math;
 import gse.os;
-import gse.gpu;
-import gse.assets;
-import gse.containers;
-import gse.concurrency;
+import std;
 
 export namespace gse {
 	class texture : public identifiable {
@@ -17,7 +16,7 @@ export namespace gse {
 			generic_repeat,
 			generic_clamp_to_edge,
 			msdf,
-			pixel_art
+			pixel_art,
 		};
 
 		struct [[

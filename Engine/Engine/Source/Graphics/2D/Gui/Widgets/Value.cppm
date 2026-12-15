@@ -38,8 +38,7 @@ namespace gse::gui::draw {
 	auto vec(
 		const draw_context& ctx,
 		const std::string& name,
-		const gse::
-		vec<T,
+		const gse::vec<T,
 				N>& v
 	) -> void;
 
@@ -47,8 +46,7 @@ namespace gse::gui::draw {
 	auto vec(
 		const draw_context& ctx,
 		const std::string& name,
-		gse::
-		vec<T,
+		gse::vec<T,
 				N> v
 	) -> void;
 }
@@ -169,7 +167,7 @@ auto gse::gui::draw::value_box(const draw_context& ctx, const std::string& value
 		.rect = rect,
 		.color = ctx.style.list_item.surfaces.idle.fill,
 		.texture = ctx.blank_texture,
-		.corner_radius = ctx.style.corner_radius
+		.corner_radius = ctx.style.corner_radius,
 	});
 
 	const auto code_view = ctx.fonts.code.resolve();
@@ -183,7 +181,7 @@ auto gse::gui::draw::value_box(const draw_context& ctx, const std::string& value
 		.position = text_pos,
 		.scale = ctx.style.font_size,
 		.color = ctx.style.color_text,
-		.clip_rect = rect
+		.clip_rect = rect,
 	});
 }
 
@@ -195,7 +193,9 @@ auto gse::gui::draw::value_row(const draw_context& ctx, const std::string& name,
 
 	const auto text_view = ctx.fonts.text.resolve();
 	const float widget_height = text_view->line_height(ctx.style.font_size) + ctx.style.padding * 0.5f;
-	const rectf content_rect = ctx.current_menu->rect.inset({ ctx.style.padding, ctx.style.padding });
+	const rectf content_rect = ctx.current_menu->rect.inset(
+		{ ctx.style.padding, ctx.style.padding }
+	);
 
 	const rectf row_rect = rectf::from_position_size(
 		{ content_rect.left(), ctx.layout_cursor.y() },
@@ -215,7 +215,7 @@ auto gse::gui::draw::value_row(const draw_context& ctx, const std::string& name,
 		.position = { label_rect.left(), label_rect.center().y() + text_view->vertical_center_offset(ctx.style.font_size) },
 		.scale = ctx.style.font_size,
 		.color = ctx.style.color_text,
-		.clip_rect = label_rect
+		.clip_rect = label_rect,
 	});
 
 	const float values_total_width = content_rect.width() - label_width;

@@ -44,14 +44,16 @@ export namespace gse::gpu {
 }
 
 gse::gpu::wait_station::wait_station(wait_station&& other) noexcept
-	: m_progress(other.m_progress.load(std::memory_order_relaxed)),
-m_waiters(std::move(other.m_waiters)),
-m_mutex(std::move(other.m_mutex)) {
-}
+	: m_progress(other.m_progress.load(std::memory_order_relaxed))
+	, m_waiters(std::move(other.m_waiters))
+	, m_mutex(std::move(other.m_mutex)) {}
 
 auto gse::gpu::wait_station::operator=(wait_station&& other) noexcept -> wait_station& {
 	if (this != &other) {
-		m_progress.store(other.m_progress.load(std::memory_order_relaxed), std::memory_order_relaxed);
+		m_progress.store(
+			other.m_progress.load(std::memory_order_relaxed),
+			std::memory_order_relaxed
+		);
 		m_waiters = std::move(other.m_waiters);
 		m_mutex = std::move(other.m_mutex);
 	}
@@ -68,10 +70,7 @@ auto gse::gpu::wait_station::reached(const std::uint64_t value) const -> bool {
 
 auto gse::gpu::wait_station::park(const std::uint64_t value, std::coroutine_handle<> handle) -> void {
 	std::lock_guard _(*m_mutex);
-	m_waiters.push_back({
-		.value = value,
-		.handle = handle,
-	});
+	m_waiters.push_back({ .value = value, .handle = handle });
 }
 
 auto gse::gpu::wait_station::advance(const std::uint64_t reached_value) -> void {

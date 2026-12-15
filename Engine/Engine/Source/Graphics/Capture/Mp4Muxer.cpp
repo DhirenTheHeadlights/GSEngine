@@ -456,10 +456,15 @@ auto gse::renderer::capture::mp4::build_av1c(std::span<const std::byte> sequence
 	std::vector<std::byte> result;
 	result.reserve(4 + sequence_header_obu.size());
 	push_u8(result, 0x81);
-	push_u8(result, static_cast<std::uint8_t>((info.seq_profile << 5) | (info.seq_level_idx_0 & 0x1Fu)));
 	push_u8(
 		result,
-		static_cast<std::uint8_t>((info.seq_tier_0 << 7) | (info.high_bitdepth << 6) | (info.twelve_bit << 5) | (info.monochrome << 4) | (info.chroma_subsampling_x << 3) | (info.chroma_subsampling_y << 2) | (info.chroma_sample_position & 0x03u))
+		static_cast<std::uint8_t>((info.seq_profile << 5) | (info.seq_level_idx_0 & 0x1Fu))
+	);
+	push_u8(
+		result,
+		static_cast<std::uint8_t>(
+			(info.seq_tier_0 << 7) | (info.high_bitdepth << 6) | (info.twelve_bit << 5) | (info.monochrome << 4) | (info.chroma_subsampling_x << 3) | (info.chroma_subsampling_y << 2) | (info.chroma_sample_position & 0x03u)
+		)
 	);
 	push_u8(result, 0x00);
 	push_bytes(result, sequence_header_obu);
@@ -776,7 +781,10 @@ auto gse::renderer::capture::mp4::emit_stsz(std::vector<std::byte>& out, std::sp
 	push_u32_be(out, 0);
 	push_u32_be(out, static_cast<std::uint32_t>(units.size()));
 	for (std::size_t i = 0; i < units.size(); ++i) {
-		push_u32_be(out, static_cast<std::uint32_t>(units[i].bytes.size()) + per_sample_prefix_bytes[i]);
+		push_u32_be(
+			out,
+			static_cast<std::uint32_t>(units[i].bytes.size()) + per_sample_prefix_bytes[i]
+		);
 	}
 }
 
@@ -828,18 +836,30 @@ auto gse::renderer::capture::mp4::rewrite_co64_offset(std::vector<std::byte>& mo
 
 auto gse::renderer::capture::mp4::mux(const std::span<const gpu::encoded_unit> units, const track_info& track, std::span<const std::byte> stream_header, const std::filesystem::path& out) -> bool {
 	if (units.empty()) {
-		log::println(log::level::warning, log::category::render, "mp4::mux called with empty units");
+		log::println(
+			log::level::warning,
+			log::category::render,
+			"mp4::mux called with empty units"
+		);
 		return false;
 	}
 
 	if (!units.front().keyframe) {
-		log::println(log::level::warning, log::category::render, "mp4::mux snapshot does not begin with a keyframe");
+		log::println(
+			log::level::warning,
+			log::category::render,
+			"mp4::mux snapshot does not begin with a keyframe"
+		);
 		return false;
 	}
 
 	const auto codec_config_opt = extract_codec_config(track.codec, stream_header);
 	if (!codec_config_opt) {
-		log::println(log::level::warning, log::category::render, "mp4::mux stream_header missing codec parameters");
+		log::println(
+			log::level::warning,
+			log::category::render,
+			"mp4::mux stream_header missing codec parameters"
+		);
 		return false;
 	}
 	const auto& codec_config = *codec_config_opt;
@@ -915,13 +935,23 @@ auto gse::renderer::capture::mp4::mux(const std::span<const gpu::encoded_unit> u
 
 	std::ofstream file(out, std::ios::binary);
 	if (!file) {
-		log::println(log::level::warning, log::category::render, "mp4::mux could not open output file {}",
-			out.generic_display_string());
+		log::println(
+			log::level::warning,
+			log::category::render,
+			"mp4::mux could not open output file {}",
+			out.generic_display_string()
+		);
 		return false;
 	}
 
-	file.write(reinterpret_cast<const char*>(ftyp_bytes.data()), static_cast<std::streamsize>(ftyp_bytes.size()));
-	file.write(reinterpret_cast<const char*>(moov_bytes.data()), static_cast<std::streamsize>(moov_bytes.size()));
+	file.write(
+		reinterpret_cast<const char*>(ftyp_bytes.data()),
+		static_cast<std::streamsize>(ftyp_bytes.size())
+	);
+	file.write(
+		reinterpret_cast<const char*>(moov_bytes.data()),
+		static_cast<std::streamsize>(moov_bytes.size())
+	);
 
 	std::array<std::byte, 16> mdat_header{};
 	mdat_header[0] = std::byte{ 0 };
@@ -936,7 +966,10 @@ auto gse::renderer::capture::mp4::mux(const std::span<const gpu::encoded_unit> u
 	for (int i = 0; i < 8; ++i) {
 		mdat_header[8 + i] = std::byte{ static_cast<std::uint8_t>(mdat_total >> ((7 - i) * 8)) };
 	}
-	file.write(reinterpret_cast<const char*>(mdat_header.data()), static_cast<std::streamsize>(mdat_header.size()));
+	file.write(
+		reinterpret_cast<const char*>(mdat_header.data()),
+		static_cast<std::streamsize>(mdat_header.size())
+	);
 
 	for (const auto& u : units) {
 		if (u.keyframe && !sequence_header.empty()) {
@@ -945,7 +978,10 @@ auto gse::renderer::capture::mp4::mux(const std::span<const gpu::encoded_unit> u
 				static_cast<std::streamsize>(sequence_header.size())
 			);
 		}
-		file.write(reinterpret_cast<const char*>(u.bytes.data()), static_cast<std::streamsize>(u.bytes.size()));
+		file.write(
+			reinterpret_cast<const char*>(u.bytes.data()),
+			static_cast<std::streamsize>(u.bytes.size())
+		);
 	}
 
 	return static_cast<bool>(file);
@@ -1145,7 +1181,10 @@ auto gse::renderer::capture::mp4::emit_fragment_moof(std::vector<std::byte>& out
 			push_u32_be(out, 0);
 			for (std::size_t i = 0; i < samples.size(); ++i) {
 				push_u32_be(out, durations[i]);
-				push_u32_be(out, static_cast<std::uint32_t>(samples[i].bytes.size()) + per_sample_prefix_bytes[i]);
+				push_u32_be(
+					out,
+					static_cast<std::uint32_t>(samples[i].bytes.size()) + per_sample_prefix_bytes[i]
+				);
 				push_u32_be(out, sample_flags_for(samples[i].keyframe));
 			}
 		}
@@ -1158,17 +1197,23 @@ gse::renderer::capture::mp4::live_muxer::~live_muxer() {
 
 auto gse::renderer::capture::mp4::live_muxer::open(const std::filesystem::path& path, const track_info& track, std::span<const std::byte> stream_header) -> std::optional<live_muxer> {
 	if (stream_header.empty()) {
-		log::println(log::level::warning, log::category::render, "live_muxer::open called with empty stream_header");
+		log::println(
+			log::level::warning,
+			log::category::render,
+			"live_muxer::open called with empty stream_header"
+		);
 		return std::nullopt;
 	}
 
 	live_muxer m;
 	m.m_file.open(path, std::ios::binary);
 	if (!m.m_file) {
-		log::println(log::level::warning,
+		log::println(
+			log::level::warning,
 			log::category::render,
 			"live_muxer::open could not open file {}",
-			path.generic_display_string());
+			path.generic_display_string()
+		);
 		return std::nullopt;
 	}
 	m.m_path = path;
@@ -1200,7 +1245,11 @@ auto gse::renderer::capture::mp4::live_muxer::append(gpu::encoded_unit unit) -> 
 			return;
 		}
 		m_first_keyframe_seen = true;
-		log::println(log::category::render, "live_muxer::append first keyframe ({} bytes)", unit.bytes.size());
+		log::println(
+			log::category::render,
+			"live_muxer::append first keyframe ({} bytes)",
+			unit.bytes.size()
+		);
 	}
 
 	if (unit.keyframe && !m_pending.empty()) {
@@ -1222,7 +1271,10 @@ auto gse::renderer::capture::mp4::live_muxer::close() -> void {
 			for (int i = 0; i < 8; ++i) {
 				bytes[i] = std::byte{ static_cast<std::uint8_t>(value >> ((7 - i) * 8)) };
 			}
-			m_file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+			m_file.write(
+				reinterpret_cast<const char*>(bytes.data()),
+				static_cast<std::streamsize>(bytes.size())
+			);
 		};
 		write_u64_at(m_mvhd_duration_offset, m_decode_time);
 		write_u64_at(m_tkhd_duration_offset, m_decode_time);
@@ -1293,11 +1345,21 @@ auto gse::renderer::capture::mp4::live_muxer::write_init(std::span<const std::by
 	m_tkhd_duration_offset = ftyp_bytes.size() + tkhd_dur_offset;
 	m_mdhd_duration_offset = ftyp_bytes.size() + mdhd_dur_offset;
 
-	m_file.write(reinterpret_cast<const char*>(ftyp_bytes.data()), static_cast<std::streamsize>(ftyp_bytes.size()));
-	m_file.write(reinterpret_cast<const char*>(moov_bytes.data()), static_cast<std::streamsize>(moov_bytes.size()));
+	m_file.write(
+		reinterpret_cast<const char*>(ftyp_bytes.data()),
+		static_cast<std::streamsize>(ftyp_bytes.size())
+	);
+	m_file.write(
+		reinterpret_cast<const char*>(moov_bytes.data()),
+		static_cast<std::streamsize>(moov_bytes.size())
+	);
 
 	if (!m_file) {
-		log::println(log::level::warning, log::category::render, "live_muxer::write_init failed writing ftyp/moov");
+		log::println(
+			log::level::warning,
+			log::category::render,
+			"live_muxer::write_init failed writing ftyp/moov"
+		);
 		return false;
 	}
 
@@ -1317,13 +1379,24 @@ auto gse::renderer::capture::mp4::live_muxer::flush_fragment() -> void {
 
 	++m_sequence;
 
-	const auto prefix_sizes = sample_prefix_sizes(m_track.codec, m_pending, m_sequence_header.size(), 2u);
+	const auto prefix_sizes = sample_prefix_sizes(
+		m_track.codec,
+		m_pending,
+		m_sequence_header.size(),
+		2u
+	);
 
 	std::vector<std::byte> moof_bytes;
 	std::size_t data_offset_field = 0;
-	emit_fragment_moof(moof_bytes, m_sequence, m_decode_time, m_pending, durations,
+	emit_fragment_moof(
+		moof_bytes,
+		m_sequence,
+		m_decode_time,
+		m_pending,
+		durations,
 		prefix_sizes,
-		data_offset_field);
+		data_offset_field
+	);
 
 	std::uint32_t mdat_payload_size = 0;
 	for (std::size_t i = 0; i < m_pending.size(); ++i) {
@@ -1337,7 +1410,10 @@ auto gse::renderer::capture::mp4::live_muxer::flush_fragment() -> void {
 	moof_bytes[data_offset_field + 2] = std::byte{ static_cast<std::uint8_t>(data_offset >> 8) };
 	moof_bytes[data_offset_field + 3] = std::byte{ static_cast<std::uint8_t>(data_offset) };
 
-	m_file.write(reinterpret_cast<const char*>(moof_bytes.data()), static_cast<std::streamsize>(moof_bytes.size()));
+	m_file.write(
+		reinterpret_cast<const char*>(moof_bytes.data()),
+		static_cast<std::streamsize>(moof_bytes.size())
+	);
 
 	std::array<std::byte, 8> mdat_header{};
 	mdat_header[0] = std::byte{ static_cast<std::uint8_t>(mdat_total >> 24) };
@@ -1348,7 +1424,10 @@ auto gse::renderer::capture::mp4::live_muxer::flush_fragment() -> void {
 	mdat_header[5] = std::byte{ 'd' };
 	mdat_header[6] = std::byte{ 'a' };
 	mdat_header[7] = std::byte{ 't' };
-	m_file.write(reinterpret_cast<const char*>(mdat_header.data()), static_cast<std::streamsize>(mdat_header.size()));
+	m_file.write(
+		reinterpret_cast<const char*>(mdat_header.data()),
+		static_cast<std::streamsize>(mdat_header.size())
+	);
 
 	constexpr std::array<std::byte, 2> temporal_delimiter{ std::byte{ 0x12 }, std::byte{ 0x00 } };
 	for (const auto& s : m_pending) {
@@ -1364,7 +1443,10 @@ auto gse::renderer::capture::mp4::live_muxer::flush_fragment() -> void {
 				);
 			}
 		}
-		m_file.write(reinterpret_cast<const char*>(s.bytes.data()), static_cast<std::streamsize>(s.bytes.size()));
+		m_file.write(
+			reinterpret_cast<const char*>(s.bytes.data()),
+			static_cast<std::streamsize>(s.bytes.size())
+		);
 	}
 
 	m_file.flush();

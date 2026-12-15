@@ -154,41 +154,66 @@ auto gse::vulkan::on_gpu_crash_dump(const void* data, std::uint32_t size) -> voi
 
 	const auto analysis = gse::aftermath::analyze_crash_dump(data, size);
 	if (!analysis.decoded) {
-		log::println(log::level::error, log::category::vulkan, "Aftermath: crash dump decode unavailable");
+		log::println(
+			log::level::error,
+			log::category::vulkan,
+			"Aftermath: crash dump decode unavailable"
+		);
 		return;
 	}
 
 	const auto access_name = [](const std::uint32_t a) -> std::string_view {
 		switch (a) {
-			case 1: return "read";
-			case 2: return "write";
-			case 3: return "atomic";
-			default: return "unknown";
+			case 1:
+				return "read";
+			case 2:
+				return "write";
+			case 3:
+				return "atomic";
+			default:
+				return "unknown";
 		}
 	};
 	const auto fault_name = [](const std::uint32_t f) -> std::string_view {
 		switch (f) {
-			case 1: return "address_translation";
-			case 2: return "illegal_access";
-			default: return "unknown";
+			case 1:
+				return "address_translation";
+			case 2:
+				return "illegal_access";
+			default:
+				return "unknown";
 		}
 	};
 	const auto shader_name = [](const std::uint32_t t) -> std::string_view {
 		switch (t) {
-			case 1: return "vertex";
-			case 4: return "geometry";
-			case 5: return "fragment";
-			case 6: return "compute";
-			case 7: return "rt_raygen";
-			case 8: return "rt_miss";
-			case 9: return "rt_intersection";
-			case 10: return "rt_anyhit";
-			case 11: return "rt_closesthit";
-			case 12: return "rt_callable";
-			case 13: return "rt_internal";
-			case 14: return "mesh";
-			case 15: return "task";
-			default: return "other";
+			case 1:
+				return "vertex";
+			case 4:
+				return "geometry";
+			case 5:
+				return "fragment";
+			case 6:
+				return "compute";
+			case 7:
+				return "rt_raygen";
+			case 8:
+				return "rt_miss";
+			case 9:
+				return "rt_intersection";
+			case 10:
+				return "rt_anyhit";
+			case 11:
+				return "rt_closesthit";
+			case 12:
+				return "rt_callable";
+			case 13:
+				return "rt_internal";
+			case 14:
+				return "mesh";
+			case 15:
+				return "task";
+			default:
+				return "other";
 		}
 	};
 
@@ -239,12 +264,7 @@ auto gse::vulkan::on_gpu_crash_dump(const void* data, std::uint32_t size) -> voi
 }
 
 auto gse::vulkan::on_shader_debug_info(const void* data, std::uint32_t size) -> void {
-	const auto stem = dumps.last_dump_stem.empty()
-		? std::format(
-			"gse_{}_shaderdebug",
-			system_clock::timestamp_filename()
-		  )
-		: dumps.last_dump_stem + "_shaderdebug";
+	const auto stem = dumps.last_dump_stem.empty() ? std::format("gse_{}_shaderdebug", system_clock::timestamp_filename()) : dumps.last_dump_stem + "_shaderdebug";
 	write_dump_to_disk(dumps.shader_directory, stem, ".nvdbg", data, size);
 }
 
@@ -257,7 +277,9 @@ gse::vulkan::aftermath::~aftermath() {
 	dumps.active = false;
 }
 
-gse::vulkan::aftermath::aftermath(aftermath&& other) noexcept : m_owns_session(std::exchange(other.m_owns_session, false)), m_diag_config(other.m_diag_config) {}
+gse::vulkan::aftermath::aftermath(aftermath&& other) noexcept
+	: m_owns_session(std::exchange(other.m_owns_session, false))
+	, m_diag_config(other.m_diag_config) {}
 
 auto gse::vulkan::aftermath::operator=(aftermath&& other) noexcept -> aftermath& {
 	if (this != &other) {
@@ -288,7 +310,12 @@ auto gse::vulkan::aftermath::create(settings cfg) -> aftermath {
 		.shader_directory = std::move(cfg.shader_directory),
 	};
 
-	tracker.m_owns_session = gse::aftermath::enable(&on_gpu_crash_dump, &on_shader_debug_info, "GSEngine", "0.1.0");
+	tracker.m_owns_session = gse::aftermath::enable(
+		&on_gpu_crash_dump,
+		&on_shader_debug_info,
+		"GSEngine",
+		"0.1.0"
+	);
 	dumps.active = tracker.m_owns_session;
 
 	if (tracker.m_owns_session) {
@@ -303,7 +330,10 @@ auto gse::vulkan::aftermath::create(settings cfg) -> aftermath {
 		log::println(log::level::warning, log::category::vulkan, "Nsight Aftermath enable failed");
 	}
 	else {
-		log::println(log::category::vulkan, "Nsight Aftermath SDK not compiled in; crash dumps disabled");
+		log::println(
+			log::category::vulkan,
+			"Nsight Aftermath SDK not compiled in; crash dumps disabled"
+		);
 	}
 
 	return tracker;
@@ -317,7 +347,10 @@ auto gse::vulkan::aftermath::required_device_extensions() const -> std::span<con
 	if (!available()) {
 		return {};
 	}
-	return std::span<const char* const>(k_required_device_extensions.data(), k_required_device_extensions.size());
+	return std::span<const char* const>(
+		k_required_device_extensions.data(),
+		k_required_device_extensions.size()
+	);
 }
 
 auto gse::vulkan::aftermath::device_create_info_pnext(void* next) -> void* {
@@ -357,9 +390,7 @@ auto gse::vulkan::aftermath::register_spirv(std::span<const std::uint32_t> spirv
 
 	const auto aftermath_hash = gse::aftermath::shader_hash_spirv(spirv);
 	const auto bytes = std::as_bytes(spirv);
-	const auto filename = aftermath_hash.has_value()
-		? std::format("{:016X}.spv", *aftermath_hash)
-		: std::format("{:016x}.spv", std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size())));
+	const auto filename = aftermath_hash.has_value() ? std::format("{:016X}.spv", *aftermath_hash) : std::format("{:016x}.spv", std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size())));
 
 	const std::lock_guard _(shader_registry_mutex);
 
@@ -372,6 +403,9 @@ auto gse::vulkan::aftermath::register_spirv(std::span<const std::uint32_t> spirv
 
 	std::ofstream out(path, std::ios::binary);
 	if (out) {
-		out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+		out.write(
+			reinterpret_cast<const char*>(bytes.data()),
+			static_cast<std::streamsize>(bytes.size())
+		);
 	}
 }

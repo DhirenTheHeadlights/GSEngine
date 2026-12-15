@@ -19,12 +19,6 @@ namespace gse::gpu {
 	constexpr std::uint32_t pacing_health_check_frame = 600;
 	constexpr std::uint32_t pacing_transition_log_limit = 8;
 
-	std::uint32_t present_total = 0;
-	std::uint32_t present_queue_full = 0;
-	std::uint32_t pacing_transitions = 0;
-	bool pacing_health_reported = false;
-	bool pacing_last_healthy = true;
-
 	auto enter_present_stage(
 		present_target& t,
 		present_target_stage next
@@ -265,7 +259,6 @@ auto gse::gpu::frame::apply_pending_resizes() -> void {
 
 auto gse::gpu::frame::begin() -> std::expected<frame_token, frame_status> {
 	present_target& primary = m_targets.front();
-	window::window_surface* win = primary.window;
 	swap_chain* const m_swapchain = primary.swapchain;
 	m_frame_in_progress = false;
 
@@ -298,7 +291,7 @@ auto gse::gpu::frame::begin() -> std::expected<frame_token, frame_status> {
 		}
 	}
 
-	if (m_swapchain && primary.stage.state() != present_target_stage::minimized && !(win && win->attached)) {
+	if (m_swapchain && primary.stage.state() != present_target_stage::minimized) {
 		trace::scope_guard _{ trace_id<"begin_frame::present_feedback">() };
 		const auto refresh = m_swapchain->refresh_interval();
 		m_primary_pacer.observe(m_swapchain->past_presentation_timing(), refresh);
@@ -307,39 +300,39 @@ auto gse::gpu::frame::begin() -> std::expected<frame_token, frame_status> {
 			system_clock::submit_display_interval(m_primary_pacer.frame_delta());
 		}
 
-		if (m_primary_pacer.healthy() != pacing_last_healthy) {
-			pacing_last_healthy = m_primary_pacer.healthy();
-			if (present_total >= pacing_health_check_frame) {
-				++pacing_transitions;
+		if (m_primary_pacer.healthy() != m_pacing_last_healthy) {
+			m_pacing_last_healthy = m_primary_pacer.healthy();
+			if (m_present_total >= pacing_health_check_frame) {
+				++m_pacing_transitions;
 			}
-			if (present_total >= pacing_health_check_frame && pacing_transitions <= pacing_transition_log_limit) {
+			if (m_present_total >= pacing_health_check_frame && m_pacing_transitions <= pacing_transition_log_limit) {
 				log::println(
 					log::category::render,
 					"present pacing {} after {} presents (samples_seen={} samples_used={}): dt now driven by {}{}",
-					pacing_last_healthy ? "recovered" : "degraded",
-					present_total,
+					m_pacing_last_healthy ? "recovered" : "degraded",
+					m_present_total,
 					m_primary_pacer.samples_seen(),
 					m_primary_pacer.samples_used(),
-					pacing_last_healthy ? "display timing" : "snapped CPU loop timing",
-					pacing_transitions == pacing_transition_log_limit ? " — pacing is flapping, further transitions suppressed" : ""
+					m_pacing_last_healthy ? "display timing" : "snapped CPU loop timing",
+					m_pacing_transitions == pacing_transition_log_limit ? " — pacing is flapping, further transitions suppressed" : ""
 				);
 			}
 		}
 
-		if (!pacing_health_reported && present_total >= pacing_health_check_frame) {
-			pacing_health_reported = true;
+		if (!m_pacing_health_reported && m_present_total >= pacing_health_check_frame) {
+			m_pacing_health_reported = true;
 			if (!m_primary_pacer.has_feedback() || !m_primary_pacer.healthy()) {
 				log::println(
 					log::level::warning,
 					log::category::render,
 					"present pacing degraded after {} presents: feedback={} healthy={} samples_seen={} samples_used={} queue_full_retries={}. "
 					"dt is falling back to snapped CPU loop timing until presentation feedback recovers",
-					present_total,
+					m_present_total,
 					m_primary_pacer.has_feedback(),
 					m_primary_pacer.healthy(),
 					m_primary_pacer.samples_seen(),
 					m_primary_pacer.samples_used(),
-					present_queue_full
+					m_present_queue_full
 				);
 			}
 		}
@@ -355,6 +348,7 @@ auto gse::gpu::frame::begin() -> std::expected<frame_token, frame_status> {
 		if (!t.swapchain || t.stage.state() == present_target_stage::minimized) {
 			continue;
 		}
+		assert(t.window != nullptr, "a present target with a swapchain needs a window");
 
 		if (!t.swapchain->current_handle()) {
 			(void)recreate_surface(t, "swapchain handle gone");
@@ -624,18 +618,17 @@ auto gse::gpu::frame::end(std::span<const queue_submission> aux_submissions, std
 		}
 		const handle<semaphore> render_finished_handle = t.sync.render_finished(t.image_index);
 		const std::uint64_t present_id = t.next_present_id++;
-		const bool request_timing = !(t.window && t.window->attached);
 
 		result present_result;
 		{
 			trace::scope_guard _{ trace_id<"end_frame::present">() };
 			{
 				trace::scope_guard _{ trace_id<"present::timed">() };
-				present_result = t.swapchain->present(render_finished_handle, t.image_index, present_id, request_timing);
+				present_result = t.swapchain->present(render_finished_handle, t.image_index, present_id);
 			}
-			++present_total;
+			++m_present_total;
 			if (present_result == result::error_present_timing_queue_full) {
-				++present_queue_full;
+				++m_present_queue_full;
 				trace::scope_guard _{ trace_id<"present::retry_untimed">() };
 				present_result = t.swapchain->present(render_finished_handle, t.image_index, present_id, false);
 			}

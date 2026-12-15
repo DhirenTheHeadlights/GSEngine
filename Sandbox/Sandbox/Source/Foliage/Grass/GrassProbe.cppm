@@ -1,10 +1,9 @@
 export module sandbox:grass_probe;
 
-import std;
-
 import gse;
 import gse.gpu;
 import gse.gpu_record;
+import std;
 
 import :grass_field;
 import :grass_system;
@@ -17,7 +16,7 @@ namespace sandbox::grass {
 export namespace sandbox::grass {
 	enum class probe_kind : std::uint8_t {
 		track_start,
-		track_stop
+		track_stop,
 	};
 
 	struct probe_request {
@@ -70,7 +69,8 @@ export namespace sandbox::grass::probe {
 		bool cleared = false;
 	};
 
-	struct [[= system_state<"GrassProbe">{}, = gpu::requires_capability<^^gpu::backend_capabilities::shader_int64>{}]] data {
+	struct [[= system_state<"GrassProbe">{}, = gpu::requires_capability<^^gpu::backend_capabilities::shader_int64>{}]]
+	data {
 		gpu::shader_program pipeline;
 
 		std::flat_map<id, field_probe> fields;

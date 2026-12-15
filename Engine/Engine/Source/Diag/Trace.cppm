@@ -1,12 +1,11 @@
 export module gse.diag:trace;
 
-import std;
-
-import gse.core;
 import gse.containers;
-import gse.time;
+import gse.core;
 import gse.math;
 import gse.meta;
+import gse.time;
+import std;
 
 export namespace gse::trace {
 	using tick_step = time_t<std::uint64_t>;
@@ -37,7 +36,7 @@ export namespace gse::trace {
 
 	enum struct span_kind : std::uint8_t {
 		work,
-		wait
+		wait,
 	};
 
 	class open_span : non_copyable {
@@ -235,7 +234,7 @@ namespace gse::trace {
 		instant,
 		async_begin,
 		async_end,
-		counter
+		counter,
 	};
 
 	struct event {
@@ -270,9 +269,15 @@ namespace gse::trace {
 		static constexpr std::uint32_t capacity = 1u << 18;
 		static constexpr std::uint32_t capacity_mask = capacity - 1;
 
-		alignas(64) std::atomic<std::uint32_t> m_w{ 0 };
-		alignas(64) std::atomic<std::uint32_t> m_r{ 0 };
-		alignas(64) std::atomic<std::uint64_t> m_dropped{ 0 };
+		alignas(64) std::atomic<std::uint32_t> m_w{
+			0
+		};
+		alignas(64) std::atomic<std::uint32_t> m_r{
+			0
+		};
+		alignas(64) std::atomic<std::uint64_t> m_dropped{
+			0
+		};
 
 		std::unique_ptr<event[]> m_events;
 	};

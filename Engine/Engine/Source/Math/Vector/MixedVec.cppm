@@ -2,8 +2,8 @@ export module gse.math:mixed_vec;
 
 import std;
 
-import :vector;
 import :quant;
+import :vector;
 
 namespace gse::internal {
 	template <std::size_t I, typename... Ts>
@@ -46,8 +46,7 @@ export namespace gse {
 }
 
 template <typename... Qs>
-constexpr gse::mixed_vec<Qs...>::mixed_vec(const vec<float, size>& raw) : base(raw) {
-}
+constexpr gse::mixed_vec<Qs...>::mixed_vec(const vec<float, size>& raw) : base(raw) {}
 
 template <typename... Qs>
 template <std::size_t I>

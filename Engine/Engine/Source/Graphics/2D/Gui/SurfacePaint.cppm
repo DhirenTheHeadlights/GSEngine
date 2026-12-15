@@ -99,9 +99,12 @@ auto gse::gui::draw::apply_case(const std::string_view text, const text_case tra
 
 	storage.assign(text);
 	for (char& c : storage) {
-		c = transform == text_case::upper
-			? static_cast<char>(std::toupper(static_cast<unsigned char>(c)))
-			: static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+		if (transform == text_case::upper) {
+			c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+		}
+		else {
+			c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+		}
 	}
 	return storage;
 }
@@ -133,12 +136,17 @@ auto gse::gui::draw::label(const draw_context& ctx, const rectf& rect, const std
 			{ content.left(), content.top() },
 			{ glyph_extent, content.height() }
 		);
-		symbol::draw(ctx, paint.glyph, glyph_rect, {
-			.color = paint.color,
-			.extent = glyph_extent,
-			.layer = paint.layer,
-			.clip_rect = paint.clip_rect.value_or(rect),
-		});
+		symbol::draw(
+			ctx,
+			paint.glyph,
+			glyph_rect,
+			{
+				.color = paint.color,
+				.extent = glyph_extent,
+				.layer = paint.layer,
+				.clip_rect = paint.clip_rect.value_or(rect),
+			}
+		);
 	}
 
 	if (shown.empty()) {

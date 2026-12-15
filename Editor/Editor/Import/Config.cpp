@@ -5,6 +5,7 @@ import std;
 import gse.config;
 import gse.core;
 import gse.fs;
+import gse.json;
 import gse.ide.analysis;
 import gse.ide.project;
 import gse.log;
@@ -71,7 +72,7 @@ namespace gse::ide::config {
 
 	auto read_json(
 		const std::filesystem::path& file
-	) -> std::optional<analysis::json::value>;
+	) -> std::expected<json::value, json::parse_error>;
 
 	auto executable_dirs_from_reply() -> std::vector<std::string>;
 
@@ -317,8 +318,8 @@ auto gse::ide::config::request_codemodel() -> void {
 	}
 }
 
-auto gse::ide::config::read_json(const std::filesystem::path& file) -> std::optional<analysis::json::value> {
-	return analysis::json::parse(gse::fs::read_text(file));
+auto gse::ide::config::read_json(const std::filesystem::path& file) -> std::expected<json::value, json::parse_error> {
+	return json::parse(gse::fs::read_text(file));
 }
 
 auto gse::ide::config::executable_dirs_from_reply() -> std::vector<std::string> {
@@ -335,51 +336,51 @@ auto gse::ide::config::executable_dirs_from_reply() -> std::vector<std::string> 
 		return {};
 	}
 
-	const std::optional<analysis::json::value> index = read_json(index_file);
-	const analysis::json::value* objects = index ? index->find("objects") : nullptr;
+	const std::expected<json::value, json::parse_error> index = read_json(index_file);
+	const json::value* objects = index ? index->find("objects") : nullptr;
 	if (!objects) {
 		return {};
 	}
-	const auto codemodel_entry = std::ranges::find_if(objects->children, [](const analysis::json::value& object) {
-		const analysis::json::value* kind = object.find("kind");
-		return kind && kind->as_string() == "codemodel";
+	const auto codemodel_entry = std::ranges::find_if(objects->elements(), [](const json::value& object) {
+		const json::value* kind = object.find("kind");
+		return kind && kind->text() == "codemodel";
 	});
-	if (codemodel_entry == objects->children.end() || !codemodel_entry->find("jsonFile")) {
+	if (codemodel_entry == objects->elements().end() || !codemodel_entry->find("jsonFile")) {
 		return {};
 	}
 
-	const std::optional<analysis::json::value> codemodel = read_json(reply / codemodel_entry->find("jsonFile")->as_string());
-	const analysis::json::value* configurations = codemodel ? codemodel->find("configurations") : nullptr;
-	if (!configurations || configurations->children.empty()) {
+	const std::expected<json::value, json::parse_error> codemodel = read_json(reply / codemodel_entry->find("jsonFile")->text());
+	const json::value* configurations = codemodel ? codemodel->find("configurations") : nullptr;
+	if (!configurations || configurations->elements().empty()) {
 		return {};
 	}
-	const analysis::json::value* directories = configurations->children.front().find("directories");
-	const analysis::json::value* targets = configurations->children.front().find("targets");
+	const json::value* directories = configurations->elements().front().find("directories");
+	const json::value* targets = configurations->elements().front().find("targets");
 	if (!directories || !targets) {
 		return {};
 	}
 
 	std::vector<std::string> out;
-	for (const analysis::json::value& target : targets->children) {
-		const analysis::json::value* json_file = target.find("jsonFile");
-		const analysis::json::value* directory_index = target.find("directoryIndex");
+	for (const json::value& target : targets->elements()) {
+		const json::value* json_file = target.find("jsonFile");
+		const json::value* directory_index = target.find("directoryIndex");
 		if (!json_file || !directory_index) {
 			continue;
 		}
-		const std::optional<analysis::json::value> detail = read_json(reply / json_file->as_string());
-		const analysis::json::value* type = detail ? detail->find("type") : nullptr;
-		if (!type || type->as_string() != "EXECUTABLE") {
+		const std::expected<json::value, json::parse_error> detail = read_json(reply / json_file->text());
+		const json::value* type = detail ? detail->find("type") : nullptr;
+		if (!type || type->text() != "EXECUTABLE") {
 			continue;
 		}
-		const std::size_t slot = static_cast<std::size_t>(directory_index->as_int());
-		if (slot >= directories->children.size()) {
+		const std::size_t slot = static_cast<std::size_t>(directory_index->integer());
+		if (slot >= directories->elements().size()) {
 			continue;
 		}
-		const analysis::json::value* source = directories->children[slot].find("source");
+		const json::value* source = directories->elements()[slot].find("source");
 		if (!source) {
 			continue;
 		}
-		const std::filesystem::path relative(source->as_string());
+		const std::filesystem::path relative(source->text());
 		if (relative.empty() || relative == ".") {
 			continue;
 		}
@@ -498,7 +499,7 @@ auto gse::ide::config::resolve_editor() -> editor_paths {
 		.source = gse::config::generic(root / "Editor" / "Editor"),
 		.resources = gse::config::generic(resources),
 		.build = build,
-		.token_plugin = gse::config::generic(build / "Editor" / "gse_tokens.dll"),
+		.token_plugin = gse::config::generic(gse::config::executable_file().parent_path() / "gse_tokens.dll"),
 		.cppref_index = gse::config::generic(resources / "cppref.idx"),
 		.executable = gse::config::generic(build / "Editor" / (std::string(editor_target) + ".exe")),
 		.layout = gse::config::generic(primary().project_state / "editor_layout.ini"),

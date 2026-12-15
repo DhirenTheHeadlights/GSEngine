@@ -1,9 +1,8 @@
 export module gse.physics:convex_hull;
 
-import std;
-
 import gse.assert;
 import gse.math;
+import std;
 
 export namespace gse::physics {
 	using hull_quartic = decltype(volume{} * length{});
@@ -99,7 +98,6 @@ auto gse::physics::push_oriented_face(std::vector<hull_face_scratch>& out, const
 	}
 	out.push_back({ .v = { i0, i1, i2 }, .normal = normal, .offset = offset, .live = true });
 }
-
 
 auto gse::physics::convex_hull::valid() const -> bool {
 	return vertices.size() >= 4 && !face_normals.empty() && !edge_a.empty();
@@ -254,7 +252,11 @@ auto gse::physics::build_convex_hull(const std::span<const vec3<length>> points)
 			continue;
 		}
 
-		assert(verts.size() < max_hull_vertices, "convex hull needs more than max_hull_vertices {} vertices", max_hull_vertices);
+		assert(
+			verts.size() < max_hull_vertices,
+			"convex hull needs more than max_hull_vertices {} vertices",
+			max_hull_vertices
+		);
 		consumed[p] = 1;
 		const auto apex = static_cast<hull_index>(verts.size());
 		verts.push_back(point);
@@ -265,7 +267,12 @@ auto gse::physics::build_convex_hull(const std::span<const vec3<length>> points)
 			push_oriented_face(faces, verts, a, b, apex, interior);
 		}
 
-		assert(faces.size() <= max_hull_faces, "convex hull needs {} triangles, more than max_hull_faces {}", faces.size(), max_hull_faces);
+		assert(
+			faces.size() <= max_hull_faces,
+			"convex hull needs {} triangles, more than max_hull_faces {}",
+			faces.size(),
+			max_hull_faces
+		);
 	}
 
 	if (faces.size() < 4 || verts.size() < 4) {
@@ -297,7 +304,9 @@ auto gse::physics::build_convex_hull(const std::span<const vec3<length>> points)
 			const auto f = pending.back();
 			pending.pop_back();
 			for (std::size_t e = 0; e < 3; ++e) {
-				const auto across = edge_owner.find(std::pair(faces[f].v[(e + 1) % 3], faces[f].v[e]));
+				const auto across = edge_owner.find(
+					std::pair(faces[f].v[(e + 1) % 3], faces[f].v[e])
+				);
 				if (across == edge_owner.end()) {
 					continue;
 				}
@@ -343,7 +352,12 @@ auto gse::physics::build_convex_hull(const std::span<const vec3<length>> points)
 		if (boundary.size() < 3) {
 			return convex_hull{};
 		}
-		assert(boundary.size() <= max_hull_face_sides, "convex hull face has {} sides, more than max_hull_face_sides {}", boundary.size(), max_hull_face_sides);
+		assert(
+			boundary.size() <= max_hull_face_sides,
+			"convex hull face has {} sides, more than max_hull_face_sides {}",
+			boundary.size(),
+			max_hull_face_sides
+		);
 
 		hull.face_first.push_back(static_cast<hull_index>(hull.face_loop.size()));
 		hull.face_count.push_back(static_cast<hull_index>(boundary.size()));
@@ -384,7 +398,11 @@ auto gse::physics::build_convex_hull(const std::span<const vec3<length>> points)
 				}
 			}
 			if (!exists) {
-				assert(hull.edge_a.size() < max_hull_edges, "convex hull needs more than max_hull_edges {} edges", max_hull_edges);
+				assert(
+					hull.edge_a.size() < max_hull_edges,
+					"convex hull needs more than max_hull_edges {} edges",
+					max_hull_edges
+				);
 				hull.edge_a.push_back(lo);
 				hull.edge_b.push_back(hi);
 				hull.edge_face_a.push_back(static_cast<hull_index>(plane));
@@ -460,9 +478,21 @@ auto gse::physics::integrate_hull(const convex_hull& hull) -> hull_mass_terms {
 	terms.centroid = vec3<displacement>(centroid_local + origin);
 
 	terms.unit_density_tensor = mat3<inertia>{
-		vec3<inertia>((trace - covariance[0]) * unit_density_per_angle_squared, -covariance[3] * unit_density_per_angle_squared, -covariance[6] * unit_density_per_angle_squared),
-		vec3<inertia>(-covariance[1] * unit_density_per_angle_squared, (trace - covariance[4]) * unit_density_per_angle_squared, -covariance[7] * unit_density_per_angle_squared),
-		vec3<inertia>(-covariance[2] * unit_density_per_angle_squared, -covariance[5] * unit_density_per_angle_squared, (trace - covariance[8]) * unit_density_per_angle_squared)
+		vec3<inertia>(
+			(trace - covariance[0]) * unit_density_per_angle_squared,
+			-covariance[3] * unit_density_per_angle_squared,
+			-covariance[6] * unit_density_per_angle_squared
+		),
+		vec3<inertia>(
+			-covariance[1] * unit_density_per_angle_squared,
+			(trace - covariance[4]) * unit_density_per_angle_squared,
+			-covariance[7] * unit_density_per_angle_squared
+		),
+		vec3<inertia>(
+			-covariance[2] * unit_density_per_angle_squared,
+			-covariance[5] * unit_density_per_angle_squared,
+			(trace - covariance[8]) * unit_density_per_angle_squared
+		)
 	};
 
 	return terms;

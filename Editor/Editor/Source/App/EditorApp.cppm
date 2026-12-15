@@ -72,8 +72,7 @@ export namespace gse::ide {
 			cursor_shape frame_cursor = cursor_shape::arrow;
 			bool game_panel_open = false;
 			std::unordered_map<id, dock_anchor> anchors;
-			std::string session_error;
-			bool session_dismissed = false;
+			std::optional<std::uint32_t> dismissed;
 			std::vector<dock_popout> popout_queue;
 			std::vector<dock_window_layout> pending_restores;
 			std::vector<pending_popout> pending_popouts;
@@ -130,8 +129,8 @@ export namespace gse::ide {
 		auto run(
 			context& ctx,
 			data& d,
-			channel_read<git::status_updated, agent::sync_finished, jump_to_request, apply_lint_request, gui::context_menu_result, analysis::diagnostics_completed, build_runner::build_finished> requests_in,
-			channel_write<gui::menu_content, cursor_capture_request, profile_capture_request, profile_report_request, profile_export_request, build_runner::attached_input, build_runner::attached_resize, build_runner::build_request, git_system::action_request, agent::sync_request, jump_to_request, apply_lint_request, toggle_project_switcher_request, toggle_settings_request, analysis::diagnostics_request, git_system::refresh_request, set_cursor_shape_request, search::index_merge_request> ui_out,
+			channel_read<git::status_updated, agent::sync_held, agent::sync_finished, jump_to_request, apply_lint_request, gui::context_menu_result, analysis::diagnostics_completed, build_runner::build_finished> requests_in,
+			channel_write<gui::menu_content, cursor_capture_request, profile_capture_request, profile_report_request, profile_export_request, build_runner::attached_input, build_runner::attached_resize, build_runner::build_request, git_system::action_request, agent::sync_request, agent::sync_release, jump_to_request, apply_lint_request, toggle_project_switcher_request, toggle_settings_request, analysis::diagnostics_request, git_system::refresh_request, set_cursor_shape_request, search::index_merge_request> ui_out,
 			const scheduler& sched,
 			shared_view<config_system::data> config_d,
 			shared_view<search_system::data> search_d,
@@ -394,13 +393,12 @@ namespace gse::ide {
 		gui::builder& ui,
 		const rectf& area,
 		session_view_state& state,
-		bool building,
+		const build_runner::viewport_state& viewport,
 		const std::array<gpu::bindless_slot, build_runner::max_attached_instances>& slots,
 		const std::array<vec2u, build_runner::max_attached_instances>& extents,
 		const std::array<bool, build_runner::max_attached_instances>& live,
 		const build_runner::play_session& session,
-		const build_runner::server_status& server,
-		std::string_view error
+		const build_runner::server_status& server
 	) -> void;
 }
 
@@ -627,15 +625,16 @@ auto gse::ide::draw_session_failure(const gui::draw_context& ctx, const rectf& a
 	}
 }
 
-auto gse::ide::draw_game_panel(gui::builder& ui, const rectf& area, session_view_state& state, const bool building, const std::array<gpu::bindless_slot, build_runner::max_attached_instances>& slots, const std::array<vec2u, build_runner::max_attached_instances>& extents, const std::array<bool, build_runner::max_attached_instances>& live, const build_runner::play_session& session, const build_runner::server_status& server, const std::string_view error) -> void {
+auto gse::ide::draw_game_panel(gui::builder& ui, const rectf& area, session_view_state& state, const build_runner::viewport_state& viewport, const std::array<gpu::bindless_slot, build_runner::max_attached_instances>& slots, const std::array<vec2u, build_runner::max_attached_instances>& extents, const std::array<bool, build_runner::max_attached_instances>& live, const build_runner::play_session& session, const build_runner::server_status& server) -> void {
 	const auto& ctx = ui.ctx;
 	if (area.width() <= 0.f || area.height() <= 0.f) {
 		return;
 	}
-	if (!error.empty()) {
-		draw_session_failure(ctx, area, error);
+	if (const build_runner::viewport_failed* failed = std::get_if<build_runner::viewport_failed>(&viewport)) {
+		draw_session_failure(ctx, area, failed->reason);
 		return;
 	}
+	const bool building = std::holds_alternative<build_runner::viewport_launching>(viewport);
 	if (!state.built || build_runner::effective_clients(state.shape) != build_runner::effective_clients(session) || state.shape.dedicated_server != session.dedicated_server) {
 		state.tree = build_session_tree(session);
 		state.shape = session;
@@ -1625,32 +1624,26 @@ auto gse::ide::editor_app::run(context& ctx, data& d, const channel_read<window_
 		d.initialized = true;
 	}
 
-	const bool session_live = std::ranges::any_of(build_d.sessions, [](const build_runner::attached_session& session) {
-		return session.generation != 0;
-	});
-	if (build_d.building_session || (!session_live && build_d.session_error.empty())) {
-		d.session_dismissed = false;
-	}
-	if (build_d.session_error.empty()) {
-		d.session_error.clear();
-	}
-	else if (!d.session_dismissed) {
-		d.session_error = build_d.session_error;
-	}
+	const build_runner::viewport_state& viewport = build_d.viewport;
+	const build_runner::viewport_launching* launching = std::get_if<build_runner::viewport_launching>(&viewport);
+	const build_runner::viewport_attached* attached = std::get_if<build_runner::viewport_attached>(&viewport);
+	const build_runner::viewport_failed* failed = std::get_if<build_runner::viewport_failed>(&viewport);
+	const std::optional<std::uint32_t> shown = attached ? std::optional(attached->generation) : failed ? std::optional(failed->generation) : std::nullopt;
 
 	const bool game_panel_open = contains_panel(primary_view(d).tree, find_or_generate_id(game_panel_name));
-	if (d.game_panel_open && !game_panel_open && (session_live || !d.session_error.empty())) {
-		d.session_dismissed = true;
-		d.session_error.clear();
+	if (d.game_panel_open && !game_panel_open && shown) {
+		d.dismissed = shown;
 		ui_out.push<build_runner::stop_session_request>({});
 	}
 
-	if (!d.session_dismissed && (session_live || build_d.building_session || !d.session_error.empty())) {
-		open_session_layout(d, !build_d.agent_session);
+	const bool wanted = launching || (shown && shown != d.dismissed);
+	if (wanted) {
+		const bool agent_owned = (launching && launching->owner == build_runner::viewport_owner::agent) || (attached && attached->owner == build_runner::viewport_owner::agent);
+		open_session_layout(d, !agent_owned);
 	}
 	d.game_panel_open = contains_panel(primary_view(d).tree, find_or_generate_id(game_panel_name));
 
-	if (!session_live && !build_d.building_session && d.session_error.empty()) {
+	if (!wanted && !attached) {
 		close_session_layout(d);
 	}
 
@@ -1896,7 +1889,7 @@ auto gse::ide::editor_app::run(context& ctx, data& d, const channel_read<window_
 	return {};
 }
 
-auto gse::ide::workspace_system::run(context& ctx, data& d, const channel_read<git::status_updated, agent::sync_finished, jump_to_request, apply_lint_request, gui::context_menu_result, analysis::diagnostics_completed, build_runner::build_finished> requests_in, const channel_write<gui::menu_content, cursor_capture_request, profile_capture_request, profile_report_request, profile_export_request, build_runner::attached_input, build_runner::attached_resize, build_runner::build_request, git_system::action_request, agent::sync_request, jump_to_request, apply_lint_request, toggle_project_switcher_request, toggle_settings_request, analysis::diagnostics_request, git_system::refresh_request, set_cursor_shape_request, search::index_merge_request> ui_out, const scheduler& sched, const shared_view<config_system::data> config_d, const shared_view<search_system::data> search_d, const shared_view<input::data> input_d, const shared_view<viewport::data> viewport_d, const shared_view<build_runner::data> build_d, const shared_view<window::data> window_d, const shared_view<profile_system::data> profile_d) -> async::task<> {
+auto gse::ide::workspace_system::run(context& ctx, data& d, const channel_read<git::status_updated, agent::sync_held, agent::sync_finished, jump_to_request, apply_lint_request, gui::context_menu_result, analysis::diagnostics_completed, build_runner::build_finished> requests_in, const channel_write<gui::menu_content, cursor_capture_request, profile_capture_request, profile_report_request, profile_export_request, build_runner::attached_input, build_runner::attached_resize, build_runner::build_request, git_system::action_request, agent::sync_request, agent::sync_release, jump_to_request, apply_lint_request, toggle_project_switcher_request, toggle_settings_request, analysis::diagnostics_request, git_system::refresh_request, set_cursor_shape_request, search::index_merge_request> ui_out, const scheduler& sched, const shared_view<config_system::data> config_d, const shared_view<search_system::data> search_d, const shared_view<input::data> input_d, const shared_view<viewport::data> viewport_d, const shared_view<build_runner::data> build_d, const shared_view<window::data> window_d, const shared_view<profile_system::data> profile_d) -> async::task<> {
 	if (!d.initialized) {
 		if (!project::opened()) {
 			return {};
@@ -1949,22 +1942,16 @@ auto gse::ide::workspace_system::run(context& ctx, data& d, const channel_read<g
 	}
 
 	const input::state& input = input::current_state(input_d);
-	const auto session_active = [&build_d](const std::uint32_t instance) {
-		return instance < build_runner::max_attached_instances
-			&& build_d.sessions[instance].generation != 0
-			&& build_d.sessions[instance].status == build_runner::attached_session_status::active;
-	};
-	const bool game_running = std::ranges::any_of(build_d.sessions, [](const build_runner::attached_session& session) {
-		return session.generation != 0 && session.status == build_runner::attached_session_status::active;
-	});
+	const build_runner::viewport_attached* attached_game = std::get_if<build_runner::viewport_attached>(&build_d.viewport);
+	const bool game_running = attached_game && std::ranges::contains(attached_game->instances, build_runner::instance_stage::active);
 
-	if (!session_active(d.ws.game_instance) || !window_d.primary.focused) {
+	if (!build_runner::instance_active(build_d.viewport, d.ws.game_instance) || !window_d.primary.focused) {
 		d.ws.game_captured = false;
 	}
 	if (d.session_view.capture) {
 		const game_capture_request request = *d.session_view.capture;
 		d.session_view.capture.reset();
-		if (session_active(request.instance) && window_d.primary.focused) {
+		if (build_runner::instance_active(build_d.viewport, request.instance) && window_d.primary.focused) {
 			d.ws.game_captured = true;
 			d.ws.game_instance = request.instance;
 			d.ws.game_capture_settle_frames = 3;
@@ -2042,6 +2029,9 @@ auto gse::ide::workspace_system::run(context& ctx, data& d, const channel_read<g
 		d.git_busy = update.busy;
 		d.git_action_error = update.action_error;
 	}
+	for (const agent::sync_held& held : requests_in.of<agent::sync_held>()) {
+		apply_sync_held(d.source_control, held);
+	}
 	for (const agent::sync_finished& finished : requests_in.of<agent::sync_finished>()) {
 		apply_sync_finished(d.source_control, finished);
 	}
@@ -2056,7 +2046,7 @@ auto gse::ide::workspace_system::run(context& ctx, data& d, const channel_read<g
 		}
 	}
 	update_diagnostics(ctx, requests_in, ui_out, d.ws, config_d, build_d.building);
-	d.ws.watcher.poll();
+	workspace::update_watcher(d.ws);
 	if (input.mouse_button_pressed(mouse_button::button_4)) {
 		workspace::go_back(d.ws);
 	}
@@ -2166,7 +2156,7 @@ auto gse::ide::workspace_system::run(context& ctx, data& d, const channel_read<g
 	ui_out.push<gui::menu_content>({
 		.menu = std::string(source_control_panel_name),
 		.layer = render_layer::content,
-		.build = [](gui::builder& b, data& panel_d, const shared_view<agent::data> agent_s, const channel_write<git_system::action_request, agent::sync_request, jump_to_request> channels) {
+		.build = [](gui::builder& b, data& panel_d, const shared_view<agent::data> agent_s, const channel_write<git_system::action_request, agent::sync_request, agent::sync_release, jump_to_request> channels) {
 			const std::uint32_t open = agent_s.sync_open;
 			draw_source_control_panel(b, b.ctx.clip_stack.back(), panel_d.source_control, {
 				.status = panel_d.git_status,
@@ -2189,7 +2179,7 @@ auto gse::ide::workspace_system::run(context& ctx, data& d, const channel_read<g
 		.menu = std::string(game_panel_name),
 		.layer = render_layer::content,
 		.build = [](gui::builder& b, data& panel_d, const shared_view<viewport::data> viewport_s, const shared_view<build_runner::data> build_s) {
-			draw_game_panel(b, b.ctx.clip_stack.back(), panel_d.session_view, build_s.building_session, viewport_s.instance_slots, viewport_s.instance_extents, viewport_s.instance_live, build_s.session, build_s.server, build_s.session_error);
+			draw_game_panel(b, b.ctx.clip_stack.back(), panel_d.session_view, build_s.viewport, viewport_s.instance_slots, viewport_s.instance_extents, viewport_s.instance_live, build_s.session, build_s.server);
 		},
 	});
 

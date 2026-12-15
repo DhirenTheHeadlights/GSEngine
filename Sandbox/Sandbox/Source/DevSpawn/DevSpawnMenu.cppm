@@ -5,9 +5,7 @@ import gse;
 import :dev_spawn_system;
 
 export namespace sandbox::dev_spawn_menu {
-	struct [[= gse::system_state<"DevSpawnMenu">{}]]
-	data {
-	};
+	struct [[= gse::system_state<"DevSpawnMenu">{}]] data {};
 
 	[[= gse::system_run<>{}]]
 	auto run(
@@ -32,25 +30,25 @@ auto sandbox::dev_spawn_menu::run(gse::context& ctx, data& d, const gse::channel
 				.subtitle = "Function keys work outside the menu too",
 			});
 			if (ui.draw<gse::gui::button>({
-					.text = "Physics Stress Test (F5)",
-					.key = "##spawn_stress",
-					.glyph = gse::gui::symbol::plus(),
-					.role = gse::gui::button_role::accent,
-				})) {
+				.text = "Physics Stress Test (F5)",
+				.key = "##spawn_stress",
+				.glyph = gse::gui::symbol::plus(),
+				.role = gse::gui::button_role::accent,
+			})) {
 				spawn_out.push<spawn_stress_request>({});
 			}
 			if (ui.draw<gse::gui::button>({
-					.text = "Joint Test (F6)",
-					.key = "##spawn_joints",
-					.glyph = gse::gui::symbol::plus(),
-				})) {
+				.text = "Joint Test (F6)",
+				.key = "##spawn_joints",
+				.glyph = gse::gui::symbol::plus(),
+			})) {
 				spawn_out.push<spawn_joints_request>({});
 			}
 			if (ui.draw<gse::gui::button>({
-					.text = "Pyramid (F9)",
-					.key = "##spawn_pyramid",
-					.glyph = gse::gui::symbol::plus(),
-				})) {
+				.text = "Pyramid (F9)",
+				.key = "##spawn_pyramid",
+				.glyph = gse::gui::symbol::plus(),
+			})) {
 				spawn_out.push<spawn_pyramid_request>({});
 			}
 		},

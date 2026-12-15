@@ -1,7 +1,7 @@
 export module sandbox:network_screen;
 
-import std;
 import gse;
+import std;
 
 import :card_backdrop;
 
@@ -71,8 +71,7 @@ export namespace sandbox {
 }
 
 sandbox::network_screen::network_screen(const gse::shared_view<gse::network::data> net, gse::channel_write<gse::network::connect_request, gse::network::refresh_servers_request, gse::network::refresh_server_info_request, gse::network::ping_request, gse::network::remember_server_request, gse::network::forget_server_request> channels)
-	: m_net(net), m_channels(std::move(channels)) {
-}
+	: m_net(net), m_channels(std::move(channels)) {}
 
 auto sandbox::network_screen::title() const -> std::string_view {
 	return "Uplink";
@@ -91,10 +90,13 @@ auto sandbox::network_screen::draw_masthead(gse::gui::draw_context& ctx, const g
 	namespace lo = gse::gui::layout;
 	const auto& sty = ctx.style;
 
-	gui::draw::label(ctx, rect, title(), sty.screen.title, {
-		.color = sty.color_text,
-		.clip_rect = rect,
-	});
+	gui::draw::label(
+		ctx,
+		rect,
+		title(),
+		sty.screen.title,
+		{ .color = sty.color_text, .clip_rect = rect }
+	);
 
 	const bool connected = m_net.connection_state == gse::network::client::state::connected;
 
@@ -106,10 +108,7 @@ auto sandbox::network_screen::draw_masthead(gse::gui::draw_context& ctx, const g
 		rect,
 		m_net.connection_status.empty() ? std::string_view("disconnected") : std::string_view(m_net.connection_status),
 		status_spec,
-		{
-			.color = connected ? sty.color_added : sty.color_text_secondary,
-			.clip_rect = rect,
-		}
+		{ .color = connected ? sty.color_added : sty.color_text_secondary, .clip_rect = rect }
 	);
 }
 
@@ -131,33 +130,27 @@ auto sandbox::network_screen::draw_directory(gse::gui::builder& ui, const gse::r
 		.subtitle = "Discovered sessions on this network",
 	});
 
-	ui.draw<gui::text_input>({
-		.name = "Address",
-		.buffer = m_entry,
-		.state = m_entry_state,
-	});
+	ui.draw<gui::text_input>({ .name = "Address", .buffer = m_entry, .state = m_entry_state });
 
 	if (ui.draw<gui::button>({
-			.text = "Remember",
-			.key = "##uplink_remember",
-			.glyph = gui::symbol::plus(),
-			.enabled = !m_entry.empty(),
-		})) {
-		m_channels.push<gse::network::remember_server_request>({
-			.entry = m_entry,
-		});
+		.text = "Remember",
+		.key = "##uplink_remember",
+		.glyph = gui::symbol::plus(),
+		.enabled = !m_entry.empty(),
+	})) {
+		m_channels.push<gse::network::remember_server_request>({ .entry = m_entry });
 		m_entry.clear();
 		m_entry_state = {};
 	}
 
 	for (const auto& sv : m_net.available_servers) {
 		if (ui.draw<gui::selectable>({
-				.text = ctx.intern(std::format("{}  {}:{}", sv.name, sv.addr.ip, sv.addr.port)),
-				.detail = ctx.intern(std::format("{}/{}  v{}", sv.players, sv.max_players, sv.build)),
-				.key = ctx.intern(std::format("{}:{}", sv.addr.ip, sv.addr.port)),
-				.selected = sv.addr == m_selected,
-				.align = gui::selectable_align::left,
-			})) {
+			.text = ctx.intern(std::format("{}  {}:{}", sv.name, sv.addr.ip, sv.addr.port)),
+			.detail = ctx.intern(std::format("{}/{}  v{}", sv.players, sv.max_players, sv.build)),
+			.key = ctx.intern(std::format("{}:{}", sv.addr.ip, sv.addr.port)),
+			.selected = sv.addr == m_selected,
+			.align = gui::selectable_align::left,
+		})) {
 			m_selected = sv.addr;
 		}
 	}
@@ -178,34 +171,20 @@ auto sandbox::network_screen::draw_inspector(gse::gui::builder& ui, const gse::r
 	});
 
 	if (target != nullptr) {
-		ui.draw<gui::value<int>>({
-			.name = "Players",
-			.val = static_cast<int>(target->players),
-		});
+		ui.draw<gui::value<int>>({ .name = "Players", .val = static_cast<int>(target->players) });
 		ui.draw<gui::value<int>>({
 			.name = "Capacity",
 			.val = static_cast<int>(target->max_players),
 		});
-		ui.draw<gui::value<int>>({
-			.name = "Build",
-			.val = static_cast<int>(target->build),
-		});
+		ui.draw<gui::value<int>>({ .name = "Build", .val = static_cast<int>(target->build) });
 	}
 
 	const bool connected = m_net.connection_state == gse::network::client::state::connected;
 
 	if (connected) {
-		ui.draw<gui::value<int>>({
-			.name = "Pings sent",
-			.val = static_cast<int>(m_ping_seq),
-		});
-		if (ui.draw<gui::button>({
-				.text = "Send Ping",
-				.key = "##uplink_ping",
-			})) {
-			m_channels.push<gse::network::ping_request>({
-				.sequence = ++m_ping_seq,
-			});
+		ui.draw<gui::value<int>>({ .name = "Pings sent", .val = static_cast<int>(m_ping_seq) });
+		if (ui.draw<gui::button>({ .text = "Send Ping", .key = "##uplink_ping" })) {
+			m_channels.push<gse::network::ping_request>({ .sequence = ++m_ping_seq });
 		}
 	}
 }
@@ -218,7 +197,13 @@ auto sandbox::network_screen::draw_footer(gse::gui::builder& ui, gse::gui::nav& 
 	const gse::network::discovery_result* target = picked();
 
 	const float vertical_inset = (rect.height() - sty.button_height) * 0.5f;
-	const gse::rect_t<gse::vec2f> band = lo::inset_per_side(rect, vertical_inset, 0.f, vertical_inset, 0.f);
+	const gse::rect_t<gse::vec2f> band = lo::inset_per_side(
+		rect,
+		vertical_inset,
+		0.f,
+		vertical_inset,
+		0.f
+	);
 
 	const auto [back_cell, spacer, forget_cell, connect_cell] = lo::split_horizontal<4>(
 		band,
@@ -232,43 +217,38 @@ auto sandbox::network_screen::draw_footer(gse::gui::builder& ui, gse::gui::nav& 
 	);
 
 	if (ui.draw<gui::button>({
-			.text = "Back",
-			.rect = back_cell,
-			.key = "##uplink_back",
-			.glyph = gui::symbol::chevron_left(),
-			.role = gui::button_role::ghost,
-		})) {
+		.text = "Back",
+		.rect = back_cell,
+		.key = "##uplink_back",
+		.glyph = gui::symbol::chevron_left(),
+		.role = gui::button_role::ghost,
+	})) {
 		n.pop();
 	}
 
 	if (ui.draw<gui::button>({
-			.text = "Forget",
-			.rect = forget_cell,
-			.key = "##uplink_forget",
-			.glyph = gui::symbol::trash(),
-			.enabled = target != nullptr,
-			.role = gui::button_role::danger,
-		})) {
-		m_channels.push<gse::network::forget_server_request>({
-			.entry = target->name,
-		});
+		.text = "Forget",
+		.rect = forget_cell,
+		.key = "##uplink_forget",
+		.glyph = gui::symbol::trash(),
+		.enabled = target != nullptr,
+		.role = gui::button_role::danger,
+	})) {
+		m_channels.push<gse::network::forget_server_request>({ .entry = target->name });
 		m_selected = {};
 	}
 
 	if (ui.draw<gui::button>({
-			.text = "Connect",
-			.rect = connect_cell,
-			.key = "##uplink_connect",
-			.enabled = target != nullptr,
-			.role = gui::button_role::accent,
-		})) {
+		.text = "Connect",
+		.rect = connect_cell,
+		.key = "##uplink_connect",
+		.enabled = target != nullptr,
+		.role = gui::button_role::accent,
+	})) {
 		m_channels.push<gse::network::connect_request>({
 			.options = {
 				.addr = target->addr,
-				.local_bind = gse::network::address{
-					.ip = "0.0.0.0",
-					.port = 0,
-				},
+				.local_bind = gse::network::address{ .ip = "0.0.0.0", .port = 0 },
 				.timeout = connect_timeout,
 				.retry = connect_retry,
 			},
@@ -284,9 +264,7 @@ auto sandbox::network_screen::build(gse::gui::builder& ui, gse::gui::nav& n) -> 
 	const auto& sty = ctx.style;
 
 	if (m_refresh_timer.tick()) {
-		m_channels.push<gse::network::refresh_servers_request>({
-			.timeout = discovery_timeout,
-		});
+		m_channels.push<gse::network::refresh_servers_request>({ .timeout = discovery_timeout });
 	}
 
 	const gse::rect_t<gse::vec2f> content = lo::inset_per_side(

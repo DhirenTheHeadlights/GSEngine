@@ -98,8 +98,7 @@ auto gse::vbd::solver::set_curve_words(const std::span<const std::uint32_t> word
 }
 
 auto gse::vbd::solver::solve(const time_step dt) -> void {
-	const auto probe = m_config.convergence_probe_iterations != 0
-		&& m_probe_step++ % std::max(m_config.convergence_probe_interval, 1u) == 0;
+	const auto probe = m_config.convergence_probe_iterations != 0 && m_probe_step++ % std::max(m_config.convergence_probe_interval, 1u) == 0;
 	if (!probe) {
 		solve_pass(dt);
 		return;
@@ -131,17 +130,32 @@ auto gse::vbd::solver::joint_extremes_of(const time_step dt) const -> joint_extr
 		compute_joint_c0(j, body_a, body_b, m_curve_words);
 		out.worst_gap = std::max(out.worst_gap, magnitude(j.pos_c0));
 		out.worst_start_gap = std::max(out.worst_start_gap, magnitude(source.pos_c0));
-		const float carried = joint_carried_fraction(source.pos_c0, target_scale, m_config.joint_correction_speed, dt);
+		const float carried = joint_carried_fraction(
+			source.pos_c0,
+			target_scale,
+			m_config.joint_correction_speed,
+			dt
+		);
 		if (const displacement residual = magnitude(j.pos_c0 - source.pos_c0 * carried); residual > out.worst_residual) {
 			out.worst_residual = residual;
 			out.worst_residual_joint = ji;
 			out.worst_residual_body_a = source.body_a;
 			out.worst_residual_body_b = source.body_b;
-			out.worst_residual_coordinates = j.type == joint_type::coupled
-				? coupled_coordinates_of(m_curve_words, j.curve_words, body_a.orientation, body_b.orientation)
-				: vec3<angle>{};
+			if (j.type == joint_type::coupled) {
+				out.worst_residual_coordinates = coupled_coordinates_of(
+					m_curve_words,
+					j.curve_words,
+					body_a.orientation,
+					body_b.orientation
+				);
+			}
+			else {
+				out.worst_residual_coordinates = vec3<angle>{};
+			}
 			out.worst_residual_ang_lambda = magnitude(j.ang_lambda);
-			out.worst_residual_penalty = std::max({ j.pos_penalty[0], j.pos_penalty[1], j.pos_penalty[2] });
+			out.worst_residual_penalty = std::max(
+				{ j.pos_penalty[0], j.pos_penalty[1], j.pos_penalty[2] }
+			);
 		}
 		out.worst_lambda = std::max(out.worst_lambda, magnitude(j.pos_lambda));
 	}
@@ -162,7 +176,9 @@ auto gse::vbd::solver::report_convergence(const solver& reference_solver, const 
 			continue;
 		}
 		const length linear = magnitude(body.predicted_position - reference[i].predicted_position);
-		const angle angular = magnitude(difference_axis_angle(reference[i].predicted_orientation, body.predicted_orientation));
+		const angle angular = magnitude(
+			difference_axis_angle(reference[i].predicted_orientation, body.predicted_orientation)
+		);
 		linear_sum += linear;
 		angular_sum += angular;
 		linear_max = std::max(linear_max, linear);
@@ -220,7 +236,9 @@ auto gse::vbd::solver::solve_pass(const time_step dt) -> void {
 		trace::scope_guard _{ trace_id<"vbd::coloring">() };
 		m_body_inactive.resize(num_bodies);
 		for (std::uint32_t i = 0; i < num_bodies; ++i) {
-			m_body_inactive[i] = static_cast<std::uint8_t>(m_bodies[i].locked || m_bodies[i].sleeping());
+			m_body_inactive[i] = static_cast<std::uint8_t>(
+				m_bodies[i].locked || m_bodies[i].sleeping()
+			);
 		}
 		m_graph.compute_coloring(num_bodies, m_body_inactive);
 	}
@@ -275,7 +293,12 @@ auto gse::vbd::solver::solve_pass(const time_step dt) -> void {
 				const auto va = ba.velocity + cross(ba.angular_velocity, r_aw) / rad;
 				const auto vb = bb.velocity + cross(bb.angular_velocity, r_bw) / rad;
 				const velocity v_rel_n = dot(c.normal, va - vb);
-				c.approach_speed = (v_rel_n < normal_speed{}) ? normal_speed{ v_rel_n } : normal_speed{};
+				if (v_rel_n < normal_speed{}) {
+					c.approach_speed = normal_speed{ v_rel_n };
+				}
+				else {
+					c.approach_speed = normal_speed{};
+				}
 			},
 			trace_id<"vbd::warm_contacts">()
 		);
@@ -297,37 +320,29 @@ auto gse::vbd::solver::solve_pass(const time_step dt) -> void {
 				const stiffness base_floor = std::max(c.penalty_floor, m_config.penalty_min);
 				const bool active_normal = c.lambda[0] < newtons(-1e-3f) || c.c0[0] < meters(-1e-4f);
 
-				const stiffness normal_floor = active_normal
-					? std::clamp<stiffness>(
-						contact_effective_mass(ba, bb, r_aw, r_bw, c.normal) / h_squared,
-						base_floor,
-						m_config.penalty_max
-					  )
-					: base_floor;
+				const stiffness normal_floor = active_normal ? std::clamp<stiffness>(contact_effective_mass(ba, bb, r_aw, r_bw, c.normal) / h_squared, base_floor, m_config.penalty_max) : base_floor;
 
 				const std::array row_floor = {
 					normal_floor,
-					c.sticking ? std::clamp<stiffness>(
-						contact_effective_mass(ba, bb, r_aw, r_bw, c.tangent_u) / h_squared,
-						m_config.penalty_min,
-						m_config.penalty_max
-				)
-							   : m_config.penalty_min,
-					c.sticking ? std::clamp<stiffness>(
-						contact_effective_mass(ba, bb, r_aw, r_bw, c.tangent_v) / h_squared,
-						m_config.penalty_min,
-						m_config.penalty_max
-				)
-							   : m_config.penalty_min
+					c.sticking ? std::clamp<stiffness>(contact_effective_mass(ba, bb, r_aw, r_bw, c.tangent_u) / h_squared, m_config.penalty_min, m_config.penalty_max) : m_config.penalty_min,
+					c.sticking ? std::clamp<stiffness>(contact_effective_mass(ba, bb, r_aw, r_bw, c.tangent_v) / h_squared, m_config.penalty_min, m_config.penalty_max) : m_config.penalty_min
 				};
 
 				for (int i = 0; i < 3; i++) {
 					if (m_config.post_stabilize) {
-						c.penalty[i] = std::clamp(c.penalty[i] * m_config.gamma, row_floor[i], m_config.penalty_max);
+						c.penalty[i] = std::clamp(
+							c.penalty[i] * m_config.gamma,
+							row_floor[i],
+							m_config.penalty_max
+						);
 					}
 					else {
 						c.lambda[i] *= m_config.alpha * m_config.gamma;
-						c.penalty[i] = std::clamp(c.penalty[i] * m_config.gamma, row_floor[i], m_config.penalty_max);
+						c.penalty[i] = std::clamp(
+							c.penalty[i] * m_config.gamma,
+							row_floor[i],
+							m_config.penalty_max
+						);
 					}
 				}
 			},
@@ -360,7 +375,12 @@ auto gse::vbd::solver::solve_pass(const time_step dt) -> void {
 			joints_ref.size(),
 			32,
 			[&, this](std::size_t ji) {
-				compute_joint_c0(joints_ref[ji], m_bodies[joints_ref[ji].body_a], m_bodies[joints_ref[ji].body_b], m_curve_words);
+				compute_joint_c0(
+					joints_ref[ji],
+					m_bodies[joints_ref[ji].body_a],
+					m_bodies[joints_ref[ji].body_b],
+					m_curve_words
+				);
 			},
 			trace_id<"vbd::joint_c0">()
 		);
@@ -373,7 +393,12 @@ auto gse::vbd::solver::solve_pass(const time_step dt) -> void {
 			32,
 			[&, this](std::size_t mi) {
 				auto& m = muscles_ref[mi];
-				const length path = muscle_start_path_length(m_graph.muscle_path(m), m_graph.muscle_wraps(m), m_bodies, m_curve_words);
+				const length path = muscle_start_path_length(
+					m_graph.muscle_path(m),
+					m_graph.muscle_wraps(m),
+					m_bodies,
+					m_curve_words
+				);
 				advance_muscle_fiber(m, path, dt);
 				advance_muscle_activation(m, dt);
 				m.path_length_start = path;
@@ -419,7 +444,9 @@ auto gse::vbd::solver::solve_pass(const time_step dt) -> void {
 					body.predicted_position = body.position + body.velocity * dt;
 					const vec3<angle> aa = body.angular_velocity * dt;
 					if (magnitude(aa) > radians(1e-7f)) {
-						body.predicted_orientation = normalize(from_axis_angle_vector(aa) * body.orientation);
+						body.predicted_orientation = normalize(
+							from_axis_angle_vector(aa) * body.orientation
+						);
 					}
 					else {
 						body.predicted_orientation = body.orientation;
@@ -476,7 +503,9 @@ auto gse::vbd::solver::solve_pass(const time_step dt) -> void {
 				if (body.update_orientation) {
 					const vec3<angle> aa = body.angular_velocity * dt;
 					if (magnitude(aa) > radians(1e-7f)) {
-						body.predicted_orientation = normalize(from_axis_angle_vector(aa) * body.orientation);
+						body.predicted_orientation = normalize(
+							from_axis_angle_vector(aa) * body.orientation
+						);
 					}
 					else {
 						body.predicted_orientation = body.orientation;
@@ -557,9 +586,12 @@ auto gse::vbd::solver::solve_pass(const time_step dt) -> void {
 
 	for (const auto& m : m_graph.muscle_constraints()) {
 		const auto path = m_graph.muscle_records(m);
-		const bool awake = std::ranges::any_of(path, [this](const muscle_path_point& p) {
-			return !m_bodies[p.body].locked && !m_bodies[p.body].sleeping();
-		});
+		const bool awake = std::ranges::any_of(
+			path,
+			[this](const muscle_path_point& p) {
+				return !m_bodies[p.body].locked && !m_bodies[p.body].sleeping();
+			}
+		);
 		if (!awake) {
 			continue;
 		}
@@ -585,7 +617,11 @@ auto gse::vbd::solver::solve_pass(const time_step dt) -> void {
 			[&, this](std::size_t k) {
 				const std::uint32_t ci = m_active_contacts[k];
 				const auto& c = contacts[ci];
-				m_frozen_jacobians[ci] = contact_jacobian_of(c, m_bodies[c.body_a], m_bodies[c.body_b]);
+				m_frozen_jacobians[ci] = contact_jacobian_of(
+					c,
+					m_bodies[c.body_a],
+					m_bodies[c.body_b]
+				);
 			},
 			trace_id<"vbd::frozen_jacobians">()
 		);
@@ -599,12 +635,15 @@ auto gse::vbd::solver::solve_pass(const time_step dt) -> void {
 			}
 			m_sweep_order.push_back(i);
 		}
-		std::ranges::sort(m_sweep_order, [this](const std::uint32_t a, const std::uint32_t b) {
-			if (m_bodies[a].position.y() != m_bodies[b].position.y()) {
-				return m_bodies[a].position.y() < m_bodies[b].position.y();
+		std::ranges::sort(
+			m_sweep_order,
+			[this](const std::uint32_t a, const std::uint32_t b) {
+				if (m_bodies[a].position.y() != m_bodies[b].position.y()) {
+					return m_bodies[a].position.y() < m_bodies[b].position.y();
+				}
+				return a < b;
 			}
-			return a < b;
-		});
+		);
 	}
 
 	auto solve_iteration_gauss_seidel = [&](const float alpha) {
@@ -714,16 +753,29 @@ auto gse::vbd::solver::solve_pass(const time_step dt) -> void {
 				}
 				m_solve_state[bi] = {};
 				for (const auto ci : m_graph.body_contact_indices(bi)) {
-					accumulate_contact(contacts[ci], m_frozen_jacobians[ci],
+					accumulate_contact(
+						contacts[ci],
+						m_frozen_jacobians[ci],
 						static_cast<std::uint32_t>(bi),
 						alpha,
-						false);
+						false
+					);
 				}
 				for (const auto ji : m_graph.body_joint_indices(bi)) {
-					accumulate_joint(joints[ji], static_cast<std::uint32_t>(bi), h_squared, dt, alpha);
+					accumulate_joint(
+						joints[ji],
+						static_cast<std::uint32_t>(bi),
+						h_squared,
+						dt,
+						alpha
+					);
 				}
 				for (const auto mi : m_graph.body_muscle_indices(bi)) {
-					accumulate_muscle(m_graph.muscle_constraints()[mi], static_cast<std::uint32_t>(bi), dt);
+					accumulate_muscle(
+						m_graph.muscle_constraints()[mi],
+						static_cast<std::uint32_t>(bi),
+						dt
+					);
 				}
 				if (const auto mi = m_body_motor_index[bi]; mi != no_motor) {
 					accumulate_motor(motors[mi], h_squared);
@@ -789,15 +841,24 @@ auto gse::vbd::solver::solve_pass(const time_step dt) -> void {
 			for (const auto& body : m_bodies) {
 				if (!body.locked && !body.sleeping() && body.mass > mass{}) {
 					max_speed = std::max(max_speed, magnitude(body.velocity));
-					max_angular_speed = std::max(max_angular_speed, magnitude(body.angular_velocity));
+					max_angular_speed = std::max(
+						max_angular_speed,
+						magnitude(body.angular_velocity)
+					);
 				}
 			}
-			linear_threshold = std::max(linear_threshold, max_speed * dt * m_config.convergence_speed_scale);
-			angular_threshold = std::max(angular_threshold, max_angular_speed * dt * m_config.convergence_speed_scale);
+			linear_threshold = std::max(
+				linear_threshold,
+				max_speed * dt * m_config.convergence_speed_scale
+			);
+			angular_threshold = std::max(
+				angular_threshold,
+				max_angular_speed * dt * m_config.convergence_speed_scale
+			);
 		}
 		step_delta previous_violation{
 			.linear = meters(std::numeric_limits<float>::max()),
-			.angular = radians(std::numeric_limits<float>::max())
+			.angular = radians(std::numeric_limits<float>::max()),
 		};
 		for (int it = 0; it < num_iterations; ++it) {
 			solve_iteration(solve_alpha);
@@ -817,7 +878,10 @@ auto gse::vbd::solver::solve_pass(const time_step dt) -> void {
 			const length linear = std::max(contact_delta.linear, joint_delta.linear);
 			const angle angular = std::max(contact_delta.angular, joint_delta.angular);
 			if (trace_convergence) {
-				const auto slot = std::min<std::uint32_t>(static_cast<std::uint32_t>(it), limits.iteration_trace_slots - 1);
+				const auto slot = std::min<std::uint32_t>(
+					static_cast<std::uint32_t>(it),
+					limits.iteration_trace_slots - 1
+				);
 				++m_convergence_counts[slot];
 				if (linear < linear_threshold && angular < angular_threshold) {
 					++m_convergence_counts[limits.iteration_trace_slots + slot];
@@ -832,10 +896,7 @@ auto gse::vbd::solver::solve_pass(const time_step dt) -> void {
 			if (linear > previous_violation.linear * 0.99f && angular > previous_violation.angular * 0.99f) {
 				break;
 			}
-			previous_violation = {
-				.linear = linear,
-				.angular = angular
-			};
+			previous_violation = { .linear = linear, .angular = angular };
 		}
 	}
 
@@ -849,8 +910,7 @@ auto gse::vbd::solver::solve_pass(const time_step dt) -> void {
 					body.velocity = (body.predicted_position - body.old_position) / dt;
 
 					if (body.update_orientation) {
-						body.angular_velocity = difference_axis_angle(body.old_orientation, body.predicted_orientation) /
-							dt;
+						body.angular_velocity = difference_axis_angle(body.old_orientation, body.predicted_orientation) / dt;
 					}
 				}
 			},
@@ -879,11 +939,10 @@ auto gse::vbd::solver::solve_pass(const time_step dt) -> void {
 		const auto vb = bb.velocity + cross(bb.angular_velocity, rBW) / rad;
 		const velocity v_rel_after = dot(c.normal, va - vb);
 
-		const float speed_ratio =
-			std::clamp(
-				(-c.approach_speed - m_config.restitution_threshold) / m_config.restitution_threshold,
-				0.f,
-				1.f
+		const float speed_ratio = std::clamp(
+			(-c.approach_speed - m_config.restitution_threshold) / m_config.restitution_threshold,
+			0.f,
+			1.f
 			);
 		const velocity v_target = -c.restitution * speed_ratio * c.approach_speed;
 		const velocity dv = v_target - v_rel_after;
@@ -1016,8 +1075,7 @@ auto gse::vbd::solver::end_frame(std::vector<body_state>& bodies, contact_cache&
 			const force tangential_lambda = hypot(c.lambda[1], c.lambda[2]);
 			const length tangential_gap = hypot(c.c0[1], c.c0[2]);
 
-			const bool sticking = c.lambda[0] < newtons(-1e-3f) && tangential_gap < m_config.stick_threshold &&
-				tangential_lambda < friction_bound;
+			const bool sticking = c.lambda[0] < newtons(-1e-3f) && tangential_gap < m_config.stick_threshold && tangential_lambda < friction_bound;
 
 			cache.store(
 				m_body_ids[c.body_a],
@@ -1031,7 +1089,7 @@ auto gse::vbd::solver::end_frame(std::vector<body_state>& bodies, contact_cache&
 					.tangent_v = c.tangent_v,
 					.local_anchor_a = c.local_anchor_a,
 					.local_anchor_b = c.local_anchor_b,
-					.sticking = sticking
+					.sticking = sticking,
 				}
 			);
 		}
@@ -1042,7 +1100,6 @@ auto gse::vbd::solver::end_frame(std::vector<body_state>& bodies, contact_cache&
 		bodies.assign(m_bodies.begin(), m_bodies.end());
 	}
 }
-
 
 auto gse::vbd::solver::accumulate_contact(const contact_constraint& constraint, const frozen_jacobian& jacobian, const std::uint32_t body_idx, const float alpha, const bool live_jacobians) -> void {
 	const auto& body_a = m_bodies[constraint.body_a];
@@ -1065,12 +1122,16 @@ auto gse::vbd::solver::accumulate_contact(const contact_constraint& constraint, 
 		penalty[0] * c[0] + constraint.lambda[0],
 		force{}
 	);
-	const force f1 = std::clamp<force>(constraint.penalty[1] * c[1] + constraint.lambda[1],
-									   -friction_bound,
-		friction_bound);
-	const force f2 = std::clamp<force>(constraint.penalty[2] * c[2] + constraint.lambda[2],
-									   -friction_bound,
-		friction_bound);
+	const force f1 = std::clamp<force>(
+		constraint.penalty[1] * c[1] + constraint.lambda[1],
+		-friction_bound,
+		friction_bound
+	);
+	const force f2 = std::clamp<force>(
+		constraint.penalty[2] * c[2] + constraint.lambda[2],
+		-friction_bound,
+		friction_bound
+	);
 
 	const float sign = is_a ? 1.f : -1.f;
 	const std::array dirs = { constraint.normal, constraint.tangent_u, constraint.tangent_v };
@@ -1215,8 +1276,7 @@ auto gse::vbd::solver::perform_newton_step(const std::uint32_t body_idx, const t
 
 	const stiffness inertia_weight = body.mass / h_squared;
 
-	const vec3<force> g_lin =
-		(body.predicted_position - body.inertia_target) * inertia_weight + m_solve_state[body_idx].gradient;
+	const vec3<force> g_lin = (body.predicted_position - body.inertia_target) * inertia_weight + m_solve_state[body_idx].gradient;
 
 	mat3<stiffness> h_xx = mat3(inertia_weight) + m_solve_state[body_idx].hessian;
 	h_xx[0][0] += m_config.linear_regularization;
@@ -1276,8 +1336,9 @@ auto gse::vbd::solver::perform_newton_step(const std::uint32_t body_idx, const t
 	body.predicted_position += delta_x * omega;
 
 	if (ang_step > radians(1e-7f)) {
-		body.predicted_orientation =
-			normalize(from_axis_angle_vector(vec3<angle>(delta_theta) * omega) * body.predicted_orientation);
+		body.predicted_orientation = normalize(
+			from_axis_angle_vector(vec3<angle>(delta_theta) * omega) * body.predicted_orientation
+			);
 	}
 
 	return { lin_step, ang_step };
@@ -1293,8 +1354,14 @@ auto gse::vbd::solver::update_dual(const float alpha, const int iteration) -> st
 			}
 			const auto& body_a = m_bodies[con.body_a];
 			const auto& body_b = m_bodies[con.body_b];
-			const vec3<predicted_position> p_a = body_a.predicted_position + rotate_vector(body_a.predicted_orientation, con.local_anchor_a);
-			const vec3<predicted_position> p_b = body_b.predicted_position + rotate_vector(body_b.predicted_orientation, con.local_anchor_b);
+			const vec3<predicted_position> p_a = body_a.predicted_position + rotate_vector(
+				body_a.predicted_orientation,
+				con.local_anchor_a
+			);
+			const vec3<predicted_position> p_b = body_b.predicted_position + rotate_vector(
+				body_b.predicted_orientation,
+				con.local_anchor_b
+			);
 			const gap c = dot(con.normal, p_a - p_b) + m_config.collision_margin - con.c0[0] * alpha;
 			log::println(
 				log::level::debug,
@@ -1328,8 +1395,14 @@ auto gse::vbd::solver::update_dual(const float alpha, const int iteration) -> st
 				const auto& body_a = m_bodies[con.body_a];
 				const auto& body_b = m_bodies[con.body_b];
 
-				const vec3<lever_arm> rAW = rotate_vector(body_a.predicted_orientation, con.local_anchor_a);
-				const vec3<lever_arm> rBW = rotate_vector(body_b.predicted_orientation, con.local_anchor_b);
+				const vec3<lever_arm> rAW = rotate_vector(
+					body_a.predicted_orientation,
+					con.local_anchor_a
+				);
+				const vec3<lever_arm> rBW = rotate_vector(
+					body_b.predicted_orientation,
+					con.local_anchor_b
+				);
 				const vec3<predicted_position> pA = body_a.predicted_position + rAW;
 				const vec3<predicted_position> pB = body_b.predicted_position + rBW;
 				const vec3<displacement> d = pA - pB;
@@ -1346,20 +1419,37 @@ auto gse::vbd::solver::update_dual(const float alpha, const int iteration) -> st
 
 				const force friction_bound = abs(con.lambda[0]) * con.friction_coeff;
 
-				con.lambda[1] = std::clamp<force>(con.penalty[1] * c[1] + con.lambda[1], -friction_bound, friction_bound);
-				con.lambda[2] = std::clamp<force>(con.penalty[2] * c[2] + con.lambda[2], -friction_bound, friction_bound);
+				con.lambda[1] = std::clamp<force>(
+					con.penalty[1] * c[1] + con.lambda[1],
+					-friction_bound,
+					friction_bound
+				);
+				con.lambda[2] = std::clamp<force>(
+					con.penalty[2] * c[2] + con.lambda[2],
+					-friction_bound,
+					friction_bound
+				);
 
 				if (con.lambda[0] < force{}) {
-					con.penalty[0] = std::min(con.penalty[0] + m_config.beta * abs(c[0]), m_config.penalty_max);
+					con.penalty[0] = std::min(
+						con.penalty[0] + m_config.beta * abs(c[0]),
+						m_config.penalty_max
+					);
 					local_max = std::max<length>(local_max, abs(c[0]));
 				}
 
 				if (friction_bound > newtons(1e-10f)) {
 					if (abs(con.lambda[1]) < friction_bound) {
-						con.penalty[1] = std::min(con.penalty[1] + m_config.beta * abs(c[1]), m_config.penalty_max);
+						con.penalty[1] = std::min(
+							con.penalty[1] + m_config.beta * abs(c[1]),
+							m_config.penalty_max
+						);
 					}
 					if (abs(con.lambda[2]) < friction_bound) {
-						con.penalty[2] = std::min(con.penalty[2] + m_config.beta * abs(c[2]), m_config.penalty_max);
+						con.penalty[2] = std::min(
+							con.penalty[2] + m_config.beta * abs(c[2]),
+							m_config.penalty_max
+						);
 					}
 				}
 			}
@@ -1381,13 +1471,12 @@ auto gse::vbd::solver::accumulate_joint(const joint_constraint& constraint, cons
 	const bool is_a = (body_idx == constraint.body_a);
 	const float sign = is_a ? 1.f : -1.f;
 
-	const auto coupled = constraint.type == joint_type::coupled
-		? std::optional(shared_coupled_frame(m_solve_state[body_idx].newton, m_curve_words, m_bodies, constraint.curve_words, constraint.body_a, constraint.body_b))
-		: std::nullopt;
-	const vec3<lever_arm> r_aw = coupled
-		? vec3<lever_arm>(rotate_vector(body_a.predicted_orientation, constraint.local_anchor_a) + coupled->target_offset)
-		: rotate_vector(body_a.predicted_orientation, constraint.local_anchor_a);
-	const vec3<lever_arm> r_bw = rotate_vector(body_b.predicted_orientation, constraint.local_anchor_b);
+	const auto coupled = constraint.type == joint_type::coupled ? std::optional(shared_coupled_frame(m_solve_state[body_idx].newton, m_curve_words, m_bodies, constraint.curve_words, constraint.body_a, constraint.body_b)) : std::nullopt;
+	const vec3<lever_arm> r_aw = coupled ? vec3<lever_arm>(rotate_vector(body_a.predicted_orientation, constraint.local_anchor_a) + coupled->target_offset) : rotate_vector(body_a.predicted_orientation, constraint.local_anchor_a);
+	const vec3<lever_arm> r_bw = rotate_vector(
+		body_b.predicted_orientation,
+		constraint.local_anchor_b
+	);
 	const vec3<predicted_position> p_a = body_a.predicted_position + r_aw;
 	const vec3<predicted_position> p_b = body_b.predicted_position + r_bw;
 	const vec3<displacement> d = p_a - p_b;
@@ -1424,11 +1513,20 @@ auto gse::vbd::solver::accumulate_joint(const joint_constraint& constraint, cons
 	}
 	else if (constraint.type == joint_type::fixed || constraint.type == joint_type::hinge || constraint.type == joint_type::ball || constraint.type == joint_type::universal || constraint.type == joint_type::coupled) {
 		constexpr std::array dirs = { axis_x, axis_y, axis_z };
-		const float carried = joint_carried_fraction(constraint.pos_c0, alpha, m_config.joint_correction_speed, dt);
+		const float carried = joint_carried_fraction(
+			constraint.pos_c0,
+			alpha,
+			m_config.joint_correction_speed,
+			dt
+		);
 
 		for (int k = 0; k < 3; ++k) {
 			const length c = dot(dirs[k], d) - constraint.pos_c0[k] * carried;
-			const stiffness penalty = floored_penalty(constraint.pos_penalty[k], constraint.body_a, constraint.body_b);
+			const stiffness penalty = floored_penalty(
+				constraint.pos_penalty[k],
+				constraint.body_a,
+				constraint.body_b
+			);
 			const force fi = penalty * c + constraint.pos_lambda[k];
 
 			const vec3f j_lin = dirs[k] * sign;
@@ -1449,8 +1547,9 @@ auto gse::vbd::solver::accumulate_joint(const joint_constraint& constraint, cons
 		}
 
 		if (m_bodies[body_idx].update_orientation) {
-			const quat q_error = body_b.predicted_orientation * conjugate(body_a.predicted_orientation) *
-				conjugate(constraint.rest_orientation);
+			const quat q_error = body_b.predicted_orientation * conjugate(body_a.predicted_orientation) * conjugate(
+				constraint.rest_orientation
+			);
 			const vec3<angle> theta = to_axis_angle(q_error);
 
 			if (constraint.type == joint_type::fixed) {
@@ -1464,7 +1563,10 @@ auto gse::vbd::solver::accumulate_joint(const joint_constraint& constraint, cons
 				}
 			}
 			else if (constraint.type == joint_type::universal) {
-				const vec3f axis_a = rotate_vector(body_a.predicted_orientation, constraint.local_axis_a);
+				const vec3f axis_a = rotate_vector(
+					body_a.predicted_orientation,
+					constraint.local_axis_a
+				);
 				const angle c_twist = dot(axis_a, theta) - constraint.ang_c0[0] * alpha;
 				const torque f_twist = constraint.ang_penalty[0] * c_twist + constraint.ang_lambda[0];
 
@@ -1484,8 +1586,7 @@ auto gse::vbd::solver::accumulate_joint(const joint_constraint& constraint, cons
 					const vec3f j_soft = axis_world * (-sign);
 					m_solve_state[body_idx].angular_gradient += j_soft * f_soft;
 					m_solve_state[body_idx].angular_hessian +=
-						outer_product(j_soft, j_soft) *
-						constraint.soft_ang_stiffness[k];
+						outer_product(j_soft, j_soft) * constraint.soft_ang_stiffness[k];
 				}
 				for (int k = 0; k < 3; ++k) {
 					if ((constraint.limited_rows & (1u << k)) == 0) {
@@ -1531,7 +1632,13 @@ auto gse::vbd::solver::accumulate_joint(const joint_constraint& constraint, cons
 					if (const int slot = coupled_slot(*coupled, k); (constraint.limited_rows & (1u << slot)) != 0) {
 						accumulate_angular_limit(
 							m_solve_state[body_idx],
-							coupled_limit_row(constraint, *coupled, k, alpha, m_config.coupled_limit_normalized != 0),
+							coupled_limit_row(
+								constraint,
+								*coupled,
+								k,
+								alpha,
+								m_config.coupled_limit_normalized != 0
+							),
 							constraint.ang_lambda[slot],
 							constraint.ang_penalty[slot],
 							sign
@@ -1541,9 +1648,17 @@ auto gse::vbd::solver::accumulate_joint(const joint_constraint& constraint, cons
 						continue;
 					}
 					if (!previous) {
-						previous = constraint.drive_damping > 0.f
-							? coupled_frame_of(m_curve_words, constraint.curve_words, body_a.old_orientation, body_b.old_orientation)
-							: *coupled;
+						if (constraint.drive_damping > 0.f) {
+							previous = coupled_frame_of(
+								m_curve_words,
+								constraint.curve_words,
+								body_a.old_orientation,
+								body_b.old_orientation
+							);
+						}
+						else {
+							previous = *coupled;
+						}
 					}
 					accumulate_drive_row(
 						m_solve_state[body_idx],
@@ -1557,10 +1672,19 @@ auto gse::vbd::solver::accumulate_joint(const joint_constraint& constraint, cons
 				}
 			}
 			else {
-				const vec3f axis_a = rotate_vector(body_a.predicted_orientation, constraint.local_axis_a);
-				const vec3f axis_b = rotate_vector(body_b.predicted_orientation, constraint.local_axis_b);
+				const vec3f axis_a = rotate_vector(
+					body_a.predicted_orientation,
+					constraint.local_axis_a
+				);
+				const vec3f axis_b = rotate_vector(
+					body_b.predicted_orientation,
+					constraint.local_axis_b
+				);
 				const vec3f swing_error = cross(axis_a, axis_b);
-				const auto [perp_u, perp_v] = body_perpendiculars(body_a.predicted_orientation, constraint.local_axis_a);
+				const auto [perp_u, perp_v] = body_perpendiculars(
+					body_a.predicted_orientation,
+					constraint.local_axis_a
+				);
 
 				const angle c_u = radians(dot(perp_u, swing_error)) - constraint.ang_c0[0] * alpha;
 				const angle c_v = radians(dot(perp_v, swing_error)) - constraint.ang_c0[1] * alpha;
@@ -1602,10 +1726,17 @@ auto gse::vbd::solver::accumulate_joint(const joint_constraint& constraint, cons
 		}
 	}
 	else if (constraint.type == joint_type::slider) {
-		const auto perps = body_perpendiculars(body_a.predicted_orientation, constraint.local_axis_a);
+		const auto perps = body_perpendiculars(
+			body_a.predicted_orientation,
+			constraint.local_axis_a
+		);
 		for (int k = 0; k < 2; ++k) {
 			const length C = dot(perps[k], d) - constraint.pos_c0[k] * alpha;
-			const stiffness penalty = floored_penalty(constraint.pos_penalty[k], constraint.body_a, constraint.body_b);
+			const stiffness penalty = floored_penalty(
+				constraint.pos_penalty[k],
+				constraint.body_a,
+				constraint.body_b
+			);
 			const force fi = penalty * C + constraint.pos_lambda[k];
 
 			const vec3f j_lin = perps[k] * sign;
@@ -1623,8 +1754,9 @@ auto gse::vbd::solver::accumulate_joint(const joint_constraint& constraint, cons
 		}
 
 		if (m_bodies[body_idx].update_orientation) {
-			const quat q_error = body_b.predicted_orientation * conjugate(body_a.predicted_orientation) *
-				conjugate(constraint.rest_orientation);
+			const quat q_error = body_b.predicted_orientation * conjugate(body_a.predicted_orientation) * conjugate(
+				constraint.rest_orientation
+			);
 			const vec3<angle> theta = to_axis_angle(q_error);
 			constexpr std::array dirs = { axis_x, axis_y, axis_z };
 
@@ -1645,11 +1777,20 @@ auto gse::vbd::solver::accumulate_joint_drive(const joint_constraint& constraint
 	const auto& body_b = m_bodies[constraint.body_b];
 	angle theta_prev = theta_axis;
 	if (constraint.drive_damping > 0.f) {
-		const quat q_error_prev = body_b.old_orientation * conjugate(body_a.old_orientation) *
-			conjugate(constraint.rest_orientation);
+		const quat q_error_prev = body_b.old_orientation * conjugate(body_a.old_orientation) * conjugate(
+			constraint.rest_orientation
+		);
 		theta_prev = dot(axis_world, to_axis_angle(q_error_prev));
 	}
-	accumulate_drive_row(m_solve_state[body_idx], constraint, axis_world, theta_axis, theta_prev, axis_index, sign);
+	accumulate_drive_row(
+		m_solve_state[body_idx],
+		constraint,
+		axis_world,
+		theta_axis,
+		theta_prev,
+		axis_index,
+		sign
+	);
 }
 
 auto gse::vbd::solver::update_joint_dual(const time_squared h_squared, const time_step dt, const float alpha, const int iteration) -> step_delta {
@@ -1662,8 +1803,14 @@ auto gse::vbd::solver::update_joint_dual(const time_squared h_squared, const tim
 			}
 			const auto& body_a = m_bodies[j.body_a];
 			const auto& body_b = m_bodies[j.body_b];
-			const vec3<predicted_position> p_a = body_a.predicted_position + rotate_vector(body_a.predicted_orientation, j.local_anchor_a);
-			const vec3<predicted_position> p_b = body_b.predicted_position + rotate_vector(body_b.predicted_orientation, j.local_anchor_b);
+			const vec3<predicted_position> p_a = body_a.predicted_position + rotate_vector(
+				body_a.predicted_orientation,
+				j.local_anchor_a
+			);
+			const vec3<predicted_position> p_b = body_b.predicted_position + rotate_vector(
+				body_b.predicted_orientation,
+				j.local_anchor_b
+			);
 			const vec3<displacement> d = p_a - p_b;
 			log::println(
 				log::category::physics,
@@ -1698,19 +1845,24 @@ auto gse::vbd::solver::update_joint_dual(const time_squared h_squared, const tim
 
 			const auto worker_idx = task::current_worker().value_or(0);
 			auto track_linear = [&](const length v) {
-				per_worker_max[worker_idx].linear = std::max(per_worker_max[worker_idx].linear, abs(v));
+				per_worker_max[worker_idx].linear = std::max(
+					per_worker_max[worker_idx].linear,
+					abs(v)
+				);
 			};
 			auto track_angular = [&](const angle v) {
-				per_worker_max[worker_idx].angular = std::max(per_worker_max[worker_idx].angular, abs(v));
+				per_worker_max[worker_idx].angular = std::max(
+					per_worker_max[worker_idx].angular,
+					abs(v)
+				);
 			};
 
-			const auto coupled = j.type == joint_type::coupled
-				? std::optional(coupled_frame_of(m_curve_words, j.curve_words, body_a.predicted_orientation, body_b.predicted_orientation))
-				: std::nullopt;
-			const vec3<lever_arm> r_aw = coupled
-				? vec3<lever_arm>(rotate_vector(body_a.predicted_orientation, j.local_anchor_a) + coupled->target_offset)
-				: rotate_vector(body_a.predicted_orientation, j.local_anchor_a);
-			const vec3<lever_arm> r_bw = rotate_vector(body_b.predicted_orientation, j.local_anchor_b);
+			const auto coupled = j.type == joint_type::coupled ? std::optional(coupled_frame_of(m_curve_words, j.curve_words, body_a.predicted_orientation, body_b.predicted_orientation)) : std::nullopt;
+			const vec3<lever_arm> r_aw = coupled ? vec3<lever_arm>(rotate_vector(body_a.predicted_orientation, j.local_anchor_a) + coupled->target_offset) : rotate_vector(body_a.predicted_orientation, j.local_anchor_a);
+			const vec3<lever_arm> r_bw = rotate_vector(
+				body_b.predicted_orientation,
+				j.local_anchor_b
+			);
 			const vec3<predicted_position> p_a = body_a.predicted_position + r_aw;
 			const vec3<predicted_position> p_b = body_b.predicted_position + r_bw;
 			const vec3<displacement> d = p_a - p_b;
@@ -1718,19 +1870,25 @@ auto gse::vbd::solver::update_joint_dual(const time_squared h_squared, const tim
 			if (j.type == joint_type::distance) {
 				const length C = (magnitude(d) - j.target_distance) - j.pos_c0[0] * alpha;
 				j.pos_lambda[0] = (j.compliance > inverse_mass{} ? j.pos_penalty[0] : floored_penalty(j.pos_penalty[0], j.body_a, j.body_b)) * C + j.pos_lambda[0];
-				const stiffness penalty_cap = (j.compliance > inverse_mass{})
-					? std::min<stiffness>(1.f / (j.compliance * h_squared), m_config.penalty_max)
-					: m_config.penalty_max;
+				const stiffness penalty_cap = (j.compliance > inverse_mass{}) ? std::min<stiffness>(1.f / (j.compliance * h_squared), m_config.penalty_max) : m_config.penalty_max;
 				j.pos_penalty[0] = std::min(j.pos_penalty[0] + m_config.beta * abs(C), penalty_cap);
 				track_linear(C);
 			}
 			else if (j.type == joint_type::fixed || j.type == joint_type::hinge || j.type == joint_type::ball || j.type == joint_type::universal || j.type == joint_type::coupled) {
-				const float carried = joint_carried_fraction(j.pos_c0, alpha, m_config.joint_correction_speed, dt);
+				const float carried = joint_carried_fraction(
+					j.pos_c0,
+					alpha,
+					m_config.joint_correction_speed,
+					dt
+				);
 				for (int k = 0; k < 3; ++k) {
 					constexpr std::array dirs = { axis_x, axis_y, axis_z };
 					const length c = dot(dirs[k], d) - j.pos_c0[k] * carried;
 					j.pos_lambda[k] = floored_penalty(j.pos_penalty[k], j.body_a, j.body_b) * c + j.pos_lambda[k];
-					j.pos_penalty[k] = std::min(j.pos_penalty[k] + m_config.beta * abs(c), m_config.penalty_max);
+					j.pos_penalty[k] = std::min(
+						j.pos_penalty[k] + m_config.beta * abs(c),
+						m_config.penalty_max
+					);
 					track_linear(c);
 				}
 
@@ -1738,16 +1896,19 @@ auto gse::vbd::solver::update_joint_dual(const time_squared h_squared, const tim
 					return;
 				}
 
-				const quat q_error = body_b.predicted_orientation * conjugate(body_a.predicted_orientation) *
-					conjugate(j.rest_orientation);
+				const quat q_error = body_b.predicted_orientation * conjugate(body_a.predicted_orientation) * conjugate(
+					j.rest_orientation
+				);
 				const vec3<angle> theta = to_axis_angle(q_error);
 
 				if (j.type == joint_type::fixed) {
 					for (int k = 0; k < 3; ++k) {
 						const angle c_ang = theta[k] - j.ang_c0[k] * alpha;
 						j.ang_lambda[k] = j.ang_penalty[k] * c_ang + j.ang_lambda[k];
-						j.ang_penalty[k] = std::min(j.ang_penalty[k] + m_config.ang_beta * abs(c_ang),
-							m_config.ang_penalty_max);
+						j.ang_penalty[k] = std::min(
+							j.ang_penalty[k] + m_config.ang_beta * abs(c_ang),
+							m_config.ang_penalty_max
+						);
 						track_angular(c_ang);
 					}
 				}
@@ -1762,20 +1923,30 @@ auto gse::vbd::solver::update_joint_dual(const time_squared h_squared, const tim
 					}
 				}
 				else if (j.type == joint_type::universal) {
-					const vec3f axis_a = rotate_vector(body_a.predicted_orientation, j.local_axis_a);
+					const vec3f axis_a = rotate_vector(
+						body_a.predicted_orientation,
+						j.local_axis_a
+					);
 					const angle c_twist = dot(axis_a, theta) - j.ang_c0[0] * alpha;
 					j.ang_lambda[0] = j.ang_penalty[0] * c_twist + j.ang_lambda[0];
-					j.ang_penalty[0] = std::min(j.ang_penalty[0] + m_config.ang_beta * abs(c_twist),
-						m_config.ang_penalty_max);
+					j.ang_penalty[0] = std::min(
+						j.ang_penalty[0] + m_config.ang_beta * abs(c_twist),
+						m_config.ang_penalty_max
+					);
 					track_angular(c_twist);
 				}
 				else if (coupled) {
-					const vec3<angle> phi = to_axis_angle(coupled->child * conjugate(coupled->target));
+					const vec3<angle> phi = to_axis_angle(
+						coupled->child * conjugate(coupled->target)
+					);
 					const auto& perps = coupled->perpendiculars;
 					for (std::uint32_t k = 0; k < 3 - coupled->count; ++k) {
 						const angle c_ang = dot(perps[k], phi) - j.ang_c0[k] * alpha;
 						j.ang_lambda[k] = j.ang_penalty[k] * c_ang + j.ang_lambda[k];
-						j.ang_penalty[k] = std::min(j.ang_penalty[k] + m_config.ang_beta * abs(c_ang), m_config.ang_penalty_max);
+						j.ang_penalty[k] = std::min(
+							j.ang_penalty[k] + m_config.ang_beta * abs(c_ang),
+							m_config.ang_penalty_max
+						);
 						track_angular(c_ang);
 					}
 
@@ -1790,20 +1961,35 @@ auto gse::vbd::solver::update_joint_dual(const time_squared h_squared, const tim
 					}
 				}
 				else {
-					const vec3f axis_a = rotate_vector(body_a.predicted_orientation, j.local_axis_a);
-					const vec3f axis_b = rotate_vector(body_b.predicted_orientation, j.local_axis_b);
+					const vec3f axis_a = rotate_vector(
+						body_a.predicted_orientation,
+						j.local_axis_a
+					);
+					const vec3f axis_b = rotate_vector(
+						body_b.predicted_orientation,
+						j.local_axis_b
+					);
 					const vec3f swing_error = cross(axis_a, axis_b);
-					const auto [perp_u, perp_v] = body_perpendiculars(body_a.predicted_orientation, j.local_axis_a);
+					const auto [perp_u, perp_v] = body_perpendiculars(
+						body_a.predicted_orientation,
+						j.local_axis_a
+					);
 
 					const angle c_u = radians(dot(perp_u, swing_error)) - j.ang_c0[0] * alpha;
 					const angle c_v = radians(dot(perp_v, swing_error)) - j.ang_c0[1] * alpha;
 
 					j.ang_lambda[0] = j.ang_penalty[0] * c_u + j.ang_lambda[0];
-					j.ang_penalty[0] = std::min(j.ang_penalty[0] + m_config.ang_beta * abs(c_u), m_config.ang_penalty_max);
+					j.ang_penalty[0] = std::min(
+						j.ang_penalty[0] + m_config.ang_beta * abs(c_u),
+						m_config.ang_penalty_max
+					);
 					track_angular(c_u);
 
 					j.ang_lambda[1] = j.ang_penalty[1] * c_v + j.ang_lambda[1];
-					j.ang_penalty[1] = std::min(j.ang_penalty[1] + m_config.ang_beta * abs(c_v), m_config.ang_penalty_max);
+					j.ang_penalty[1] = std::min(
+						j.ang_penalty[1] + m_config.ang_beta * abs(c_v),
+						m_config.ang_penalty_max
+					);
 					track_angular(c_v);
 
 					if (j.limited_rows != 0) {
@@ -1815,23 +2001,32 @@ auto gse::vbd::solver::update_joint_dual(const time_squared h_squared, const tim
 				}
 			}
 			else if (j.type == joint_type::slider) {
-				const auto perps = body_perpendiculars(body_a.predicted_orientation, j.local_axis_a);
+				const auto perps = body_perpendiculars(
+					body_a.predicted_orientation,
+					j.local_axis_a
+				);
 				for (int k = 0; k < 2; ++k) {
 					const length c = dot(perps[k], d) - j.pos_c0[k] * alpha;
 					j.pos_lambda[k] = floored_penalty(j.pos_penalty[k], j.body_a, j.body_b) * c + j.pos_lambda[k];
-					j.pos_penalty[k] = std::min(j.pos_penalty[k] + m_config.beta * abs(c), m_config.penalty_max);
+					j.pos_penalty[k] = std::min(
+						j.pos_penalty[k] + m_config.beta * abs(c),
+						m_config.penalty_max
+					);
 					track_linear(c);
 				}
 
-				const quat q_error = body_b.predicted_orientation * conjugate(body_a.predicted_orientation) *
-					conjugate(j.rest_orientation);
+				const quat q_error = body_b.predicted_orientation * conjugate(body_a.predicted_orientation) * conjugate(
+					j.rest_orientation
+				);
 				const vec3<angle> theta = to_axis_angle(q_error);
 
 				for (int k = 0; k < 3; ++k) {
 					const angle c_ang = theta[k] - j.ang_c0[k] * alpha;
 					j.ang_lambda[k] = j.ang_penalty[k] * c_ang + j.ang_lambda[k];
-					j.ang_penalty[k] = std::min(j.ang_penalty[k] + m_config.ang_beta * abs(c_ang),
-						m_config.ang_penalty_max);
+					j.ang_penalty[k] = std::min(
+						j.ang_penalty[k] + m_config.ang_beta * abs(c_ang),
+						m_config.ang_penalty_max
+					);
 					track_angular(c_ang);
 				}
 			}
@@ -1957,8 +2152,7 @@ auto gse::vbd::angular_row_penalty(const body_state& body_a, const body_state& b
 		heaviest = heaviest ? std::min(*heaviest, w_b) : w_b;
 	}
 
-	const angular_stiffness effective =
-		heaviest && *heaviest > per_kilogram_meter_squared(1e-10f) ? 1.f / *heaviest / h_squared : cfg.ang_penalty_min;
+	const angular_stiffness effective = heaviest && *heaviest > per_kilogram_meter_squared(1e-10f) ? 1.f / *heaviest / h_squared : cfg.ang_penalty_min;
 
 	return std::clamp(std::max(previous, effective), cfg.ang_penalty_min, cfg.ang_penalty_max);
 }
@@ -1972,7 +2166,12 @@ auto gse::vbd::curve_vec3(const std::span<const std::uint32_t> curves, const std
 }
 
 auto gse::vbd::curve_quat(const std::span<const std::uint32_t> curves, const std::uint32_t index) -> quat {
-	return quat(curve_float(curves, index), curve_float(curves, index + 1), curve_float(curves, index + 2), curve_float(curves, index + 3));
+	return quat(
+		curve_float(curves, index),
+		curve_float(curves, index + 1),
+		curve_float(curves, index + 2),
+		curve_float(curves, index + 3)
+	);
 }
 
 auto gse::vbd::sample_curve(const std::span<const std::uint32_t> curves, const std::uint32_t base, const std::uint32_t header, const angle theta) -> curve_sample {
@@ -2021,7 +2220,9 @@ auto gse::vbd::sample_spatial(const std::span<const std::uint32_t> curves, const
 		const std::uint32_t coordinate = curves[header + 3];
 		const auto [value, slope] = sample_curve(curves, base, header, coordinates[coordinate]);
 		result.translation += vec3<displacement>(axis * meters(value));
-		result.translation_rates[coordinate] += vec3<angular_jacobian>(axis * meters_per_radian(slope));
+		result.translation_rates[coordinate] += vec3<angular_jacobian>(
+			axis * meters_per_radian(slope)
+		);
 	}
 	return result;
 }
@@ -2079,7 +2280,13 @@ auto gse::vbd::coupled_coordinates_of(const std::span<const std::uint32_t> curve
 }
 
 auto gse::vbd::coupled_frame_of(const std::span<const std::uint32_t> curves, const std::uint32_t joint_words, const quat& orientation_a, const quat& orientation_b) -> coupled_frame {
-	return coupled_frame_at(curves, joint_words, orientation_a, orientation_b, coupled_coordinates_of(curves, joint_words, orientation_a, orientation_b));
+	return coupled_frame_at(
+		curves,
+		joint_words,
+		orientation_a,
+		orientation_b,
+		coupled_coordinates_of(curves, joint_words, orientation_a, orientation_b)
+	);
 }
 
 auto gse::vbd::shared_coupled_frame(std::optional<coupled_newton>& newton, const std::span<const std::uint32_t> curves, const std::span<const body_state> bodies, const std::uint32_t joint_words, const std::uint32_t body_a, const std::uint32_t body_b) -> coupled_frame {
@@ -2093,7 +2300,12 @@ auto gse::vbd::shared_coupled_frame(std::optional<coupled_newton>& newton, const
 			.joint_words = joint_words,
 			.body_a = body_a,
 			.body_b = body_b,
-			.coordinates = coupled_coordinates_of(curves, joint_words, orientation_a, orientation_b),
+			.coordinates = coupled_coordinates_of(
+				curves,
+				joint_words,
+				orientation_a,
+				orientation_b
+			),
 		};
 	}
 	return coupled_frame_at(curves, joint_words, orientation_a, orientation_b, newton->coordinates);
@@ -2139,7 +2351,17 @@ auto gse::vbd::moving_frame_joint_words(const std::span<const std::uint32_t> cur
 }
 
 auto gse::vbd::moving_frame_of(const std::span<const std::uint32_t> curves, const std::uint32_t frame_words, const quat& orientation_a, const quat& orientation_b) -> moving_frame {
-	return moving_frame_in(curves, frame_words, orientation_a, coupled_frame_of(curves, moving_frame_joint_words(curves, frame_words), orientation_a, orientation_b));
+	return moving_frame_in(
+		curves,
+		frame_words,
+		orientation_a,
+		coupled_frame_of(
+			curves,
+			moving_frame_joint_words(curves, frame_words),
+			orientation_a,
+			orientation_b
+		)
+	);
 }
 
 auto gse::vbd::moving_frame_in(const std::span<const std::uint32_t> curves, const std::uint32_t frame_words, const quat& orientation_a, const coupled_frame& joint) -> moving_frame {
@@ -2148,7 +2370,12 @@ auto gse::vbd::moving_frame_in(const std::span<const std::uint32_t> curves, cons
 	return {
 		.anchor = rotate_vector(orientation_a, anchor),
 		.placed = orientation_a * curve_quat(curves, frame_words + 4),
-		.sample = sample_spatial(curves, joint_words, frame_words + limits.curve_frame_header_uints, joint.coordinates),
+		.sample = sample_spatial(
+			curves,
+			joint_words,
+			frame_words + limits.curve_frame_header_uints,
+			joint.coordinates
+		),
 		.coordinate_axes = joint.coordinate_axes,
 	};
 }
@@ -2156,17 +2383,26 @@ auto gse::vbd::moving_frame_in(const std::span<const std::uint32_t> curves, cons
 auto gse::vbd::moving_point_in(const moving_frame& frame, const vec3<lever_arm>& local_point) -> moving_point {
 	const vec3<lever_arm> rotated = rotate_vector(frame.sample.rotation, local_point);
 	moving_point result{
-		.offset = frame.anchor + rotate_vector(frame.placed, rotated + vec3<lever_arm>(frame.sample.translation)),
+		.offset = frame.anchor + rotate_vector(
+			frame.placed,
+			rotated + vec3<lever_arm>(frame.sample.translation)
+		),
 		.coordinate_axes = frame.coordinate_axes,
 	};
 	for (std::size_t k = 0; k < 3; ++k) {
-		result.rates[k] = rotate_vector(frame.placed, cross(frame.sample.rotation_rates[k], rotated) / rad + frame.sample.translation_rates[k]);
+		result.rates[k] = rotate_vector(
+			frame.placed,
+			cross(frame.sample.rotation_rates[k], rotated) / rad + frame.sample.translation_rates[k]
+		);
 	}
 	return result;
 }
 
 auto gse::vbd::moving_point_of(const std::span<const std::uint32_t> curves, const std::uint32_t frame_words, const quat& orientation_a, const quat& orientation_b, const vec3<lever_arm>& local_point) -> moving_point {
-	return moving_point_in(moving_frame_of(curves, frame_words, orientation_a, orientation_b), local_point);
+	return moving_point_in(
+		moving_frame_of(curves, frame_words, orientation_a, orientation_b),
+		local_point
+	);
 }
 
 auto gse::vbd::moving_point_lever(const moving_point& point, const vec3f& direction) -> vec3<angular_jacobian> {
@@ -2287,12 +2523,8 @@ auto gse::vbd::joint_effective_mass(const body_state& body_a, const body_state& 
 }
 
 auto gse::vbd::warm_start_joint(joint_constraint& j, const body_state& ba, const body_state& bb, const time_squared h_squared, const solver_config& cfg, const std::span<const std::uint32_t> curves) -> void {
-	const auto coupled = j.type == joint_type::coupled
-		? std::optional(coupled_frame_of(curves, j.curve_words, ba.orientation, bb.orientation))
-		: std::nullopt;
-	const vec3<lever_arm> r_aw = coupled
-		? vec3<lever_arm>(rotate_vector(ba.orientation, j.local_anchor_a) + coupled->target_offset)
-		: rotate_vector(ba.orientation, j.local_anchor_a);
+	const auto coupled = j.type == joint_type::coupled ? std::optional(coupled_frame_of(curves, j.curve_words, ba.orientation, bb.orientation)) : std::nullopt;
+	const vec3<lever_arm> r_aw = coupled ? vec3<lever_arm>(rotate_vector(ba.orientation, j.local_anchor_a) + coupled->target_offset) : rotate_vector(ba.orientation, j.local_anchor_a);
 	const vec3<lever_arm> r_bw = rotate_vector(bb.orientation, j.local_anchor_b);
 
 	constexpr std::array dirs = { axis_x, axis_y, axis_z };
@@ -2318,10 +2550,12 @@ auto gse::vbd::warm_start_joint(joint_constraint& j, const body_state& ba, const
 			dir = dirs[k];
 		}
 		const stiffness eff = joint_effective_mass(ba, bb, r_aw, r_bw, dir) / h_squared;
-		const stiffness pos_penalty_cap = (j.compliance > inverse_mass{})
-			? std::min<stiffness>(1.f / (j.compliance * h_squared), cfg.penalty_max)
-			: cfg.penalty_max;
-		j.pos_penalty[k] = std::clamp(std::max(j.pos_penalty[k], eff), cfg.penalty_min, pos_penalty_cap);
+		const stiffness pos_penalty_cap = (j.compliance > inverse_mass{}) ? std::min<stiffness>(1.f / (j.compliance * h_squared), cfg.penalty_max) : cfg.penalty_max;
+		j.pos_penalty[k] = std::clamp(
+			std::max(j.pos_penalty[k], eff),
+			cfg.penalty_min,
+			pos_penalty_cap
+		);
 	}
 
 	int num_ang_rows = 3;
@@ -2363,9 +2597,19 @@ auto gse::vbd::warm_start_joint(joint_constraint& j, const body_state& ba, const
 		vec3f limit_axis = limit_axis_of(j, ba.orientation, k);
 		if (coupled) {
 			const vec3f& coordinate_axis = coupled->coordinate_axes[static_cast<std::uint32_t>(k) + coupled->count - 3];
-			limit_axis = coordinate_axis * coupled_limit_scale(coordinate_axis, cfg.coupled_limit_normalized != 0);
+			limit_axis = coordinate_axis * coupled_limit_scale(
+				coordinate_axis,
+				cfg.coupled_limit_normalized != 0
+			);
 		}
-		j.ang_penalty[k] = angular_row_penalty(ba, bb, limit_axis, j.ang_penalty[k] * cfg.gamma, h_squared, cfg);
+		j.ang_penalty[k] = angular_row_penalty(
+			ba,
+			bb,
+			limit_axis,
+			j.ang_penalty[k] * cfg.gamma,
+			h_squared,
+			cfg
+		);
 	}
 }
 
@@ -2409,7 +2653,9 @@ auto gse::vbd::compute_joint_c0(joint_constraint& j, const body_state& ba, const
 			return;
 		}
 
-		const quat q_error = bb.orientation * conjugate(ba.orientation) * conjugate(j.rest_orientation);
+		const quat q_error = bb.orientation * conjugate(ba.orientation) * conjugate(
+			j.rest_orientation
+		);
 		const vec3<angle> theta = to_axis_angle(q_error);
 
 		for (int k = 0; k < 3; ++k) {
@@ -2449,7 +2695,9 @@ auto gse::vbd::compute_joint_c0(joint_constraint& j, const body_state& ba, const
 		j.pos_c0[0] = dot(perp0, d);
 		j.pos_c0[1] = dot(perp1, d);
 
-		const auto slider_theta = to_axis_angle(bb.orientation * conjugate(ba.orientation) * conjugate(j.rest_orientation));
+		const auto slider_theta = to_axis_angle(
+			bb.orientation * conjugate(ba.orientation) * conjugate(j.rest_orientation)
+		);
 		for (int k = 0; k < 3; ++k) {
 			j.ang_c0[k] = slider_theta[k];
 		}
@@ -2461,7 +2709,10 @@ auto gse::vbd::passive_fiber_of(const float fiber_ratio) -> passive_fiber {
 		return {};
 	}
 	if (fiber_ratio >= muscle.passive_end) {
-		return { .force = 1.f + muscle.passive_stiffness * (fiber_ratio - muscle.passive_end), .slope = muscle.passive_stiffness };
+		return {
+			.force = 1.f + muscle.passive_stiffness * (fiber_ratio - muscle.passive_end),
+			.slope = muscle.passive_stiffness,
+		};
 	}
 
 	const bool toe = fiber_ratio < muscle.passive_knee;
@@ -2512,7 +2763,9 @@ auto gse::vbd::muscle_fiber_of(const muscle_constraint& m, const length path, co
 
 	const float velocity_arg = muscle.velocity_shape[1] * velocity_ratio + muscle.velocity_shape[2];
 	f.force_velocity = muscle.velocity_shape[0] * std::asinh(velocity_arg) + muscle.velocity_shape[3];
-	f.force_velocity_slope = muscle.velocity_shape[0] * muscle.velocity_shape[1] / std::sqrt(velocity_arg * velocity_arg + 1.f);
+	f.force_velocity_slope = muscle.velocity_shape[0] * muscle.velocity_shape[1] / std::sqrt(
+		velocity_arg * velocity_arg + 1.f
+	);
 	if (f.force_velocity < 0.f) {
 		f.force_velocity = 0.f;
 		f.force_velocity_slope = 0.f;
@@ -2531,8 +2784,7 @@ auto gse::vbd::damped_fiber_tension(const muscle_constraint& m, const length pat
 	const float velocity_slope = m.activation * f->active * f->force_velocity_slope + damping;
 
 	const stiffness path_stiffness = m.max_force * (
-		f->cos_pennation * f->cos_pennation * (length_slope / m.optimal_fiber_length + velocity_slope / (m.max_contraction_velocity * dt)) +
-		fiber_force * f->sin_pennation * f->sin_pennation / f->fiber
+		f->cos_pennation * f->cos_pennation * (length_slope / m.optimal_fiber_length + velocity_slope / (m.max_contraction_velocity * dt)) + fiber_force * f->sin_pennation * f->sin_pennation / f->fiber
 	);
 
 	return {
@@ -2553,7 +2805,9 @@ auto gse::vbd::tendon_shape_of(const float strain_at_max_force) -> float {
 }
 
 auto gse::vbd::tendon_response_of(const muscle_constraint& m, const length tendon) -> tendon_response {
-	const float growth = muscle.tendon_scale * std::exp(m.tendon_shape * (tendon / m.tendon_slack_length - muscle.tendon_offset));
+	const float growth = muscle.tendon_scale * std::exp(
+		m.tendon_shape * (tendon / m.tendon_slack_length - muscle.tendon_offset)
+	);
 	if (growth <= muscle.tendon_shift) {
 		return {};
 	}
@@ -2567,7 +2821,12 @@ auto gse::vbd::compliant_fiber_of(const muscle_constraint& m, const length path,
 	const bool settled = previous_projection > length{};
 	const float damping = settled ? muscle.fiber_damping : 0.f;
 	const length thickness = m.optimal_fiber_length * sin(m.pennation_at_optimal);
-	const length shortest = std::max(thickness * (muscle.fiber_min_cos / std::sqrt(1.f - muscle.fiber_min_cos * muscle.fiber_min_cos)), m.optimal_fiber_length * muscle.fiber_min_ratio);
+	const length shortest = std::max(
+		thickness * (muscle.fiber_min_cos / std::sqrt(
+			1.f - muscle.fiber_min_cos * muscle.fiber_min_cos
+		)),
+		m.optimal_fiber_length * muscle.fiber_min_ratio
+	);
 	const float zero_stretch = muscle.tendon_offset + std::log(muscle.tendon_shift / muscle.tendon_scale) / m.tendon_shape;
 	const length taut = path - m.tendon_slack_length * zero_stretch;
 	const length longest = settled ? std::max(taut, previous_projection) : taut;
@@ -2576,7 +2835,13 @@ auto gse::vbd::compliant_fiber_of(const muscle_constraint& m, const length path,
 	}
 
 	const auto fiber_at = [&](const length x) {
-		return damped_fiber_tension(m, x + m.tendon_slack_length, (settled ? previous_projection : x) + m.tendon_slack_length, dt, damping);
+		return damped_fiber_tension(
+			m,
+			x + m.tendon_slack_length,
+			(settled ? previous_projection : x) + m.tendon_slack_length,
+			dt,
+			damping
+		);
 	};
 
 	length lo = shortest;
@@ -2643,7 +2908,10 @@ auto gse::vbd::muscle_isometric_stiffness(const muscle_constraint& m, const time
 }
 
 auto gse::vbd::muscle_fiber_path(const muscle_constraint& m) -> length {
-	return m.tendon_shape > 0.f ? m.fiber_projection_start + m.tendon_slack_length : m.path_length_start;
+	if (m.tendon_shape > 0.f) {
+		return m.fiber_projection_start + m.tendon_slack_length;
+	}
+	return m.path_length_start;
 }
 
 auto gse::vbd::advance_muscle_activation(muscle_constraint& m, const time_step dt) -> void {
@@ -2655,9 +2923,12 @@ auto gse::vbd::advance_muscle_activation(muscle_constraint& m, const time_step d
 }
 
 auto gse::vbd::first_moving_point(const std::span<const muscle_path_point> path) -> const muscle_path_point* {
-	const auto moving = std::ranges::find_if(path, [](const muscle_path_point& point) {
-		return point.frame_words != limits.no_curve_words;
-	});
+	const auto moving = std::ranges::find_if(
+		path,
+		[](const muscle_path_point& point) {
+			return point.frame_words != limits.no_curve_words;
+		}
+	);
 	return moving == path.end() ? nullptr : &*moving;
 }
 
@@ -2666,7 +2937,12 @@ auto gse::vbd::muscle_frame_of(const std::span<const muscle_path_point> path, co
 	if (!moving) {
 		return std::nullopt;
 	}
-	return moving_frame_of(curves, moving->frame_words, bodies[moving->body].predicted_orientation, bodies[moving->frame_body].predicted_orientation);
+	return moving_frame_of(
+		curves,
+		moving->frame_words,
+		bodies[moving->body].predicted_orientation,
+		bodies[moving->frame_body].predicted_orientation
+	);
 }
 
 auto gse::vbd::muscle_frame_of(const std::span<const muscle_path_point> path, const std::span<const body_state> bodies, const std::span<const std::uint32_t> curves, std::optional<coupled_newton>& newton) -> std::optional<moving_frame> {
@@ -2674,14 +2950,29 @@ auto gse::vbd::muscle_frame_of(const std::span<const muscle_path_point> path, co
 	if (!moving) {
 		return std::nullopt;
 	}
-	const auto joint = shared_coupled_frame(newton, curves, bodies, moving_frame_joint_words(curves, moving->frame_words), moving->body, moving->frame_body);
-	return moving_frame_in(curves, moving->frame_words, bodies[moving->body].predicted_orientation, joint);
+	const auto joint = shared_coupled_frame(
+		newton,
+		curves,
+		bodies,
+		moving_frame_joint_words(curves, moving->frame_words),
+		moving->body,
+		moving->frame_body
+	);
+	return moving_frame_in(
+		curves,
+		moving->frame_words,
+		bodies[moving->body].predicted_orientation,
+		joint
+	);
 }
 
 auto gse::vbd::muscle_point_of(const muscle_path_point& point, const std::span<const body_state> bodies, const std::optional<moving_frame>& frame) -> vec3<predicted_position> {
 	const auto& body = bodies[point.body];
 	if (point.frame_words == limits.no_curve_words) {
-		return body.predicted_position + rotate_vector(body.predicted_orientation, point.local_point);
+		return body.predicted_position + rotate_vector(
+			body.predicted_orientation,
+			point.local_point
+		);
 	}
 	return body.predicted_position + moving_point_in(*frame, point.local_point).offset;
 }
@@ -2712,14 +3003,24 @@ auto gse::vbd::muscle_start_point_of(const muscle_path_point& point, const std::
 auto gse::vbd::muscle_start_path_length(const std::span<const muscle_path_point> path, const std::span<const body_state> bodies, const std::span<const std::uint32_t> curves) -> length {
 	length total{};
 	for (std::size_t k = 0; k + 1 < path.size(); ++k) {
-		total += magnitude(muscle_start_point_of(path[k + 1], bodies, curves) - muscle_start_point_of(path[k], bodies, curves));
+		total += magnitude(
+			muscle_start_point_of(path[k + 1], bodies, curves) - muscle_start_point_of(
+				path[k],
+				bodies,
+				curves
+			)
+		);
 	}
 	return total;
 }
 
 auto gse::vbd::muscle_start_linear_gradient(const std::span<const muscle_path_point> path, const std::span<const body_state> bodies, const std::span<const std::uint32_t> curves, const std::uint32_t body_idx) -> vec3f {
 	const auto segment_direction = [&](const std::size_t from, const std::size_t to) {
-		const vec3<displacement> d = muscle_start_point_of(path[to], bodies, curves) - muscle_start_point_of(path[from], bodies, curves);
+		const vec3<displacement> d = muscle_start_point_of(path[to], bodies, curves) - muscle_start_point_of(
+			path[from],
+			bodies,
+			curves
+		);
 		return magnitude(d) > meters(1e-7f) ? normalize(d) : vec3f{};
 	};
 
@@ -2748,9 +3049,7 @@ auto gse::vbd::solver::muscle_floor_of(const std::uint32_t body_idx, const time_
 		}
 		const auto path = m_graph.muscle_path(m);
 		const auto wraps = m_graph.muscle_wraps(m);
-		const vec3f g = wraps.empty()
-			? muscle_start_linear_gradient(path, m_bodies, m_curve_words, body_idx)
-			: wrapped_length_gradient(wrapped_muscle_of(path, wraps, m_curve_words, start_poses_of(path, wraps, m_bodies)), body_idx).linear;
+		const vec3f g = wraps.empty() ? muscle_start_linear_gradient(path, m_bodies, m_curve_words, body_idx) : wrapped_length_gradient(wrapped_muscle_of(path, wraps, m_curve_words, start_poses_of(path, wraps, m_bodies)), body_idx).linear;
 		floor += isometric * dot(g, g);
 	}
 	return std::min(floor, m_config.penalty_max);
@@ -2760,7 +3059,10 @@ auto gse::vbd::solver::floored_penalty(const stiffness stored, const std::uint32
 	if (m_graph.muscle_constraints().empty()) {
 		return stored;
 	}
-	return std::min(std::max({ stored, m_muscle_floor[body_a], m_muscle_floor[body_b] }), m_config.penalty_max);
+	return std::min(
+		std::max({ stored, m_muscle_floor[body_a], m_muscle_floor[body_b] }),
+		m_config.penalty_max
+	);
 }
 
 auto gse::vbd::solver::contact_normal_penalty(const contact_constraint& c) const -> stiffness {
@@ -2790,11 +3092,18 @@ auto gse::vbd::muscle_row_of(const std::span<const muscle_path_point> path, cons
 	const auto node_of = [&](const muscle_path_point& point) -> path_node {
 		const auto& body = bodies[point.body];
 		if (point.frame_words == limits.no_curve_words) {
-			const vec3<lever_arm> lever = rotate_vector(body.predicted_orientation, point.local_point);
+			const vec3<lever_arm> lever = rotate_vector(
+				body.predicted_orientation,
+				point.local_point
+			);
 			return { .position = body.predicted_position + lever, .lever = lever };
 		}
 		const auto moving = moving_point_in(*frame, point.local_point);
-		return { .position = body.predicted_position + moving.offset, .lever = moving.offset, .moving = moving };
+		return {
+			.position = body.predicted_position + moving.offset,
+			.lever = moving.offset,
+			.moving = moving,
+		};
 	};
 
 	const auto segment_of = [](const path_node& from, const path_node& to) -> path_segment {
@@ -2859,13 +3168,20 @@ auto gse::vbd::muscle_length_gradient(const std::span<const muscle_path_point> p
 
 auto gse::vbd::wrap_obstacle_of(const std::span<const std::uint32_t> curves, const muscle_path_point& wrap, const record_pose& pose) -> wrap_obstacle {
 	const auto words = wrap.frame_words;
-	const vec3<displacement> center = pose.origin + rotate_vector(pose.orientation, wrap.local_point);
+	const vec3<displacement> center = pose.origin + rotate_vector(
+		pose.orientation,
+		wrap.local_point
+	);
 	return {
 		.center = center,
 		.orientation = pose.orientation * curve_quat(curves, words),
 		.radius = meters(curve_float(curves, words + limits.wrap_radius_index)),
 		.half_length = meters(curve_float(curves, words + limits.wrap_half_length_index)),
-		.side = vec3f(curve_float(curves, words + limits.wrap_side_index), curve_float(curves, words + limits.wrap_side_index + 1), 0.f),
+		.side = vec3f(
+			curve_float(curves, words + limits.wrap_side_index),
+			curve_float(curves, words + limits.wrap_side_index + 1),
+			0.f
+		),
 		.first_segment = curves[words + limits.wrap_first_segment_index],
 		.segment_end = curves[words + limits.wrap_segment_end_index],
 	};
@@ -2960,7 +3276,10 @@ auto gse::vbd::wrap_segment(const vec3<displacement>& p1, const vec3<displacemen
 	const angle full_turn = radians(2.f * std::numbers::pi_v<float>);
 	const vec2f tangent1 = candidate[first];
 	const vec2f tangent2 = candidate[second];
-	const angle theta = atan2(tangent1.x() * tangent2.y() - tangent1.y() * tangent2.x(), dot(tangent1, tangent2));
+	const angle theta = atan2(
+		tangent1.x() * tangent2.y() - tangent1.y() * tangent2.x(),
+		dot(tangent1, tangent2)
+	);
 	const angle sweep = long_wrap ? full_turn - theta : abs(theta);
 	const length arc_planar = r * (sweep / rad);
 	const length planar = l1 + arc_planar + l2;
@@ -3025,14 +3344,22 @@ auto gse::vbd::wrap_muscle_path(const std::span<const vec3<displacement>> points
 				for (std::uint32_t piece = 0; piece < (shared ? 2u : 1u); ++piece) {
 					const vec3<displacement> from = shared && piece == 1 ? contacts[b].t2 : points[k];
 					const vec3<displacement> to = shared && piece == 0 ? contacts[b].t1 : points[k + 1];
-					const vec3<displacement> p1 = inverse_rotate_vector(obstacle.orientation, from - obstacle.center);
-					const vec3<displacement> p2 = inverse_rotate_vector(obstacle.orientation, to - obstacle.center);
+					const vec3<displacement> p1 = inverse_rotate_vector(
+						obstacle.orientation,
+						from - obstacle.center
+					);
+					const vec3<displacement> p2 = inverse_rotate_vector(
+						obstacle.orientation,
+						to - obstacle.center
+					);
 					const auto t = wrap_segment(p1, p2, obstacle);
 					results[i] = t.result;
 					if (t.result != wrap_result::wrapped && t.result != wrap_result::mandatory) {
 						continue;
 					}
-					const length change = magnitude(t.t1 - p1) + t.arc + magnitude(p2 - t.t2) - magnitude(p2 - p1);
+					const length change = magnitude(t.t1 - p1) + t.arc + magnitude(p2 - t.t2) - magnitude(
+						p2 - p1
+					);
 					if (t.result == wrap_result::mandatory || change < best_change) {
 						best_change = change;
 						best = wrap_contact{
@@ -3070,29 +3397,29 @@ auto gse::vbd::wrap_muscle_path(const std::span<const vec3<displacement>> points
 			break;
 		}
 	}
-	return {
-		.contacts = contacts,
-		.path_length = path_length,
-	};
+	return { .contacts = contacts, .path_length = path_length };
 }
 
 auto gse::vbd::start_poses_of(const std::span<const muscle_path_point> path, const std::span<const muscle_path_point> wraps, const std::span<const body_state> bodies) -> std::array<record_pose, physics::max_muscle_path_points + physics::max_muscle_wraps> {
 	const auto& first = bodies[path[0].body];
-	const vec3<position> anchor = first.position + rotate_vector(first.orientation, path[0].local_point);
+	const vec3<position> anchor = first.position + rotate_vector(
+		first.orientation,
+		path[0].local_point
+	);
 	std::array<record_pose, physics::max_muscle_path_points + physics::max_muscle_wraps> poses{};
 	for (std::size_t k = 0; k < path.size() + wraps.size(); ++k) {
 		const auto& body = bodies[k < path.size() ? path[k].body : wraps[k - path.size()].body];
-		poses[k] = {
-			.origin = body.position - anchor,
-			.orientation = body.orientation,
-		};
+		poses[k] = { .origin = body.position - anchor, .orientation = body.orientation };
 	}
 	return poses;
 }
 
 auto gse::vbd::predicted_poses_of(const std::span<const muscle_path_point> path, const std::span<const muscle_path_point> wraps, const std::span<const body_state> bodies) -> std::array<record_pose, physics::max_muscle_path_points + physics::max_muscle_wraps> {
 	const auto& first = bodies[path[0].body];
-	const vec3<predicted_position> anchor = first.predicted_position + rotate_vector(first.predicted_orientation, path[0].local_point);
+	const vec3<predicted_position> anchor = first.predicted_position + rotate_vector(
+		first.predicted_orientation,
+		path[0].local_point
+	);
 	std::array<record_pose, physics::max_muscle_path_points + physics::max_muscle_wraps> poses{};
 	for (std::size_t k = 0; k < path.size() + wraps.size(); ++k) {
 		const auto& body = bodies[k < path.size() ? path[k].body : wraps[k - path.size()].body];
@@ -3116,11 +3443,11 @@ auto gse::vbd::wrapped_muscle_of(const std::span<const muscle_path_point> path, 
 		obstacles[w] = wrap_obstacle_of(curves, wraps[w], poses[path.size() + w]);
 	}
 
-	const auto [contacts, path_length] = wrap_muscle_path(std::span(points).first(path.size()), std::span(obstacles).first(wraps.size()));
-	wrapped_muscle result{
-		.contacts = contacts,
-		.path_length = path_length,
-	};
+	const auto [contacts, path_length] = wrap_muscle_path(
+		std::span(points).first(path.size()),
+		std::span(obstacles).first(wraps.size())
+	);
+	wrapped_muscle result{ .contacts = contacts, .path_length = path_length };
 	const auto push = [&result](const wrap_node& node) {
 		result.nodes[result.count++] = node;
 	};
@@ -3134,7 +3461,13 @@ auto gse::vbd::wrapped_muscle_of(const std::span<const muscle_path_point> path, 
 				continue;
 			}
 			const auto& origin = poses[path.size() + w].origin;
-			push({ .position = c.t1, .lever = c.t1 - origin, .body = wraps[w].body, .wrap = w, .arc_follows = true });
+			push({
+				.position = c.t1,
+				.lever = c.t1 - origin,
+				.body = wraps[w].body,
+				.wrap = w,
+				.arc_follows = true,
+			});
 			push({ .position = c.t2, .lever = c.t2 - origin, .body = wraps[w].body, .wrap = w });
 		}
 	}
@@ -3177,8 +3510,18 @@ auto gse::vbd::muscle_start_path_length(const std::span<const muscle_path_point>
 auto gse::vbd::solver::accumulate_wrapped_muscle(const muscle_constraint& constraint, const std::uint32_t body_idx, const time_step dt) -> void {
 	const auto path = m_graph.muscle_path(constraint);
 	const auto wraps = m_graph.muscle_wraps(constraint);
-	const auto wrapped = wrapped_muscle_of(path, wraps, m_curve_words, predicted_poses_of(path, wraps, m_bodies));
-	const auto [tension, path_stiffness] = muscle_tension(constraint, wrapped.path_length, constraint.path_length_start, dt);
+	const auto wrapped = wrapped_muscle_of(
+		path,
+		wraps,
+		m_curve_words,
+		predicted_poses_of(path, wraps, m_bodies)
+	);
+	const auto [tension, path_stiffness] = muscle_tension(
+		constraint,
+		wrapped.path_length,
+		constraint.path_length_start,
+		dt
+	);
 	if (tension <= force{} && path_stiffness <= stiffness{}) {
 		return;
 	}
@@ -3221,13 +3564,29 @@ auto gse::vbd::solver::accumulate_muscle(const muscle_constraint& constraint, co
 		return;
 	}
 	const auto path = m_graph.muscle_path(constraint);
-	const auto frame = muscle_frame_of(path, m_bodies, m_curve_words, m_solve_state[body_idx].newton);
-	const auto [tension, path_stiffness] = muscle_tension(constraint, muscle_path_length(path, m_bodies, frame), constraint.path_length_start, dt);
+	const auto frame = muscle_frame_of(
+		path,
+		m_bodies,
+		m_curve_words,
+		m_solve_state[body_idx].newton
+	);
+	const auto [tension, path_stiffness] = muscle_tension(
+		constraint,
+		muscle_path_length(path, m_bodies, frame),
+		constraint.path_length_start,
+		dt
+	);
 	if (tension <= force{} && path_stiffness <= stiffness{}) {
 		return;
 	}
 
-	const auto [g_lin, g_ang, geometric] = muscle_row_of(path, m_bodies, frame, body_idx, abs(tension));
+	const auto [g_lin, g_ang, geometric] = muscle_row_of(
+		path,
+		m_bodies,
+		frame,
+		body_idx,
+		abs(tension)
+	);
 	auto& state = m_solve_state[body_idx];
 	state.gradient += g_lin * tension;
 	state.hessian += outer_product(g_lin, g_lin) * path_stiffness;

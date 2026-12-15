@@ -1,18 +1,17 @@
 export module gse.meta;
 
-
-export import :fixed_string;
-export import :variant_match;
-export import :hash;
-export import :format;
+export import :actions_anno;
 export import :annotations;
+export import :args;
 export import :enums;
+export import :fields;
+export import :fixed_string;
+export import :format;
+export import :hash;
 export import :parse;
-export import :text;
+export import :reflected_dispatch;
 export import :scalar;
 export import :settings_anno;
-export import :actions_anno;
-export import :fields;
-export import :args;
+export import :text;
 export import :type_name;
-export import :reflected_dispatch;
+export import :variant_match;

@@ -1,7 +1,7 @@
 export module sandbox:ambient_sound;
 
-import std;
 import gse;
+import std;
 
 export namespace sandbox::ambient_sound {
 	struct component {
@@ -9,8 +9,7 @@ export namespace sandbox::ambient_sound {
 		gse::percentage<float> gain = gse::percentage<float>::one();
 	};
 
-	struct [[= gse::system_state<"AmbientSound">{}]]
-	data {
+	struct [[= gse::system_state<"AmbientSound">{}]] data {
 		std::vector<gse::id> waiting;
 	};
 

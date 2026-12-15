@@ -21,7 +21,8 @@ export namespace gse::dx12 {
 		) -> gpu::result;
 
 		[[nodiscard]] auto wait_for_fence(
-			gpu::handle<gpu::fence> f
+			gpu::handle<gpu::fence> f,
+			std::uint64_t timeout_ns
 		) const -> gpu::result;
 
 		auto reset_fence(
@@ -92,16 +93,29 @@ auto gse::dx12::queue::submit(const gpu::queue_type queue_type, const gpu::submi
 	}
 	if (auto* sp = std::bit_cast<sync_point*>(signal_fence); sp && sp->fence) {
 		const auto value = ++sp->value;
+		sp->signaled_on = queue_type;
 		m_owner->record_queue_op(queue_op_kind::signal, queue_type, sp->fence.get(), value, 0);
 		target_queue->Signal(sp->fence.get(), value);
 	}
 	return result;
 }
 
-auto gse::dx12::queue::wait_for_fence(const gpu::handle<gpu::fence> f) const -> gpu::result {
+auto gse::dx12::queue::wait_for_fence(const gpu::handle<gpu::fence> f, const std::uint64_t timeout_ns) const -> gpu::result {
 	if (auto* sp = std::bit_cast<sync_point*>(f); sp && sp->fence && sp->value != 0) {
-		m_owner->record_queue_op(queue_op_kind::cpu_wait, gpu::queue_type::graphics, sp->fence.get(), sp->value, 0);
-		directx::wait_fence(sp->fence.get(), sp->value, m_owner->idle_event());
+		if (timeout_ns == 0) {
+			return sp->fence->GetCompletedValue() >= sp->value ? gpu::result::success : gpu::result::timeout;
+		}
+		constexpr std::uint32_t unbounded_timeout_ms = 10'000;
+		const bool unbounded = timeout_ns == std::numeric_limits<std::uint64_t>::max();
+		const auto timeout_ms = unbounded ? unbounded_timeout_ms : static_cast<std::uint32_t>(std::min<std::uint64_t>(timeout_ns / 1'000'000, unbounded_timeout_ms));
+		m_owner->record_queue_op(queue_op_kind::cpu_wait, sp->signaled_on, sp->fence.get(), sp->value, 0);
+		if (!directx::wait_fence_for(sp->fence.get(), sp->value, timeout_ms)) {
+			if (unbounded) {
+				log::println(log::level::error, log::category::dx12, "wait_for_fence: fence {} not reached within {} ms (completed={} removed=0x{:08x})", sp->value, unbounded_timeout_ms, sp->fence->GetCompletedValue(), static_cast<std::uint32_t>(m_owner->raw_device()->GetDeviceRemovedReason()));
+				m_owner->dump_dred_once();
+			}
+			return gpu::result::timeout;
+		}
 	}
 	if (const auto r = m_owner->raw_device()->GetDeviceRemovedReason(); r != 0) {
 		log::println(log::level::error, log::category::dx12, "wait_for_fence removed=0x{:08x}", static_cast<std::uint32_t>(r));

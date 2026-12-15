@@ -98,16 +98,14 @@ auto gse::ide::lint::edit_from(const analysis::qualified_use& use) -> std::optio
 
 auto gse::ide::lint::findings(const records emitted) -> std::vector<lint_finding> {
 	std::vector<lint_finding> out;
-	out.reserve(emitted.quals.size() + emitted.template_args.size() + emitted.unused_locals.size() + emitted.narrowable_imports.size());
+	out.reserve(
+		emitted.quals.size() + emitted.template_args.size() + emitted.unused_locals.size() + emitted.narrowable_imports.size()
+	);
 
 	const auto add_uses = [&out](const std::span<const analysis::qualified_use> uses, const lint_rule rule) {
 		for (const analysis::qualified_use& use : uses) {
 			if (const std::optional<text_edit> edit = edit_from(use)) {
-				out.push_back({
-					.file = use.file,
-					.rule = rule,
-					.edit = *edit,
-				});
+				out.push_back({ .file = use.file, .rule = rule, .edit = *edit });
 			}
 		}
 	};
@@ -194,10 +192,7 @@ auto gse::ide::lint::as_diagnostic(const lint_finding& finding) -> diagnostic {
 			.file = finding.file,
 		},
 		finding.rule,
-		fix_it{
-			.title = fix_title_for(finding.rule, finding.edit),
-			.edits = { finding.edit },
-		},
+		fix_it{ .title = fix_title_for(finding.rule, finding.edit), .edits = { finding.edit } },
 	};
 }
 

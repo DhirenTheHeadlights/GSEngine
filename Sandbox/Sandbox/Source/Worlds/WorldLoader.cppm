@@ -1,7 +1,7 @@
 export module sandbox:world_loader;
 
-import std;
 import gse;
+import std;
 
 import :world_catalog;
 

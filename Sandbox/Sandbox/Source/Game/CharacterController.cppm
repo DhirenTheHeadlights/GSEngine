@@ -14,6 +14,10 @@ export namespace sandbox::character_controller {
 		gse::velocity walk_speed = gse::meters_per_second(3.3f);
 		gse::time turn_response = gse::seconds(0.08f);
 		gse::angle facing_tolerance = gse::degrees(0.5f);
+		float swim_fraction = 0.7f;
+		gse::velocity swim_speed = gse::meters_per_second(1.3f);
+		gse::force swim_force = gse::newtons(400.f);
+		gse::force ground_force = gse::newtons(3900.f);
 	};
 
 	struct bindings {
@@ -58,12 +62,13 @@ export namespace sandbox::character_controller {
 		gse::write<gse::clip_player_component> players,
 		gse::write<gse::physics::motor_component> motors,
 		gse::read<gse::physics::transform_component> transforms,
+		gse::read<gse::fluid::immersion> immersions,
 		gse::channel_write<gse::network::send_request<gse::network::input_frame>> net_out,
 		gse::channel_write<gse::physics::set_request<^^gse::physics::transform_component::orientation>> physics_out
 	) -> gse::async::task<>;
 }
 
-auto sandbox::character_controller::run(gse::context& ctx, data& d, const gse::shared_view<gse::actions::data> as, gse::read<component> characters, gse::read<orbit_camera::component> orbits, gse::read<gse::player_controller> controllers, gse::read<gse::player_input> inputs, gse::write<gse::clip_player_component> players, gse::write<gse::physics::motor_component> motors, gse::read<gse::physics::transform_component> transforms, const gse::channel_write<gse::network::send_request<gse::network::input_frame>> net_out, const gse::channel_write<gse::physics::set_request<^^gse::physics::transform_component::orientation>> physics_out) -> gse::async::task<> {
+auto sandbox::character_controller::run(gse::context& ctx, data& d, const gse::shared_view<gse::actions::data> as, gse::read<component> characters, gse::read<orbit_camera::component> orbits, gse::read<gse::player_controller> controllers, gse::read<gse::player_input> inputs, gse::write<gse::clip_player_component> players, gse::write<gse::physics::motor_component> motors, gse::read<gse::physics::transform_component> transforms, gse::read<gse::fluid::immersion> immersions, const gse::channel_write<gse::network::send_request<gse::network::input_frame>> net_out, const gse::channel_write<gse::physics::set_request<^^gse::physics::transform_component::orientation>> physics_out) -> gse::async::task<> {
 	const auto& local_state = gse::actions::current_state(as);
 	const auto dt = gse::system_clock::dt();
 	const int steps = std::max(gse::system_clock::fixed_steps_this_frame(), 0);
@@ -109,7 +114,15 @@ auto sandbox::character_controller::run(gse::context& ctx, data& d, const gse::s
 		const auto facing = gse::normalize(heading * gse::quat(gse::vec3f(0.f, 1.f, 0.f), gse::degrees(180.f)));
 
 		const bool walking = driven && gse::actions::held(d.binds.walk, cs, as);
-		const auto speed = walking ? c.walk_speed : c.run_speed;
+		auto speed = walking ? c.walk_speed : c.run_speed;
+		if (const auto* immersed = immersions.find(c.proxy)) {
+			const bool swimming = immersed->submerged >= c.swim_fraction;
+			motor->requires_ground_contact = !swimming;
+			motor->max_force = swimming ? c.swim_force : c.ground_force;
+			if (swimming) {
+				speed = c.swim_speed;
+			}
+		}
 
 		const auto wish_dir = travel > 1e-4f ? move / travel : gse::vec3f(0.f);
 		const auto wish_speed = std::min(travel, 1.f) * speed;

@@ -1,0 +1,89 @@
+{
+  "experiment": "Aqua-Planet Experiment CONTROL: perpetual equinox, a circular orbit, no tilt, a solar constant of 1365 W/m^2, and the sea held at 27 (1 - sin^2(3 phi / 2)) deg C equatorward of 60 deg and 0 deg C poleward of it, with no sea ice",
+  "source": "M. Blackburn and others, The Aqua-Planet Experiment (APE): CONTROL SST simulation, Journal of the Meteorological Society of Japan 91A, 17-56, 2013, doi:10.2151/jmsj.2013-A02, read from the journal's PDF (16 models). Only the numbers its text states are used: the global means, ranges and figures of its Figs. 5, 10, 11 and 12 are drawn as bars and curves, and the paper says (section 7.2) that cloud radiative forcing was not collected from the models. The APE Atlas (Williamson and others, NCAR/TN-484+STR, 2012) holds the absolute flux values but could not be fetched (its host answers automated requests with a human check).",
+  "insolation_w_m2": {
+    "value": 341.25,
+    "source": "the prescribed solar constant, 1365 W/m^2 (section 2), over four"
+  },
+  "judged": [
+    {
+      "name": "global mean precipitation",
+      "column": "precipitation_mm_day",
+      "low": 2.7,
+      "high": 3.3,
+      "source": "section 7.1: 'The multi-model mean precipitation is almost 3 mm d-1' and 'There is a 20% variation in total precipitation among the models'",
+      "derived": "the stated 20 % spread centred on the stated 3 mm/day; the paper gives neither end of the range as a number"
+    },
+    {
+      "name": "tropical mean precipitation, 20 S to 20 N",
+      "column": "precipitation_mm_day",
+      "reach_deg": 20.0,
+      "low": 3.9,
+      "high": 5.1,
+      "source": "section 5.4: 'The tropical-average total precipitation is around 4.5 mm d-1 ... The range among the models, 1.2 mm d-1 or 25-30% of the mean'",
+      "derived": "the stated 1.2 mm/day range centred on the stated 4.5 mm/day"
+    },
+    {
+      "name": "largest zonal mean precipitation in the ITCZ",
+      "column": "precipitation_mm_day",
+      "peak": true,
+      "low": 10.0,
+      "high": 34.0,
+      "source": "section 5.4: 'There is a large variation in the maximum ITCZ precipitation, from 10 to 34 mm d-1'"
+    },
+    {
+      "name": "net radiation into the planet at the top of the atmosphere",
+      "derived_column": "top_net",
+      "low": -2.0,
+      "high": 28.0,
+      "source": "section 7.2: 'For the multi-model mean, the TOA residual flux is around 13 W m-2 downwards ... The range across the models is surprisingly large, greater than 30 W m-2, even omitting FRCGC'",
+      "derived": "the stated 30 W/m^2 range centred on the stated 13 W/m^2 mean; the paper says the range is greater than this"
+    },
+    {
+      "name": "global mean cloud fraction",
+      "column": "cloud_cover",
+      "low": 0.5,
+      "high": 0.87,
+      "source": "section 7.2: 'Global cloud fraction varies by a factor of almost two, from a particularly high value in AGU (0.87) to less than 0.55 in a cluster of four models'",
+      "derived": "the low end is the stated 0.87 over the stated factor of almost two"
+    }
+  ],
+  "stated_only": [
+    {
+      "name": "the midlatitude precipitation maximum",
+      "statement": "section 5.4: 'The mid-latitude maximum occurring at around 35 deg latitude is associated with baroclinic waves'"
+    },
+    {
+      "name": "the spread of outgoing longwave radiation",
+      "statement": "section 7.2: albedo variations 'correspond to a range of 46 W m-2 in reflected (and net) shortwave flux. This is more than double the 20 W m-2 range in outgoing longwave radiation (OLR, shown in the ATLAS)'"
+    },
+    {
+      "name": "the subtropical dry zone",
+      "statement": "section 5.3: 'sub-tropical descent centered on 20 deg latitude in the APE CONTROL. Here the relative humidity is below 20% for the multi-model mean'"
+    },
+    {
+      "name": "cloud radiative effect",
+      "statement": "section 7.2: 'Cloud radiative forcing (CRF) diagnostics were not collected for the APE models'"
+    }
+  ],
+  "poleward_transport": [
+    {
+      "name": "APE CONTROL atmospheric transport against Earth's, mid-latitudes",
+      "statement": "the atmospheric transport dominates, with APE having a similar magnitude but an equatorward shift relative to Earth in mid-latitudes; in the extratropics the APE and Earth atmospheric transports are more comparable",
+      "status": "read",
+      "source": "Blackburn and others 2013, section 4 (text beside Fig. 2) and section 5.4, from the local copy .generated/weather_downloads/ape_blackburn2013/blackburn2013.txt; Earth is the Fasullo and Trenberth (2008) annual-mean observational estimate drawn in their Fig. 2, which gives no number in the text"
+    },
+    {
+      "name": "APE CONTROL atmospheric transport against Earth's, tropics and 60 degrees",
+      "statement": "the APE transport is larger by around 1 PW in the tropics, giving a sub-tropical 'shoulder'; the inter-model standard deviation of the atmospheric transport reaches only 0.4 PW in the sub-tropics; the atmospheric transport is ~0.75 PW weaker than Earth at 60 degrees",
+      "status": "read",
+      "source": "Blackburn and others 2013, section 4, local copy as above"
+    },
+    {
+      "name": "Earth's atmospheric transport, its peak",
+      "statement": "about 5 PW near 40 to 45 degrees in each hemisphere, annual mean",
+      "status": "from memory",
+      "source": "K. E. Trenberth and J. M. Caron, Estimates of meridional atmosphere and ocean heat transports, Journal of Climate 14, 3433-3443, 2001, and J. T. Fasullo and K. E. Trenberth, The annual cycle of the energy budget. Part III: Meridional transports, Journal of Climate 21, 2313-2325, 2008; both refused automated fetches (HTTP 403 from journals.ametsoc.org) on 2026-11-27, so the number was not read"
+    }
+  ]
+}

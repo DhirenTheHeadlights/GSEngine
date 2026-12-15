@@ -1,12 +1,11 @@
 module gse.gpu:video_encoder_impl;
 
-import std;
-
 import gse.gpu_backend;
 import gse.math;
+import std;
 
-import :video_encoder;
 import :device_webgpu_backend;
+import :video_encoder;
 
 namespace gse::gpu {
 	struct video_encoder_backend {};
@@ -16,12 +15,16 @@ gse::gpu::video_encoder::video_encoder() noexcept = default;
 
 gse::gpu::video_encoder::~video_encoder() = default;
 
-gse::gpu::video_encoder::video_encoder(video_encoder&& other) noexcept = default;
+gse::gpu::video_encoder::video_encoder(
+	video_encoder&& other
+) noexcept = default;
 
-auto gse::gpu::video_encoder::operator=(video_encoder&& other) noexcept -> video_encoder& = default;
+auto gse::gpu::video_encoder::operator=(
+	video_encoder&& other
+) noexcept -> video_encoder& = default;
 
-gse::gpu::video_encoder::video_encoder(std::unique_ptr<video_encoder_backend> impl) noexcept : m_impl(std::move(impl)) {
-}
+gse::gpu::video_encoder::video_encoder(std::unique_ptr<video_encoder_backend> impl) noexcept
+	: m_impl(std::move(impl)) {}
 
 auto gse::gpu::video_encoder::set_bitrate(bitrate) -> void {}
 

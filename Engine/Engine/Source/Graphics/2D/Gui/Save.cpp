@@ -1,11 +1,10 @@
 module gse.graphics:save_impl;
 
-import std;
-
 import gse.core;
 import gse.fs;
 import gse.math;
 import gse.meta;
+import std;
 
 import :save;
 import :types;
@@ -39,7 +38,9 @@ auto gse::gui::menu_data_from_section(const layout_store::section& section) -> l
 
 auto gse::gui::parse_layout(const std::string_view text) -> std::vector<loaded_menu_data> {
 	return layout_store::parse_sections(text)
-		| std::views::filter([](const layout_store::section& section) { return section.name.starts_with("menu "); })
+		| std::views::filter(
+			[](const layout_store::section& section) { return section.name.starts_with("menu "); }
+		)
 		| std::views::transform(menu_data_from_section)
 		| std::ranges::to<std::vector>();
 }
@@ -81,9 +82,7 @@ auto gse::gui::save(const id_mapped_collection<menu>& menus, const std::filesyst
 
 	layout_store::submit(
 		file_path,
-		{
-			.prefixes = { "menu " },
-		},
+		{ .prefixes = { "menu " } },
 		std::move(out)
 	);
 }
@@ -112,7 +111,7 @@ auto gse::gui::load(const std::filesystem::path& file_path, id_mapped_collection
 	for (const auto& [tag, data] : loaded_map) {
 		menu_data md = {
 			.rect = resolve_rect(data, viewport_size, scale_factor),
-			.parent_id = id()
+			.parent_id = id(),
 		};
 		menu new_menu(tag, md);
 
@@ -123,10 +122,9 @@ auto gse::gui::load(const std::filesystem::path& file_path, id_mapped_collection
 		new_menu.tab_bar.visible_rows = std::max(1u, data.tab_visible_rows);
 
 		if (!new_menu.tab_contents.empty()) {
-			new_menu.active_tab_index =
-				std::min(
-					static_cast<std::uint32_t>(new_menu.tab_contents.size() - 1),
-					data.active_tab_index
+			new_menu.active_tab_index = std::min(
+				static_cast<std::uint32_t>(new_menu.tab_contents.size() - 1),
+				data.active_tab_index
 				);
 		}
 		else {
@@ -163,9 +161,7 @@ auto gse::gui::save_ui_scales(const std::unordered_map<std::string, float>& scal
 
 	layout_store::submit(
 		file_path,
-		{
-			.names = { "ui_scale" },
-		},
+		{ .names = { "ui_scale" } },
 		std::move(out)
 	);
 }
@@ -174,7 +170,11 @@ auto gse::gui::load_ui_scales(const std::filesystem::path& file_path) -> std::un
 	std::unordered_map<std::string, float> scales;
 
 	const auto sections = layout_store::parse_sections(layout_store::read(file_path));
-	const auto it = std::ranges::find(sections, std::string_view("ui_scale"), &layout_store::section::name);
+	const auto it = std::ranges::find(
+		sections,
+		std::string_view("ui_scale"),
+		&layout_store::section::name
+	);
 	if (it == sections.end()) {
 		return scales;
 	}

@@ -1,9 +1,8 @@
 module gse.physics:contact_events_impl;
 
-import std;
-
 import gse.core;
 import gse.math;
+import std;
 
 import :contact_events;
 import :vbd_constraints;
@@ -59,7 +58,10 @@ auto gse::physics::contact_tracker::fold_readback(const std::span<const vbd::con
 		pair_load load{
 			.body_a = owners[ordered ? c.body_a : c.body_b],
 			.body_b = owners[ordered ? c.body_b : c.body_a],
-			.point = body.position + rotate_vector(body.orientation, faster_a ? c.local_anchor_a : c.local_anchor_b),
+			.point = body.position + rotate_vector(
+				body.orientation,
+				faster_a ? c.local_anchor_a : c.local_anchor_b
+			),
 			.normal = ordered ? c.normal : -c.normal,
 			.impulse = -c.lambda[0] * dt,
 			.relative_speed = -c.approach_speed,
@@ -83,7 +85,9 @@ auto gse::physics::contact_tracker::fold_readback(const std::span<const vbd::con
 		if (closing_before <= arrested || lost <= arrested) {
 			continue;
 		}
-		const inverse_mass yielding = inverse_mass_of(owners[c.body_a]) + inverse_mass_of(owners[c.body_b]);
+		const inverse_mass yielding = inverse_mass_of(owners[c.body_a]) + inverse_mass_of(
+			owners[c.body_b]
+		);
 		if (yielding <= inverse_mass{}) {
 			continue;
 		}
@@ -92,13 +96,21 @@ auto gse::physics::contact_tracker::fold_readback(const std::span<const vbd::con
 		m_arrests.push_back(load);
 	}
 
-	std::ranges::stable_sort(m_arrests, std::ranges::less{}, [](const pair_load& load) {
-		return key_of(load);
-	});
+	std::ranges::stable_sort(
+		m_arrests,
+		std::ranges::less{},
+		[](const pair_load& load) {
+			return key_of(load);
+		}
+	);
 	for (auto first = m_arrests.begin(); first != m_arrests.end();) {
-		const auto next = std::ranges::find_if(first, m_arrests.end(), [&](const pair_load& load) {
-			return key_of(load) != key_of(*first);
-		});
+		const auto next = std::ranges::find_if(
+			first,
+			m_arrests.end(),
+			[&](const pair_load& load) {
+				return key_of(load) != key_of(*first);
+			}
+		);
 		const auto rows = static_cast<float>(std::distance(first, next));
 		for (; first != next; ++first) {
 			first->impulse = first->impulse / rows;
@@ -108,17 +120,18 @@ auto gse::physics::contact_tracker::fold_readback(const std::span<const vbd::con
 
 	m_read_bodies.resize(known);
 	for (std::size_t i = 0; i < known; ++i) {
-		m_read_bodies[i] = {
-			.owner = owners[i],
-			.velocity = bodies[i].velocity,
-		};
+		m_read_bodies[i] = { .owner = owners[i], .velocity = bodies[i].velocity };
 	}
 }
 
 auto gse::physics::contact_tracker::merge_step() -> void {
-	std::ranges::sort(m_step, std::ranges::less{}, [](const pair_load& load) {
-		return key_of(load);
-	});
+	std::ranges::sort(
+		m_step,
+		std::ranges::less{},
+		[](const pair_load& load) {
+			return key_of(load);
+		}
+	);
 
 	auto merged = m_step.begin();
 	for (auto first = m_step.begin(); first != m_step.end();) {
@@ -158,11 +171,7 @@ auto gse::physics::contact_tracker::close_step(const std::uint64_t step, std::ve
 		if (held) {
 			++known;
 		}
-		m_carried.push_back({
-			.body_a = load.body_a,
-			.body_b = load.body_b,
-			.closed = m_closed,
-		});
+		m_carried.push_back({ .body_a = load.body_a, .body_b = load.body_b, .closed = m_closed });
 		if (fresh_step && !bore_load) {
 			out.push_back({
 				.step = step,
@@ -175,9 +184,14 @@ auto gse::physics::contact_tracker::close_step(const std::uint64_t step, std::ve
 			});
 		}
 	}
-	std::ranges::copy_if(known, m_loaded.cend(), std::back_inserter(m_carried), [this](const loaded_pair& pair) {
-		return m_closed - pair.closed <= release_steps;
-	});
+	std::ranges::copy_if(
+		known,
+		m_loaded.cend(),
+		std::back_inserter(m_carried),
+		[this](const loaded_pair& pair) {
+			return m_closed - pair.closed <= release_steps;
+		}
+	);
 
 	m_loaded.swap(m_carried);
 	m_step.clear();

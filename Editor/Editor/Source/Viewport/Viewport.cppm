@@ -1,10 +1,10 @@
 export module gse.ide.viewport;
 
-import std;
 import gse;
 import gse.gpu;
 import gse.gpu_record;
 import gse.ide.build;
+import std;
 
 export namespace gse::ide::viewport {
 	struct pending_session {

@@ -1,12 +1,11 @@
 export module gse.tests.concurrency;
 
-import std;
-
 import gse.concurrency;
 import gse.log;
 import gse.math;
 import gse.test;
 import gse.time;
+import std;
 
 export namespace gse::tests::concurrency {
 	[[= test::unit{ .tags = "concurrency" }]]
@@ -51,10 +50,7 @@ namespace gse::tests::concurrency {
 }
 
 auto gse::tests::concurrency::stamp(const std::uint64_t value) -> stamped {
-	return {
-		.value = value,
-		.check = ~value,
-	};
+	return { .value = value, .check = ~value };
 }
 
 auto gse::tests::concurrency::intact(const stamped& item) -> bool {

@@ -1,8 +1,7 @@
 export module gse.graphics:primitives;
 
-import std;
-
 import gse.assets;
+import std;
 
 import :mesh;
 import :model;

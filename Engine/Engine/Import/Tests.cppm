@@ -1,10 +1,27 @@
 export module gse.tests;
 
 export import gse.tests.archive;
+export import gse.tests.args;
 export import gse.tests.concurrency;
 export import gse.tests.contracts;
 export import gse.tests.feed;
+export import gse.tests.fluid_boundary;
+export import gse.tests.fluid_exchange;
+export import gse.tests.fluid_heightfield;
+export import gse.tests.fluid_immersion;
+export import gse.tests.fluid_liquid;
+export import gse.tests.fluid_readback;
+export import gse.tests.fs_retention;
 export import gse.tests.math;
 export import gse.tests.net;
+export import gse.tests.os_process;
+export import gse.tests.report;
 export import gse.tests.save_registry;
 export import gse.tests.units;
+export import gse.tests.video;
+export import gse.tests.watchdog;
+export import gse.tests.weather;
+export import gse.tests.weather_column;
+export import gse.tests.weather_dynamics;
+export import gse.tests.weather_thermodynamics;
+export import gse.tests.window;

@@ -1,0 +1,31 @@
+{
+  "description": "Earth's observed global annual-mean energy budget terms, for weather_probe.py energy. Validation data only: read by the probe tool, never by the engine.",
+  "sources": {
+    "ceres_ebaf_ed41_dqs": {
+      "citation": "NASA Langley CERES team, CERES_EBAF_Ed4.1 Data Quality Summary, Version 3, 9 December 2021",
+      "url": "https://ceres.larc.nasa.gov/documents/DQ_summaries/CERES_EBAF_Ed4.1_DQS.pdf",
+      "read": "2026-12-14, text extracted with pdftotext -layout; the table's columns are interleaved in the extract and were re-aligned by matching each row's no-adjustment value, adjusted value and stated difference"
+    },
+    "loeb_2018": {
+      "citation": "Loeb et al. 2018, J. Climate 31, 895-918, doi:10.1175/JCLI-D-17-0208.1",
+      "read": "not reached: the journal page returned HTTP 403; its all-sky global means are not in this file"
+    },
+    "wild_2013": {
+      "citation": "Wild et al. 2013, Climate Dynamics 40, 3107-3134, doi:10.1007/s00382-012-1569-8",
+      "read": "not reached: the article and its PDF redirect to a Springer login; its surface budget is not in this file"
+    }
+  },
+  "period": "July 2005 to June 2015",
+  "clear_sky_definition": "total region, with the cloudy portions' clear-sky flux computed (EBAF Ed4.1's adjusted clear sky), the definition a model's clear-sky diagnostic uses",
+  "uncertainty_note": "The summary states uncertainties only for 1 degree regional monthly means (Table 6-1), not for global annual means. They are used here as the tolerance, which is wider than the global mean's own uncertainty, so a term outside it is outside its uncertainty a fortiori.",
+  "terms": {
+    "toa_incoming_w_m2": { "value": 339.88, "tolerance": 0.2, "source": "ceres_ebaf_ed41_dqs", "where": "section 5, the 20-year mean TSI flux of 339.88 W m-2; tolerance from the stated 0.2 W m-2 TSI processing bias" },
+    "toa_clear_longwave_out_w_m2": { "value": 265.9, "tolerance": 4.6, "source": "ceres_ebaf_ed41_dqs", "where": "Table 2-1 (TOA LW, EBAF with adjustment); tolerance Table 6-1 TOA clear-sky LW" },
+    "toa_clear_sunlight_out_w_m2": { "value": 53.8, "tolerance": 5.4, "source": "ceres_ebaf_ed41_dqs", "where": "Table 2-1 (TOA SW, EBAF with adjustment); tolerance Table 6-1 TOA clear-sky SW" },
+    "toa_clear_net_w_m2": { "value": 20.3, "tolerance": 7.1, "source": "ceres_ebaf_ed41_dqs", "where": "Table 2-1 (TOA net, EBAF with adjustment); tolerance Table 6-1 TOA clear-sky net" },
+    "surface_clear_longwave_down_w_m2": { "value": 317.2, "tolerance": 8.0, "source": "ceres_ebaf_ed41_dqs", "where": "Table 2-1 (surface LW down, EBAF with adjustment); tolerance Table 6-1 surface clear-sky LW down" },
+    "surface_clear_longwave_up_w_m2": { "value": 398.2, "tolerance": 15.0, "source": "ceres_ebaf_ed41_dqs", "where": "Table 2-1 (surface LW up); tolerance Table 6-1 surface clear-sky LW up" },
+    "surface_clear_sunlight_down_w_m2": { "value": 240.7, "tolerance": 6.0, "source": "ceres_ebaf_ed41_dqs", "where": "Table 2-1 (surface SW down); tolerance Table 6-1 surface clear-sky SW down" },
+    "surface_clear_sunlight_net_w_m2": { "value": 211.6, "tolerance": 13.0, "source": "ceres_ebaf_ed41_dqs", "where": "Table 2-1 (surface SW net); tolerance Table 6-1 surface clear-sky SW net" }
+  }
+}

@@ -1,0 +1,681 @@
+{
+ "used_by": "only the stage 5 task 9 experiment of the weather goal (a prescribed ocean heat transport on Earth, reverted after the run); no kept model code reads it",
+ "quantity": "zonally summed northward heat transport of the global ocean, all basins, 0-2000 m, positive northward, in petawatts",
+ "period": "2000-2016",
+ "dataset": "Ocean Meridional Heat Transport Values, NCAR, doi 10.5065/9v3y-fn61, Creative Commons Attribution 4.0; the data behind Trenberth, Zhang, Fasullo and Cheng (2019), Observation-based estimates of global and basin ocean meridional heat transport time series, Journal of Climate 32, 4567-4583, doi 10.1175/JCLI-D-18-0872.1",
+ "file": "Fig_4a_2000_2016_monthly_ZonalSum_MeanAnnualCycle_globe_0-2000m_ensemble_mean.txt",
+ "file_sha256": "50217dda4af57d28056639635c0f0cec595084907744cd97f83e3450cb508c0b",
+ "method": "the file's fourteenth column, the annual mean of its mean annual cycle, taken verbatim at the file's own latitudes; the file has no rows south of 76.5 S, and its value there is 0.00",
+ "source": "https://zenodo.org/records/15501181/files/Fig_4a_2000_2016_monthly_ZonalSum_MeanAnnualCycle_globe_0-2000m_ensemble_mean.txt?download=1, the record the DOI resolves to",
+ "retrieved_utc": "2026-12-08T18:59:39Z",
+ "rows": [
+  {
+   "latitude_deg": -76.5,
+   "northward_pw": 0.0
+  },
+  {
+   "latitude_deg": -75.5,
+   "northward_pw": -0.01
+  },
+  {
+   "latitude_deg": -74.5,
+   "northward_pw": -0.02
+  },
+  {
+   "latitude_deg": -73.5,
+   "northward_pw": -0.03
+  },
+  {
+   "latitude_deg": -72.5,
+   "northward_pw": -0.04
+  },
+  {
+   "latitude_deg": -71.5,
+   "northward_pw": -0.06
+  },
+  {
+   "latitude_deg": -70.5,
+   "northward_pw": -0.08
+  },
+  {
+   "latitude_deg": -69.5,
+   "northward_pw": -0.09
+  },
+  {
+   "latitude_deg": -68.5,
+   "northward_pw": -0.12
+  },
+  {
+   "latitude_deg": -67.5,
+   "northward_pw": -0.14
+  },
+  {
+   "latitude_deg": -66.5,
+   "northward_pw": -0.17
+  },
+  {
+   "latitude_deg": -65.5,
+   "northward_pw": -0.21
+  },
+  {
+   "latitude_deg": -64.5,
+   "northward_pw": -0.25
+  },
+  {
+   "latitude_deg": -63.5,
+   "northward_pw": -0.29
+  },
+  {
+   "latitude_deg": -62.5,
+   "northward_pw": -0.33
+  },
+  {
+   "latitude_deg": -61.5,
+   "northward_pw": -0.37
+  },
+  {
+   "latitude_deg": -60.5,
+   "northward_pw": -0.4
+  },
+  {
+   "latitude_deg": -59.5,
+   "northward_pw": -0.43
+  },
+  {
+   "latitude_deg": -58.5,
+   "northward_pw": -0.46
+  },
+  {
+   "latitude_deg": -57.5,
+   "northward_pw": -0.48
+  },
+  {
+   "latitude_deg": -56.5,
+   "northward_pw": -0.5
+  },
+  {
+   "latitude_deg": -55.5,
+   "northward_pw": -0.52
+  },
+  {
+   "latitude_deg": -54.5,
+   "northward_pw": -0.54
+  },
+  {
+   "latitude_deg": -53.5,
+   "northward_pw": -0.54
+  },
+  {
+   "latitude_deg": -52.5,
+   "northward_pw": -0.54
+  },
+  {
+   "latitude_deg": -51.5,
+   "northward_pw": -0.53
+  },
+  {
+   "latitude_deg": -50.5,
+   "northward_pw": -0.52
+  },
+  {
+   "latitude_deg": -49.5,
+   "northward_pw": -0.5
+  },
+  {
+   "latitude_deg": -48.5,
+   "northward_pw": -0.48
+  },
+  {
+   "latitude_deg": -47.5,
+   "northward_pw": -0.46
+  },
+  {
+   "latitude_deg": -46.5,
+   "northward_pw": -0.45
+  },
+  {
+   "latitude_deg": -45.5,
+   "northward_pw": -0.44
+  },
+  {
+   "latitude_deg": -44.5,
+   "northward_pw": -0.43
+  },
+  {
+   "latitude_deg": -43.5,
+   "northward_pw": -0.43
+  },
+  {
+   "latitude_deg": -42.5,
+   "northward_pw": -0.45
+  },
+  {
+   "latitude_deg": -41.5,
+   "northward_pw": -0.48
+  },
+  {
+   "latitude_deg": -40.5,
+   "northward_pw": -0.52
+  },
+  {
+   "latitude_deg": -39.5,
+   "northward_pw": -0.58
+  },
+  {
+   "latitude_deg": -38.5,
+   "northward_pw": -0.63
+  },
+  {
+   "latitude_deg": -37.5,
+   "northward_pw": -0.69
+  },
+  {
+   "latitude_deg": -36.5,
+   "northward_pw": -0.73
+  },
+  {
+   "latitude_deg": -35.5,
+   "northward_pw": -0.77
+  },
+  {
+   "latitude_deg": -34.5,
+   "northward_pw": -0.8
+  },
+  {
+   "latitude_deg": -33.5,
+   "northward_pw": -0.82
+  },
+  {
+   "latitude_deg": -32.5,
+   "northward_pw": -0.84
+  },
+  {
+   "latitude_deg": -31.5,
+   "northward_pw": -0.86
+  },
+  {
+   "latitude_deg": -30.5,
+   "northward_pw": -0.87
+  },
+  {
+   "latitude_deg": -29.5,
+   "northward_pw": -0.88
+  },
+  {
+   "latitude_deg": -28.5,
+   "northward_pw": -0.9
+  },
+  {
+   "latitude_deg": -27.5,
+   "northward_pw": -0.92
+  },
+  {
+   "latitude_deg": -26.5,
+   "northward_pw": -0.93
+  },
+  {
+   "latitude_deg": -25.5,
+   "northward_pw": -0.94
+  },
+  {
+   "latitude_deg": -24.5,
+   "northward_pw": -0.95
+  },
+  {
+   "latitude_deg": -23.5,
+   "northward_pw": -0.96
+  },
+  {
+   "latitude_deg": -22.5,
+   "northward_pw": -0.97
+  },
+  {
+   "latitude_deg": -21.5,
+   "northward_pw": -0.98
+  },
+  {
+   "latitude_deg": -20.5,
+   "northward_pw": -0.99
+  },
+  {
+   "latitude_deg": -19.5,
+   "northward_pw": -1.0
+  },
+  {
+   "latitude_deg": -18.5,
+   "northward_pw": -1.02
+  },
+  {
+   "latitude_deg": -17.5,
+   "northward_pw": -1.03
+  },
+  {
+   "latitude_deg": -16.5,
+   "northward_pw": -1.03
+  },
+  {
+   "latitude_deg": -15.5,
+   "northward_pw": -1.04
+  },
+  {
+   "latitude_deg": -14.5,
+   "northward_pw": -1.04
+  },
+  {
+   "latitude_deg": -13.5,
+   "northward_pw": -1.04
+  },
+  {
+   "latitude_deg": -12.5,
+   "northward_pw": -1.03
+  },
+  {
+   "latitude_deg": -11.5,
+   "northward_pw": -1.02
+  },
+  {
+   "latitude_deg": -10.5,
+   "northward_pw": -0.99
+  },
+  {
+   "latitude_deg": -9.5,
+   "northward_pw": -0.95
+  },
+  {
+   "latitude_deg": -8.5,
+   "northward_pw": -0.9
+  },
+  {
+   "latitude_deg": -7.5,
+   "northward_pw": -0.84
+  },
+  {
+   "latitude_deg": -6.5,
+   "northward_pw": -0.77
+  },
+  {
+   "latitude_deg": -5.5,
+   "northward_pw": -0.68
+  },
+  {
+   "latitude_deg": -4.5,
+   "northward_pw": -0.57
+  },
+  {
+   "latitude_deg": -3.5,
+   "northward_pw": -0.43
+  },
+  {
+   "latitude_deg": -2.5,
+   "northward_pw": -0.27
+  },
+  {
+   "latitude_deg": -1.5,
+   "northward_pw": -0.08
+  },
+  {
+   "latitude_deg": -0.5,
+   "northward_pw": 0.13
+  },
+  {
+   "latitude_deg": 0.5,
+   "northward_pw": 0.34
+  },
+  {
+   "latitude_deg": 1.5,
+   "northward_pw": 0.54
+  },
+  {
+   "latitude_deg": 2.5,
+   "northward_pw": 0.72
+  },
+  {
+   "latitude_deg": 3.5,
+   "northward_pw": 0.86
+  },
+  {
+   "latitude_deg": 4.5,
+   "northward_pw": 0.99
+  },
+  {
+   "latitude_deg": 5.5,
+   "northward_pw": 1.1
+  },
+  {
+   "latitude_deg": 6.5,
+   "northward_pw": 1.19
+  },
+  {
+   "latitude_deg": 7.5,
+   "northward_pw": 1.28
+  },
+  {
+   "latitude_deg": 8.5,
+   "northward_pw": 1.35
+  },
+  {
+   "latitude_deg": 9.5,
+   "northward_pw": 1.42
+  },
+  {
+   "latitude_deg": 10.5,
+   "northward_pw": 1.49
+  },
+  {
+   "latitude_deg": 11.5,
+   "northward_pw": 1.55
+  },
+  {
+   "latitude_deg": 12.5,
+   "northward_pw": 1.61
+  },
+  {
+   "latitude_deg": 13.5,
+   "northward_pw": 1.67
+  },
+  {
+   "latitude_deg": 14.5,
+   "northward_pw": 1.72
+  },
+  {
+   "latitude_deg": 15.5,
+   "northward_pw": 1.75
+  },
+  {
+   "latitude_deg": 16.5,
+   "northward_pw": 1.76
+  },
+  {
+   "latitude_deg": 17.5,
+   "northward_pw": 1.77
+  },
+  {
+   "latitude_deg": 18.5,
+   "northward_pw": 1.77
+  },
+  {
+   "latitude_deg": 19.5,
+   "northward_pw": 1.77
+  },
+  {
+   "latitude_deg": 20.5,
+   "northward_pw": 1.76
+  },
+  {
+   "latitude_deg": 21.5,
+   "northward_pw": 1.75
+  },
+  {
+   "latitude_deg": 22.5,
+   "northward_pw": 1.73
+  },
+  {
+   "latitude_deg": 23.5,
+   "northward_pw": 1.72
+  },
+  {
+   "latitude_deg": 24.5,
+   "northward_pw": 1.7
+  },
+  {
+   "latitude_deg": 25.5,
+   "northward_pw": 1.68
+  },
+  {
+   "latitude_deg": 26.5,
+   "northward_pw": 1.66
+  },
+  {
+   "latitude_deg": 27.5,
+   "northward_pw": 1.63
+  },
+  {
+   "latitude_deg": 28.5,
+   "northward_pw": 1.6
+  },
+  {
+   "latitude_deg": 29.5,
+   "northward_pw": 1.57
+  },
+  {
+   "latitude_deg": 30.5,
+   "northward_pw": 1.54
+  },
+  {
+   "latitude_deg": 31.5,
+   "northward_pw": 1.51
+  },
+  {
+   "latitude_deg": 32.5,
+   "northward_pw": 1.47
+  },
+  {
+   "latitude_deg": 33.5,
+   "northward_pw": 1.43
+  },
+  {
+   "latitude_deg": 34.5,
+   "northward_pw": 1.37
+  },
+  {
+   "latitude_deg": 35.5,
+   "northward_pw": 1.32
+  },
+  {
+   "latitude_deg": 36.5,
+   "northward_pw": 1.26
+  },
+  {
+   "latitude_deg": 37.5,
+   "northward_pw": 1.19
+  },
+  {
+   "latitude_deg": 38.5,
+   "northward_pw": 1.11
+  },
+  {
+   "latitude_deg": 39.5,
+   "northward_pw": 1.03
+  },
+  {
+   "latitude_deg": 40.5,
+   "northward_pw": 0.95
+  },
+  {
+   "latitude_deg": 41.5,
+   "northward_pw": 0.89
+  },
+  {
+   "latitude_deg": 42.5,
+   "northward_pw": 0.84
+  },
+  {
+   "latitude_deg": 43.5,
+   "northward_pw": 0.81
+  },
+  {
+   "latitude_deg": 44.5,
+   "northward_pw": 0.8
+  },
+  {
+   "latitude_deg": 45.5,
+   "northward_pw": 0.79
+  },
+  {
+   "latitude_deg": 46.5,
+   "northward_pw": 0.79
+  },
+  {
+   "latitude_deg": 47.5,
+   "northward_pw": 0.79
+  },
+  {
+   "latitude_deg": 48.5,
+   "northward_pw": 0.79
+  },
+  {
+   "latitude_deg": 49.5,
+   "northward_pw": 0.78
+  },
+  {
+   "latitude_deg": 50.5,
+   "northward_pw": 0.77
+  },
+  {
+   "latitude_deg": 51.5,
+   "northward_pw": 0.76
+  },
+  {
+   "latitude_deg": 52.5,
+   "northward_pw": 0.75
+  },
+  {
+   "latitude_deg": 53.5,
+   "northward_pw": 0.73
+  },
+  {
+   "latitude_deg": 54.5,
+   "northward_pw": 0.71
+  },
+  {
+   "latitude_deg": 55.5,
+   "northward_pw": 0.69
+  },
+  {
+   "latitude_deg": 56.5,
+   "northward_pw": 0.67
+  },
+  {
+   "latitude_deg": 57.5,
+   "northward_pw": 0.64
+  },
+  {
+   "latitude_deg": 58.5,
+   "northward_pw": 0.6
+  },
+  {
+   "latitude_deg": 59.5,
+   "northward_pw": 0.57
+  },
+  {
+   "latitude_deg": 60.5,
+   "northward_pw": 0.53
+  },
+  {
+   "latitude_deg": 61.5,
+   "northward_pw": 0.49
+  },
+  {
+   "latitude_deg": 62.5,
+   "northward_pw": 0.46
+  },
+  {
+   "latitude_deg": 63.5,
+   "northward_pw": 0.43
+  },
+  {
+   "latitude_deg": 64.5,
+   "northward_pw": 0.41
+  },
+  {
+   "latitude_deg": 65.5,
+   "northward_pw": 0.39
+  },
+  {
+   "latitude_deg": 66.5,
+   "northward_pw": 0.37
+  },
+  {
+   "latitude_deg": 67.5,
+   "northward_pw": 0.36
+  },
+  {
+   "latitude_deg": 68.5,
+   "northward_pw": 0.34
+  },
+  {
+   "latitude_deg": 69.5,
+   "northward_pw": 0.33
+  },
+  {
+   "latitude_deg": 70.5,
+   "northward_pw": 0.31
+  },
+  {
+   "latitude_deg": 71.5,
+   "northward_pw": 0.28
+  },
+  {
+   "latitude_deg": 72.5,
+   "northward_pw": 0.25
+  },
+  {
+   "latitude_deg": 73.5,
+   "northward_pw": 0.23
+  },
+  {
+   "latitude_deg": 74.5,
+   "northward_pw": 0.2
+  },
+  {
+   "latitude_deg": 75.5,
+   "northward_pw": 0.17
+  },
+  {
+   "latitude_deg": 76.5,
+   "northward_pw": 0.14
+  },
+  {
+   "latitude_deg": 77.5,
+   "northward_pw": 0.12
+  },
+  {
+   "latitude_deg": 78.5,
+   "northward_pw": 0.1
+  },
+  {
+   "latitude_deg": 79.5,
+   "northward_pw": 0.08
+  },
+  {
+   "latitude_deg": 80.5,
+   "northward_pw": 0.06
+  },
+  {
+   "latitude_deg": 81.5,
+   "northward_pw": 0.05
+  },
+  {
+   "latitude_deg": 82.5,
+   "northward_pw": 0.04
+  },
+  {
+   "latitude_deg": 83.5,
+   "northward_pw": 0.03
+  },
+  {
+   "latitude_deg": 84.5,
+   "northward_pw": 0.02
+  },
+  {
+   "latitude_deg": 85.5,
+   "northward_pw": 0.01
+  },
+  {
+   "latitude_deg": 86.5,
+   "northward_pw": 0.01
+  },
+  {
+   "latitude_deg": 87.5,
+   "northward_pw": 0.0
+  },
+  {
+   "latitude_deg": 88.5,
+   "northward_pw": 0.0
+  },
+  {
+   "latitude_deg": 89.5,
+   "northward_pw": 0.0
+  }
+ ]
+}

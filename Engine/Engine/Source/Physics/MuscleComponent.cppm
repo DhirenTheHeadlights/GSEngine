@@ -1,10 +1,9 @@
 export module gse.physics:muscle_component;
 
-import std;
-
 import gse.core;
 import gse.ecs;
 import gse.math;
+import std;
 
 export namespace gse::physics {
 	constexpr std::size_t max_muscle_path_points = 8;

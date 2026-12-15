@@ -15,6 +15,6 @@ export namespace gse::syntax {
 		number [[= kind_info{ .color = 0x9586df }]],
 		string [[= kind_info{ .color = 0x9586df }]],
 		preprocessor [[= kind_info{ .color = 0x2b3959 }]],
-		punctuation [[= kind_info{ .color = 0x9ca5b8 }]]
+		punctuation [[= kind_info{ .color = 0x9ca5b8 }]],
 	};
 }

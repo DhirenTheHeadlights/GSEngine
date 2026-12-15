@@ -57,6 +57,30 @@ Resolve these by removing the state, not the branch: narrow the signature, delet
 
 None of this licenses removing checks at genuine boundaries. A filesystem call, a subprocess result, a parsed file, a driver or OS return, a network payload, and anything a user typed all sit outside the invariant, and their failure paths must be handled and surfaced rather than swallowed. A trailing `return` after a fully covered `switch` is required by `-Wreturn-type` and is not a defensive branch. The distinction is ownership of the invariant: what the engine constructs, it may rely on; what it merely receives, it must check.
 
+## State Spelled As Fields
+
+Anything with a life — a chat, a game session, a prompt, a load, a request — has stages. When the stages are not one type they are spelled across fields: a bool here, an optional there, an empty string meaning "none yet", a generation compared against another generation. Nothing in such a cluster says which combinations are legal, so every reader re-derives the stage from the fields it happens to know about, and the readers drift apart without anything failing. The cost is paid at the read sites, which is why the cluster looks harmless where it is declared: each field is plausible on its own.
+
+Find these by shape, not by name. A field called `pending` or `ready` is easy to spot; the clusters that survive review are held in ordinary-sounding bools, optionals, strings and counters. These shapes are decidable without judgement:
+
+- A field that only means something while another field holds. A `note` that is read only once `answered` is set, or a `history_at` index that is meaningful only while a load is pending, is a payload of a stage that has not been given a type.
+- One flag that implies another. `run = run || run_only` says the two bools are three modes of one request.
+- A read site that rebuilds a stage name from several fields. A query printing off / open / asking / answered from an `open` flag, an optional process and a verdict has written the type that should exist; move it to the declaration.
+- The same multi-field test at two or more sites. `question && !question->answered` written twice is a stage predicate with no owner, and the copy that is not updated is the bug.
+- An empty string or a zero id standing in for a stage. `!error.empty()` as "failed" and `generation != 0` as "running" put the stage in a sentinel no type checks.
+- A consumer system keeping a latch over a stage another system owns. A `dismissed` flag plus a copied error string reconstructs the producer's stage a frame late. The producer publishes the stage; the consumer keeps only its own decision, keyed by the producer's identity — the generation it dismissed, not a bool that must be reset at the right moment.
+
+Convert to one of four forms, and copy the exemplar rather than inventing a fifth:
+
+- **Derived status** — a pure function computes the stage from facts that are independently true, presented through an annotated enum. `agent::state_of` with `state_style` is the exemplar. Use it when every input is already owned elsewhere and storing the stage would duplicate them.
+- **`task::pending<T>`** — for requested / running / finished around background work.
+- **`lifecycle<E>`** — a stored stage with no per-stage data, its edges declared with `entered_from` / `returns_to` and asserted on every `enter`.
+- **A variant with per-stage payload** — when stages carry data, as `agent::turn_state` does. `std::optional<T>` is the two-stage case: a value that exists only in one stage belongs inside the optional, not beside a bool.
+
+What this rule does not cover: facts that are genuinely independent and combine freely; a one-way latch with one write and one read; an edge detector on a system's own input (a `sent` copy compared against this frame's value to decide whether to push); a request parameter that some modes ignore; and a copy published for `shared_view` readers from a value the owner cannot expose directly. Each is one fact, not a stage spread over several.
+
+At an archive or wire boundary, keep the external format and parse it into the new type. The file says `run 1` and `run_only 0`; the reader turns that into a mode, and the writer turns the mode back. The type change must not leak into a format someone else writes.
+
 ## Machinery Without A Caller
 
 Caching, published generations, pointer indirection, and synchronisation primitives all read as rigor. They are the shapes experienced code has, so a reviewer recognises them as competence and stops. They are the opposite of free: each one is a claim about the surrounding system — that a caller is hot enough to need the cache, that a reader and a writer genuinely overlap, that a value changes often enough to need a generation. When the claim is false the machinery is pure cost, and worse, it is load-bearing-looking cost that the next author will preserve and extend rather than question.
@@ -180,7 +204,7 @@ The aggregate must describe one cohesive operation rather than become a catch-al
 - Does a branch handle a state the surrounding code makes unreachable — an empty entry in a map written only by `map[key].push_back`, a null pointer parameter every call site fills, a precondition the single caller already established, a tautological short-circuit clause, or system state the scheduler sequenced through `init`? Name the write site or call site that makes it reachable, or delete the branch.
 - Does a function take a pointer, an optional, or a defaulted argument to express an absence that never occurs? Take a reference and remove the branches that pointer implies.
 - Does a function receive both an owner by reference and a pointer into that owner? Delete the redundant parameter and read through the owner already in scope.
-- Is state duplicated such that two fields can disagree? Can one be derived or replaced by a stronger representation?
+- Is state duplicated such that two fields can disagree? Can one be derived or replaced by a stronger representation? Look by shape, not by name: a field meaningful only while another holds, a flag implying another, a stage name rebuilt at a read site, a multi-field test written twice, an empty string or zero id as a stage, or a consumer latching a stage another system owns. Each is one stage spelled as fields — convert it to derived status, `task::pending`, `lifecycle<E>`, or a variant with per-stage payload.
 - Does the change decide visibility, enablement, reachability, or extent on one path and act on it from another? Both must resolve through the owner of that fact, or the system permits states it treats as impossible, most often input that survives after presentation is clipped, hidden, or disabled.
 - Does UI code reconstruct hover or activation from rectangle containment, raw mouse transitions, and input availability even though `draw_context` or an established widget already owns that decision?
 - Does a widget or screen name a `style::color_*` field, a literal corner radius or gap, or hand-written label centring, instead of resolving a skin aggregate and painting through `draw::fill_surface` / `draw::label`? Does a new skin field have a theme preset that uses it?

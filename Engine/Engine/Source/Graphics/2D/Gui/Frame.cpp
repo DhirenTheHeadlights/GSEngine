@@ -153,9 +153,11 @@ auto gse::gui::route_cursor(data& d, const vec2f mouse, const id focused_window,
 	}
 }
 
-auto gse::gui::begin_viewport_frame(data& d, viewport_state& vp, const shared_view<window::data> window_s, const vec2f viewport_size, const input::state& input_st) -> void {
-	vp.display_scale = window_s.primary.content_scale;
-	sync_monitor_scale(d, vp, window_s.primary.monitor_key);
+auto gse::gui::begin_viewport_frame(data& d, viewport_state& vp, const std::optional<shared_view<window::data>>& window_s, const vec2f viewport_size, const input::state& input_st) -> void {
+	if (window_s) {
+		vp.display_scale = window_s->primary.content_scale;
+		sync_monitor_scale(d, vp, window_s->primary.monitor_key);
+	}
 
 	const float current_scale_factor = scale_factor_for(d, vp, viewport_size.y());
 
@@ -245,7 +247,7 @@ auto gse::gui::begin_viewport_frame(data& d, viewport_state& vp, const shared_vi
 	}
 
 	vp.input_layer_render = (vp.menu_stack.captures_input() || vp.context_menu.open) ? render_layer::popup : render_layer::content;
-	vp.input_suppressed = window_s.primary.cursor_captured || !vp.owns_cursor;
+	vp.input_suppressed = (window_s && window_s->primary.cursor_captured) || !vp.owns_cursor;
 
 	vp.name_to_menu_id.clear();
 	for (menu& m : vp.menus.items()) {
@@ -258,7 +260,7 @@ auto gse::gui::begin_viewport_frame(data& d, viewport_state& vp, const shared_vi
 	}
 }
 
-auto gse::gui::update_viewport_interaction(data& d, viewport_state& vp, const shared_view<window::data> window_s, const shared_view<input::data> input_state) -> void {
+auto gse::gui::update_viewport_interaction(data& d, viewport_state& vp, const shared_view<input::data> input_state) -> void {
 	if (!vp.owns_cursor) {
 		vp.current_state = states::idle{};
 		return;
@@ -280,10 +282,10 @@ auto gse::gui::update_viewport_interaction(data& d, viewport_state& vp, const sh
 			);
 		})
 		.else_if_is([&](const states::dragging& st) {
-			vp.current_state = handle_dragging_state(vp, st, window_s, mouse_position, mouse_held);
+			vp.current_state = handle_dragging_state(vp, st, mouse_position, mouse_held);
 		})
 		.else_if_is([&](const states::resizing& st) {
-			vp.current_state = handle_resizing_state(vp, st, mouse_position, mouse_held, frame_sty, window_s);
+			vp.current_state = handle_resizing_state(vp, st, mouse_position, mouse_held, frame_sty);
 		})
 		.else_if_is([&](const states::resizing_divider& st) {
 			vp.current_state = handle_resizing_divider_state(vp, st, mouse_position, mouse_held, frame_sty);

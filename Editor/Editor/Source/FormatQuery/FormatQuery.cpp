@@ -53,70 +53,107 @@ auto gse::ide::open_and_unsaved(const workspace::data& ws, const std::filesystem
 	return false;
 }
 
+auto gse::ide::format_file(const workspace::data& ws, const format::options& opts, const std::filesystem::path& path, const bool dry_run) -> format_report {
+	if (open_and_unsaved(ws, path)) {
+		return { .outcome = build_inbox::format_outcome::unsaved };
+	}
+
+	std::optional<source_text> text = read_source(path);
+	if (!text) {
+		return { .outcome = build_inbox::format_outcome::unreadable };
+	}
+
+	format_report report{ .first = format::format_lines(text->lines, opts) };
+	std::vector<std::string> again = text->lines;
+	report.second = format::format_lines(again, opts);
+
+	const bool changed = !report.first.blocks.empty() || report.first.reindented > 0;
+	if (!changed) {
+		report.outcome = build_inbox::format_outcome::unchanged;
+	}
+	else if (dry_run) {
+		report.outcome = build_inbox::format_outcome::would_change;
+	}
+	else if (!write_source(path, *text)) {
+		report.outcome = build_inbox::format_outcome::unwritable;
+	}
+	else {
+		report.outcome = build_inbox::format_outcome::formatted;
+	}
+	return report;
+}
+
 auto gse::ide::answer_format_request(const workspace::data& ws, const format::options& opts, const build_inbox::format_request& request) -> std::vector<std::string> {
 	std::vector<std::string> out;
 	const std::filesystem::path path = request.file.is_absolute() ? request.file : request.cwd / request.file;
 	out.push_back(std::format("field file {}", path.generic_display_string()));
 
-	if (open_and_unsaved(ws, path)) {
-		out.push_back("error the file is open in a code panel with unsaved changes; save or close it first, because formatting the disk copy would fork it from the buffer.");
-		return out;
+	const format_report report = format_file(ws, opts, path, request.dry_run);
+	switch (report.outcome) {
+		case build_inbox::format_outcome::unsaved:
+			out.push_back("error the file is open in a code panel with unsaved changes; save or close it first, because formatting the disk copy would fork it from the buffer.");
+			return out;
+		case build_inbox::format_outcome::unreadable:
+			out.push_back("error the file could not be read.");
+			return out;
+		default:
+			break;
 	}
 
-	std::optional<source_text> text = read_source(path);
-	if (!text) {
-		out.push_back("error the file could not be read.");
-		return out;
-	}
+	out.push_back(std::format("count blocks {}", report.first.blocks.size()));
+	out.push_back(std::format("count reindented {}", report.first.reindented));
+	out.push_back(std::format("count second_blocks {}", report.second.blocks.size()));
+	out.push_back(std::format("count second_reindented {}", report.second.reindented));
+	out.push_back(std::format("field idempotent {}", report.second.blocks.empty() && report.second.reindented == 0 ? "1" : "0"));
 
-	const format::format_result first = format::format_lines(text->lines, opts);
-	std::vector<std::string> again = text->lines;
-	const format::format_result second = format::format_lines(again, opts);
-
-	out.push_back(std::format("count blocks {}", first.blocks.size()));
-	out.push_back(std::format("count reindented {}", first.reindented));
-	out.push_back(std::format("count second_blocks {}", second.blocks.size()));
-	out.push_back(std::format("count second_reindented {}", second.reindented));
-	out.push_back(std::format("field idempotent {}", second.blocks.empty() && second.reindented == 0 ? "1" : "0"));
-
-	const bool changed = !first.blocks.empty() || first.reindented > 0;
-	if (request.dry_run || !changed) {
-		out.push_back(std::format("field outcome {}", changed ? "would_change" : "unchanged"));
-		return out;
+	switch (report.outcome) {
+		case build_inbox::format_outcome::unwritable:
+			out.push_back("error the formatted text could not be written back.");
+			break;
+		case build_inbox::format_outcome::formatted:
+			out.push_back("field outcome formatted");
+			break;
+		case build_inbox::format_outcome::would_change:
+			out.push_back("field outcome would_change");
+			break;
+		default:
+			out.push_back("field outcome unchanged");
+			break;
 	}
-	if (!write_source(path, *text)) {
-		out.push_back("error the formatted text could not be written back.");
-		return out;
-	}
-	out.push_back("field outcome formatted");
 	return out;
 }
 
-auto gse::ide::format_query_system::run(context&, data& d, const shared_view<workspace_system::data> workspace_d, const shared_view<config_system::data> config_d) -> async::task<> {
-	if (!d.poll.tick()) {
-		co_return;
-	}
-
-	const std::vector<build_inbox::format_request> requests = build_inbox::peek_format_requests();
-	if (requests.empty()) {
-		co_return;
-	}
-
+auto gse::ide::format_query_system::run(context&, data& d, const channel_read<build_inbox::format_batch_request> batches_in, const channel_write<build_inbox::format_batch_done> batches_out, const shared_view<workspace_system::data> workspace_d, const shared_view<config_system::data> config_d) -> async::task<> {
 	const format::options opts{
 		.indent_width = config_d.indent_width,
 		.indent_with_spaces = config_d.indent_with_spaces,
 	};
 
-	for (const build_inbox::format_request& request : requests) {
-		if (!config::owns_request(request.cwd, request.project)) {
-			continue;
+	for (const build_inbox::format_batch_request& batch : batches_in.of<build_inbox::format_batch_request>()) {
+		build_inbox::format_batch_done done{ .id = batch.id };
+		for (const std::filesystem::path& file : batch.files) {
+			done.files.push_back({ .path = file, .outcome = format_file(workspace_d.ws, opts, file, false).outcome });
 		}
+		batches_out.push<build_inbox::format_batch_done>(std::move(done));
+	}
+
+	for (const build_inbox::format_request& request : d.scan.take().value_or(std::vector<build_inbox::format_request>{})) {
 		build_inbox::consume_format_request(request.id);
 		build_inbox::publish({
 			.id = request.id,
 			.outcome = build_inbox::status::ok,
 			.lines = answer_format_request(workspace_d.ws, opts, request),
 		});
+	}
+
+	if (!d.scan.active() && d.poll.tick()) {
+		d.scan.start([] {
+			std::vector<build_inbox::format_request> owned = build_inbox::peek_format_requests();
+			std::erase_if(owned, [](const build_inbox::format_request& request) {
+				return !config::owns_request(request.cwd, request.project);
+			});
+			return owned;
+		}, trace_id<"format_query::scan">(), task::lane::io);
 	}
 	co_return;
 }

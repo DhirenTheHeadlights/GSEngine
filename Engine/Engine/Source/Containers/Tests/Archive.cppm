@@ -1,11 +1,10 @@
 export module gse.tests.archive;
 
-import std;
-
 import gse.containers;
 import gse.core;
 import gse.process;
 import gse.test;
+import std;
 
 export namespace gse::tests::archive {
 	[[= test::unit{ .tags = "archive" }]]
@@ -61,7 +60,9 @@ namespace gse::tests::archive {
 		const char* text = nullptr;
 	};
 
-	enum class long_enum : long { none = 0 };
+	enum class long_enum : long {
+		none = 0,
+	};
 
 	struct long_enum_field {
 		long_enum value = long_enum::none;
@@ -121,10 +122,12 @@ auto gse::tests::archive::write_payload(const std::filesystem::path& path, const
 
 auto gse::tests::archive::reflected_struct_round_trips(test::context& ctx) -> void {
 	const std::filesystem::path path = process::temporary_path("archive_round_trip", "bin");
-	const auto _ = make_scope_exit([&path] {
-		std::error_code ec;
-		std::filesystem::remove(path, ec);
-	});
+	const auto _ = make_scope_exit(
+		[&path] {
+			std::error_code ec;
+			std::filesystem::remove(path, ec);
+		}
+	);
 
 	const payload original = authored();
 	if (!ctx.expect(write_payload(path, original, payload_version))) {
@@ -132,7 +135,11 @@ auto gse::tests::archive::reflected_struct_round_trips(test::context& ctx) -> vo
 	}
 
 	std::ifstream in(path, std::ios::binary);
-	const std::expected<binary_reader, archive_mismatch> opened = binary_reader::open(in, payload_magic, payload_version);
+	const std::expected<binary_reader, archive_mismatch> opened = binary_reader::open(
+		in,
+		payload_magic,
+		payload_version
+	);
 	if (!ctx.expect_value(opened)) {
 		return;
 	}
@@ -153,17 +160,23 @@ auto gse::tests::archive::reflected_struct_round_trips(test::context& ctx) -> vo
 
 auto gse::tests::archive::archive_skip_is_honoured(test::context& ctx) -> void {
 	const std::filesystem::path path = process::temporary_path("archive_skip", "bin");
-	const auto _ = make_scope_exit([&path] {
-		std::error_code ec;
-		std::filesystem::remove(path, ec);
-	});
+	const auto _ = make_scope_exit(
+		[&path] {
+			std::error_code ec;
+			std::filesystem::remove(path, ec);
+		}
+	);
 
 	if (!ctx.expect(write_payload(path, authored(), payload_version))) {
 		return;
 	}
 
 	std::ifstream in(path, std::ios::binary);
-	const std::expected<binary_reader, archive_mismatch> opened = binary_reader::open(in, payload_magic, payload_version);
+	const std::expected<binary_reader, archive_mismatch> opened = binary_reader::open(
+		in,
+		payload_magic,
+		payload_version
+	);
 	if (!ctx.expect_value(opened)) {
 		return;
 	}
@@ -178,10 +191,12 @@ auto gse::tests::archive::archive_skip_is_honoured(test::context& ctx) -> void {
 
 auto gse::tests::archive::truncated_payload_is_rejected(test::context& ctx) -> void {
 	const std::filesystem::path path = process::temporary_path("archive_truncated", "bin");
-	const auto _ = make_scope_exit([&path] {
-		std::error_code ec;
-		std::filesystem::remove(path, ec);
-	});
+	const auto _ = make_scope_exit(
+		[&path] {
+			std::error_code ec;
+			std::filesystem::remove(path, ec);
+		}
+	);
 
 	if (!ctx.expect(write_payload(path, authored(), payload_version))) {
 		return;
@@ -198,7 +213,11 @@ auto gse::tests::archive::truncated_payload_is_rejected(test::context& ctx) -> v
 	}
 
 	std::ifstream in(path, std::ios::binary);
-	const std::expected<binary_reader, archive_mismatch> opened = binary_reader::open(in, payload_magic, payload_version);
+	const std::expected<binary_reader, archive_mismatch> opened = binary_reader::open(
+		in,
+		payload_magic,
+		payload_version
+	);
 	if (!ctx.expect_value(opened)) {
 		return;
 	}
@@ -211,17 +230,23 @@ auto gse::tests::archive::truncated_payload_is_rejected(test::context& ctx) -> v
 
 auto gse::tests::archive::version_mismatch_is_rejected(test::context& ctx) -> void {
 	const std::filesystem::path path = process::temporary_path("archive_version", "bin");
-	const auto _ = make_scope_exit([&path] {
-		std::error_code ec;
-		std::filesystem::remove(path, ec);
-	});
+	const auto _ = make_scope_exit(
+		[&path] {
+			std::error_code ec;
+			std::filesystem::remove(path, ec);
+		}
+	);
 
 	if (!ctx.expect(write_payload(path, authored(), payload_version - 1))) {
 		return;
 	}
 
 	std::ifstream in(path, std::ios::binary);
-	const std::expected<binary_reader, archive_mismatch> opened = binary_reader::open(in, payload_magic, payload_version);
+	const std::expected<binary_reader, archive_mismatch> opened = binary_reader::open(
+		in,
+		payload_magic,
+		payload_version
+	);
 	if (!ctx.expect_error(opened)) {
 		return;
 	}

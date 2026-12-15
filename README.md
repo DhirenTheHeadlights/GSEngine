@@ -72,6 +72,12 @@ The solver is Vertex Block Descent, with a CPU implementation of the same solve 
 
 364 physically scaled point lights drifting through a hall at night. Lights are culled per 16 px tile on the compute queue, shadows are ray traced, global illumination comes from probes accumulated across frames, and auto exposure meters the scene from a histogram.
 
+## Fluids
+
+[<video src="" autoplay muted loop playsinline width="100%"></video>](https://github.com/user-attachments/assets/1aeb73cc-417b-4e4c-b8b7-a78730ccc63f)
+
+A chain reaction driven by water: a reservoir tips a tray into a row of dominoes, an overflowing tank floats a block into a lever, and a ball knocks a crate into a pool. The water is GPU position-based fluid coupled two-way to the rigid bodies.
+
 ## The editor
 
 The editor is an application of the engine. It is drawn by the same renderer and the same GUI that a game uses, and it is what `bootstrap.py` builds.

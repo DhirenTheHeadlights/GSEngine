@@ -1,0 +1,27 @@
+# Anhydrous glycerol at 20 degrees C, the viscous test liquid for the viscous dam break.
+#
+# The mechanics are published measurements; [Sources] says which. Glycerol is
+# clear, so its optics are taken equal to water's until the liquid renderer
+# needs measured ones.
+
+[Mechanics]
+rest_density = 1261 kg/m^3
+viscosity = 1412 mPa-s
+surface_tension = 63.4 mN/m
+freezing_point = 291.0 K
+latent_heat = 199.0 kJ/kg
+
+[Optics]
+absorption_red = 0.340 1/m
+absorption_green = 0.0565 1/m
+absorption_blue = 0.0092 1/m
+scattering_red = 0.0007 1/m
+scattering_green = 0.0019 1/m
+scattering_blue = 0.0049 1/m
+refractive_index = 1.4746
+foam = 0.0
+
+[Sources]
+# Density, viscosity, refractive index, melting point: CRC Handbook of Chemistry and Physics, 97th ed., 3-286 and 6-247.
+# Latent heat of fusion: 18.3 kJ/mol over 92.09 g/mol, CRC Handbook of Chemistry and Physics, 97th ed., 6-147.
+# Surface tension: Jasper (1972), J. Phys. Chem. Ref. Data 1, 841.

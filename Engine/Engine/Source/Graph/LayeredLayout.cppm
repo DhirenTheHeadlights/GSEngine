@@ -14,7 +14,10 @@ export namespace gse::graph {
 		std::vector<std::uint32_t> layer_sizes;
 	};
 
-	auto layered_layout(std::size_t node_count, std::span<const std::pair<std::uint32_t, std::uint32_t>> edges) -> layout;
+	auto layered_layout(
+		std::size_t node_count,
+		std::span<const std::pair<std::uint32_t, std::uint32_t>> edges
+	) -> layout;
 }
 
 namespace gse::graph {
@@ -42,7 +45,7 @@ auto gse::graph::forward_adjacency(const std::size_t node_count, const std::span
 	enum class mark : std::uint8_t {
 		unvisited,
 		open,
-		closed
+		closed,
 	};
 	std::vector<mark> marks(node_count, mark::unvisited);
 	std::vector<std::vector<std::uint32_t>> out(node_count);
@@ -106,9 +109,12 @@ auto gse::graph::reorder_layers(std::vector<std::vector<std::uint32_t>>& by_laye
 			}
 			key[v] = sum / static_cast<float>(neighbours[v].size());
 		}
-		std::ranges::stable_sort(row, [&](const std::uint32_t a, const std::uint32_t b) {
-			return key[a] < key[b];
-		});
+		std::ranges::stable_sort(
+			row,
+			[&](const std::uint32_t a, const std::uint32_t b) {
+				return key[a] < key[b];
+			}
+		);
 		record(row);
 	};
 
@@ -175,10 +181,7 @@ auto gse::graph::layered_layout(const std::size_t node_count, const std::span<co
 	for (std::uint32_t l = 0; l < result.layer_count; ++l) {
 		result.layer_sizes[l] = static_cast<std::uint32_t>(by_layer[l].size());
 		for (std::uint32_t order = 0; order < by_layer[l].size(); ++order) {
-			result.placements[by_layer[l][order]] = {
-				.layer = l,
-				.order = order,
-			};
+			result.placements[by_layer[l][order]] = { .layer = l, .order = order };
 		}
 	}
 

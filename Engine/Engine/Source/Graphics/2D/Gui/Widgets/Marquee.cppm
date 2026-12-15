@@ -53,7 +53,9 @@ auto gse::gui::draw::marquee_text(const draw_context& ctx, const marquee_info& i
 	}
 
 	const auto fnt_view = fnt.resolve();
-	const float baseline = info.area.center().y() + fnt_view->vertical_center_offset(ctx.style.font_size);
+	const float baseline = info.area.center().y() + fnt_view->vertical_center_offset(
+		ctx.style.font_size
+	);
 	const float width = fnt_view->width(info.text, ctx.style.font_size);
 
 	if (!info.scrolling || width <= info.area.width()) {
@@ -69,7 +71,9 @@ auto gse::gui::draw::marquee_text(const draw_context& ctx, const marquee_info& i
 	}
 
 	const float span = width + info.gap;
-	const double travelled = system_clock::now<time_t<double>>() * inverse_time_t<double>(info.speed);
+	const double travelled = system_clock::now<time_t<double>>() * inverse_time_t<double>(
+		info.speed
+	);
 	const float offset = static_cast<float>(std::fmod(travelled, static_cast<double>(span)));
 
 	for (const float shift : { 0.f, span }) {

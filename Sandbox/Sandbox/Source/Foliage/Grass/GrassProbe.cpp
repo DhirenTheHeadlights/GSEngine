@@ -1,10 +1,9 @@
 module sandbox:grass_probe_impl;
 
-import std;
-
 import gse;
 import gse.gpu;
 import gse.gpu_record;
+import std;
 
 import :grass_field;
 import :grass_probe;
@@ -53,7 +52,9 @@ namespace sandbox::grass::probe {
 
 	template <std::meta::info Member>
 	consteval auto counter_slot() -> std::uint32_t {
-		return static_cast<std::uint32_t>(std::meta::offset_of(Member).bytes / sizeof(std::uint32_t));
+		return static_cast<std::uint32_t>(
+			std::meta::offset_of(Member).bytes / sizeof(std::uint32_t)
+		);
 	}
 
 	struct [[= shaders::shader_constant_block]] probe_slots {
@@ -210,15 +211,21 @@ auto sandbox::grass::probe::apply_counters(const probe_counters& c, probe_state&
 	state.airborne_samples = c.airborne_samples;
 	state.airborne_max_tip_ratio = std::bit_cast<float>(c.airborne_max_ratio_bits);
 	state.contact_recovery_checks = c.contact_recovery_checks;
-	state.contact_recovery_min_tip_ratio = 1.f - std::bit_cast<float>(c.contact_recovery_max_deficit_bits);
-	state.max_contact_after_cover = system_clock::fixed_dt() * static_cast<float>(c.contact_after_cover_steps);
+	state.contact_recovery_min_tip_ratio = 1.f - std::bit_cast<float>(
+		c.contact_recovery_max_deficit_bits
+	);
+	state.max_contact_after_cover = system_clock::fixed_dt() * static_cast<float>(
+		c.contact_after_cover_steps
+	);
 	state.early_sleeps = c.early_sleeps;
 	state.high_tips_under = c.high_under;
 	state.high_tips_escaped = c.high_escaped;
 
 	const auto decode = [&c](const std::size_t axis) {
 		const auto bits = static_cast<std::uint64_t>(c.reaction[2 * axis + 1]) << 32 | c.reaction[2 * axis];
-		return vbd::limits.external_force_resolution * static_cast<float>(std::bit_cast<std::int64_t>(bits));
+		return vbd::limits.external_force_resolution * static_cast<float>(
+			std::bit_cast<std::int64_t>(bits)
+		);
 	};
 	state.reaction = vec3<force>(decode(0), decode(1), decode(2));
 }
@@ -239,7 +246,9 @@ auto sandbox::grass::probe::update(context& ctx, data& d, const channel_read<pro
 			case probe_kind::track_start: {
 				d.tracking = true;
 				d.track_reset = true;
-				d.recovery_steps = static_cast<std::uint32_t>(std::lround(request.recovery_window / system_clock::fixed_dt()));
+				d.recovery_steps = static_cast<std::uint32_t>(
+					std::lround(request.recovery_window / system_clock::fixed_dt())
+				);
 				d.flatten_ratio = request.flatten_ratio;
 				d.reaction_body = request.reaction_body;
 				break;
@@ -252,14 +261,25 @@ auto sandbox::grass::probe::update(context& ctx, data& d, const channel_read<pro
 	}
 
 	const auto reaction_index = phys.id_to_body_index.find(d.reaction_body);
-	d.reaction_index = reaction_index != phys.id_to_body_index.end() ? reaction_index->second : probe_slots{}.probe_no_body;
+	if (reaction_index != phys.id_to_body_index.end()) {
+		d.reaction_index = reaction_index->second;
+	}
+	else {
+		d.reaction_index = probe_slots{}.probe_no_body;
+	}
 
-	std::erase_if(d.fields, [&](const auto& entry) {
-		return fields.find(entry.first) == nullptr;
-	});
-	std::erase_if(d.state_requested, [&](const id owner) {
-		return fields.find(owner) == nullptr;
-	});
+	std::erase_if(
+		d.fields,
+		[&](const auto& entry) {
+			return fields.find(entry.first) == nullptr;
+		}
+	);
+	std::erase_if(
+		d.state_requested,
+		[&](const id owner) {
+			return fields.find(owner) == nullptr;
+		}
+	);
 
 	for (const auto owner : fields.owner_ids()) {
 		auto* state = states.find(owner);
@@ -356,7 +376,11 @@ auto sandbox::grass::probe::frame(context& ctx, const shared_view<gpu::context::
 			vec3u{ (layout.grass_tile_blade_count + layout.grass_sim_threads - 1) / layout.grass_sim_threads, fb.tile_count, 1u }
 		);
 
-		rec.copy_buffer(fp.counters, fp.readback.publish_target(++fp.generation, sizeof(probe_counters)), sizeof(probe_counters));
+		rec.copy_buffer(
+			fp.counters,
+			fp.readback.publish_target(++fp.generation, sizeof(probe_counters)),
+			sizeof(probe_counters)
+		);
 	}
 
 	d.track_reset = false;

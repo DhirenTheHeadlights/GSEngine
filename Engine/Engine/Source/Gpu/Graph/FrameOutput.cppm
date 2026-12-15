@@ -1,11 +1,10 @@
 export module gse.gpu:frame_output;
 
-import std;
-
 import gse.core;
 import gse.gpu_backend;
 import gse.math;
 import gse.os;
+import std;
 
 import :device;
 import :frame;
@@ -149,11 +148,7 @@ auto gse::gpu::offscreen_output::live() const -> bool {
 
 auto gse::gpu::offscreen_output::target() const -> image_ref {
 	const auto& img = *color_target();
-	return {
-		.image = img.handle(),
-		.extent = extent(),
-		.format = img.format(),
-	};
+	return { .image = img.handle(), .extent = extent(), .format = img.format() };
 }
 
 auto gse::gpu::offscreen_output::frame_number() const -> std::uint64_t {
@@ -197,13 +192,12 @@ auto gse::gpu::create_offscreen_output(device& dev, const offscreen_output_desc&
 
 	output.shared.reserve(desc.slots);
 	for (std::uint32_t i = 0; i < desc.slots; ++i) {
-		auto surface = dev.create_shared_surface({
-			.extent = desc.extent,
-			.format = format,
-		});
+		auto surface = dev.create_shared_surface({ .extent = desc.extent, .format = format });
 		if (!surface) {
 			destroy_offscreen_output(dev, output);
-			return std::unexpected(std::format("create_shared_surface[{}] failed: {}", i, surface.error()));
+			return std::unexpected(
+				std::format("create_shared_surface[{}] failed: {}", i, surface.error())
+			);
 		}
 		output.shared.push_back(*surface);
 		output.images.emplace_back(
@@ -237,14 +231,18 @@ auto gse::gpu::create_offscreen_output(device& dev, const offscreen_output_desc&
 	const auto produced_export = dev.export_semaphore_handle(output.timelines.produced);
 	if (!produced_export) {
 		destroy_offscreen_output(dev, output);
-		return std::unexpected(std::format("produced semaphore export failed: {}", produced_export.error()));
+		return std::unexpected(
+			std::format("produced semaphore export failed: {}", produced_export.error())
+		);
 	}
 	output.produced_export = os::unique_handle(*produced_export);
 
 	const auto consumed_export = dev.export_semaphore_handle(output.timelines.consumed);
 	if (!consumed_export) {
 		destroy_offscreen_output(dev, output);
-		return std::unexpected(std::format("consumed semaphore export failed: {}", consumed_export.error()));
+		return std::unexpected(
+			std::format("consumed semaphore export failed: {}", consumed_export.error())
+		);
 	}
 	output.consumed_export = os::unique_handle(*consumed_export);
 	return output;

@@ -1,7 +1,7 @@
 export module sandbox:player_state_broadcast;
 
-import std;
 import gse;
+import std;
 
 import :player_state;
 import :role;
@@ -82,7 +82,11 @@ auto sandbox::player_state_broadcast::run(gse::context& ctx, data& d, const gse:
 			++d.missing_entry;
 			continue;
 		}
-		const auto body = std::ranges::find(entry.bodies, skeleton->proxy, &gse::physics::body_snapshot::owner);
+		const auto body = std::ranges::find(
+			entry.bodies,
+			skeleton->proxy,
+			&gse::physics::body_snapshot::owner
+		);
 		if (body == entry.bodies.end()) {
 			++d.missing_body;
 			continue;

@@ -1,14 +1,13 @@
 module gse.network:socket_impl;
 
-import std;
-
-import :socket;
-
 import gse.assert;
 import gse.core;
 import gse.log;
 import gse.math;
 import gse.sockets;
+import std;
+
+import :socket;
 
 namespace gse::network {
 #ifdef _WIN32
@@ -47,8 +46,7 @@ namespace gse::network {
 		return ::fcntl(s, sockets::f_setfl, flags | sockets::o_nonblock) != -1;
 	}
 
-	auto ensure_initialized() -> void {
-	}
+	auto ensure_initialized() -> void {}
 #endif
 
 	auto to_native(std::uint64_t h) -> native_socket {
@@ -64,10 +62,7 @@ namespace gse::network {
 	auto sockaddr_to_address(const ::sockaddr_in& src) -> address {
 		char buf[64] = {};
 		::inet_ntop(sockets::af_inet, &src.sin_addr, buf, sizeof(buf));
-		return {
-			.ip = std::string{ buf },
-			.port = ::ntohs(src.sin_port),
-		};
+		return { .ip = std::string{ buf }, .port = ::ntohs(src.sin_port) };
 	}
 
 	auto make_sockaddr(const address& a) -> ::sockaddr_in {
@@ -88,21 +83,22 @@ auto gse::network::resolve_address(const address& addr) -> std::optional<address
 	}
 
 	ensure_initialized();
-	const ::addrinfo hints{
-		.ai_family = sockets::af_inet,
-		.ai_socktype = sockets::sock_dgram,
-	};
+	const ::addrinfo hints{ .ai_family = sockets::af_inet, .ai_socktype = sockets::sock_dgram };
 	::addrinfo* found = nullptr;
 	if (::getaddrinfo(addr.ip.c_str(), nullptr, &hints, &found) != 0 || !found) {
-		log::println(log::level::warning, log::category::network, "could not resolve host '{}'", addr.ip);
+		log::println(
+			log::level::warning,
+			log::category::network,
+			"could not resolve host '{}'",
+			addr.ip
+		);
 		return std::nullopt;
 	}
-	const address resolved = sockaddr_to_address(*reinterpret_cast<const ::sockaddr_in*>(found->ai_addr));
+	const address resolved = sockaddr_to_address(
+		*reinterpret_cast<const ::sockaddr_in*>(found->ai_addr)
+	);
 	::freeaddrinfo(found);
-	return address{
-		.ip = resolved.ip,
-		.port = addr.port,
-	};
+	return address{ .ip = resolved.ip, .port = addr.port };
 }
 
 gse::network::udp_socket::udp_socket() {
@@ -143,14 +139,23 @@ auto gse::network::udp_socket::bind(const address& address) -> bool {
 	const native_socket s = to_native(m_handle);
 
 	int opt = 1;
-	::setsockopt(s, sockets::sol_socket, sockets::so_reuseaddr, reinterpret_cast<const char*>(&opt), sizeof(opt));
+	::setsockopt(
+		s,
+		sockets::sol_socket,
+		sockets::so_reuseaddr,
+		reinterpret_cast<const char*>(&opt),
+		sizeof(opt)
+	);
 
 	::sockaddr_in addr = make_sockaddr(address);
 
 	if (::bind(s, reinterpret_cast<::sockaddr*>(&addr), sizeof(addr)) == sockets::socket_error) {
-		log::println(log::level::error, log::category::network,
-					 "Failed to bind socket: error {}",
-					 sockets::last_error());
+		log::println(
+			log::level::error,
+			log::category::network,
+			"Failed to bind socket: error {}",
+			sockets::last_error()
+		);
 		sockets::close_socket(s);
 		m_handle = handle_invalid;
 		return false;
@@ -231,7 +236,14 @@ auto gse::network::udp_socket::receive_data(std::span<std::byte> buffer) const -
 	using recv_result_t = ::ssize_t;
 #endif
 
-	const recv_result_t r = ::recvfrom(s, buf, cap, 0, reinterpret_cast<::sockaddr*>(&src), &src_len);
+	const recv_result_t r = ::recvfrom(
+		s,
+		buf,
+		cap,
+		0,
+		reinterpret_cast<::sockaddr*>(&src),
+		&src_len
+	);
 	if (r == sockets::socket_error) {
 		return std::nullopt;
 	}

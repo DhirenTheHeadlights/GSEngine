@@ -1,15 +1,14 @@
 export module gse.graphics:menu_stack;
 
-import std;
-
 import gse.math;
 import gse.meta;
+import std;
 
 import :builder;
-import :types;
 import :font;
 import :styles;
 import :surface_paint;
+import :types;
 import :widget_skin;
 
 export namespace gse::gui {
@@ -55,11 +54,9 @@ export namespace gse::gui {
 			nav& n
 		) -> void = 0;
 
-		virtual auto on_push() -> void {
-		}
+		virtual auto on_push() -> void {}
 
-		virtual auto on_pop() -> void {
-		}
+		virtual auto on_pop() -> void {}
 
 		virtual auto captures_input() const -> bool {
 			return true;
@@ -205,10 +202,13 @@ auto gse::gui::screen::draw_caption(builder& b, const rectf& area) -> float {
 		return 0.f;
 	}
 
-	draw::label(ctx, area.inset({ ctx.style.padding, 0.f }), label, ctx.style.screen.caption, {
-		.color = ctx.style.screen.caption_color,
-		.clip_rect = area,
-	});
+	draw::label(
+		ctx,
+		area.inset({ ctx.style.padding, 0.f }),
+		label,
+		ctx.style.screen.caption,
+		{ .color = ctx.style.screen.caption_color, .clip_rect = area }
+	);
 
 	return 0.f;
 }
@@ -334,17 +334,23 @@ auto gse::gui::menu_stack_state::tick(builder& ui) -> void {
 auto gse::gui::menu_stack_state::apply(nav& n) -> void {
 	for (auto& a : n.m_actions) {
 		match(a)
-			.if_is([this](const nav::pop_tag&) {
-				pop();
-			})
-			.else_if_is([this](const nav::clear_tag&) {
-				clear();
-			})
-			.else_if_is([this](const nav::factory& f) {
-				auto s = f();
-				s->on_push();
-				m_stack.push_back(std::move(s));
-			});
+			.if_is(
+				[this](const nav::pop_tag&) {
+					pop();
+				}
+			)
+			.else_if_is(
+				[this](const nav::clear_tag&) {
+					clear();
+				}
+			)
+			.else_if_is(
+				[this](const nav::factory& f) {
+					auto s = f();
+					s->on_push();
+					m_stack.push_back(std::move(s));
+				}
+			);
 	}
 	n.m_actions.clear();
 	n.m_depth = m_stack.size();

@@ -487,7 +487,7 @@ auto gse::ide::highlight_code_body(const docs::doc_card& card, const search::ind
 			hi = std::max(hi, s);
 		}
 		if (lo != no_line) {
-			const std::vector<search::positioned_kind> toks = index->semantic_tokens_in(card.source, lo, hi + 1);
+			const std::vector<search::positioned_kind> toks = index->semantic_tokens_in(analysis::canonical_path_id(card.source).second, lo, hi + 1);
 			std::unordered_map<std::uint32_t, std::vector<const search::positioned_kind*>> by_line;
 			for (const search::positioned_kind& t : toks) {
 				by_line[t.line].push_back(&t);
@@ -1257,7 +1257,7 @@ auto gse::ide::apply_diagnostics(workspace::data& ws, const analysis::diagnostic
 
 	if (result.symbols_complete) {
 		channels.push<search::index_merge_request>({
-			.path = doc.path,
+			.file = { .path = doc.path, .id = doc.identity },
 			.symbols = result.symbols,
 			.refs = result.refs,
 			.params = result.params,
@@ -1309,6 +1309,7 @@ auto gse::ide::update_completion(document& doc, const search::index_state* index
 
 auto gse::ide::audit_semantic_coverage(const document& doc, const search::index_state* index) -> void {
 	const std::string path = doc.path.generic_display_string();
+	const search::file_key file{ .path = doc.path, .id = doc.identity };
 	if (!index) {
 		log::println(log::level::warning, log::category::general, "[semantic] audit of {} skipped: the symbol index is unavailable", path);
 		return;
@@ -1365,7 +1366,7 @@ auto gse::ide::audit_semantic_coverage(const document& doc, const search::index_
 
 			const std::string_view ident = row.substr(a, b - a);
 			std::vector<std::string> causes;
-			if (const std::expected<search::hover_hit, search::lookup_error> hit = index->symbol_at(doc.path, line, static_cast<std::uint32_t>(a))) {
+			if (const std::expected<search::hover_hit, search::lookup_error> hit = index->symbol_at(file, line, static_cast<std::uint32_t>(a))) {
 				causes.push_back(std::format("the index resolved '{}' here, so the reference exists but the highlight pass produced no span", hit->qualified));
 			}
 			else {
@@ -1374,7 +1375,7 @@ auto gse::ide::audit_semantic_coverage(const document& doc, const search::index_
 			search::report_lookup_failure(
 				*index,
 				{
-					.file = doc.path,
+					.file = file,
 					.line = line,
 					.column = static_cast<std::uint32_t>(a),
 					.length = static_cast<std::uint32_t>(b - a),
@@ -2139,7 +2140,7 @@ auto gse::ide::draw_code_panel(gui::builder& ui, workspace::data& ws, channel_wr
 			link_attempted = true;
 			link_subject = mod->name;
 			if (index) {
-				accept_link(index->module_definition(mod->name, doc.path));
+				accept_link(index->module_definition(mod->name, doc.identity));
 			}
 			else {
 				link_issues.push_back({ .reason = search::lookup_failure::index_unavailable });
@@ -2164,7 +2165,7 @@ auto gse::ide::draw_code_panel(gui::builder& ui, workspace::data& ws, channel_wr
 					link_attempted = true;
 				}
 				if (link_attempted && index) {
-					accept_link(index->definition_at(doc.path, hover.line, hover.column));
+					accept_link(index->definition_at({ .path = doc.path, .id = doc.identity }, hover.line, hover.column));
 					if (!link_target && !member_access) {
 						std::string qualifier;
 						std::size_t qp = a;
@@ -2179,7 +2180,7 @@ auto gse::ide::draw_code_panel(gui::builder& ui, workspace::data& ws, channel_wr
 							qualifier.insert(0, std::string(row.substr(qs, qp - qs)));
 							qp = qs;
 						}
-						accept_link(index->symbol_definition(row.substr(a, b - a), qualifier, doc.path));
+						accept_link(index->symbol_definition(row.substr(a, b - a), qualifier, doc.path.empty() ? std::nullopt : std::optional{ doc.identity }));
 					}
 				}
 				else if (link_attempted) {
@@ -2319,7 +2320,7 @@ auto gse::ide::draw_code_panel(gui::builder& ui, workspace::data& ws, channel_wr
 				const bool language_word = syntax_producer::is_language_word(ident);
 				std::optional<search::hover_hit> deduced;
 				if (index && ident == "auto") {
-					if (std::expected<search::hover_hit, search::lookup_error> hit = index->symbol_at(doc.path, hp.line, static_cast<std::uint32_t>(a)); hit && !hit->type.empty()) {
+					if (std::expected<search::hover_hit, search::lookup_error> hit = index->symbol_at({ .path = doc.path, .id = doc.identity }, hp.line, static_cast<std::uint32_t>(a)); hit && !hit->type.empty()) {
 						deduced = std::move(*hit);
 					}
 				}
@@ -2340,7 +2341,7 @@ auto gse::ide::draw_code_panel(gui::builder& ui, workspace::data& ws, channel_wr
 					sym_kind = "module";
 					declaration_fallback = false;
 					if (index) {
-						if (const std::expected<search::location, search::lookup_error> target = index->module_definition(module->name, doc.path)) {
+						if (const std::expected<search::location, search::lookup_error> target = index->module_definition(module->name, doc.identity)) {
 							def = *target;
 						}
 						else {
@@ -2352,7 +2353,7 @@ auto gse::ide::draw_code_panel(gui::builder& ui, workspace::data& ws, channel_wr
 					}
 				}
 				else if (index) {
-					if (const std::expected<search::hover_hit, search::lookup_error> hit = index->symbol_at(doc.path, hp.line, static_cast<std::uint32_t>(a))) {
+					if (const std::expected<search::hover_hit, search::lookup_error> hit = index->symbol_at({ .path = doc.path, .id = doc.identity }, hp.line, static_cast<std::uint32_t>(a))) {
 						const std::string_view q = hit->qualified;
 						const std::size_t qsep = q.rfind("::");
 						const std::string_view last = qsep == std::string_view::npos ? q : q.substr(qsep + 2);
@@ -2407,7 +2408,7 @@ auto gse::ide::draw_code_panel(gui::builder& ui, workspace::data& ws, channel_wr
 					search::report_lookup_failure(
 						*index,
 						{
-							.file = doc.path,
+							.file = { .path = doc.path, .id = doc.identity },
 							.line = hp.line,
 							.column = static_cast<std::uint32_t>(a),
 							.length = static_cast<std::uint32_t>(b - a),

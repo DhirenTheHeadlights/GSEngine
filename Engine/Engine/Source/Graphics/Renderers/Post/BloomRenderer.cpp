@@ -1,5 +1,15 @@
 module gse.graphics:bloom_renderer_impl;
 
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.log;
+import gse.math;
+import gse.meta;
+import gse.time;
 import std;
 
 import :bloom_renderer;
@@ -10,18 +20,6 @@ import :sdf_grid_renderer;
 import :sky_renderer;
 import :taa_renderer;
 import :world_text_renderer;
-
-
-import gse.gpu;
-import gse.gpu_record;
-import gse.core;
-import gse.containers;
-import gse.concurrency;
-import gse.ecs;
-import gse.math;
-import gse.meta;
-import gse.log;
-import gse.time;
 
 namespace gse::renderer::bloom {
 	struct downsample_bindings {
@@ -55,9 +53,21 @@ namespace gse::renderer::bloom {
 		float radius;
 	};
 
-	using downsample_entry = gpu::compute_entry<gpu::body_path<"Compute/bloom_downsample">, gpu::bindings<downsample_bindings>, gpu::helpers<"Screen/screen_target">, gpu::push_constant<downsample_push_constants>, gpu::threads<8, 8, 1>>;
+	using downsample_entry = gpu::compute_entry<
+		gpu::body_path<"Compute/bloom_downsample">,
+		gpu::bindings<downsample_bindings>,
+		gpu::helpers<"Screen/screen_target">,
+		gpu::push_constant<downsample_push_constants>,
+		gpu::threads<8, 8, 1>
+	>;
 
-	using upsample_entry = gpu::compute_entry<gpu::body_path<"Compute/bloom_upsample">, gpu::bindings<upsample_bindings>, gpu::helpers<"Screen/screen_target">, gpu::push_constant<upsample_push_constants>, gpu::threads<8, 8, 1>>;
+	using upsample_entry = gpu::compute_entry<
+		gpu::body_path<"Compute/bloom_upsample">,
+		gpu::bindings<upsample_bindings>,
+		gpu::helpers<"Screen/screen_target">,
+		gpu::push_constant<upsample_push_constants>,
+		gpu::threads<8, 8, 1>
+	>;
 
 	auto mips_for_quality(
 		quality_level q
@@ -115,7 +125,10 @@ auto gse::renderer::bloom::compute_mip_chain(const vec2u screen_extent, const qu
 
 auto gse::renderer::bloom::recreate_mip_chain(const shared_view<gpu::context::data> gpu_s, data& d) -> void {
 	const auto [count, extents] = compute_mip_chain(gpu_s.render_graph->extent(), d.bloom_quality);
-	const auto [allocated_count, allocated_extents] = compute_mip_chain(gpu_s.render_graph->allocated_extent(), d.bloom_quality);
+	const auto [allocated_count, allocated_extents] = compute_mip_chain(
+		gpu_s.render_graph->allocated_extent(),
+		d.bloom_quality
+	);
 	const auto previous_allocated_extents = d.mip_allocated_extents;
 	const auto previous_count = d.active_mip_count;
 	d.active_mip_count = std::min(count, allocated_count);
@@ -228,13 +241,9 @@ auto gse::renderer::bloom::frame(const context& ctx, shared_view<gpu::context::d
 				.inv_src_allocated_extent = vec2f{ 1.0f / static_cast<float>(source_allocated.x()), 1.0f / static_cast<float>(source_allocated.y()) },
 				.src_uv_scale = gpu::screen_uv_scale_for(source_active, source_allocated),
 				.src_uv_max = gpu::screen_uv_max_for(source_active, source_allocated),
-				.use_karis_average = i == 0 ? 1u : 0u
+				.use_karis_average = i == 0 ? 1u : 0u,
 			},
-			{
-				.bloom_in = source_slot,
-				.bloom_out = d.mips_down[i],
-				.bloom_sampler = d.sampler,
-			},
+			{ .bloom_in = source_slot, .bloom_out = d.mips_down[i], .bloom_sampler = d.sampler },
 			gpu::group_count<downsample_entry>(d.mip_extents[i])
 		);
 	}
@@ -257,7 +266,7 @@ auto gse::renderer::bloom::frame(const context& ctx, shared_view<gpu::context::d
 				.src_uv_max = gpu::screen_uv_max_for(source_active, source_allocated),
 				.dn_uv_scale = gpu::screen_uv_scale_for(dn_active, dn_allocated),
 				.dn_uv_max = gpu::screen_uv_max_for(dn_active, dn_allocated),
-				.radius = d.bloom_radius
+				.radius = d.bloom_radius,
 			},
 			{
 				.bloom_up_in = up_source,

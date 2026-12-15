@@ -46,14 +46,22 @@ static const float3x3 detail_rotation = {
 float sample_cloud_full(float3 world_pos_km, float height_fraction, float base, float ray_distance, float step_length, bool reference) {
     float erosion = cloud_ubo.detail_erosion * (reference ? 1.0 : 1.0 - smoothstep(detail_fade_start, detail_fade_end, ray_distance));
     if (erosion <= 0.0) {
-        return base;
+        return base > 0.0 ? pow(base, 0.70) * 1.25 : 0.0;
     }
-    float3 detail_uvw = mul(detail_rotation, (world_pos_km + pc.wind_offset * 1.7) * cloud_ubo.detail_scale);
+    float effective_scale = cloud_ubo.detail_scale * 1.45;
+    float3 detail_pos = world_pos_km + pc.wind_offset * 1.7;
+    float3 detail_uvw = mul(detail_rotation, detail_pos * effective_scale);
     float3 detail = cloud_detail_in.SampleLevel(noise_sampler_binding, detail_uvw, 0).rgb;
-    return cloud_erode(base, cloud_detail_resolvable(detail, cloud_ubo.detail_scale, step_length), height_fraction, erosion);
+    // Fine micro-billow pass for frothy, wispy outer edges when close enough to resolve
+    float fine_weight = reference ? 0.35 : 0.35 * (1.0 - smoothstep(detail_fade_start * 0.4, detail_fade_start * 1.1, ray_distance));
+    if (fine_weight > 0.01) {
+        float3 fine_detail = cloud_detail_in.SampleLevel(noise_sampler_binding, detail_uvw * 2.35 + float3(0.37, 0.71, 0.19), 0).rgb;
+        detail = lerp(detail, fine_detail, fine_weight);
+    }
+    return cloud_erode(base, cloud_detail_resolvable(detail, effective_scale, step_length), height_fraction, erosion);
 }
 
-float light_optical_depth(float3 world_pos_km, float3 sun_dir, float layer_thickness_km) {
+float light_optical_depth(float3 world_pos_km, float3 sun_dir, float layer_thickness_km, float ray_distance, bool reference) {
     float total = layer_thickness_km;
     float normaliser = 1.0 / (exp2(float(light_cone_samples)) - 1.0);
     float optical_depth = 0.0;
@@ -65,9 +73,15 @@ float light_optical_depth(float3 world_pos_km, float3 sun_dir, float layer_thick
         float along = previous + segment * 0.5;
         previous = boundary;
 
-        float3 sample_pos = world_pos_km + sun_dir * along + light_cone_kernel[i] * (along * light_cone_spread);
+        // Tighten the first two shadow taps so small cauliflower puffs cast crisp 3D self-shadows
+        float tap_dist = i == 0 ? min(along, 0.05) : (i == 1 ? min(along, 0.16) : along);
+        float3 sample_pos = world_pos_km + sun_dir * tap_dist + light_cone_kernel[i] * (tap_dist * light_cone_spread);
         float h = cloud_height_fraction(sample_pos);
-        optical_depth += sample_cloud_base(sample_pos, h, pc.wind_offset) * segment;
+        float d = sample_cloud_base(sample_pos, h, pc.wind_offset);
+        if (d > 0.0 && i < 2) {
+            d = sample_cloud_full(sample_pos, h, d, ray_distance, max(segment, 0.05), reference);
+        }
+        optical_depth += d * segment;
     }
 
     float3 long_pos = world_pos_km + sun_dir * (total * light_long_sample_scale);
@@ -183,13 +197,17 @@ void cloud_raymarch(uint3 dispatch_id) {
             float sigma_t = density * cloud_ubo.extinction;
 
             if (transmittance > light_march_min_transmittance) {
-                light_od = light_optical_depth(sample_pos, pc.sun_direction, layer_thickness);
+                light_od = light_optical_depth(sample_pos, pc.sun_direction, layer_thickness, t, reference);
             }
 
             float scatter = cloud_scatter_through(lobes, light_od, cloud_ubo.multi_scatter_extinction);
-            float powder = cloud_powder(sigma_t * powder_depth, cloud_ubo.powder_strength);
-            float ambient_occlusion = exp(-sigma_t * ambient_depth * (1.0 - h));
-            float3 ambient = lerp(sky_horizon, sky_zenith, h) * (cloud_ubo.ambient_strength * ambient_occlusion);
+            float forward_powder = cloud_ubo.powder_strength * smoothstep(-0.35, 0.75, cos_theta);
+            float powder = cloud_powder(sigma_t * powder_depth, forward_powder);
+            float height_ao = lerp(0.22, 1.0, pow(saturate(h), 0.7));
+            float ambient_occlusion = height_ao * exp(-sigma_t * ambient_depth * (1.0 - h));
+            float3 underside_sky = sky_zenith * 0.85 + sky_horizon * 0.18;
+            float3 top_sky = sky_zenith * 1.15 + sky_horizon * 0.35;
+            float3 ambient = lerp(underside_sky, top_sky, saturate(h * 1.2)) * (cloud_ubo.ambient_strength * ambient_occlusion);
 
             float sample_radius = length(sample_pos);
             float3 sample_up = sample_pos / sample_radius;

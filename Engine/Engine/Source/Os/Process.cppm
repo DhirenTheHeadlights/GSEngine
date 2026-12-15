@@ -1,9 +1,8 @@
 export module gse.os:process;
 
-import std;
-
 import gse.core;
 import gse.math;
+import std;
 
 export namespace gse::os {
 	class unique_handle : non_copyable {
@@ -122,7 +121,10 @@ auto gse::os::command_line_of(const std::filesystem::path& executable, const std
 	append_quoted(line, executable.wstring());
 	for (const std::string& argument : arguments) {
 		line += L' ';
-		append_quoted(line, std::filesystem::path(std::u8string_view(reinterpret_cast<const char8_t*>(argument.data()), argument.size())).wstring());
+		append_quoted(
+			line,
+			std::filesystem::path(std::u8string_view(reinterpret_cast<const char8_t*>(argument.data()), argument.size())).wstring()
+		);
 	}
 	return line;
 }

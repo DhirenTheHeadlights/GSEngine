@@ -37,19 +37,20 @@ auto gse::gui::process_hud(context& run_ctx, data& d, viewport_state& vp, const 
 	for (const hud_content& content : contents) {
 		ordered.push_back(&content);
 	}
-	std::ranges::sort(ordered, {}, [](const hud_content* content) -> std::string_view {
-		return content->name;
-	});
+	std::ranges::sort(
+		ordered,
+		{},
+		[](const hud_content* content) -> std::string_view {
+			return content->name;
+		}
+	);
 
 	const rectf surface_rect = vp.frame_rect;
 
 	if (!vp.hud_surface) {
 		vp.hud_surface.emplace(
 			"__gui_hud__",
-			menu_data{
-				.rect = surface_rect,
-				.parent_id = id(),
-			}
+			menu_data{ .rect = surface_rect, .parent_id = id() }
 		);
 	}
 	vp.hud_surface->rect = surface_rect;
@@ -61,12 +62,18 @@ auto gse::gui::process_hud(context& run_ctx, data& d, viewport_state& vp, const 
 
 		ids::scope _(content->name);
 
-		widget_context ctx{ widget_context_init(d, vp, content->layer, ++z_order, {
-			.current_menu = *vp.hud_surface,
-			.style = vp.fstate.sty,
-			.layout_cursor = layout_cursor,
-			.clip = surface_rect,
-		}), input_state };
+		widget_context ctx{ widget_context_init(
+			d,
+			vp,
+			content->layer,
+			++z_order,
+			{
+				.current_menu = *vp.hud_surface,
+				.style = vp.fstate.sty,
+				.layout_cursor = layout_cursor,
+				.clip = surface_rect,
+			}
+		), input_state };
 
 		d.context = &ctx;
 

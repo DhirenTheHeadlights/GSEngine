@@ -1,11 +1,10 @@
 export module gse.graphics:mountain_ring;
 
+import gse.math;
 import std;
 
 import :mesh;
 import :primitive_specs;
-
-import gse.math;
 
 export namespace gse {
 	auto build_mountain_ring_meshes(

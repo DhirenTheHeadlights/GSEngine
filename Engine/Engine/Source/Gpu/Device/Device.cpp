@@ -51,6 +51,15 @@ auto gse::gpu::trimmed_metric_name(const std::string_view field) -> std::string_
 
 gse::gpu::device::device(std::unique_ptr<void, void (*)(void*)> backend, const gpu_dispatch* dispatch, const command_dispatch* commands, image_format surface_format, bool video_encode_enabled, bool pass_checkpoints_enabled)
 	: m_backend(std::move(backend)), m_vt(dispatch), m_command_dispatch(commands), m_surface_format(surface_format), m_video_encode_enabled(video_encode_enabled) {
+	m_owner = std::make_shared<resource_owner>();
+	m_owner->retire_buffer = [](void* self, const std::uint64_t value) {
+		static_cast<device*>(self)->retire_owned_buffer(gpu::handle<buffer>{ value });
+	};
+	m_owner->retire_image = [](void* self, const std::uint64_t value, const std::uint64_t view) {
+		static_cast<device*>(self)->retire_owned_image(gpu::handle<image>{ value }, gpu::handle<image_view>{ view });
+	};
+	m_owner->device.store(this, std::memory_order_release);
+
 	if (!pass_checkpoints_enabled) {
 		return;
 	}
@@ -74,11 +83,13 @@ gse::gpu::device::device(std::unique_ptr<void, void (*)(void*)> backend, const g
 			),
 			std::source_location::current()
 		);
+		ring.checkpoint_buffer.adopt(m_owner);
 		ring.checkpoint_slots = std::bit_cast<const std::uint32_t*>(ring.checkpoint_buffer.host_read().data());
 	}
 }
 
 gse::gpu::device::~device() {
+	m_owner->detach();
 	gpu_profile::end_session();
 	log::println(log::category::runtime, "Destroying Device");
 }
@@ -586,22 +597,26 @@ auto gse::gpu::device::find_memory_type_index(const std::uint32_t type_bits, con
 }
 
 auto gse::gpu::device::make_aliased_image(const gpu::handle<image> img_handle, const gpu::handle<image_view> view_handle, const image_format format, const vec3u extent, const image_view_create_info& view_info) -> std::unique_ptr<image> {
-	return std::make_unique<image>(
+	auto img = std::make_unique<image>(
 		img_handle,
 		view_handle,
 		format,
 		extent,
 		view_info
 	);
+	img->adopt(m_owner);
+	return img;
 }
 
 auto gse::gpu::device::make_aliased_buffer(const gpu::handle<buffer> buf_handle, const device_size size) -> std::unique_ptr<buffer> {
-	return std::make_unique<buffer>(
+	auto buf = std::make_unique<buffer>(
 		buf_handle,
 		size,
 		0,
 		nullptr
 	);
+	buf->adopt(m_owner);
+	return buf;
 }
 
 auto gse::gpu::device::transient() -> transient_executor<device>& {
@@ -806,6 +821,7 @@ auto gse::gpu::device::create_buffer(const buffer_desc& desc, const std::string_
 		report_device_lost(std::format("create_buffer '{}' ({} B) at {}:{}", tag, desc.size, loc.file_name(), loc.line()));
 		return buf;
 	}
+	buf.adopt(m_owner);
 	if (gpu::takes_slot(desc)) {
 		assert(
 			buf.slot().valid() || m_device_lost_reported.load(std::memory_order_relaxed),
@@ -827,6 +843,7 @@ auto gse::gpu::device::create_buffer(const buffer_desc& desc, const std::string_
 
 auto gse::gpu::device::create_image(const image_desc& desc, const std::string_view tag) -> image {
 	auto img = m_vt->create_image(m_backend.get(), desc, tag);
+	img.adopt(m_owner);
 	const resource_ref ref{
 		.id = std::bit_cast<std::uint64_t>(img.handle()),
 		.type = resource_type::image,
@@ -841,13 +858,36 @@ auto gse::gpu::device::set_slot_resource(const std::uint32_t slot_index, const r
 	if (slot_index == bindless_slot::invalid_index) {
 		return;
 	}
+	std::unique_lock lock(m_slot_resources_mutex);
 	if (slot_index >= m_slot_resources.size()) {
 		m_slot_resources.resize(slot_index + 1);
 	}
 	m_slot_resources[slot_index] = ref;
 }
 
+auto gse::gpu::device::release_slot_resource(const bindless_slot slot) -> void {
+	if (!slot.valid()) {
+		return;
+	}
+	std::unique_lock lock(m_slot_resources_mutex);
+	if (slot.index < m_slot_resources.size()) {
+		m_slot_resources[slot.index] = {};
+	}
+}
+
+auto gse::gpu::device::retire_owned_buffer(const gpu::handle<buffer> buffer) -> void {
+	release_slot_resource(buffer_slot(buffer));
+	m_vt->retire_buffer(m_backend.get(), buffer);
+}
+
+auto gse::gpu::device::retire_owned_image(const gpu::handle<image> image, const gpu::handle<image_view> view) -> void {
+	release_slot_resource(image_storage_slot(image));
+	release_slot_resource(image_sampled_slot(image));
+	m_vt->retire_image(m_backend.get(), image, view);
+}
+
 auto gse::gpu::device::resource_for_slot(const std::uint32_t slot_index) const -> resource_ref {
+	std::shared_lock lock(m_slot_resources_mutex);
 	return slot_index < m_slot_resources.size() ? m_slot_resources[slot_index] : resource_ref{};
 }
 

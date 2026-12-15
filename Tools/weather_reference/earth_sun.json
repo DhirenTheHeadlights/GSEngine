@@ -1,0 +1,7515 @@
+{
+ "retrieved_utc": "2026-11-20T03:21:56Z",
+ "positions_source": "NASA JPL Horizons API, target 10 (Sun), observer at the site's geodetic coordinates and zero altitude, quantity 4 (azimuth and elevation), airless apparent, degrees; azimuth is clockwise from north",
+ "events_source": "US Naval Observatory Astronomical Applications API, rstt/oneday, times in UT1 to the minute; sunrise and sunset are the instants the Sun's centre is 50 arcminutes below the horizon",
+ "cases": [
+  {
+   "site": "Athens",
+   "latitude_deg": 37.9,
+   "longitude_deg": 23.75,
+   "date": "2026-02-11",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='23.750000,37.900000,0'&START_TIME='2026-02-11%2000%3A00'&STOP_TIME='2026-02-12%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-02-11T00:00:00Z",
+     "azimuth_deg": 42.391181,
+     "elevation_deg": -60.204804
+    },
+    {
+     "utc": "2026-02-11T01:00:00Z",
+     "azimuth_deg": 62.195138,
+     "elevation_deg": -50.788312
+    },
+    {
+     "utc": "2026-02-11T02:00:00Z",
+     "azimuth_deg": 75.726839,
+     "elevation_deg": -39.731733
+    },
+    {
+     "utc": "2026-02-11T03:00:00Z",
+     "azimuth_deg": 86.211598,
+     "elevation_deg": -28.045253
+    },
+    {
+     "utc": "2026-02-11T04:00:00Z",
+     "azimuth_deg": 95.37966,
+     "elevation_deg": -16.21514
+    },
+    {
+     "utc": "2026-02-11T05:00:00Z",
+     "azimuth_deg": 104.245074,
+     "elevation_deg": -4.555274
+    },
+    {
+     "utc": "2026-02-11T06:00:00Z",
+     "azimuth_deg": 113.551831,
+     "elevation_deg": 6.643762
+    },
+    {
+     "utc": "2026-02-11T07:00:00Z",
+     "azimuth_deg": 123.985886,
+     "elevation_deg": 17.026624
+    },
+    {
+     "utc": "2026-02-11T08:00:00Z",
+     "azimuth_deg": 136.245566,
+     "elevation_deg": 26.095916
+    },
+    {
+     "utc": "2026-02-11T09:00:00Z",
+     "azimuth_deg": 150.916944,
+     "elevation_deg": 33.151556
+    },
+    {
+     "utc": "2026-02-11T10:00:00Z",
+     "azimuth_deg": 168.017039,
+     "elevation_deg": 37.33469
+    },
+    {
+     "utc": "2026-02-11T11:00:00Z",
+     "azimuth_deg": 186.410983,
+     "elevation_deg": 37.927123
+    },
+    {
+     "utc": "2026-02-11T12:00:00Z",
+     "azimuth_deg": 204.100268,
+     "elevation_deg": 34.810717
+    },
+    {
+     "utc": "2026-02-11T13:00:00Z",
+     "azimuth_deg": 219.58004,
+     "elevation_deg": 28.560331
+    },
+    {
+     "utc": "2026-02-11T14:00:00Z",
+     "azimuth_deg": 232.554074,
+     "elevation_deg": 20.037627
+    },
+    {
+     "utc": "2026-02-11T15:00:00Z",
+     "azimuth_deg": 243.497649,
+     "elevation_deg": 10.006744
+    },
+    {
+     "utc": "2026-02-11T16:00:00Z",
+     "azimuth_deg": 253.101983,
+     "elevation_deg": -0.975179
+    },
+    {
+     "utc": "2026-02-11T17:00:00Z",
+     "azimuth_deg": 262.058484,
+     "elevation_deg": -12.51543
+    },
+    {
+     "utc": "2026-02-11T18:00:00Z",
+     "azimuth_deg": 271.081178,
+     "elevation_deg": -24.30965
+    },
+    {
+     "utc": "2026-02-11T19:00:00Z",
+     "azimuth_deg": 281.071805,
+     "elevation_deg": -36.058997
+    },
+    {
+     "utc": "2026-02-11T20:00:00Z",
+     "azimuth_deg": 293.472872,
+     "elevation_deg": -47.347986
+    },
+    {
+     "utc": "2026-02-11T21:00:00Z",
+     "azimuth_deg": 310.943471,
+     "elevation_deg": -57.377368
+    },
+    {
+     "utc": "2026-02-11T22:00:00Z",
+     "azimuth_deg": 337.55145,
+     "elevation_deg": -64.369235
+    },
+    {
+     "utc": "2026-02-11T23:00:00Z",
+     "azimuth_deg": 12.241901,
+     "elevation_deg": -65.436982
+    },
+    {
+     "utc": "2026-02-12T00:00:00Z",
+     "azimuth_deg": 42.030322,
+     "elevation_deg": -59.928145
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-02-11&coords=37.900000,23.750000&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "04:52"
+    },
+    {
+     "phen": "Rise",
+     "time": "05:20"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "10:39"
+    },
+    {
+     "phen": "Set",
+     "time": "15:59"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "16:26"
+    }
+   ]
+  },
+  {
+   "site": "Cairo",
+   "latitude_deg": 30.133333,
+   "longitude_deg": 31.4,
+   "date": "2026-02-11",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='31.400000,30.133333,0'&START_TIME='2026-02-11%2000%3A00'&STOP_TIME='2026-02-12%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-02-11T00:00:00Z",
+     "azimuth_deg": 64.115852,
+     "elevation_deg": -59.753503
+    },
+    {
+     "utc": "2026-02-11T01:00:00Z",
+     "azimuth_deg": 77.473782,
+     "elevation_deg": -47.483251
+    },
+    {
+     "utc": "2026-02-11T02:00:00Z",
+     "azimuth_deg": 86.592067,
+     "elevation_deg": -34.636567
+    },
+    {
+     "utc": "2026-02-11T03:00:00Z",
+     "azimuth_deg": 94.098661,
+     "elevation_deg": -21.66735
+    },
+    {
+     "utc": "2026-02-11T04:00:00Z",
+     "azimuth_deg": 101.177206,
+     "elevation_deg": -8.811513
+    },
+    {
+     "utc": "2026-02-11T05:00:00Z",
+     "azimuth_deg": 108.579569,
+     "elevation_deg": 3.727826
+    },
+    {
+     "utc": "2026-02-11T06:00:00Z",
+     "azimuth_deg": 116.993757,
+     "elevation_deg": 15.695442
+    },
+    {
+     "utc": "2026-02-11T07:00:00Z",
+     "azimuth_deg": 127.229735,
+     "elevation_deg": 26.701089
+    },
+    {
+     "utc": "2026-02-11T08:00:00Z",
+     "azimuth_deg": 140.280989,
+     "elevation_deg": 36.10523
+    },
+    {
+     "utc": "2026-02-11T09:00:00Z",
+     "azimuth_deg": 157.012314,
+     "elevation_deg": 42.905494
+    },
+    {
+     "utc": "2026-02-11T10:00:00Z",
+     "azimuth_deg": 177.01214,
+     "elevation_deg": 45.861825
+    },
+    {
+     "utc": "2026-02-11T11:00:00Z",
+     "azimuth_deg": 197.53726,
+     "elevation_deg": 44.216549
+    },
+    {
+     "utc": "2026-02-11T12:00:00Z",
+     "azimuth_deg": 215.366671,
+     "elevation_deg": 38.411444
+    },
+    {
+     "utc": "2026-02-11T13:00:00Z",
+     "azimuth_deg": 229.434935,
+     "elevation_deg": 29.646371
+    },
+    {
+     "utc": "2026-02-11T14:00:00Z",
+     "azimuth_deg": 240.394104,
+     "elevation_deg": 19.028047
+    },
+    {
+     "utc": "2026-02-11T15:00:00Z",
+     "azimuth_deg": 249.263171,
+     "elevation_deg": 7.293785
+    },
+    {
+     "utc": "2026-02-11T16:00:00Z",
+     "azimuth_deg": 256.909991,
+     "elevation_deg": -5.106278
+    },
+    {
+     "utc": "2026-02-11T17:00:00Z",
+     "azimuth_deg": 264.047043,
+     "elevation_deg": -17.886089
+    },
+    {
+     "utc": "2026-02-11T18:00:00Z",
+     "azimuth_deg": 271.38841,
+     "elevation_deg": -30.832913
+    },
+    {
+     "utc": "2026-02-11T19:00:00Z",
+     "azimuth_deg": 279.944936,
+     "elevation_deg": -43.727354
+    },
+    {
+     "utc": "2026-02-11T20:00:00Z",
+     "azimuth_deg": 291.759633,
+     "elevation_deg": -56.202769
+    },
+    {
+     "utc": "2026-02-11T21:00:00Z",
+     "azimuth_deg": 312.195726,
+     "elevation_deg": -67.272093
+    },
+    {
+     "utc": "2026-02-11T22:00:00Z",
+     "azimuth_deg": 352.637971,
+     "elevation_deg": -73.537596
+    },
+    {
+     "utc": "2026-02-11T23:00:00Z",
+     "azimuth_deg": 38.736639,
+     "elevation_deg": -69.795648
+    },
+    {
+     "utc": "2026-02-12T00:00:00Z",
+     "azimuth_deg": 63.593562,
+     "elevation_deg": -59.555166
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-02-11&coords=30.133333,31.400000&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "04:13"
+    },
+    {
+     "phen": "Rise",
+     "time": "04:38"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "10:09"
+    },
+    {
+     "phen": "Set",
+     "time": "15:40"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "16:04"
+    }
+   ]
+  },
+  {
+   "site": "Darwin",
+   "latitude_deg": -12.423889,
+   "longitude_deg": 130.8925,
+   "date": "2026-02-11",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='130.892500,-12.423889,0'&START_TIME='2026-02-11%2000%3A00'&STOP_TIME='2026-02-12%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-02-11T00:00:00Z",
+     "azimuth_deg": 98.205474,
+     "elevation_deg": 38.828577
+    },
+    {
+     "utc": "2026-02-11T01:00:00Z",
+     "azimuth_deg": 96.959688,
+     "elevation_deg": 53.350435
+    },
+    {
+     "utc": "2026-02-11T02:00:00Z",
+     "azimuth_deg": 96.827416,
+     "elevation_deg": 67.898231
+    },
+    {
+     "utc": "2026-02-11T03:00:00Z",
+     "azimuth_deg": 103.181751,
+     "elevation_deg": 82.377006
+    },
+    {
+     "utc": "2026-02-11T04:00:00Z",
+     "azimuth_deg": 256.467459,
+     "elevation_deg": 82.666559
+    },
+    {
+     "utc": "2026-02-11T05:00:00Z",
+     "azimuth_deg": 263.260981,
+     "elevation_deg": 68.192031
+    },
+    {
+     "utc": "2026-02-11T06:00:00Z",
+     "azimuth_deg": 263.172455,
+     "elevation_deg": 53.640616
+    },
+    {
+     "utc": "2026-02-11T07:00:00Z",
+     "azimuth_deg": 261.948592,
+     "elevation_deg": 39.112299
+    },
+    {
+     "utc": "2026-02-11T08:00:00Z",
+     "azimuth_deg": 260.145348,
+     "elevation_deg": 24.639127
+    },
+    {
+     "utc": "2026-02-11T09:00:00Z",
+     "azimuth_deg": 257.800352,
+     "elevation_deg": 10.25714
+    },
+    {
+     "utc": "2026-02-11T10:00:00Z",
+     "azimuth_deg": 254.76078,
+     "elevation_deg": -3.979069
+    },
+    {
+     "utc": "2026-02-11T11:00:00Z",
+     "azimuth_deg": 250.681207,
+     "elevation_deg": -17.975634
+    },
+    {
+     "utc": "2026-02-11T12:00:00Z",
+     "azimuth_deg": 244.88162,
+     "elevation_deg": -31.553539
+    },
+    {
+     "utc": "2026-02-11T13:00:00Z",
+     "azimuth_deg": 235.984434,
+     "elevation_deg": -44.331666
+    },
+    {
+     "utc": "2026-02-11T14:00:00Z",
+     "azimuth_deg": 221.179843,
+     "elevation_deg": -55.406252
+    },
+    {
+     "utc": "2026-02-11T15:00:00Z",
+     "azimuth_deg": 196.32141,
+     "elevation_deg": -62.620449
+    },
+    {
+     "utc": "2026-02-11T16:00:00Z",
+     "azimuth_deg": 164.282646,
+     "elevation_deg": -62.714942
+    },
+    {
+     "utc": "2026-02-11T17:00:00Z",
+     "azimuth_deg": 139.160292,
+     "elevation_deg": -55.630512
+    },
+    {
+     "utc": "2026-02-11T18:00:00Z",
+     "azimuth_deg": 124.161981,
+     "elevation_deg": -44.613622
+    },
+    {
+     "utc": "2026-02-11T19:00:00Z",
+     "azimuth_deg": 115.157234,
+     "elevation_deg": -31.859942
+    },
+    {
+     "utc": "2026-02-11T20:00:00Z",
+     "azimuth_deg": 109.291616,
+     "elevation_deg": -18.292472
+    },
+    {
+     "utc": "2026-02-11T21:00:00Z",
+     "azimuth_deg": 105.162115,
+     "elevation_deg": -4.299588
+    },
+    {
+     "utc": "2026-02-11T22:00:00Z",
+     "azimuth_deg": 102.074513,
+     "elevation_deg": 9.936865
+    },
+    {
+     "utc": "2026-02-11T23:00:00Z",
+     "azimuth_deg": 99.671597,
+     "elevation_deg": 24.321928
+    },
+    {
+     "utc": "2026-02-12T00:00:00Z",
+     "azimuth_deg": 97.783302,
+     "elevation_deg": 38.800801
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-02-11&coords=-12.423889,130.892500&tz=0",
+   "events": [
+    {
+     "phen": "Upper Transit",
+     "time": "03:31"
+    },
+    {
+     "phen": "Set",
+     "time": "09:47"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "10:09"
+    },
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "20:53"
+    },
+    {
+     "phen": "Rise",
+     "time": "21:15"
+    }
+   ]
+  },
+  {
+   "site": "Denver",
+   "latitude_deg": 39.832778,
+   "longitude_deg": -104.6575,
+   "date": "2026-02-11",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='-104.657500,39.832778,0'&START_TIME='2026-02-11%2000%3A00'&STOP_TIME='2026-02-12%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-02-11T00:00:00Z",
+     "azimuth_deg": 247.533177,
+     "elevation_deg": 4.395259
+    },
+    {
+     "utc": "2026-02-11T01:00:00Z",
+     "azimuth_deg": 257.118076,
+     "elevation_deg": -6.561217
+    },
+    {
+     "utc": "2026-02-11T02:00:00Z",
+     "azimuth_deg": 266.410756,
+     "elevation_deg": -17.939945
+    },
+    {
+     "utc": "2026-02-11T03:00:00Z",
+     "azimuth_deg": 276.177645,
+     "elevation_deg": -29.433611
+    },
+    {
+     "utc": "2026-02-11T04:00:00Z",
+     "azimuth_deg": 287.492821,
+     "elevation_deg": -40.688005
+    },
+    {
+     "utc": "2026-02-11T05:00:00Z",
+     "azimuth_deg": 302.152025,
+     "elevation_deg": -51.136485
+    },
+    {
+     "utc": "2026-02-11T06:00:00Z",
+     "azimuth_deg": 323.158717,
+     "elevation_deg": -59.641077
+    },
+    {
+     "utc": "2026-02-11T07:00:00Z",
+     "azimuth_deg": 352.897771,
+     "elevation_deg": -64.011867
+    },
+    {
+     "utc": "2026-02-11T08:00:00Z",
+     "azimuth_deg": 25.136109,
+     "elevation_deg": -62.153122
+    },
+    {
+     "utc": "2026-02-11T09:00:00Z",
+     "azimuth_deg": 49.820344,
+     "elevation_deg": -55.065131
+    },
+    {
+     "utc": "2026-02-11T10:00:00Z",
+     "azimuth_deg": 66.725207,
+     "elevation_deg": -45.240609
+    },
+    {
+     "utc": "2026-02-11T11:00:00Z",
+     "azimuth_deg": 79.166541,
+     "elevation_deg": -34.226114
+    },
+    {
+     "utc": "2026-02-11T12:00:00Z",
+     "azimuth_deg": 89.418131,
+     "elevation_deg": -22.769108
+    },
+    {
+     "utc": "2026-02-11T13:00:00Z",
+     "azimuth_deg": 98.794326,
+     "elevation_deg": -11.284853
+    },
+    {
+     "utc": "2026-02-11T14:00:00Z",
+     "azimuth_deg": 108.156658,
+     "elevation_deg": -0.085525
+    },
+    {
+     "utc": "2026-02-11T15:00:00Z",
+     "azimuth_deg": 118.201812,
+     "elevation_deg": 10.506068
+    },
+    {
+     "utc": "2026-02-11T16:00:00Z",
+     "azimuth_deg": 129.593781,
+     "elevation_deg": 20.077425
+    },
+    {
+     "utc": "2026-02-11T17:00:00Z",
+     "azimuth_deg": 142.953478,
+     "elevation_deg": 28.059903
+    },
+    {
+     "utc": "2026-02-11T18:00:00Z",
+     "azimuth_deg": 158.617871,
+     "elevation_deg": 33.710461
+    },
+    {
+     "utc": "2026-02-11T19:00:00Z",
+     "azimuth_deg": 176.144944,
+     "elevation_deg": 36.2517
+    },
+    {
+     "utc": "2026-02-11T20:00:00Z",
+     "azimuth_deg": 194.070227,
+     "elevation_deg": 35.235158
+    },
+    {
+     "utc": "2026-02-11T21:00:00Z",
+     "azimuth_deg": 210.664694,
+     "elevation_deg": 30.849327
+    },
+    {
+     "utc": "2026-02-11T22:00:00Z",
+     "azimuth_deg": 225.023116,
+     "elevation_deg": 23.781905
+    },
+    {
+     "utc": "2026-02-11T23:00:00Z",
+     "azimuth_deg": 237.211447,
+     "elevation_deg": 14.822568
+    },
+    {
+     "utc": "2026-02-12T00:00:00Z",
+     "azimuth_deg": 247.775682,
+     "elevation_deg": 4.620043
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-02-11&coords=39.832778,-104.657500&tz=0",
+   "events": [
+    {
+     "phen": "Set",
+     "time": "00:29"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "00:57"
+    },
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "13:28"
+    },
+    {
+     "phen": "Rise",
+     "time": "13:56"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "19:13"
+    }
+   ]
+  },
+  {
+   "site": "London",
+   "latitude_deg": 51.479167,
+   "longitude_deg": -0.450556,
+   "date": "2026-02-11",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='-0.450556,51.479167,0'&START_TIME='2026-02-11%2000%3A00'&STOP_TIME='2026-02-12%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-02-11T00:00:00Z",
+     "azimuth_deg": 353.633031,
+     "elevation_deg": -52.47601
+    },
+    {
+     "utc": "2026-02-11T01:00:00Z",
+     "azimuth_deg": 17.330909,
+     "elevation_deg": -51.56455
+    },
+    {
+     "utc": "2026-02-11T02:00:00Z",
+     "azimuth_deg": 38.708422,
+     "elevation_deg": -47.147593
+    },
+    {
+     "utc": "2026-02-11T03:00:00Z",
+     "azimuth_deg": 56.484468,
+     "elevation_deg": -40.233134
+    },
+    {
+     "utc": "2026-02-11T04:00:00Z",
+     "azimuth_deg": 71.232596,
+     "elevation_deg": -31.844011
+    },
+    {
+     "utc": "2026-02-11T05:00:00Z",
+     "azimuth_deg": 84.017658,
+     "elevation_deg": -22.723259
+    },
+    {
+     "utc": "2026-02-11T06:00:00Z",
+     "azimuth_deg": 95.775625,
+     "elevation_deg": -13.387249
+    },
+    {
+     "utc": "2026-02-11T07:00:00Z",
+     "azimuth_deg": 107.239639,
+     "elevation_deg": -4.237637
+    },
+    {
+     "utc": "2026-02-11T08:00:00Z",
+     "azimuth_deg": 118.997126,
+     "elevation_deg": 4.353109
+    },
+    {
+     "utc": "2026-02-11T09:00:00Z",
+     "azimuth_deg": 131.526405,
+     "elevation_deg": 11.985232
+    },
+    {
+     "utc": "2026-02-11T10:00:00Z",
+     "azimuth_deg": 145.166027,
+     "elevation_deg": 18.204305
+    },
+    {
+     "utc": "2026-02-11T11:00:00Z",
+     "azimuth_deg": 160.003475,
+     "elevation_deg": 22.520428
+    },
+    {
+     "utc": "2026-02-11T12:00:00Z",
+     "azimuth_deg": 175.73942,
+     "elevation_deg": 24.498831
+    },
+    {
+     "utc": "2026-02-11T13:00:00Z",
+     "azimuth_deg": 191.69522,
+     "elevation_deg": 23.906262
+    },
+    {
+     "utc": "2026-02-11T14:00:00Z",
+     "azimuth_deg": 207.087871,
+     "elevation_deg": 20.815738
+    },
+    {
+     "utc": "2026-02-11T15:00:00Z",
+     "azimuth_deg": 221.394793,
+     "elevation_deg": 15.571976
+    },
+    {
+     "utc": "2026-02-11T16:00:00Z",
+     "azimuth_deg": 234.506926,
+     "elevation_deg": 8.651768
+    },
+    {
+     "utc": "2026-02-11T17:00:00Z",
+     "azimuth_deg": 246.645554,
+     "elevation_deg": 0.536096
+    },
+    {
+     "utc": "2026-02-11T18:00:00Z",
+     "azimuth_deg": 258.223372,
+     "elevation_deg": -8.345553
+    },
+    {
+     "utc": "2026-02-11T19:00:00Z",
+     "azimuth_deg": 269.768933,
+     "elevation_deg": -17.609547
+    },
+    {
+     "utc": "2026-02-11T20:00:00Z",
+     "azimuth_deg": 281.929719,
+     "elevation_deg": -26.8761
+    },
+    {
+     "utc": "2026-02-11T21:00:00Z",
+     "azimuth_deg": 295.524862,
+     "elevation_deg": -35.699957
+    },
+    {
+     "utc": "2026-02-11T22:00:00Z",
+     "azimuth_deg": 311.567439,
+     "elevation_deg": -43.47105
+    },
+    {
+     "utc": "2026-02-11T23:00:00Z",
+     "azimuth_deg": 330.997986,
+     "elevation_deg": -49.312053
+    },
+    {
+     "utc": "2026-02-12T00:00:00Z",
+     "azimuth_deg": 353.671796,
+     "elevation_deg": -52.146764
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-02-11&coords=51.479167,-0.450556&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "06:48"
+    },
+    {
+     "phen": "Rise",
+     "time": "07:23"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "12:16"
+    },
+    {
+     "phen": "Set",
+     "time": "17:10"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "17:45"
+    }
+   ]
+  },
+  {
+   "site": "Miami",
+   "latitude_deg": 25.790556,
+   "longitude_deg": -80.316389,
+   "date": "2026-02-11",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='-80.316389,25.790556,0'&START_TIME='2026-02-11%2000%3A00'&STOP_TIME='2026-02-12%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-02-11T00:00:00Z",
+     "azimuth_deg": 259.76698,
+     "elevation_deg": -11.501114
+    },
+    {
+     "utc": "2026-02-11T01:00:00Z",
+     "azimuth_deg": 265.776145,
+     "elevation_deg": -24.887904
+    },
+    {
+     "utc": "2026-02-11T02:00:00Z",
+     "azimuth_deg": 272.200237,
+     "elevation_deg": -38.378871
+    },
+    {
+     "utc": "2026-02-11T03:00:00Z",
+     "azimuth_deg": 280.249691,
+     "elevation_deg": -51.793874
+    },
+    {
+     "utc": "2026-02-11T04:00:00Z",
+     "azimuth_deg": 293.13055,
+     "elevation_deg": -64.741325
+    },
+    {
+     "utc": "2026-02-11T05:00:00Z",
+     "azimuth_deg": 323.083798,
+     "elevation_deg": -75.595651
+    },
+    {
+     "utc": "2026-02-11T06:00:00Z",
+     "azimuth_deg": 27.221915,
+     "elevation_deg": -76.887356
+    },
+    {
+     "utc": "2026-02-11T07:00:00Z",
+     "azimuth_deg": 63.301612,
+     "elevation_deg": -66.940155
+    },
+    {
+     "utc": "2026-02-11T08:00:00Z",
+     "azimuth_deg": 77.832047,
+     "elevation_deg": -54.167226
+    },
+    {
+     "utc": "2026-02-11T09:00:00Z",
+     "azimuth_deg": 86.398491,
+     "elevation_deg": -40.788081
+    },
+    {
+     "utc": "2026-02-11T10:00:00Z",
+     "azimuth_deg": 92.988613,
+     "elevation_deg": -27.28492
+    },
+    {
+     "utc": "2026-02-11T11:00:00Z",
+     "azimuth_deg": 99.000188,
+     "elevation_deg": -13.854265
+    },
+    {
+     "utc": "2026-02-11T12:00:00Z",
+     "azimuth_deg": 105.182853,
+     "elevation_deg": -0.646743
+    },
+    {
+     "utc": "2026-02-11T13:00:00Z",
+     "azimuth_deg": 112.164925,
+     "elevation_deg": 12.153946
+    },
+    {
+     "utc": "2026-02-11T14:00:00Z",
+     "azimuth_deg": 120.695357,
+     "elevation_deg": 24.262274
+    },
+    {
+     "utc": "2026-02-11T15:00:00Z",
+     "azimuth_deg": 131.820609,
+     "elevation_deg": 35.182625
+    },
+    {
+     "utc": "2026-02-11T16:00:00Z",
+     "azimuth_deg": 146.889793,
+     "elevation_deg": 44.034186
+    },
+    {
+     "utc": "2026-02-11T17:00:00Z",
+     "azimuth_deg": 166.709561,
+     "elevation_deg": 49.421838
+    },
+    {
+     "utc": "2026-02-11T18:00:00Z",
+     "azimuth_deg": 189.281795,
+     "elevation_deg": 49.91484
+    },
+    {
+     "utc": "2026-02-11T19:00:00Z",
+     "azimuth_deg": 209.889054,
+     "elevation_deg": 45.350112
+    },
+    {
+     "utc": "2026-02-11T20:00:00Z",
+     "azimuth_deg": 225.835943,
+     "elevation_deg": 37.0245
+    },
+    {
+     "utc": "2026-02-11T21:00:00Z",
+     "azimuth_deg": 237.599042,
+     "elevation_deg": 26.408136
+    },
+    {
+     "utc": "2026-02-11T22:00:00Z",
+     "azimuth_deg": 246.536054,
+     "elevation_deg": 14.475255
+    },
+    {
+     "utc": "2026-02-11T23:00:00Z",
+     "azimuth_deg": 253.762747,
+     "elevation_deg": 1.778473
+    },
+    {
+     "utc": "2026-02-12T00:00:00Z",
+     "azimuth_deg": 260.074702,
+     "elevation_deg": -11.366955
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-02-11&coords=25.790556,-80.316389&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "11:36"
+    },
+    {
+     "phen": "Rise",
+     "time": "11:59"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "17:35"
+    },
+    {
+     "phen": "Set",
+     "time": "23:12"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "23:36"
+    }
+   ]
+  },
+  {
+   "site": "Moscow",
+   "latitude_deg": 55.833333,
+   "longitude_deg": 37.616667,
+   "date": "2026-02-11",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='37.616667,55.833333,0'&START_TIME='2026-02-11%2000%3A00'&STOP_TIME='2026-02-12%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-02-11T00:00:00Z",
+     "azimuth_deg": 45.823706,
+     "elevation_deg": -40.742875
+    },
+    {
+     "utc": "2026-02-11T01:00:00Z",
+     "azimuth_deg": 62.032278,
+     "elevation_deg": -33.927411
+    },
+    {
+     "utc": "2026-02-11T02:00:00Z",
+     "azimuth_deg": 76.190454,
+     "elevation_deg": -26.05843
+    },
+    {
+     "utc": "2026-02-11T03:00:00Z",
+     "azimuth_deg": 89.049932,
+     "elevation_deg": -17.709153
+    },
+    {
+     "utc": "2026-02-11T04:00:00Z",
+     "azimuth_deg": 101.292795,
+     "elevation_deg": -9.324593
+    },
+    {
+     "utc": "2026-02-11T05:00:00Z",
+     "azimuth_deg": 113.484952,
+     "elevation_deg": -1.288594
+    },
+    {
+     "utc": "2026-02-11T06:00:00Z",
+     "azimuth_deg": 126.084666,
+     "elevation_deg": 6.0234
+    },
+    {
+     "utc": "2026-02-11T07:00:00Z",
+     "azimuth_deg": 139.430301,
+     "elevation_deg": 12.214277
+    },
+    {
+     "utc": "2026-02-11T08:00:00Z",
+     "azimuth_deg": 153.682559,
+     "elevation_deg": 16.867264
+    },
+    {
+     "utc": "2026-02-11T09:00:00Z",
+     "azimuth_deg": 168.740292,
+     "elevation_deg": 19.593773
+    },
+    {
+     "utc": "2026-02-11T10:00:00Z",
+     "azimuth_deg": 184.210477,
+     "elevation_deg": 20.125529
+    },
+    {
+     "utc": "2026-02-11T11:00:00Z",
+     "azimuth_deg": 199.527378,
+     "elevation_deg": 18.406455
+    },
+    {
+     "utc": "2026-02-11T12:00:00Z",
+     "azimuth_deg": 214.192342,
+     "elevation_deg": 14.614951
+    },
+    {
+     "utc": "2026-02-11T13:00:00Z",
+     "azimuth_deg": 227.964345,
+     "elevation_deg": 9.097123
+    },
+    {
+     "utc": "2026-02-11T14:00:00Z",
+     "azimuth_deg": 240.89202,
+     "elevation_deg": 2.266457
+    },
+    {
+     "utc": "2026-02-11T15:00:00Z",
+     "azimuth_deg": 253.241289,
+     "elevation_deg": -5.466975
+    },
+    {
+     "utc": "2026-02-11T16:00:00Z",
+     "azimuth_deg": 265.419227,
+     "elevation_deg": -13.718278
+    },
+    {
+     "utc": "2026-02-11T17:00:00Z",
+     "azimuth_deg": 277.9409,
+     "elevation_deg": -22.110851
+    },
+    {
+     "utc": "2026-02-11T18:00:00Z",
+     "azimuth_deg": 291.432353,
+     "elevation_deg": -30.233375
+    },
+    {
+     "utc": "2026-02-11T19:00:00Z",
+     "azimuth_deg": 306.621113,
+     "elevation_deg": -37.577997
+    },
+    {
+     "utc": "2026-02-11T20:00:00Z",
+     "azimuth_deg": 324.191125,
+     "elevation_deg": -43.479225
+    },
+    {
+     "utc": "2026-02-11T21:00:00Z",
+     "azimuth_deg": 344.302304,
+     "elevation_deg": -47.132282
+    },
+    {
+     "utc": "2026-02-11T22:00:00Z",
+     "azimuth_deg": 5.899772,
+     "elevation_deg": -47.839959
+    },
+    {
+     "utc": "2026-02-11T23:00:00Z",
+     "azimuth_deg": 26.894287,
+     "elevation_deg": -45.442352
+    },
+    {
+     "utc": "2026-02-12T00:00:00Z",
+     "azimuth_deg": 45.643924,
+     "elevation_deg": -40.442328
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-02-11&coords=55.833333,37.616667&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "04:24"
+    },
+    {
+     "phen": "Rise",
+     "time": "05:03"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "09:44"
+    },
+    {
+     "phen": "Set",
+     "time": "14:25"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "15:04"
+    }
+   ]
+  },
+  {
+   "site": "Mumbai",
+   "latitude_deg": 19.116667,
+   "longitude_deg": 72.85,
+   "date": "2026-02-11",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='72.850000,19.116667,0'&START_TIME='2026-02-11%2000%3A00'&STOP_TIME='2026-02-12%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-02-11T00:00:00Z",
+     "azimuth_deg": 97.397924,
+     "elevation_deg": -23.80353
+    },
+    {
+     "utc": "2026-02-11T01:00:00Z",
+     "azimuth_deg": 101.611167,
+     "elevation_deg": -9.823803
+    },
+    {
+     "utc": "2026-02-11T02:00:00Z",
+     "azimuth_deg": 106.358759,
+     "elevation_deg": 3.933163
+    },
+    {
+     "utc": "2026-02-11T03:00:00Z",
+     "azimuth_deg": 112.165161,
+     "elevation_deg": 17.321688
+    },
+    {
+     "utc": "2026-02-11T04:00:00Z",
+     "azimuth_deg": 119.830358,
+     "elevation_deg": 30.079292
+    },
+    {
+     "utc": "2026-02-11T05:00:00Z",
+     "azimuth_deg": 130.706611,
+     "elevation_deg": 41.690923
+    },
+    {
+     "utc": "2026-02-11T06:00:00Z",
+     "azimuth_deg": 146.902269,
+     "elevation_deg": 51.105717
+    },
+    {
+     "utc": "2026-02-11T07:00:00Z",
+     "azimuth_deg": 169.9783,
+     "elevation_deg": 56.414607
+    },
+    {
+     "utc": "2026-02-11T08:00:00Z",
+     "azimuth_deg": 196.149958,
+     "elevation_deg": 55.654141
+    },
+    {
+     "utc": "2026-02-11T09:00:00Z",
+     "azimuth_deg": 217.652229,
+     "elevation_deg": 49.162131
+    },
+    {
+     "utc": "2026-02-11T10:00:00Z",
+     "azimuth_deg": 232.379931,
+     "elevation_deg": 39.088303
+    },
+    {
+     "utc": "2026-02-11T11:00:00Z",
+     "azimuth_deg": 242.342431,
+     "elevation_deg": 27.135756
+    },
+    {
+     "utc": "2026-02-11T12:00:00Z",
+     "azimuth_deg": 249.485625,
+     "elevation_deg": 14.193667
+    },
+    {
+     "utc": "2026-02-11T13:00:00Z",
+     "azimuth_deg": 255.003961,
+     "elevation_deg": 0.698613
+    },
+    {
+     "utc": "2026-02-11T14:00:00Z",
+     "azimuth_deg": 259.614392,
+     "elevation_deg": -13.122774
+    },
+    {
+     "utc": "2026-02-11T15:00:00Z",
+     "azimuth_deg": 263.813975,
+     "elevation_deg": -27.141191
+    },
+    {
+     "utc": "2026-02-11T16:00:00Z",
+     "azimuth_deg": 268.084043,
+     "elevation_deg": -41.271193
+    },
+    {
+     "utc": "2026-02-11T17:00:00Z",
+     "azimuth_deg": 273.224874,
+     "elevation_deg": -55.435101
+    },
+    {
+     "utc": "2026-02-11T18:00:00Z",
+     "azimuth_deg": 281.750978,
+     "elevation_deg": -69.486531
+    },
+    {
+     "utc": "2026-02-11T19:00:00Z",
+     "azimuth_deg": 313.232164,
+     "elevation_deg": -82.403201
+    },
+    {
+     "utc": "2026-02-11T20:00:00Z",
+     "azimuth_deg": 60.686382,
+     "elevation_deg": -79.624521
+    },
+    {
+     "utc": "2026-02-11T21:00:00Z",
+     "azimuth_deg": 80.846368,
+     "elevation_deg": -66.116482
+    },
+    {
+     "utc": "2026-02-11T22:00:00Z",
+     "azimuth_deg": 88.055356,
+     "elevation_deg": -52.007964
+    },
+    {
+     "utc": "2026-02-11T23:00:00Z",
+     "azimuth_deg": 92.860344,
+     "elevation_deg": -37.837096
+    },
+    {
+     "utc": "2026-02-12T00:00:00Z",
+     "azimuth_deg": 97.049685,
+     "elevation_deg": -23.717596
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-02-11&coords=19.116667,72.850000&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "01:17"
+    },
+    {
+     "phen": "Rise",
+     "time": "01:39"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "07:23"
+    },
+    {
+     "phen": "Set",
+     "time": "13:07"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "13:29"
+    }
+   ]
+  },
+  {
+   "site": "Oklahoma City",
+   "latitude_deg": 35.388889,
+   "longitude_deg": -97.600556,
+   "date": "2026-02-11",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='-97.600556,35.388889,0'&START_TIME='2026-02-11%2000%3A00'&STOP_TIME='2026-02-12%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-02-11T00:00:00Z",
+     "azimuth_deg": 252.117031,
+     "elevation_deg": 0.674651
+    },
+    {
+     "utc": "2026-02-11T01:00:00Z",
+     "azimuth_deg": 260.581962,
+     "elevation_deg": -11.19163
+    },
+    {
+     "utc": "2026-02-11T02:00:00Z",
+     "azimuth_deg": 268.966697,
+     "elevation_deg": -23.350414
+    },
+    {
+     "utc": "2026-02-11T03:00:00Z",
+     "azimuth_deg": 278.128114,
+     "elevation_deg": -35.536324
+    },
+    {
+     "utc": "2026-02-11T04:00:00Z",
+     "azimuth_deg": 289.445667,
+     "elevation_deg": -47.398415
+    },
+    {
+     "utc": "2026-02-11T05:00:00Z",
+     "azimuth_deg": 305.668654,
+     "elevation_deg": -58.251527
+    },
+    {
+     "utc": "2026-02-11T06:00:00Z",
+     "azimuth_deg": 332.084677,
+     "elevation_deg": -66.388292
+    },
+    {
+     "utc": "2026-02-11T07:00:00Z",
+     "azimuth_deg": 10.177374,
+     "elevation_deg": -68.328439
+    },
+    {
+     "utc": "2026-02-11T08:00:00Z",
+     "azimuth_deg": 43.126535,
+     "elevation_deg": -62.693825
+    },
+    {
+     "utc": "2026-02-11T09:00:00Z",
+     "azimuth_deg": 63.468971,
+     "elevation_deg": -52.825345
+    },
+    {
+     "utc": "2026-02-11T10:00:00Z",
+     "azimuth_deg": 76.668168,
+     "elevation_deg": -41.318366
+    },
+    {
+     "utc": "2026-02-11T11:00:00Z",
+     "azimuth_deg": 86.633422,
+     "elevation_deg": -29.221939
+    },
+    {
+     "utc": "2026-02-11T12:00:00Z",
+     "azimuth_deg": 95.254546,
+     "elevation_deg": -16.999439
+    },
+    {
+     "utc": "2026-02-11T13:00:00Z",
+     "azimuth_deg": 103.574131,
+     "elevation_deg": -4.938211
+    },
+    {
+     "utc": "2026-02-11T14:00:00Z",
+     "azimuth_deg": 112.341196,
+     "elevation_deg": 6.695986
+    },
+    {
+     "utc": "2026-02-11T15:00:00Z",
+     "azimuth_deg": 122.260109,
+     "elevation_deg": 17.570562
+    },
+    {
+     "utc": "2026-02-11T16:00:00Z",
+     "azimuth_deg": 134.093004,
+     "elevation_deg": 27.202343
+    },
+    {
+     "utc": "2026-02-11T17:00:00Z",
+     "azimuth_deg": 148.569348,
+     "elevation_deg": 34.874927
+    },
+    {
+     "utc": "2026-02-11T18:00:00Z",
+     "azimuth_deg": 165.894075,
+     "elevation_deg": 39.644863
+    },
+    {
+     "utc": "2026-02-11T19:00:00Z",
+     "azimuth_deg": 184.937171,
+     "elevation_deg": 40.642931
+    },
+    {
+     "utc": "2026-02-11T20:00:00Z",
+     "azimuth_deg": 203.352969,
+     "elevation_deg": 37.649511
+    },
+    {
+     "utc": "2026-02-11T21:00:00Z",
+     "azimuth_deg": 219.276924,
+     "elevation_deg": 31.28205
+    },
+    {
+     "utc": "2026-02-11T22:00:00Z",
+     "azimuth_deg": 232.34368,
+     "elevation_deg": 22.510575
+    },
+    {
+     "utc": "2026-02-11T23:00:00Z",
+     "azimuth_deg": 243.119147,
+     "elevation_deg": 12.177352
+    },
+    {
+     "utc": "2026-02-12T00:00:00Z",
+     "azimuth_deg": 252.381293,
+     "elevation_deg": 0.872517
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-02-11&coords=35.388889,-97.600556&tz=0",
+   "events": [
+    {
+     "phen": "Set",
+     "time": "00:08"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "00:34"
+    },
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "12:55"
+    },
+    {
+     "phen": "Rise",
+     "time": "13:21"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "18:45"
+    }
+   ]
+  },
+  {
+   "site": "Singapore",
+   "latitude_deg": 1.368056,
+   "longitude_deg": 103.9825,
+   "date": "2026-02-11",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='103.982500,1.368056,0'&START_TIME='2026-02-11%2000%3A00'&STOP_TIME='2026-02-12%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-02-11T00:00:00Z",
+     "azimuth_deg": 104.551801,
+     "elevation_deg": 9.778289
+    },
+    {
+     "utc": "2026-02-11T01:00:00Z",
+     "azimuth_deg": 106.118273,
+     "elevation_deg": 24.248169
+    },
+    {
+     "utc": "2026-02-11T02:00:00Z",
+     "azimuth_deg": 109.260211,
+     "elevation_deg": 38.549333
+    },
+    {
+     "utc": "2026-02-11T03:00:00Z",
+     "azimuth_deg": 115.440771,
+     "elevation_deg": 52.452139
+    },
+    {
+     "utc": "2026-02-11T04:00:00Z",
+     "azimuth_deg": 129.136008,
+     "elevation_deg": 65.242619
+    },
+    {
+     "utc": "2026-02-11T05:00:00Z",
+     "azimuth_deg": 163.7877,
+     "elevation_deg": 73.958171
+    },
+    {
+     "utc": "2026-02-11T06:00:00Z",
+     "azimuth_deg": 213.580129,
+     "elevation_deg": 71.466741
+    },
+    {
+     "utc": "2026-02-11T07:00:00Z",
+     "azimuth_deg": 237.777033,
+     "elevation_deg": 60.481854
+    },
+    {
+     "utc": "2026-02-11T08:00:00Z",
+     "azimuth_deg": 247.618877,
+     "elevation_deg": 47.100334
+    },
+    {
+     "utc": "2026-02-11T09:00:00Z",
+     "azimuth_deg": 252.338014,
+     "elevation_deg": 32.994413
+    },
+    {
+     "utc": "2026-02-11T10:00:00Z",
+     "azimuth_deg": 254.777373,
+     "elevation_deg": 18.604832
+    },
+    {
+     "utc": "2026-02-11T11:00:00Z",
+     "azimuth_deg": 255.917509,
+     "elevation_deg": 4.092109
+    },
+    {
+     "utc": "2026-02-11T12:00:00Z",
+     "azimuth_deg": 256.088718,
+     "elevation_deg": -10.463065
+    },
+    {
+     "utc": "2026-02-11T13:00:00Z",
+     "azimuth_deg": 255.270844,
+     "elevation_deg": -24.999243
+    },
+    {
+     "utc": "2026-02-11T14:00:00Z",
+     "azimuth_deg": 253.05343,
+     "elevation_deg": -39.436905
+    },
+    {
+     "utc": "2026-02-11T15:00:00Z",
+     "azimuth_deg": 248.148827,
+     "elevation_deg": -53.607789
+    },
+    {
+     "utc": "2026-02-11T16:00:00Z",
+     "azimuth_deg": 236.169272,
+     "elevation_deg": -66.966059
+    },
+    {
+     "utc": "2026-02-11T17:00:00Z",
+     "azimuth_deg": 199.638109,
+     "elevation_deg": -76.72055
+    },
+    {
+     "utc": "2026-02-11T18:00:00Z",
+     "azimuth_deg": 140.892484,
+     "elevation_deg": -73.805513
+    },
+    {
+     "utc": "2026-02-11T19:00:00Z",
+     "azimuth_deg": 117.599765,
+     "elevation_deg": -61.924036
+    },
+    {
+     "utc": "2026-02-11T20:00:00Z",
+     "azimuth_deg": 109.342934,
+     "elevation_deg": -48.122969
+    },
+    {
+     "utc": "2026-02-11T21:00:00Z",
+     "azimuth_deg": 105.737791,
+     "elevation_deg": -33.811566
+    },
+    {
+     "utc": "2026-02-11T22:00:00Z",
+     "azimuth_deg": 104.138736,
+     "elevation_deg": -19.316669
+    },
+    {
+     "utc": "2026-02-11T23:00:00Z",
+     "azimuth_deg": 103.710916,
+     "elevation_deg": -4.756992
+    },
+    {
+     "utc": "2026-02-12T00:00:00Z",
+     "azimuth_deg": 104.217602,
+     "elevation_deg": 9.800939
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-02-11&coords=1.368056,103.982500&tz=0",
+   "events": [
+    {
+     "phen": "Upper Transit",
+     "time": "05:18"
+    },
+    {
+     "phen": "Set",
+     "time": "11:20"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "11:42"
+    },
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "22:55"
+    },
+    {
+     "phen": "Rise",
+     "time": "23:16"
+    }
+   ]
+  },
+  {
+   "site": "Vostok",
+   "latitude_deg": -78.5,
+   "longitude_deg": 106.9,
+   "date": "2026-02-11",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='106.900000,-78.500000,0'&START_TIME='2026-02-11%2000%3A00'&STOP_TIME='2026-02-12%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-02-11T00:00:00Z",
+     "azimuth_deg": 79.727669,
+     "elevation_deg": 16.452518
+    },
+    {
+     "utc": "2026-02-11T01:00:00Z",
+     "azimuth_deg": 64.729217,
+     "elevation_deg": 19.279207
+    },
+    {
+     "utc": "2026-02-11T02:00:00Z",
+     "azimuth_deg": 49.417475,
+     "elevation_deg": 21.76922
+    },
+    {
+     "utc": "2026-02-11T03:00:00Z",
+     "azimuth_deg": 33.777644,
+     "elevation_deg": 23.735943
+    },
+    {
+     "utc": "2026-02-11T04:00:00Z",
+     "azimuth_deg": 17.857119,
+     "elevation_deg": 25.021442
+    },
+    {
+     "utc": "2026-02-11T05:00:00Z",
+     "azimuth_deg": 1.766781,
+     "elevation_deg": 25.516131
+    },
+    {
+     "utc": "2026-02-11T06:00:00Z",
+     "azimuth_deg": 345.660281,
+     "elevation_deg": 25.175753
+    },
+    {
+     "utc": "2026-02-11T07:00:00Z",
+     "azimuth_deg": 329.695591,
+     "elevation_deg": 24.029042
+    },
+    {
+     "utc": "2026-02-11T08:00:00Z",
+     "azimuth_deg": 313.994609,
+     "elevation_deg": 22.172618
+    },
+    {
+     "utc": "2026-02-11T09:00:00Z",
+     "azimuth_deg": 298.618019,
+     "elevation_deg": 19.75546
+    },
+    {
+     "utc": "2026-02-11T10:00:00Z",
+     "azimuth_deg": 283.562337,
+     "elevation_deg": 16.959286
+    },
+    {
+     "utc": "2026-02-11T11:00:00Z",
+     "azimuth_deg": 268.774298,
+     "elevation_deg": 13.980725
+    },
+    {
+     "utc": "2026-02-11T12:00:00Z",
+     "azimuth_deg": 254.172989,
+     "elevation_deg": 11.017848
+    },
+    {
+     "utc": "2026-02-11T13:00:00Z",
+     "azimuth_deg": 239.67203,
+     "elevation_deg": 8.260546
+    },
+    {
+     "utc": "2026-02-11T14:00:00Z",
+     "azimuth_deg": 225.197738,
+     "elevation_deg": 5.882769
+    },
+    {
+     "utc": "2026-02-11T15:00:00Z",
+     "azimuth_deg": 210.701439,
+     "elevation_deg": 4.034799
+    },
+    {
+     "utc": "2026-02-11T16:00:00Z",
+     "azimuth_deg": 196.164722,
+     "elevation_deg": 2.834825
+    },
+    {
+     "utc": "2026-02-11T17:00:00Z",
+     "azimuth_deg": 181.596764,
+     "elevation_deg": 2.360532
+    },
+    {
+     "utc": "2026-02-11T18:00:00Z",
+     "azimuth_deg": 167.024053,
+     "elevation_deg": 2.642469
+    },
+    {
+     "utc": "2026-02-11T19:00:00Z",
+     "azimuth_deg": 152.475064,
+     "elevation_deg": 3.661166
+    },
+    {
+     "utc": "2026-02-11T20:00:00Z",
+     "azimuth_deg": 137.964357,
+     "elevation_deg": 5.348933
+    },
+    {
+     "utc": "2026-02-11T21:00:00Z",
+     "azimuth_deg": 123.480824,
+     "elevation_deg": 7.59576
+    },
+    {
+     "utc": "2026-02-11T22:00:00Z",
+     "azimuth_deg": 108.983171,
+     "elevation_deg": 10.257502
+    },
+    {
+     "utc": "2026-02-11T23:00:00Z",
+     "azimuth_deg": 94.403444,
+     "elevation_deg": 13.16445
+    },
+    {
+     "utc": "2026-02-12T00:00:00Z",
+     "azimuth_deg": 79.657879,
+     "elevation_deg": 16.129274
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-02-11&coords=-78.500000,106.900000&tz=0",
+   "events": [
+    {
+     "phen": "Object continuously above the Horizon",
+     "time": null
+    },
+    {
+     "phen": "Object continuously above the Twilight Limit",
+     "time": null
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "05:07"
+    },
+    {
+     "phen": "Lower Transit",
+     "time": "17:07"
+    }
+   ]
+  },
+  {
+   "site": "Yakutsk",
+   "latitude_deg": 62.016667,
+   "longitude_deg": 129.716667,
+   "date": "2026-02-11",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='129.716667,62.016667,0'&START_TIME='2026-02-11%2000%3A00'&STOP_TIME='2026-02-12%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-02-11T00:00:00Z",
+     "azimuth_deg": 128.365307,
+     "elevation_deg": 3.070059
+    },
+    {
+     "utc": "2026-02-11T01:00:00Z",
+     "azimuth_deg": 142.108881,
+     "elevation_deg": 8.031196
+    },
+    {
+     "utc": "2026-02-11T02:00:00Z",
+     "azimuth_deg": 156.416215,
+     "elevation_deg": 11.637214
+    },
+    {
+     "utc": "2026-02-11T03:00:00Z",
+     "azimuth_deg": 171.189891,
+     "elevation_deg": 13.612116
+    },
+    {
+     "utc": "2026-02-11T04:00:00Z",
+     "azimuth_deg": 186.166587,
+     "elevation_deg": 13.788049
+    },
+    {
+     "utc": "2026-02-11T05:00:00Z",
+     "azimuth_deg": 201.005398,
+     "elevation_deg": 12.149941
+    },
+    {
+     "utc": "2026-02-11T06:00:00Z",
+     "azimuth_deg": 215.419549,
+     "elevation_deg": 8.84004
+    },
+    {
+     "utc": "2026-02-11T07:00:00Z",
+     "azimuth_deg": 229.277344,
+     "elevation_deg": 4.119068
+    },
+    {
+     "utc": "2026-02-11T08:00:00Z",
+     "azimuth_deg": 242.629368,
+     "elevation_deg": -1.68937
+    },
+    {
+     "utc": "2026-02-11T09:00:00Z",
+     "azimuth_deg": 255.681214,
+     "elevation_deg": -8.241023
+    },
+    {
+     "utc": "2026-02-11T10:00:00Z",
+     "azimuth_deg": 268.75343,
+     "elevation_deg": -15.186901
+    },
+    {
+     "utc": "2026-02-11T11:00:00Z",
+     "azimuth_deg": 282.251149,
+     "elevation_deg": -22.165007
+    },
+    {
+     "utc": "2026-02-11T12:00:00Z",
+     "azimuth_deg": 296.635789,
+     "elevation_deg": -28.7759
+    },
+    {
+     "utc": "2026-02-11T13:00:00Z",
+     "azimuth_deg": 312.36136,
+     "elevation_deg": -34.554337
+    },
+    {
+     "utc": "2026-02-11T14:00:00Z",
+     "azimuth_deg": 329.713952,
+     "elevation_deg": -38.963072
+    },
+    {
+     "utc": "2026-02-11T15:00:00Z",
+     "azimuth_deg": 348.535696,
+     "elevation_deg": -41.457445
+    },
+    {
+     "utc": "2026-02-11T16:00:00Z",
+     "azimuth_deg": 8.03183,
+     "elevation_deg": -41.654511
+    },
+    {
+     "utc": "2026-02-11T17:00:00Z",
+     "azimuth_deg": 27.038137,
+     "elevation_deg": -39.520003
+    },
+    {
+     "utc": "2026-02-11T18:00:00Z",
+     "azimuth_deg": 44.662822,
+     "elevation_deg": -35.387568
+    },
+    {
+     "utc": "2026-02-11T19:00:00Z",
+     "azimuth_deg": 60.646074,
+     "elevation_deg": -29.787913
+    },
+    {
+     "utc": "2026-02-11T20:00:00Z",
+     "azimuth_deg": 75.220634,
+     "elevation_deg": -23.265959
+    },
+    {
+     "utc": "2026-02-11T21:00:00Z",
+     "azimuth_deg": 88.827464,
+     "elevation_deg": -16.299087
+    },
+    {
+     "utc": "2026-02-11T22:00:00Z",
+     "azimuth_deg": 101.933887,
+     "elevation_deg": -9.295319
+    },
+    {
+     "utc": "2026-02-11T23:00:00Z",
+     "azimuth_deg": 114.958408,
+     "elevation_deg": -2.620439
+    },
+    {
+     "utc": "2026-02-12T00:00:00Z",
+     "azimuth_deg": 128.240137,
+     "elevation_deg": 3.375598
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-02-11&coords=62.016667,129.716667&tz=0",
+   "events": [
+    {
+     "phen": "Upper Transit",
+     "time": "03:35"
+    },
+    {
+     "phen": "Set",
+     "time": "07:52"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "08:40"
+    },
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "22:29"
+    },
+    {
+     "phen": "Rise",
+     "time": "23:17"
+    }
+   ]
+  },
+  {
+   "site": "Athens",
+   "latitude_deg": 37.9,
+   "longitude_deg": 23.75,
+   "date": "2026-06-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='23.750000,37.900000,0'&START_TIME='2026-06-21%2000%3A00'&STOP_TIME='2026-06-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-06-21T00:00:00Z",
+     "azimuth_deg": 23.60114,
+     "elevation_deg": -24.867694
+    },
+    {
+     "utc": "2026-06-21T01:00:00Z",
+     "azimuth_deg": 36.961051,
+     "elevation_deg": -18.887065
+    },
+    {
+     "utc": "2026-06-21T02:00:00Z",
+     "azimuth_deg": 48.519541,
+     "elevation_deg": -10.847009
+    },
+    {
+     "utc": "2026-06-21T03:00:00Z",
+     "azimuth_deg": 58.517304,
+     "elevation_deg": -1.329702
+    },
+    {
+     "utc": "2026-06-21T04:00:00Z",
+     "azimuth_deg": 67.391338,
+     "elevation_deg": 9.20702
+    },
+    {
+     "utc": "2026-06-21T05:00:00Z",
+     "azimuth_deg": 75.642035,
+     "elevation_deg": 20.42342
+    },
+    {
+     "utc": "2026-06-21T06:00:00Z",
+     "azimuth_deg": 83.846377,
+     "elevation_deg": 32.05821
+    },
+    {
+     "utc": "2026-06-21T07:00:00Z",
+     "azimuth_deg": 92.823007,
+     "elevation_deg": 43.875254
+    },
+    {
+     "utc": "2026-06-21T08:00:00Z",
+     "azimuth_deg": 104.133063,
+     "elevation_deg": 55.570894
+    },
+    {
+     "utc": "2026-06-21T09:00:00Z",
+     "azimuth_deg": 121.738198,
+     "elevation_deg": 66.493105
+    },
+    {
+     "utc": "2026-06-21T10:00:00Z",
+     "azimuth_deg": 156.475811,
+     "elevation_deg": 74.443458
+    },
+    {
+     "utc": "2026-06-21T11:00:00Z",
+     "azimuth_deg": 208.503722,
+     "elevation_deg": 73.889916
+    },
+    {
+     "utc": "2026-06-21T12:00:00Z",
+     "azimuth_deg": 240.679308,
+     "elevation_deg": 65.406568
+    },
+    {
+     "utc": "2026-06-21T13:00:00Z",
+     "azimuth_deg": 257.266503,
+     "elevation_deg": 54.344072
+    },
+    {
+     "utc": "2026-06-21T14:00:00Z",
+     "azimuth_deg": 268.206513,
+     "elevation_deg": 42.614925
+    },
+    {
+     "utc": "2026-06-21T15:00:00Z",
+     "azimuth_deg": 277.046753,
+     "elevation_deg": 30.805169
+    },
+    {
+     "utc": "2026-06-21T16:00:00Z",
+     "azimuth_deg": 285.223678,
+     "elevation_deg": 19.203755
+    },
+    {
+     "utc": "2026-06-21T17:00:00Z",
+     "azimuth_deg": 293.515427,
+     "elevation_deg": 8.046291
+    },
+    {
+     "utc": "2026-06-21T18:00:00Z",
+     "azimuth_deg": 302.486179,
+     "elevation_deg": -2.399839
+    },
+    {
+     "utc": "2026-06-21T19:00:00Z",
+     "azimuth_deg": 312.631277,
+     "elevation_deg": -11.783917
+    },
+    {
+     "utc": "2026-06-21T20:00:00Z",
+     "azimuth_deg": 324.37599,
+     "elevation_deg": -19.634136
+    },
+    {
+     "utc": "2026-06-21T21:00:00Z",
+     "azimuth_deg": 337.92561,
+     "elevation_deg": -25.357811
+    },
+    {
+     "utc": "2026-06-21T22:00:00Z",
+     "azimuth_deg": 352.98641,
+     "elevation_deg": -28.340358
+    },
+    {
+     "utc": "2026-06-21T23:00:00Z",
+     "azimuth_deg": 8.610937,
+     "elevation_deg": -28.174913
+    },
+    {
+     "utc": "2026-06-22T00:00:00Z",
+     "azimuth_deg": 23.549718,
+     "elevation_deg": -24.885916
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-06-21&coords=37.900000,23.750000&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "02:32"
+    },
+    {
+     "phen": "Rise",
+     "time": "03:03"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "10:27"
+    },
+    {
+     "phen": "Set",
+     "time": "17:51"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "18:22"
+    }
+   ]
+  },
+  {
+   "site": "Cairo",
+   "latitude_deg": 30.133333,
+   "longitude_deg": 31.4,
+   "date": "2026-06-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='31.400000,30.133333,0'&START_TIME='2026-06-21%2000%3A00'&STOP_TIME='2026-06-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-06-21T00:00:00Z",
+     "azimuth_deg": 32.579131,
+     "elevation_deg": -28.732014
+    },
+    {
+     "utc": "2026-06-21T01:00:00Z",
+     "azimuth_deg": 44.807131,
+     "elevation_deg": -20.601381
+    },
+    {
+     "utc": "2026-06-21T02:00:00Z",
+     "azimuth_deg": 54.72278,
+     "elevation_deg": -10.686895
+    },
+    {
+     "utc": "2026-06-21T03:00:00Z",
+     "azimuth_deg": 62.889853,
+     "elevation_deg": 0.413501
+    },
+    {
+     "utc": "2026-06-21T04:00:00Z",
+     "azimuth_deg": 69.870013,
+     "elevation_deg": 12.297498
+    },
+    {
+     "utc": "2026-06-21T05:00:00Z",
+     "azimuth_deg": 76.158889,
+     "elevation_deg": 24.699069
+    },
+    {
+     "utc": "2026-06-21T06:00:00Z",
+     "azimuth_deg": 82.251255,
+     "elevation_deg": 37.434455
+    },
+    {
+     "utc": "2026-06-21T07:00:00Z",
+     "azimuth_deg": 88.839716,
+     "elevation_deg": 50.358011
+    },
+    {
+     "utc": "2026-06-21T08:00:00Z",
+     "azimuth_deg": 97.502799,
+     "elevation_deg": 63.300917
+    },
+    {
+     "utc": "2026-06-21T09:00:00Z",
+     "azimuth_deg": 114.78215,
+     "elevation_deg": 75.800582
+    },
+    {
+     "utc": "2026-06-21T10:00:00Z",
+     "azimuth_deg": 187.439563,
+     "elevation_deg": 83.25089
+    },
+    {
+     "utc": "2026-06-21T11:00:00Z",
+     "azimuth_deg": 248.586365,
+     "elevation_deg": 74.288241
+    },
+    {
+     "utc": "2026-06-21T12:00:00Z",
+     "azimuth_deg": 263.827006,
+     "elevation_deg": 61.668825
+    },
+    {
+     "utc": "2026-06-21T13:00:00Z",
+     "azimuth_deg": 272.060198,
+     "elevation_deg": 48.714861
+    },
+    {
+     "utc": "2026-06-21T14:00:00Z",
+     "azimuth_deg": 278.52983,
+     "elevation_deg": 35.807176
+    },
+    {
+     "utc": "2026-06-21T15:00:00Z",
+     "azimuth_deg": 284.616101,
+     "elevation_deg": 23.105611
+    },
+    {
+     "utc": "2026-06-21T16:00:00Z",
+     "azimuth_deg": 290.96636,
+     "elevation_deg": 10.758138
+    },
+    {
+     "utc": "2026-06-21T17:00:00Z",
+     "azimuth_deg": 298.068388,
+     "elevation_deg": -1.043594
+    },
+    {
+     "utc": "2026-06-21T18:00:00Z",
+     "azimuth_deg": 306.424595,
+     "elevation_deg": -12.019558
+    },
+    {
+     "utc": "2026-06-21T19:00:00Z",
+     "azimuth_deg": 316.604212,
+     "elevation_deg": -21.745734
+    },
+    {
+     "utc": "2026-06-21T20:00:00Z",
+     "azimuth_deg": 329.155457,
+     "elevation_deg": -29.59654
+    },
+    {
+     "utc": "2026-06-21T21:00:00Z",
+     "azimuth_deg": 344.24301,
+     "elevation_deg": -34.753233
+    },
+    {
+     "utc": "2026-06-21T22:00:00Z",
+     "azimuth_deg": 1.052635,
+     "elevation_deg": -36.424452
+    },
+    {
+     "utc": "2026-06-21T23:00:00Z",
+     "azimuth_deg": 17.735869,
+     "elevation_deg": -34.293434
+    },
+    {
+     "utc": "2026-06-22T00:00:00Z",
+     "azimuth_deg": 32.530528,
+     "elevation_deg": -28.758329
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-06-21&coords=30.133333,31.400000&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "02:26"
+    },
+    {
+     "phen": "Rise",
+     "time": "02:54"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "09:56"
+    },
+    {
+     "phen": "Set",
+     "time": "16:59"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "17:26"
+    }
+   ]
+  },
+  {
+   "site": "Darwin",
+   "latitude_deg": -12.423889,
+   "longitude_deg": 130.8925,
+   "date": "2026-06-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='130.892500,-12.423889,0'&START_TIME='2026-06-21%2000%3A00'&STOP_TIME='2026-06-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-06-21T00:00:00Z",
+     "azimuth_deg": 53.49858,
+     "elevation_deg": 29.728905
+    },
+    {
+     "utc": "2026-06-21T01:00:00Z",
+     "azimuth_deg": 43.348767,
+     "elevation_deg": 40.730433
+    },
+    {
+     "utc": "2026-06-21T02:00:00Z",
+     "azimuth_deg": 28.109427,
+     "elevation_deg": 49.360195
+    },
+    {
+     "utc": "2026-06-21T03:00:00Z",
+     "azimuth_deg": 7.076312,
+     "elevation_deg": 53.862713
+    },
+    {
+     "utc": "2026-06-21T04:00:00Z",
+     "azimuth_deg": 344.048361,
+     "elevation_deg": 52.706128
+    },
+    {
+     "utc": "2026-06-21T05:00:00Z",
+     "azimuth_deg": 325.167284,
+     "elevation_deg": 46.33901
+    },
+    {
+     "utc": "2026-06-21T06:00:00Z",
+     "azimuth_deg": 312.140929,
+     "elevation_deg": 36.599408
+    },
+    {
+     "utc": "2026-06-21T07:00:00Z",
+     "azimuth_deg": 303.511625,
+     "elevation_deg": 24.995351
+    },
+    {
+     "utc": "2026-06-21T08:00:00Z",
+     "azimuth_deg": 297.730476,
+     "elevation_deg": 12.371846
+    },
+    {
+     "utc": "2026-06-21T09:00:00Z",
+     "azimuth_deg": 293.838458,
+     "elevation_deg": -0.828512
+    },
+    {
+     "utc": "2026-06-21T10:00:00Z",
+     "azimuth_deg": 291.348128,
+     "elevation_deg": -14.360267
+    },
+    {
+     "utc": "2026-06-21T11:00:00Z",
+     "azimuth_deg": 290.127429,
+     "elevation_deg": -28.067285
+    },
+    {
+     "utc": "2026-06-21T12:00:00Z",
+     "azimuth_deg": 290.451018,
+     "elevation_deg": -41.818486
+    },
+    {
+     "utc": "2026-06-21T13:00:00Z",
+     "azimuth_deg": 293.459373,
+     "elevation_deg": -55.430964
+    },
+    {
+     "utc": "2026-06-21T14:00:00Z",
+     "azimuth_deg": 303.379332,
+     "elevation_deg": -68.410944
+    },
+    {
+     "utc": "2026-06-21T15:00:00Z",
+     "azimuth_deg": 339.129613,
+     "elevation_deg": -78.163323
+    },
+    {
+     "utc": "2026-06-21T16:00:00Z",
+     "azimuth_deg": 40.52285,
+     "elevation_deg": -75.190625
+    },
+    {
+     "utc": "2026-06-21T17:00:00Z",
+     "azimuth_deg": 61.920354,
+     "elevation_deg": -63.482355
+    },
+    {
+     "utc": "2026-06-21T18:00:00Z",
+     "azimuth_deg": 68.183156,
+     "elevation_deg": -50.146485
+    },
+    {
+     "utc": "2026-06-21T19:00:00Z",
+     "azimuth_deg": 69.902826,
+     "elevation_deg": -36.448852
+    },
+    {
+     "utc": "2026-06-21T20:00:00Z",
+     "azimuth_deg": 69.553802,
+     "elevation_deg": -22.698354
+    },
+    {
+     "utc": "2026-06-21T21:00:00Z",
+     "azimuth_deg": 67.830708,
+     "elevation_deg": -9.044032
+    },
+    {
+     "utc": "2026-06-21T22:00:00Z",
+     "azimuth_deg": 64.82703,
+     "elevation_deg": 4.380191
+    },
+    {
+     "utc": "2026-06-21T23:00:00Z",
+     "azimuth_deg": 60.27722,
+     "elevation_deg": 17.392223
+    },
+    {
+     "utc": "2026-06-22T00:00:00Z",
+     "azimuth_deg": 53.529454,
+     "elevation_deg": 29.686603
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-06-21&coords=-12.423889,130.892500&tz=0",
+   "events": [
+    {
+     "phen": "Upper Transit",
+     "time": "03:18"
+    },
+    {
+     "phen": "Set",
+     "time": "09:00"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "09:23"
+    },
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "21:13"
+    },
+    {
+     "phen": "Rise",
+     "time": "21:37"
+    }
+   ]
+  },
+  {
+   "site": "Denver",
+   "latitude_deg": 39.832778,
+   "longitude_deg": -104.6575,
+   "date": "2026-06-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='-104.657500,39.832778,0'&START_TIME='2026-06-21%2000%3A00'&STOP_TIME='2026-06-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-06-21T00:00:00Z",
+     "azimuth_deg": 279.767038,
+     "elevation_deg": 25.982805
+    },
+    {
+     "utc": "2026-06-21T01:00:00Z",
+     "azimuth_deg": 288.362904,
+     "elevation_deg": 14.821411
+    },
+    {
+     "utc": "2026-06-21T02:00:00Z",
+     "azimuth_deg": 297.25194,
+     "elevation_deg": 4.211757
+    },
+    {
+     "utc": "2026-06-21T03:00:00Z",
+     "azimuth_deg": 306.962146,
+     "elevation_deg": -5.541537
+    },
+    {
+     "utc": "2026-06-21T04:00:00Z",
+     "azimuth_deg": 317.945723,
+     "elevation_deg": -14.042518
+    },
+    {
+     "utc": "2026-06-21T05:00:00Z",
+     "azimuth_deg": 330.52214,
+     "elevation_deg": -20.783028
+    },
+    {
+     "utc": "2026-06-21T06:00:00Z",
+     "azimuth_deg": 344.688066,
+     "elevation_deg": -25.18167
+    },
+    {
+     "utc": "2026-06-21T07:00:00Z",
+     "azimuth_deg": 359.896879,
+     "elevation_deg": -26.73137
+    },
+    {
+     "utc": "2026-06-21T08:00:00Z",
+     "azimuth_deg": 15.113318,
+     "elevation_deg": -25.222108
+    },
+    {
+     "utc": "2026-06-21T09:00:00Z",
+     "azimuth_deg": 29.298148,
+     "elevation_deg": -20.858658
+    },
+    {
+     "utc": "2026-06-21T10:00:00Z",
+     "azimuth_deg": 41.89684,
+     "elevation_deg": -14.145605
+    },
+    {
+     "utc": "2026-06-21T11:00:00Z",
+     "azimuth_deg": 52.900049,
+     "elevation_deg": -5.664599
+    },
+    {
+     "utc": "2026-06-21T12:00:00Z",
+     "azimuth_deg": 62.624448,
+     "elevation_deg": 4.074772
+    },
+    {
+     "utc": "2026-06-21T13:00:00Z",
+     "azimuth_deg": 71.521135,
+     "elevation_deg": 14.675117
+    },
+    {
+     "utc": "2026-06-21T14:00:00Z",
+     "azimuth_deg": 80.116891,
+     "elevation_deg": 25.830856
+    },
+    {
+     "utc": "2026-06-21T15:00:00Z",
+     "azimuth_deg": 89.089353,
+     "elevation_deg": 37.284064
+    },
+    {
+     "utc": "2026-06-21T16:00:00Z",
+     "azimuth_deg": 99.53894,
+     "elevation_deg": 48.755715
+    },
+    {
+     "utc": "2026-06-21T17:00:00Z",
+     "azimuth_deg": 113.77993,
+     "elevation_deg": 59.788526
+    },
+    {
+     "utc": "2026-06-21T18:00:00Z",
+     "azimuth_deg": 137.5696,
+     "elevation_deg": 69.215677
+    },
+    {
+     "utc": "2026-06-21T19:00:00Z",
+     "azimuth_deg": 179.584538,
+     "elevation_deg": 73.603444
+    },
+    {
+     "utc": "2026-06-21T20:00:00Z",
+     "azimuth_deg": 221.881513,
+     "elevation_deg": 69.347232
+    },
+    {
+     "utc": "2026-06-21T21:00:00Z",
+     "azimuth_deg": 245.918357,
+     "elevation_deg": 59.967637
+    },
+    {
+     "utc": "2026-06-21T22:00:00Z",
+     "azimuth_deg": 260.258812,
+     "elevation_deg": 48.948808
+    },
+    {
+     "utc": "2026-06-21T23:00:00Z",
+     "azimuth_deg": 270.748093,
+     "elevation_deg": 37.479757
+    },
+    {
+     "utc": "2026-06-22T00:00:00Z",
+     "azimuth_deg": 279.734565,
+     "elevation_deg": 26.02351
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-06-21&coords=39.832778,-104.657500&tz=0",
+   "events": [
+    {
+     "phen": "Set",
+     "time": "02:30"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "03:03"
+    },
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "10:58"
+    },
+    {
+     "phen": "Rise",
+     "time": "11:31"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "19:01"
+    }
+   ]
+  },
+  {
+   "site": "London",
+   "latitude_deg": 51.479167,
+   "longitude_deg": -0.450556,
+   "date": "2026-06-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='-0.450556,51.479167,0'&START_TIME='2026-06-21%2000%3A00'&STOP_TIME='2026-06-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-06-21T00:00:00Z",
+     "azimuth_deg": 359.166371,
+     "elevation_deg": -15.081651
+    },
+    {
+     "utc": "2026-06-21T01:00:00Z",
+     "azimuth_deg": 13.340995,
+     "elevation_deg": -14.063434
+    },
+    {
+     "utc": "2026-06-21T02:00:00Z",
+     "azimuth_deg": 27.037188,
+     "elevation_deg": -10.838693
+    },
+    {
+     "utc": "2026-06-21T03:00:00Z",
+     "azimuth_deg": 39.928622,
+     "elevation_deg": -5.686451
+    },
+    {
+     "utc": "2026-06-21T04:00:00Z",
+     "azimuth_deg": 51.952961,
+     "elevation_deg": 1.021331
+    },
+    {
+     "utc": "2026-06-21T05:00:00Z",
+     "azimuth_deg": 63.278214,
+     "elevation_deg": 8.900479
+    },
+    {
+     "utc": "2026-06-21T06:00:00Z",
+     "azimuth_deg": 74.240973,
+     "elevation_deg": 17.594108
+    },
+    {
+     "utc": "2026-06-21T07:00:00Z",
+     "azimuth_deg": 85.324956,
+     "elevation_deg": 26.771413
+    },
+    {
+     "utc": "2026-06-21T08:00:00Z",
+     "azimuth_deg": 97.211292,
+     "elevation_deg": 36.09356
+    },
+    {
+     "utc": "2026-06-21T09:00:00Z",
+     "azimuth_deg": 110.919153,
+     "elevation_deg": 45.14095
+    },
+    {
+     "utc": "2026-06-21T10:00:00Z",
+     "azimuth_deg": 128.007593,
+     "elevation_deg": 53.272603
+    },
+    {
+     "utc": "2026-06-21T11:00:00Z",
+     "azimuth_deg": 150.405745,
+     "elevation_deg": 59.398649
+    },
+    {
+     "utc": "2026-06-21T12:00:00Z",
+     "azimuth_deg": 178.23453,
+     "elevation_deg": 61.948881
+    },
+    {
+     "utc": "2026-06-21T13:00:00Z",
+     "azimuth_deg": 206.478543,
+     "elevation_deg": 59.928357
+    },
+    {
+     "utc": "2026-06-21T14:00:00Z",
+     "azimuth_deg": 229.606484,
+     "elevation_deg": 54.145833
+    },
+    {
+     "utc": "2026-06-21T15:00:00Z",
+     "azimuth_deg": 247.235774,
+     "elevation_deg": 46.186818
+    },
+    {
+     "utc": "2026-06-21T16:00:00Z",
+     "azimuth_deg": 261.256352,
+     "elevation_deg": 37.209335
+    },
+    {
+     "utc": "2026-06-21T17:00:00Z",
+     "azimuth_deg": 273.299557,
+     "elevation_deg": 27.895276
+    },
+    {
+     "utc": "2026-06-21T18:00:00Z",
+     "azimuth_deg": 284.439203,
+     "elevation_deg": 18.681696
+    },
+    {
+     "utc": "2026-06-21T19:00:00Z",
+     "azimuth_deg": 295.387815,
+     "elevation_deg": 9.91234
+    },
+    {
+     "utc": "2026-06-21T20:00:00Z",
+     "azimuth_deg": 306.648633,
+     "elevation_deg": 1.916544
+    },
+    {
+     "utc": "2026-06-21T21:00:00Z",
+     "azimuth_deg": 318.575925,
+     "elevation_deg": -4.952711
+    },
+    {
+     "utc": "2026-06-21T22:00:00Z",
+     "azimuth_deg": 331.360982,
+     "elevation_deg": -10.313335
+    },
+    {
+     "utc": "2026-06-21T23:00:00Z",
+     "azimuth_deg": 344.972475,
+     "elevation_deg": -13.788279
+    },
+    {
+     "utc": "2026-06-22T00:00:00Z",
+     "azimuth_deg": 359.114503,
+     "elevation_deg": -15.082205
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-06-21&coords=51.479167,-0.450556&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "02:57"
+    },
+    {
+     "phen": "Rise",
+     "time": "03:45"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "12:04"
+    },
+    {
+     "phen": "Set",
+     "time": "20:23"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "21:10"
+    }
+   ]
+  },
+  {
+   "site": "Miami",
+   "latitude_deg": 25.790556,
+   "longitude_deg": -80.316389,
+   "date": "2026-06-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='-80.316389,25.790556,0'&START_TIME='2026-06-21%2000%3A00'&STOP_TIME='2026-06-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-06-21T00:00:00Z",
+     "azimuth_deg": 295.004085,
+     "elevation_deg": 2.299744
+    },
+    {
+     "utc": "2026-06-21T01:00:00Z",
+     "azimuth_deg": 301.970664,
+     "elevation_deg": -9.575085
+    },
+    {
+     "utc": "2026-06-21T02:00:00Z",
+     "azimuth_deg": 310.681589,
+     "elevation_deg": -20.468036
+    },
+    {
+     "utc": "2026-06-21T03:00:00Z",
+     "azimuth_deg": 321.83707,
+     "elevation_deg": -29.829295
+    },
+    {
+     "utc": "2026-06-21T04:00:00Z",
+     "azimuth_deg": 336.036237,
+     "elevation_deg": -36.832319
+    },
+    {
+     "utc": "2026-06-21T05:00:00Z",
+     "azimuth_deg": 353.055617,
+     "elevation_deg": -40.459163
+    },
+    {
+     "utc": "2026-06-21T06:00:00Z",
+     "azimuth_deg": 11.085846,
+     "elevation_deg": -39.966749
+    },
+    {
+     "utc": "2026-06-21T07:00:00Z",
+     "azimuth_deg": 27.548868,
+     "elevation_deg": -35.466955
+    },
+    {
+     "utc": "2026-06-21T08:00:00Z",
+     "azimuth_deg": 41.013405,
+     "elevation_deg": -27.827276
+    },
+    {
+     "utc": "2026-06-21T09:00:00Z",
+     "azimuth_deg": 51.535476,
+     "elevation_deg": -18.046705
+    },
+    {
+     "utc": "2026-06-21T10:00:00Z",
+     "azimuth_deg": 59.781814,
+     "elevation_deg": -6.885309
+    },
+    {
+     "utc": "2026-06-21T11:00:00Z",
+     "azimuth_deg": 66.429385,
+     "elevation_deg": 5.162749
+    },
+    {
+     "utc": "2026-06-21T12:00:00Z",
+     "azimuth_deg": 72.008135,
+     "elevation_deg": 17.789024
+    },
+    {
+     "utc": "2026-06-21T13:00:00Z",
+     "azimuth_deg": 76.924481,
+     "elevation_deg": 30.798326
+    },
+    {
+     "utc": "2026-06-21T14:00:00Z",
+     "azimuth_deg": 81.541111,
+     "elevation_deg": 44.061505
+    },
+    {
+     "utc": "2026-06-21T15:00:00Z",
+     "azimuth_deg": 86.343917,
+     "elevation_deg": 57.485273
+    },
+    {
+     "utc": "2026-06-21T16:00:00Z",
+     "azimuth_deg": 92.654055,
+     "elevation_deg": 70.98175
+    },
+    {
+     "utc": "2026-06-21T17:00:00Z",
+     "azimuth_deg": 112.889872,
+     "elevation_deg": 84.241308
+    },
+    {
+     "utc": "2026-06-21T18:00:00Z",
+     "azimuth_deg": 256.26786,
+     "elevation_deg": 81.299656
+    },
+    {
+     "utc": "2026-06-21T19:00:00Z",
+     "azimuth_deg": 269.095257,
+     "elevation_deg": 67.891659
+    },
+    {
+     "utc": "2026-06-21T20:00:00Z",
+     "azimuth_deg": 274.811661,
+     "elevation_deg": 54.402065
+    },
+    {
+     "utc": "2026-06-21T21:00:00Z",
+     "azimuth_deg": 279.509142,
+     "elevation_deg": 41.007681
+    },
+    {
+     "utc": "2026-06-21T22:00:00Z",
+     "azimuth_deg": 284.160227,
+     "elevation_deg": 27.793348
+    },
+    {
+     "utc": "2026-06-21T23:00:00Z",
+     "azimuth_deg": 289.196216,
+     "elevation_deg": 14.858331
+    },
+    {
+     "utc": "2026-06-22T00:00:00Z",
+     "azimuth_deg": 294.980236,
+     "elevation_deg": 2.343797
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-06-21&coords=25.790556,-80.316389&tz=0",
+   "events": [
+    {
+     "phen": "Set",
+     "time": "00:15"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "00:42"
+    },
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "10:05"
+    },
+    {
+     "phen": "Rise",
+     "time": "10:31"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "17:23"
+    }
+   ]
+  },
+  {
+   "site": "Moscow",
+   "latitude_deg": 55.833333,
+   "longitude_deg": 37.616667,
+   "date": "2026-06-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='37.616667,55.833333,0'&START_TIME='2026-06-21%2000%3A00'&STOP_TIME='2026-06-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-06-21T00:00:00Z",
+     "azimuth_deg": 33.809505,
+     "elevation_deg": -4.670282
+    },
+    {
+     "utc": "2026-06-21T01:00:00Z",
+     "azimuth_deg": 46.460877,
+     "elevation_deg": 0.754107
+    },
+    {
+     "utc": "2026-06-21T02:00:00Z",
+     "azimuth_deg": 58.525486,
+     "elevation_deg": 7.427189
+    },
+    {
+     "utc": "2026-06-21T03:00:00Z",
+     "azimuth_deg": 70.23461,
+     "elevation_deg": 15.009769
+    },
+    {
+     "utc": "2026-06-21T04:00:00Z",
+     "azimuth_deg": 81.965886,
+     "elevation_deg": 23.171024
+    },
+    {
+     "utc": "2026-06-21T05:00:00Z",
+     "azimuth_deg": 94.253584,
+     "elevation_deg": 31.572929
+    },
+    {
+     "utc": "2026-06-21T06:00:00Z",
+     "azimuth_deg": 107.844929,
+     "elevation_deg": 39.824554
+    },
+    {
+     "utc": "2026-06-21T07:00:00Z",
+     "azimuth_deg": 123.769947,
+     "elevation_deg": 47.398714
+    },
+    {
+     "utc": "2026-06-21T08:00:00Z",
+     "azimuth_deg": 143.227322,
+     "elevation_deg": 53.513401
+    },
+    {
+     "utc": "2026-06-21T09:00:00Z",
+     "azimuth_deg": 166.696963,
+     "elevation_deg": 57.093031
+    },
+    {
+     "utc": "2026-06-21T10:00:00Z",
+     "azimuth_deg": 192.19134,
+     "elevation_deg": 57.175256
+    },
+    {
+     "utc": "2026-06-21T11:00:00Z",
+     "azimuth_deg": 215.815823,
+     "elevation_deg": 53.733979
+    },
+    {
+     "utc": "2026-06-21T12:00:00Z",
+     "azimuth_deg": 235.452188,
+     "elevation_deg": 47.707052
+    },
+    {
+     "utc": "2026-06-21T13:00:00Z",
+     "azimuth_deg": 251.508485,
+     "elevation_deg": 40.178575
+    },
+    {
+     "utc": "2026-06-21T14:00:00Z",
+     "azimuth_deg": 265.1791,
+     "elevation_deg": 31.944326
+    },
+    {
+     "utc": "2026-06-21T15:00:00Z",
+     "azimuth_deg": 277.506818,
+     "elevation_deg": 23.540127
+    },
+    {
+     "utc": "2026-06-21T16:00:00Z",
+     "azimuth_deg": 289.250132,
+     "elevation_deg": 15.360858
+    },
+    {
+     "utc": "2026-06-21T17:00:00Z",
+     "azimuth_deg": 300.951223,
+     "elevation_deg": 7.745682
+    },
+    {
+     "utc": "2026-06-21T18:00:00Z",
+     "azimuth_deg": 312.99411,
+     "elevation_deg": 1.025203
+    },
+    {
+     "utc": "2026-06-21T19:00:00Z",
+     "azimuth_deg": 325.616914,
+     "elevation_deg": -4.461674
+    },
+    {
+     "utc": "2026-06-21T20:00:00Z",
+     "azimuth_deg": 338.886957,
+     "elevation_deg": -8.381232
+    },
+    {
+     "utc": "2026-06-21T21:00:00Z",
+     "azimuth_deg": 352.671916,
+     "elevation_deg": -10.450044
+    },
+    {
+     "utc": "2026-06-21T22:00:00Z",
+     "azimuth_deg": 6.660114,
+     "elevation_deg": -10.499301
+    },
+    {
+     "utc": "2026-06-21T23:00:00Z",
+     "azimuth_deg": 20.463131,
+     "elevation_deg": -8.524805
+    },
+    {
+     "utc": "2026-06-22T00:00:00Z",
+     "azimuth_deg": 33.762627,
+     "elevation_deg": -4.688326
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-06-21&coords=55.833333,37.616667&tz=0",
+   "events": [
+    {
+     "phen": "Rise",
+     "time": "00:44"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "09:31"
+    },
+    {
+     "phen": "Set",
+     "time": "18:19"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "19:21"
+    },
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "23:42"
+    }
+   ]
+  },
+  {
+   "site": "Mumbai",
+   "latitude_deg": 19.116667,
+   "longitude_deg": 72.85,
+   "date": "2026-06-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='72.850000,19.116667,0'&START_TIME='2026-06-21%2000%3A00'&STOP_TIME='2026-06-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-06-21T00:00:00Z",
+     "azimuth_deg": 61.924064,
+     "elevation_deg": -7.560451
+    },
+    {
+     "utc": "2026-06-21T01:00:00Z",
+     "azimuth_deg": 66.985264,
+     "elevation_deg": 5.233104
+    },
+    {
+     "utc": "2026-06-21T02:00:00Z",
+     "azimuth_deg": 70.847326,
+     "elevation_deg": 18.460431
+    },
+    {
+     "utc": "2026-06-21T03:00:00Z",
+     "azimuth_deg": 73.745069,
+     "elevation_deg": 31.964518
+    },
+    {
+     "utc": "2026-06-21T04:00:00Z",
+     "azimuth_deg": 75.660727,
+     "elevation_deg": 45.638793
+    },
+    {
+     "utc": "2026-06-21T05:00:00Z",
+     "azimuth_deg": 76.06059,
+     "elevation_deg": 59.391191
+    },
+    {
+     "utc": "2026-06-21T06:00:00Z",
+     "azimuth_deg": 72.130045,
+     "elevation_deg": 73.06141
+    },
+    {
+     "utc": "2026-06-21T07:00:00Z",
+     "azimuth_deg": 28.750565,
+     "elevation_deg": 85.049319
+    },
+    {
+     "utc": "2026-06-21T08:00:00Z",
+     "azimuth_deg": 292.679758,
+     "elevation_deg": 77.665498
+    },
+    {
+     "utc": "2026-06-21T09:00:00Z",
+     "azimuth_deg": 284.481986,
+     "elevation_deg": 64.142234
+    },
+    {
+     "utc": "2026-06-21T10:00:00Z",
+     "azimuth_deg": 283.972535,
+     "elevation_deg": 50.390353
+    },
+    {
+     "utc": "2026-06-21T11:00:00Z",
+     "azimuth_deg": 285.470735,
+     "elevation_deg": 36.678091
+    },
+    {
+     "utc": "2026-06-21T12:00:00Z",
+     "azimuth_deg": 288.047095,
+     "elevation_deg": 23.104598
+    },
+    {
+     "utc": "2026-06-21T13:00:00Z",
+     "azimuth_deg": 291.560527,
+     "elevation_deg": 9.767137
+    },
+    {
+     "utc": "2026-06-21T14:00:00Z",
+     "azimuth_deg": 296.166522,
+     "elevation_deg": -3.199014
+    },
+    {
+     "utc": "2026-06-21T15:00:00Z",
+     "azimuth_deg": 302.252011,
+     "elevation_deg": -15.579538
+    },
+    {
+     "utc": "2026-06-21T16:00:00Z",
+     "azimuth_deg": 310.479834,
+     "elevation_deg": -27.011907
+    },
+    {
+     "utc": "2026-06-21T17:00:00Z",
+     "azimuth_deg": 321.820835,
+     "elevation_deg": -36.867092
+    },
+    {
+     "utc": "2026-06-21T18:00:00Z",
+     "azimuth_deg": 337.248954,
+     "elevation_deg": -44.107032
+    },
+    {
+     "utc": "2026-06-21T19:00:00Z",
+     "azimuth_deg": 356.449577,
+     "elevation_deg": -47.370986
+    },
+    {
+     "utc": "2026-06-21T20:00:00Z",
+     "azimuth_deg": 16.375164,
+     "elevation_deg": -45.767332
+    },
+    {
+     "utc": "2026-06-21T21:00:00Z",
+     "azimuth_deg": 33.28462,
+     "elevation_deg": -39.761088
+    },
+    {
+     "utc": "2026-06-21T22:00:00Z",
+     "azimuth_deg": 45.968951,
+     "elevation_deg": -30.678368
+    },
+    {
+     "utc": "2026-06-21T23:00:00Z",
+     "azimuth_deg": 55.161166,
+     "elevation_deg": -19.707375
+    },
+    {
+     "utc": "2026-06-22T00:00:00Z",
+     "azimuth_deg": 61.903934,
+     "elevation_deg": -7.606389
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-06-21&coords=19.116667,72.850000&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "00:07"
+    },
+    {
+     "phen": "Rise",
+     "time": "00:32"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "07:10"
+    },
+    {
+     "phen": "Set",
+     "time": "13:49"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "14:13"
+    }
+   ]
+  },
+  {
+   "site": "Oklahoma City",
+   "latitude_deg": 35.388889,
+   "longitude_deg": -97.600556,
+   "date": "2026-06-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='-97.600556,35.388889,0'&START_TIME='2026-06-21%2000%3A00'&STOP_TIME='2026-06-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-06-21T00:00:00Z",
+     "azimuth_deg": 285.389217,
+     "elevation_deg": 19.558147
+    },
+    {
+     "utc": "2026-06-21T01:00:00Z",
+     "azimuth_deg": 293.115454,
+     "elevation_deg": 8.021025
+    },
+    {
+     "utc": "2026-06-21T02:00:00Z",
+     "azimuth_deg": 301.578924,
+     "elevation_deg": -2.837484
+    },
+    {
+     "utc": "2026-06-21T03:00:00Z",
+     "azimuth_deg": 311.289358,
+     "elevation_deg": -12.678338
+    },
+    {
+     "utc": "2026-06-21T04:00:00Z",
+     "azimuth_deg": 322.724604,
+     "elevation_deg": -21.026955
+    },
+    {
+     "utc": "2026-06-21T05:00:00Z",
+     "azimuth_deg": 336.177004,
+     "elevation_deg": -27.258222
+    },
+    {
+     "utc": "2026-06-21T06:00:00Z",
+     "azimuth_deg": 351.417503,
+     "elevation_deg": -30.68406
+    },
+    {
+     "utc": "2026-06-21T07:00:00Z",
+     "azimuth_deg": 7.433612,
+     "elevation_deg": -30.807223
+    },
+    {
+     "utc": "2026-06-21T08:00:00Z",
+     "azimuth_deg": 22.773358,
+     "elevation_deg": -27.607891
+    },
+    {
+     "utc": "2026-06-21T09:00:00Z",
+     "azimuth_deg": 36.371419,
+     "elevation_deg": -21.556837
+    },
+    {
+     "utc": "2026-06-21T10:00:00Z",
+     "azimuth_deg": 47.946641,
+     "elevation_deg": -13.338744
+    },
+    {
+     "utc": "2026-06-21T11:00:00Z",
+     "azimuth_deg": 57.766598,
+     "elevation_deg": -3.588042
+    },
+    {
+     "utc": "2026-06-21T12:00:00Z",
+     "azimuth_deg": 66.303201,
+     "elevation_deg": 7.209612
+    },
+    {
+     "utc": "2026-06-21T13:00:00Z",
+     "azimuth_deg": 74.065213,
+     "elevation_deg": 18.706778
+    },
+    {
+     "utc": "2026-06-21T14:00:00Z",
+     "azimuth_deg": 81.596052,
+     "elevation_deg": 30.650089
+    },
+    {
+     "utc": "2026-06-21T15:00:00Z",
+     "azimuth_deg": 89.613219,
+     "elevation_deg": 42.82991
+    },
+    {
+     "utc": "2026-06-21T16:00:00Z",
+     "azimuth_deg": 99.442321,
+     "elevation_deg": 55.00797
+    },
+    {
+     "utc": "2026-06-21T17:00:00Z",
+     "azimuth_deg": 114.603128,
+     "elevation_deg": 66.710324
+    },
+    {
+     "utc": "2026-06-21T18:00:00Z",
+     "azimuth_deg": 147.459196,
+     "elevation_deg": 76.147752
+    },
+    {
+     "utc": "2026-06-21T19:00:00Z",
+     "azimuth_deg": 208.577691,
+     "elevation_deg": 76.620162
+    },
+    {
+     "utc": "2026-06-21T20:00:00Z",
+     "azimuth_deg": 243.79138,
+     "elevation_deg": 67.549258
+    },
+    {
+     "utc": "2026-06-21T21:00:00Z",
+     "azimuth_deg": 259.665092,
+     "elevation_deg": 55.922817
+    },
+    {
+     "utc": "2026-06-21T22:00:00Z",
+     "azimuth_deg": 269.726803,
+     "elevation_deg": 43.75843
+    },
+    {
+     "utc": "2026-06-21T23:00:00Z",
+     "azimuth_deg": 277.822152,
+     "elevation_deg": 31.569148
+    },
+    {
+     "utc": "2026-06-22T00:00:00Z",
+     "azimuth_deg": 285.360839,
+     "elevation_deg": 19.600499
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-06-21&coords=35.388889,-97.600556&tz=0",
+   "events": [
+    {
+     "phen": "Set",
+     "time": "01:49"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "02:18"
+    },
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "10:46"
+    },
+    {
+     "phen": "Rise",
+     "time": "11:16"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "18:32"
+    }
+   ]
+  },
+  {
+   "site": "Singapore",
+   "latitude_deg": 1.368056,
+   "longitude_deg": 103.9825,
+   "date": "2026-06-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='103.982500,1.368056,0'&START_TIME='2026-06-21%2000%3A00'&STOP_TIME='2026-06-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-06-21T00:00:00Z",
+     "azimuth_deg": 66.247883,
+     "elevation_deg": 12.970208
+    },
+    {
+     "utc": "2026-06-21T01:00:00Z",
+     "azimuth_deg": 64.339739,
+     "elevation_deg": 26.60754
+    },
+    {
+     "utc": "2026-06-21T02:00:00Z",
+     "azimuth_deg": 60.088749,
+     "elevation_deg": 39.899531
+    },
+    {
+     "utc": "2026-06-21T03:00:00Z",
+     "azimuth_deg": 51.635304,
+     "elevation_deg": 52.368618
+    },
+    {
+     "utc": "2026-06-21T04:00:00Z",
+     "azimuth_deg": 34.605061,
+     "elevation_deg": 62.767496
+    },
+    {
+     "utc": "2026-06-21T05:00:00Z",
+     "azimuth_deg": 3.550182,
+     "elevation_deg": 67.884172
+    },
+    {
+     "utc": "2026-06-21T06:00:00Z",
+     "azimuth_deg": 330.280359,
+     "elevation_deg": 64.318767
+    },
+    {
+     "utc": "2026-06-21T07:00:00Z",
+     "azimuth_deg": 310.802213,
+     "elevation_deg": 54.612833
+    },
+    {
+     "utc": "2026-06-21T08:00:00Z",
+     "azimuth_deg": 301.134618,
+     "elevation_deg": 42.407396
+    },
+    {
+     "utc": "2026-06-21T09:00:00Z",
+     "azimuth_deg": 296.266577,
+     "elevation_deg": 29.224818
+    },
+    {
+     "utc": "2026-06-21T10:00:00Z",
+     "azimuth_deg": 293.983428,
+     "elevation_deg": 15.632255
+    },
+    {
+     "utc": "2026-06-21T11:00:00Z",
+     "azimuth_deg": 293.409296,
+     "elevation_deg": 1.88976
+    },
+    {
+     "utc": "2026-06-21T12:00:00Z",
+     "azimuth_deg": 294.299777,
+     "elevation_deg": -11.835753
+    },
+    {
+     "utc": "2026-06-21T13:00:00Z",
+     "azimuth_deg": 296.851299,
+     "elevation_deg": -25.376741
+    },
+    {
+     "utc": "2026-06-21T14:00:00Z",
+     "azimuth_deg": 301.815131,
+     "elevation_deg": -38.475903
+    },
+    {
+     "utc": "2026-06-21T15:00:00Z",
+     "azimuth_deg": 310.989653,
+     "elevation_deg": -50.603196
+    },
+    {
+     "utc": "2026-06-21T16:00:00Z",
+     "azimuth_deg": 328.129046,
+     "elevation_deg": -60.465829
+    },
+    {
+     "utc": "2026-06-21T17:00:00Z",
+     "azimuth_deg": 356.760498,
+     "elevation_deg": -65.153546
+    },
+    {
+     "utc": "2026-06-21T18:00:00Z",
+     "azimuth_deg": 27.103875,
+     "elevation_deg": -61.927025
+    },
+    {
+     "utc": "2026-06-21T19:00:00Z",
+     "azimuth_deg": 46.413062,
+     "elevation_deg": -52.797747
+    },
+    {
+     "utc": "2026-06-21T20:00:00Z",
+     "azimuth_deg": 56.790174,
+     "elevation_deg": -40.976976
+    },
+    {
+     "utc": "2026-06-21T21:00:00Z",
+     "azimuth_deg": 62.396537,
+     "elevation_deg": -28.013837
+    },
+    {
+     "utc": "2026-06-21T22:00:00Z",
+     "azimuth_deg": 65.342652,
+     "elevation_deg": -14.534804
+    },
+    {
+     "utc": "2026-06-21T23:00:00Z",
+     "azimuth_deg": 66.53214,
+     "elevation_deg": -0.831088
+    },
+    {
+     "utc": "2026-06-22T00:00:00Z",
+     "azimuth_deg": 66.252721,
+     "elevation_deg": 12.920345
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-06-21&coords=1.368056,103.982500&tz=0",
+   "events": [
+    {
+     "phen": "Upper Transit",
+     "time": "05:06"
+    },
+    {
+     "phen": "Set",
+     "time": "11:12"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "11:34"
+    },
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "22:37"
+    },
+    {
+     "phen": "Rise",
+     "time": "23:00"
+    }
+   ]
+  },
+  {
+   "site": "Vostok",
+   "latitude_deg": -78.5,
+   "longitude_deg": 106.9,
+   "date": "2026-06-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='106.900000,-78.500000,0'&START_TIME='2026-06-21%2000%3A00'&STOP_TIME='2026-06-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-06-21T00:00:00Z",
+     "azimuth_deg": 69.198597,
+     "elevation_deg": -19.750921
+    },
+    {
+     "utc": "2026-06-21T01:00:00Z",
+     "azimuth_deg": 54.964013,
+     "elevation_deg": -17.116077
+    },
+    {
+     "utc": "2026-06-21T02:00:00Z",
+     "azimuth_deg": 40.837683,
+     "elevation_deg": -14.903426
+    },
+    {
+     "utc": "2026-06-21T03:00:00Z",
+     "azimuth_deg": 26.758967,
+     "elevation_deg": -13.2445
+    },
+    {
+     "utc": "2026-06-21T04:00:00Z",
+     "azimuth_deg": 12.693705,
+     "elevation_deg": -12.237887
+    },
+    {
+     "utc": "2026-06-21T05:00:00Z",
+     "azimuth_deg": 358.6294,
+     "elevation_deg": -11.943699
+    },
+    {
+     "utc": "2026-06-21T06:00:00Z",
+     "azimuth_deg": 344.565171,
+     "elevation_deg": -12.379574
+    },
+    {
+     "utc": "2026-06-21T07:00:00Z",
+     "azimuth_deg": 330.498838,
+     "elevation_deg": -13.519398
+    },
+    {
+     "utc": "2026-06-21T08:00:00Z",
+     "azimuth_deg": 316.414333,
+     "elevation_deg": -15.295176
+    },
+    {
+     "utc": "2026-06-21T09:00:00Z",
+     "azimuth_deg": 302.272518,
+     "elevation_deg": -17.601445
+    },
+    {
+     "utc": "2026-06-21T10:00:00Z",
+     "azimuth_deg": 288.007573,
+     "elevation_deg": -20.300931
+    },
+    {
+     "utc": "2026-06-21T11:00:00Z",
+     "azimuth_deg": 273.530078,
+     "elevation_deg": -23.230249
+    },
+    {
+     "utc": "2026-06-21T12:00:00Z",
+     "azimuth_deg": 258.737534,
+     "elevation_deg": -26.205251
+    },
+    {
+     "utc": "2026-06-21T13:00:00Z",
+     "azimuth_deg": 243.533094,
+     "elevation_deg": -29.026942
+    },
+    {
+     "utc": "2026-06-21T14:00:00Z",
+     "azimuth_deg": 227.852481,
+     "elevation_deg": -31.490203
+    },
+    {
+     "utc": "2026-06-21T15:00:00Z",
+     "azimuth_deg": 211.695346,
+     "elevation_deg": -33.398177
+    },
+    {
+     "utc": "2026-06-21T16:00:00Z",
+     "azimuth_deg": 195.150074,
+     "elevation_deg": -34.58377
+    },
+    {
+     "utc": "2026-06-21T17:00:00Z",
+     "azimuth_deg": 178.394778,
+     "elevation_deg": -34.935437
+    },
+    {
+     "utc": "2026-06-21T18:00:00Z",
+     "azimuth_deg": 161.662575,
+     "elevation_deg": -34.418816
+    },
+    {
+     "utc": "2026-06-21T19:00:00Z",
+     "azimuth_deg": 145.180314,
+     "elevation_deg": -33.084159
+    },
+    {
+     "utc": "2026-06-21T20:00:00Z",
+     "azimuth_deg": 129.110489,
+     "elevation_deg": -31.055587
+    },
+    {
+     "utc": "2026-06-21T21:00:00Z",
+     "azimuth_deg": 113.523444,
+     "elevation_deg": -28.507835
+    },
+    {
+     "utc": "2026-06-21T22:00:00Z",
+     "azimuth_deg": 98.404251,
+     "elevation_deg": -25.640789
+    },
+    {
+     "utc": "2026-06-21T23:00:00Z",
+     "azimuth_deg": 83.680004,
+     "elevation_deg": -22.659294
+    },
+    {
+     "utc": "2026-06-22T00:00:00Z",
+     "azimuth_deg": 69.250922,
+     "elevation_deg": -19.760053
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-06-21&coords=-78.500000,106.900000&tz=0",
+   "events": [
+    {
+     "phen": "Object continuously below the Horizon",
+     "time": null
+    },
+    {
+     "phen": "Object continuously below the Twilight Limit",
+     "time": null
+    }
+   ]
+  },
+  {
+   "site": "Yakutsk",
+   "latitude_deg": 62.016667,
+   "longitude_deg": 129.716667,
+   "date": "2026-06-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='129.716667,62.016667,0'&START_TIME='2026-06-21%2000%3A00'&STOP_TIME='2026-06-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-06-21T00:00:00Z",
+     "azimuth_deg": 114.688588,
+     "elevation_deg": 38.596461
+    },
+    {
+     "utc": "2026-06-21T01:00:00Z",
+     "azimuth_deg": 131.34429,
+     "elevation_deg": 44.489081
+    },
+    {
+     "utc": "2026-06-21T02:00:00Z",
+     "azimuth_deg": 150.396949,
+     "elevation_deg": 48.929365
+    },
+    {
+     "utc": "2026-06-21T03:00:00Z",
+     "azimuth_deg": 171.608089,
+     "elevation_deg": 51.223265
+    },
+    {
+     "utc": "2026-06-21T04:00:00Z",
+     "azimuth_deg": 193.570447,
+     "elevation_deg": 50.904801
+    },
+    {
+     "utc": "2026-06-21T05:00:00Z",
+     "azimuth_deg": 214.35237,
+     "elevation_deg": 48.044048
+    },
+    {
+     "utc": "2026-06-21T06:00:00Z",
+     "azimuth_deg": 232.819031,
+     "elevation_deg": 43.194883
+    },
+    {
+     "utc": "2026-06-21T07:00:00Z",
+     "azimuth_deg": 248.962979,
+     "elevation_deg": 37.056349
+    },
+    {
+     "utc": "2026-06-21T08:00:00Z",
+     "azimuth_deg": 263.343832,
+     "elevation_deg": 30.237954
+    },
+    {
+     "utc": "2026-06-21T09:00:00Z",
+     "azimuth_deg": 276.606265,
+     "elevation_deg": 23.216343
+    },
+    {
+     "utc": "2026-06-21T10:00:00Z",
+     "azimuth_deg": 289.299901,
+     "elevation_deg": 16.372911
+    },
+    {
+     "utc": "2026-06-21T11:00:00Z",
+     "azimuth_deg": 301.848537,
+     "elevation_deg": 10.037665
+    },
+    {
+     "utc": "2026-06-21T12:00:00Z",
+     "azimuth_deg": 314.554016,
+     "elevation_deg": 4.517112
+    },
+    {
+     "utc": "2026-06-21T13:00:00Z",
+     "azimuth_deg": 327.594078,
+     "elevation_deg": 0.101999
+    },
+    {
+     "utc": "2026-06-21T14:00:00Z",
+     "azimuth_deg": 341.01193,
+     "elevation_deg": -2.945757
+    },
+    {
+     "utc": "2026-06-21T15:00:00Z",
+     "azimuth_deg": 354.715153,
+     "elevation_deg": -4.423811
+    },
+    {
+     "utc": "2026-06-21T16:00:00Z",
+     "azimuth_deg": 8.50723,
+     "elevation_deg": -4.226231
+    },
+    {
+     "utc": "2026-06-21T17:00:00Z",
+     "azimuth_deg": 22.158404,
+     "elevation_deg": -2.367506
+    },
+    {
+     "utc": "2026-06-21T18:00:00Z",
+     "azimuth_deg": 35.491433,
+     "elevation_deg": 1.020933
+    },
+    {
+     "utc": "2026-06-21T19:00:00Z",
+     "azimuth_deg": 48.444313,
+     "elevation_deg": 5.719448
+    },
+    {
+     "utc": "2026-06-21T20:00:00Z",
+     "azimuth_deg": 61.092561,
+     "elevation_deg": 11.457158
+    },
+    {
+     "utc": "2026-06-21T21:00:00Z",
+     "azimuth_deg": 73.643755,
+     "elevation_deg": 17.939213
+    },
+    {
+     "utc": "2026-06-21T22:00:00Z",
+     "azimuth_deg": 86.428006,
+     "elevation_deg": 24.855061
+    },
+    {
+     "utc": "2026-06-21T23:00:00Z",
+     "azimuth_deg": 99.898408,
+     "elevation_deg": 31.865866
+    },
+    {
+     "utc": "2026-06-22T00:00:00Z",
+     "azimuth_deg": 114.6325,
+     "elevation_deg": 38.572246
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-06-21&coords=62.016667,129.716667&tz=0",
+   "events": [
+    {
+     "phen": "Object continuously above the Twilight Limit",
+     "time": null
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "03:23"
+    },
+    {
+     "phen": "Set",
+     "time": "13:16"
+    },
+    {
+     "phen": "Rise",
+     "time": "17:30"
+    }
+   ]
+  },
+  {
+   "site": "Athens",
+   "latitude_deg": 37.9,
+   "longitude_deg": 23.75,
+   "date": "2026-11-03",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='23.750000,37.900000,0'&START_TIME='2026-11-03%2000%3A00'&STOP_TIME='2026-11-04%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-11-03T00:00:00Z",
+     "azimuth_deg": 54.632575,
+     "elevation_deg": -56.388231
+    },
+    {
+     "utc": "2026-11-03T01:00:00Z",
+     "azimuth_deg": 70.661966,
+     "elevation_deg": -45.869904
+    },
+    {
+     "utc": "2026-11-03T02:00:00Z",
+     "azimuth_deg": 82.263543,
+     "elevation_deg": -34.37857
+    },
+    {
+     "utc": "2026-11-03T03:00:00Z",
+     "azimuth_deg": 91.853113,
+     "elevation_deg": -22.578345
+    },
+    {
+     "utc": "2026-11-03T04:00:00Z",
+     "azimuth_deg": 100.721396,
+     "elevation_deg": -10.83322
+    },
+    {
+     "utc": "2026-11-03T05:00:00Z",
+     "azimuth_deg": 109.69946,
+     "elevation_deg": 0.570773
+    },
+    {
+     "utc": "2026-11-03T06:00:00Z",
+     "azimuth_deg": 119.470682,
+     "elevation_deg": 11.320379
+    },
+    {
+     "utc": "2026-11-03T07:00:00Z",
+     "azimuth_deg": 130.703632,
+     "elevation_deg": 20.998453
+    },
+    {
+     "utc": "2026-11-03T08:00:00Z",
+     "azimuth_deg": 144.032086,
+     "elevation_deg": 29.016085
+    },
+    {
+     "utc": "2026-11-03T09:00:00Z",
+     "azimuth_deg": 159.780884,
+     "elevation_deg": 34.596351
+    },
+    {
+     "utc": "2026-11-03T10:00:00Z",
+     "azimuth_deg": 177.416993,
+     "elevation_deg": 36.934997
+    },
+    {
+     "utc": "2026-11-03T11:00:00Z",
+     "azimuth_deg": 195.323824,
+     "elevation_deg": 35.601668
+    },
+    {
+     "utc": "2026-11-03T12:00:00Z",
+     "azimuth_deg": 211.697993,
+     "elevation_deg": 30.849284
+    },
+    {
+     "utc": "2026-11-03T13:00:00Z",
+     "azimuth_deg": 225.686217,
+     "elevation_deg": 23.424353
+    },
+    {
+     "utc": "2026-11-03T14:00:00Z",
+     "azimuth_deg": 237.43369,
+     "elevation_deg": 14.138508
+    },
+    {
+     "utc": "2026-11-03T15:00:00Z",
+     "azimuth_deg": 247.528781,
+     "elevation_deg": 3.635532
+    },
+    {
+     "utc": "2026-11-03T16:00:00Z",
+     "azimuth_deg": 256.638788,
+     "elevation_deg": -7.626484
+    },
+    {
+     "utc": "2026-11-03T17:00:00Z",
+     "azimuth_deg": 265.432356,
+     "elevation_deg": -19.314137
+    },
+    {
+     "utc": "2026-11-03T18:00:00Z",
+     "azimuth_deg": 274.672905,
+     "elevation_deg": -31.144826
+    },
+    {
+     "utc": "2026-11-03T19:00:00Z",
+     "azimuth_deg": 285.468774,
+     "elevation_deg": -42.795807
+    },
+    {
+     "utc": "2026-11-03T20:00:00Z",
+     "azimuth_deg": 299.824037,
+     "elevation_deg": -53.732339
+    },
+    {
+     "utc": "2026-11-03T21:00:00Z",
+     "azimuth_deg": 321.586388,
+     "elevation_deg": -62.772419
+    },
+    {
+     "utc": "2026-11-03T22:00:00Z",
+     "azimuth_deg": 354.646607,
+     "elevation_deg": -67.302294
+    },
+    {
+     "utc": "2026-11-03T23:00:00Z",
+     "azimuth_deg": 30.15676,
+     "elevation_deg": -64.699236
+    },
+    {
+     "utc": "2026-11-04T00:00:00Z",
+     "azimuth_deg": 55.008503,
+     "elevation_deg": -56.620062
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-11-03&coords=37.900000,23.750000&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "04:25"
+    },
+    {
+     "phen": "Rise",
+     "time": "04:52"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "10:09"
+    },
+    {
+     "phen": "Set",
+     "time": "15:24"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "15:52"
+    }
+   ]
+  },
+  {
+   "site": "Cairo",
+   "latitude_deg": 30.133333,
+   "longitude_deg": 31.4,
+   "date": "2026-11-03",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='31.400000,30.133333,0'&START_TIME='2026-11-03%2000%3A00'&STOP_TIME='2026-11-04%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-11-03T00:00:00Z",
+     "azimuth_deg": 73.054578,
+     "elevation_deg": -54.088624
+    },
+    {
+     "utc": "2026-11-03T01:00:00Z",
+     "azimuth_deg": 83.540603,
+     "elevation_deg": -41.394975
+    },
+    {
+     "utc": "2026-11-03T02:00:00Z",
+     "azimuth_deg": 91.509872,
+     "elevation_deg": -28.449552
+    },
+    {
+     "utc": "2026-11-03T03:00:00Z",
+     "azimuth_deg": 98.620719,
+     "elevation_deg": -15.542269
+    },
+    {
+     "utc": "2026-11-03T04:00:00Z",
+     "azimuth_deg": 105.749473,
+     "elevation_deg": -2.874737
+    },
+    {
+     "utc": "2026-11-03T05:00:00Z",
+     "azimuth_deg": 113.570309,
+     "elevation_deg": 9.332001
+    },
+    {
+     "utc": "2026-11-03T06:00:00Z",
+     "azimuth_deg": 122.796884,
+     "elevation_deg": 20.762706
+    },
+    {
+     "utc": "2026-11-03T07:00:00Z",
+     "azimuth_deg": 134.299558,
+     "elevation_deg": 30.914895
+    },
+    {
+     "utc": "2026-11-03T08:00:00Z",
+     "azimuth_deg": 149.012317,
+     "elevation_deg": 38.983361
+    },
+    {
+     "utc": "2026-11-03T09:00:00Z",
+     "azimuth_deg": 167.252869,
+     "elevation_deg": 43.838413
+    },
+    {
+     "utc": "2026-11-03T10:00:00Z",
+     "azimuth_deg": 187.460437,
+     "elevation_deg": 44.429385
+    },
+    {
+     "utc": "2026-11-03T11:00:00Z",
+     "azimuth_deg": 206.455327,
+     "elevation_deg": 40.60178
+    },
+    {
+     "utc": "2026-11-03T12:00:00Z",
+     "azimuth_deg": 222.101619,
+     "elevation_deg": 33.249526
+    },
+    {
+     "utc": "2026-11-03T13:00:00Z",
+     "azimuth_deg": 234.345335,
+     "elevation_deg": 23.545745
+    },
+    {
+     "utc": "2026-11-03T14:00:00Z",
+     "azimuth_deg": 244.05932,
+     "elevation_deg": 12.387498
+    },
+    {
+     "utc": "2026-11-03T15:00:00Z",
+     "azimuth_deg": 252.152774,
+     "elevation_deg": 0.344454
+    },
+    {
+     "utc": "2026-11-03T16:00:00Z",
+     "azimuth_deg": 259.370727,
+     "elevation_deg": -12.230494
+    },
+    {
+     "utc": "2026-11-03T17:00:00Z",
+     "azimuth_deg": 266.375458,
+     "elevation_deg": -25.100588
+    },
+    {
+     "utc": "2026-11-03T18:00:00Z",
+     "azimuth_deg": 273.946813,
+     "elevation_deg": -38.069503
+    },
+    {
+     "utc": "2026-11-03T19:00:00Z",
+     "azimuth_deg": 283.42389,
+     "elevation_deg": -50.893001
+    },
+    {
+     "utc": "2026-11-03T20:00:00Z",
+     "azimuth_deg": 298.063907,
+     "elevation_deg": -63.052262
+    },
+    {
+     "utc": "2026-11-03T21:00:00Z",
+     "azimuth_deg": 327.530689,
+     "elevation_deg": -72.7687
+    },
+    {
+     "utc": "2026-11-03T22:00:00Z",
+     "azimuth_deg": 20.031355,
+     "elevation_deg": -74.308713
+    },
+    {
+     "utc": "2026-11-03T23:00:00Z",
+     "azimuth_deg": 56.29745,
+     "elevation_deg": -66.030867
+    },
+    {
+     "utc": "2026-11-04T00:00:00Z",
+     "azimuth_deg": 73.510143,
+     "elevation_deg": -54.24883
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-11-03&coords=30.133333,31.400000&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "03:45"
+    },
+    {
+     "phen": "Rise",
+     "time": "04:10"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "09:38"
+    },
+    {
+     "phen": "Set",
+     "time": "15:06"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "15:31"
+    }
+   ]
+  },
+  {
+   "site": "Darwin",
+   "latitude_deg": -12.423889,
+   "longitude_deg": 130.8925,
+   "date": "2026-11-03",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='130.892500,-12.423889,0'&START_TIME='2026-11-03%2000%3A00'&STOP_TIME='2026-11-04%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-11-03T00:00:00Z",
+     "azimuth_deg": 98.79867,
+     "elevation_deg": 46.27972
+    },
+    {
+     "utc": "2026-11-03T01:00:00Z",
+     "azimuth_deg": 98.586987,
+     "elevation_deg": 60.765731
+    },
+    {
+     "utc": "2026-11-03T02:00:00Z",
+     "azimuth_deg": 101.839336,
+     "elevation_deg": 75.205375
+    },
+    {
+     "utc": "2026-11-03T03:00:00Z",
+     "azimuth_deg": 180.082758,
+     "elevation_deg": 87.389782
+    },
+    {
+     "utc": "2026-11-03T04:00:00Z",
+     "azimuth_deg": 258.063954,
+     "elevation_deg": 75.19415
+    },
+    {
+     "utc": "2026-11-03T05:00:00Z",
+     "azimuth_deg": 261.306677,
+     "elevation_deg": 60.756957
+    },
+    {
+     "utc": "2026-11-03T06:00:00Z",
+     "azimuth_deg": 261.087836,
+     "elevation_deg": 46.275432
+    },
+    {
+     "utc": "2026-11-03T07:00:00Z",
+     "azimuth_deg": 259.80895,
+     "elevation_deg": 31.827899
+    },
+    {
+     "utc": "2026-11-03T08:00:00Z",
+     "azimuth_deg": 257.858252,
+     "elevation_deg": 17.455859
+    },
+    {
+     "utc": "2026-11-03T09:00:00Z",
+     "azimuth_deg": 255.225364,
+     "elevation_deg": 3.209067
+    },
+    {
+     "utc": "2026-11-03T10:00:00Z",
+     "azimuth_deg": 251.688535,
+     "elevation_deg": -10.834475
+    },
+    {
+     "utc": "2026-11-03T11:00:00Z",
+     "azimuth_deg": 246.765458,
+     "elevation_deg": -24.53556
+    },
+    {
+     "utc": "2026-11-03T12:00:00Z",
+     "azimuth_deg": 239.494829,
+     "elevation_deg": -37.617657
+    },
+    {
+     "utc": "2026-11-03T13:00:00Z",
+     "azimuth_deg": 227.94616,
+     "elevation_deg": -49.470554
+    },
+    {
+     "utc": "2026-11-03T14:00:00Z",
+     "azimuth_deg": 208.694586,
+     "elevation_deg": -58.661625
+    },
+    {
+     "utc": "2026-11-03T15:00:00Z",
+     "azimuth_deg": 179.991641,
+     "elevation_deg": -62.387444
+    },
+    {
+     "utc": "2026-11-03T16:00:00Z",
+     "azimuth_deg": 151.316572,
+     "elevation_deg": -58.635253
+    },
+    {
+     "utc": "2026-11-03T17:00:00Z",
+     "azimuth_deg": 132.105798,
+     "elevation_deg": -49.430607
+    },
+    {
+     "utc": "2026-11-03T18:00:00Z",
+     "azimuth_deg": 120.585812,
+     "elevation_deg": -37.572932
+    },
+    {
+     "utc": "2026-11-03T19:00:00Z",
+     "azimuth_deg": 113.337203,
+     "elevation_deg": -24.490356
+    },
+    {
+     "utc": "2026-11-03T20:00:00Z",
+     "azimuth_deg": 108.435835,
+     "elevation_deg": -10.791228
+    },
+    {
+     "utc": "2026-11-03T21:00:00Z",
+     "azimuth_deg": 104.925207,
+     "elevation_deg": 3.248557
+    },
+    {
+     "utc": "2026-11-03T22:00:00Z",
+     "azimuth_deg": 102.328432,
+     "elevation_deg": 17.489875
+    },
+    {
+     "utc": "2026-11-03T23:00:00Z",
+     "azimuth_deg": 100.432901,
+     "elevation_deg": 31.854403
+    },
+    {
+     "utc": "2026-11-04T00:00:00Z",
+     "azimuth_deg": 99.248567,
+     "elevation_deg": 46.291403
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-11-03&coords=-12.423889,130.892500&tz=0",
+   "events": [
+    {
+     "phen": "Upper Transit",
+     "time": "03:00"
+    },
+    {
+     "phen": "Set",
+     "time": "09:17"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "09:39"
+    },
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "20:21"
+    },
+    {
+     "phen": "Rise",
+     "time": "20:43"
+    }
+   ]
+  },
+  {
+   "site": "Denver",
+   "latitude_deg": 39.832778,
+   "longitude_deg": -104.6575,
+   "date": "2026-11-03",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='-104.657500,39.832778,0'&START_TIME='2026-11-03%2000%3A00'&STOP_TIME='2026-11-04%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-11-03T00:00:00Z",
+     "azimuth_deg": 251.815861,
+     "elevation_deg": -1.719672
+    },
+    {
+     "utc": "2026-11-03T01:00:00Z",
+     "azimuth_deg": 261.099385,
+     "elevation_deg": -12.915418
+    },
+    {
+     "utc": "2026-11-03T02:00:00Z",
+     "azimuth_deg": 270.44176,
+     "elevation_deg": -24.39742
+    },
+    {
+     "utc": "2026-11-03T03:00:00Z",
+     "azimuth_deg": 280.722107,
+     "elevation_deg": -35.856425
+    },
+    {
+     "utc": "2026-11-03T04:00:00Z",
+     "azimuth_deg": 293.325709,
+     "elevation_deg": -46.872572
+    },
+    {
+     "utc": "2026-11-03T05:00:00Z",
+     "azimuth_deg": 310.729246,
+     "elevation_deg": -56.66757
+    },
+    {
+     "utc": "2026-11-03T06:00:00Z",
+     "azimuth_deg": 336.598737,
+     "elevation_deg": -63.579868
+    },
+    {
+     "utc": "2026-11-03T07:00:00Z",
+     "azimuth_deg": 10.200034,
+     "elevation_deg": -64.949559
+    },
+    {
+     "utc": "2026-11-03T08:00:00Z",
+     "azimuth_deg": 40.008648,
+     "elevation_deg": -59.990756
+    },
+    {
+     "utc": "2026-11-03T09:00:00Z",
+     "azimuth_deg": 60.444179,
+     "elevation_deg": -51.107375
+    },
+    {
+     "utc": "2026-11-03T10:00:00Z",
+     "azimuth_deg": 74.633121,
+     "elevation_deg": -40.47065
+    },
+    {
+     "utc": "2026-11-03T11:00:00Z",
+     "azimuth_deg": 85.65947,
+     "elevation_deg": -29.141642
+    },
+    {
+     "utc": "2026-11-03T12:00:00Z",
+     "azimuth_deg": 95.270845,
+     "elevation_deg": -17.644937
+    },
+    {
+     "utc": "2026-11-03T13:00:00Z",
+     "azimuth_deg": 104.501381,
+     "elevation_deg": -6.317598
+    },
+    {
+     "utc": "2026-11-03T14:00:00Z",
+     "azimuth_deg": 114.092647,
+     "elevation_deg": 4.536574
+    },
+    {
+     "utc": "2026-11-03T15:00:00Z",
+     "azimuth_deg": 124.695728,
+     "elevation_deg": 14.559772
+    },
+    {
+     "utc": "2026-11-03T16:00:00Z",
+     "azimuth_deg": 136.930783,
+     "elevation_deg": 23.271865
+    },
+    {
+     "utc": "2026-11-03T17:00:00Z",
+     "azimuth_deg": 151.272854,
+     "elevation_deg": 30.027095
+    },
+    {
+     "utc": "2026-11-03T18:00:00Z",
+     "azimuth_deg": 167.690372,
+     "elevation_deg": 34.066344
+    },
+    {
+     "utc": "2026-11-03T19:00:00Z",
+     "azimuth_deg": 185.232904,
+     "elevation_deg": 34.767504
+    },
+    {
+     "utc": "2026-11-03T20:00:00Z",
+     "azimuth_deg": 202.266286,
+     "elevation_deg": 32.005715
+    },
+    {
+     "utc": "2026-11-03T21:00:00Z",
+     "azimuth_deg": 217.480736,
+     "elevation_deg": 26.241802
+    },
+    {
+     "utc": "2026-11-03T22:00:00Z",
+     "azimuth_deg": 230.509044,
+     "elevation_deg": 18.222057
+    },
+    {
+     "utc": "2026-11-03T23:00:00Z",
+     "azimuth_deg": 241.679784,
+     "elevation_deg": 8.65262
+    },
+    {
+     "utc": "2026-11-04T00:00:00Z",
+     "azimuth_deg": 251.580385,
+     "elevation_deg": -1.923146
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-11-03&coords=39.832778,-104.657500&tz=0",
+   "events": [
+    {
+     "phen": "End Civil Twilight",
+     "time": "00:23"
+    },
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "13:02"
+    },
+    {
+     "phen": "Rise",
+     "time": "13:30"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "18:42"
+    },
+    {
+     "phen": "Set",
+     "time": "23:54"
+    }
+   ]
+  },
+  {
+   "site": "London",
+   "latitude_deg": 51.479167,
+   "longitude_deg": -0.450556,
+   "date": "2026-11-03",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='-0.450556,51.479167,0'&START_TIME='2026-11-03%2000%3A00'&STOP_TIME='2026-11-04%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-11-03T00:00:00Z",
+     "azimuth_deg": 5.937426,
+     "elevation_deg": -53.399034
+    },
+    {
+     "utc": "2026-11-03T01:00:00Z",
+     "azimuth_deg": 29.125008,
+     "elevation_deg": -50.583213
+    },
+    {
+     "utc": "2026-11-03T02:00:00Z",
+     "azimuth_deg": 48.867731,
+     "elevation_deg": -44.704944
+    },
+    {
+     "utc": "2026-11-03T03:00:00Z",
+     "azimuth_deg": 65.03843,
+     "elevation_deg": -36.888299
+    },
+    {
+     "utc": "2026-11-03T04:00:00Z",
+     "azimuth_deg": 78.661551,
+     "elevation_deg": -28.03415
+    },
+    {
+     "utc": "2026-11-03T05:00:00Z",
+     "azimuth_deg": 90.803576,
+     "elevation_deg": -18.757857
+    },
+    {
+     "utc": "2026-11-03T06:00:00Z",
+     "azimuth_deg": 102.305367,
+     "elevation_deg": -9.503019
+    },
+    {
+     "utc": "2026-11-03T07:00:00Z",
+     "azimuth_deg": 113.817923,
+     "elevation_deg": -0.645371
+    },
+    {
+     "utc": "2026-11-03T08:00:00Z",
+     "azimuth_deg": 125.863103,
+     "elevation_deg": 7.437458
+    },
+    {
+     "utc": "2026-11-03T09:00:00Z",
+     "azimuth_deg": 138.841805,
+     "elevation_deg": 14.325122
+    },
+    {
+     "utc": "2026-11-03T10:00:00Z",
+     "azimuth_deg": 152.965955,
+     "elevation_deg": 19.549857
+    },
+    {
+     "utc": "2026-11-03T11:00:00Z",
+     "azimuth_deg": 168.132154,
+     "elevation_deg": 22.650091
+    },
+    {
+     "utc": "2026-11-03T12:00:00Z",
+     "azimuth_deg": 183.847619,
+     "elevation_deg": 23.291083
+    },
+    {
+     "utc": "2026-11-03T13:00:00Z",
+     "azimuth_deg": 199.371554,
+     "elevation_deg": 21.396448
+    },
+    {
+     "utc": "2026-11-03T14:00:00Z",
+     "azimuth_deg": 214.052049,
+     "elevation_deg": 17.183299
+    },
+    {
+     "utc": "2026-11-03T15:00:00Z",
+     "azimuth_deg": 227.588418,
+     "elevation_deg": 11.066979
+    },
+    {
+     "utc": "2026-11-03T16:00:00Z",
+     "azimuth_deg": 240.049883,
+     "elevation_deg": 3.522697
+    },
+    {
+     "utc": "2026-11-03T17:00:00Z",
+     "azimuth_deg": 251.754823,
+     "elevation_deg": -5.003793
+    },
+    {
+     "utc": "2026-11-03T18:00:00Z",
+     "azimuth_deg": 263.166593,
+     "elevation_deg": -14.117942
+    },
+    {
+     "utc": "2026-11-03T19:00:00Z",
+     "azimuth_deg": 274.864907,
+     "elevation_deg": -23.451939
+    },
+    {
+     "utc": "2026-11-03T20:00:00Z",
+     "azimuth_deg": 287.585962,
+     "elevation_deg": -32.610048
+    },
+    {
+     "utc": "2026-11-03T21:00:00Z",
+     "azimuth_deg": 302.291443,
+     "elevation_deg": -41.082495
+    },
+    {
+     "utc": "2026-11-03T22:00:00Z",
+     "azimuth_deg": 320.11932,
+     "elevation_deg": -48.126293
+    },
+    {
+     "utc": "2026-11-03T23:00:00Z",
+     "azimuth_deg": 341.765295,
+     "elevation_deg": -52.692372
+    },
+    {
+     "utc": "2026-11-04T00:00:00Z",
+     "azimuth_deg": 5.971553,
+     "elevation_deg": -53.70948
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-11-03&coords=51.479167,-0.450556&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "06:23"
+    },
+    {
+     "phen": "Rise",
+     "time": "06:59"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "11:45"
+    },
+    {
+     "phen": "Set",
+     "time": "16:31"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "17:07"
+    }
+   ]
+  },
+  {
+   "site": "Miami",
+   "latitude_deg": 25.790556,
+   "longitude_deg": -80.316389,
+   "date": "2026-11-03",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='-80.316389,25.790556,0'&START_TIME='2026-11-03%2000%3A00'&STOP_TIME='2026-11-04%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-11-03T00:00:00Z",
+     "azimuth_deg": 261.945564,
+     "elevation_deg": -18.662616
+    },
+    {
+     "utc": "2026-11-03T01:00:00Z",
+     "azimuth_deg": 267.92034,
+     "elevation_deg": -32.11373
+    },
+    {
+     "utc": "2026-11-03T02:00:00Z",
+     "azimuth_deg": 274.712324,
+     "elevation_deg": -45.613214
+    },
+    {
+     "utc": "2026-11-03T03:00:00Z",
+     "azimuth_deg": 284.117274,
+     "elevation_deg": -58.940413
+    },
+    {
+     "utc": "2026-11-03T04:00:00Z",
+     "azimuth_deg": 302.20078,
+     "elevation_deg": -71.429053
+    },
+    {
+     "utc": "2026-11-03T05:00:00Z",
+     "azimuth_deg": 353.773513,
+     "elevation_deg": -79.210939
+    },
+    {
+     "utc": "2026-11-03T06:00:00Z",
+     "azimuth_deg": 52.945467,
+     "elevation_deg": -73.231956
+    },
+    {
+     "utc": "2026-11-03T07:00:00Z",
+     "azimuth_deg": 73.949983,
+     "elevation_deg": -61.057883
+    },
+    {
+     "utc": "2026-11-03T08:00:00Z",
+     "azimuth_deg": 84.132499,
+     "elevation_deg": -47.802519
+    },
+    {
+     "utc": "2026-11-03T09:00:00Z",
+     "azimuth_deg": 91.187556,
+     "elevation_deg": -34.320195
+    },
+    {
+     "utc": "2026-11-03T10:00:00Z",
+     "azimuth_deg": 97.237316,
+     "elevation_deg": -20.862778
+    },
+    {
+     "utc": "2026-11-03T11:00:00Z",
+     "azimuth_deg": 103.196705,
+     "elevation_deg": -7.581551
+    },
+    {
+     "utc": "2026-11-03T12:00:00Z",
+     "azimuth_deg": 109.690825,
+     "elevation_deg": 5.363771
+    },
+    {
+     "utc": "2026-11-03T13:00:00Z",
+     "azimuth_deg": 117.365732,
+     "elevation_deg": 17.743082
+    },
+    {
+     "utc": "2026-11-03T14:00:00Z",
+     "azimuth_deg": 127.07188,
+     "elevation_deg": 29.174539
+    },
+    {
+     "utc": "2026-11-03T15:00:00Z",
+     "azimuth_deg": 139.960775,
+     "elevation_deg": 38.990392
+    },
+    {
+     "utc": "2026-11-03T16:00:00Z",
+     "azimuth_deg": 157.156015,
+     "elevation_deg": 46.074638
+    },
+    {
+     "utc": "2026-11-03T17:00:00Z",
+     "azimuth_deg": 178.228093,
+     "elevation_deg": 48.97538
+    },
+    {
+     "utc": "2026-11-03T18:00:00Z",
+     "azimuth_deg": 199.653816,
+     "elevation_deg": 46.837054
+    },
+    {
+     "utc": "2026-11-03T19:00:00Z",
+     "azimuth_deg": 217.549073,
+     "elevation_deg": 40.308339
+    },
+    {
+     "utc": "2026-11-03T20:00:00Z",
+     "azimuth_deg": 231.04149,
+     "elevation_deg": 30.831877
+    },
+    {
+     "utc": "2026-11-03T21:00:00Z",
+     "azimuth_deg": 241.14996,
+     "elevation_deg": 19.598665
+    },
+    {
+     "utc": "2026-11-03T22:00:00Z",
+     "azimuth_deg": 249.062583,
+     "elevation_deg": 7.336457
+    },
+    {
+     "utc": "2026-11-03T23:00:00Z",
+     "azimuth_deg": 255.672236,
+     "elevation_deg": -5.539196
+    },
+    {
+     "utc": "2026-11-04T00:00:00Z",
+     "azimuth_deg": 261.642053,
+     "elevation_deg": -18.781628
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-11-03&coords=25.790556,-80.316389&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "11:07"
+    },
+    {
+     "phen": "Rise",
+     "time": "11:31"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "17:05"
+    },
+    {
+     "phen": "Set",
+     "time": "22:38"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "23:02"
+    }
+   ]
+  },
+  {
+   "site": "Moscow",
+   "latitude_deg": 55.833333,
+   "longitude_deg": 37.616667,
+   "date": "2026-11-03",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='37.616667,55.833333,0'&START_TIME='2026-11-03%2000%3A00'&STOP_TIME='2026-11-04%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-11-03T00:00:00Z",
+     "azimuth_deg": 54.94115,
+     "elevation_deg": -38.240333
+    },
+    {
+     "utc": "2026-11-03T01:00:00Z",
+     "azimuth_deg": 70.057302,
+     "elevation_deg": -30.789298
+    },
+    {
+     "utc": "2026-11-03T02:00:00Z",
+     "azimuth_deg": 83.469009,
+     "elevation_deg": -22.614994
+    },
+    {
+     "utc": "2026-11-03T03:00:00Z",
+     "azimuth_deg": 95.925273,
+     "elevation_deg": -14.21831
+    },
+    {
+     "utc": "2026-11-03T04:00:00Z",
+     "azimuth_deg": 108.054304,
+     "elevation_deg": -6.004318
+    },
+    {
+     "utc": "2026-11-03T05:00:00Z",
+     "azimuth_deg": 120.363665,
+     "elevation_deg": 1.65507
+    },
+    {
+     "utc": "2026-11-03T06:00:00Z",
+     "azimuth_deg": 133.246425,
+     "elevation_deg": 8.379676
+    },
+    {
+     "utc": "2026-11-03T07:00:00Z",
+     "azimuth_deg": 146.949674,
+     "elevation_deg": 13.766886
+    },
+    {
+     "utc": "2026-11-03T08:00:00Z",
+     "azimuth_deg": 161.503483,
+     "elevation_deg": 17.41598
+    },
+    {
+     "utc": "2026-11-03T09:00:00Z",
+     "azimuth_deg": 176.659353,
+     "elevation_deg": 18.998766
+    },
+    {
+     "utc": "2026-11-03T10:00:00Z",
+     "azimuth_deg": 191.931986,
+     "elevation_deg": 18.354673
+    },
+    {
+     "utc": "2026-11-03T11:00:00Z",
+     "azimuth_deg": 206.785605,
+     "elevation_deg": 15.549835
+    },
+    {
+     "utc": "2026-11-03T12:00:00Z",
+     "azimuth_deg": 220.856431,
+     "elevation_deg": 10.851572
+    },
+    {
+     "utc": "2026-11-03T13:00:00Z",
+     "azimuth_deg": 234.059152,
+     "elevation_deg": 4.640081
+    },
+    {
+     "utc": "2026-11-03T14:00:00Z",
+     "azimuth_deg": 246.557688,
+     "elevation_deg": -2.677998
+    },
+    {
+     "utc": "2026-11-03T15:00:00Z",
+     "azimuth_deg": 258.688703,
+     "elevation_deg": -10.713877
+    },
+    {
+     "utc": "2026-11-03T16:00:00Z",
+     "azimuth_deg": 270.911242,
+     "elevation_deg": -19.097412
+    },
+    {
+     "utc": "2026-11-03T17:00:00Z",
+     "azimuth_deg": 283.800316,
+     "elevation_deg": -27.446496
+    },
+    {
+     "utc": "2026-11-03T18:00:00Z",
+     "azimuth_deg": 298.060623,
+     "elevation_deg": -35.312734
+    },
+    {
+     "utc": "2026-11-03T19:00:00Z",
+     "azimuth_deg": 314.480519,
+     "elevation_deg": -42.110757
+    },
+    {
+     "utc": "2026-11-03T20:00:00Z",
+     "azimuth_deg": 333.633636,
+     "elevation_deg": -47.072129
+    },
+    {
+     "utc": "2026-11-03T21:00:00Z",
+     "azimuth_deg": 355.150616,
+     "elevation_deg": -49.357834
+    },
+    {
+     "utc": "2026-11-03T22:00:00Z",
+     "azimuth_deg": 17.198274,
+     "elevation_deg": -48.46173
+    },
+    {
+     "utc": "2026-11-03T23:00:00Z",
+     "azimuth_deg": 37.532577,
+     "elevation_deg": -44.595028
+    },
+    {
+     "utc": "2026-11-04T00:00:00Z",
+     "azimuth_deg": 55.129755,
+     "elevation_deg": -38.514063
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-11-03&coords=55.833333,37.616667&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "04:00"
+    },
+    {
+     "phen": "Rise",
+     "time": "04:40"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "09:13"
+    },
+    {
+     "phen": "Set",
+     "time": "13:46"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "14:25"
+    }
+   ]
+  },
+  {
+   "site": "Mumbai",
+   "latitude_deg": 19.116667,
+   "longitude_deg": 72.85,
+   "date": "2026-11-03",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='72.850000,19.116667,0'&START_TIME='2026-11-03%2000%3A00'&STOP_TIME='2026-11-04%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-11-03T00:00:00Z",
+     "azimuth_deg": 100.422441,
+     "elevation_deg": -16.898652
+    },
+    {
+     "utc": "2026-11-03T01:00:00Z",
+     "azimuth_deg": 104.8249,
+     "elevation_deg": -3.073194
+    },
+    {
+     "utc": "2026-11-03T02:00:00Z",
+     "azimuth_deg": 110.049898,
+     "elevation_deg": 10.445703
+    },
+    {
+     "utc": "2026-11-03T03:00:00Z",
+     "azimuth_deg": 116.723071,
+     "elevation_deg": 23.456504
+    },
+    {
+     "utc": "2026-11-03T04:00:00Z",
+     "azimuth_deg": 125.862852,
+     "elevation_deg": 35.581576
+    },
+    {
+     "utc": "2026-11-03T05:00:00Z",
+     "azimuth_deg": 139.132967,
+     "elevation_deg": 46.071125
+    },
+    {
+     "utc": "2026-11-03T06:00:00Z",
+     "azimuth_deg": 158.526557,
+     "elevation_deg": 53.479588
+    },
+    {
+     "utc": "2026-11-03T07:00:00Z",
+     "azimuth_deg": 183.365758,
+     "elevation_deg": 55.741463
+    },
+    {
+     "utc": "2026-11-03T08:00:00Z",
+     "azimuth_deg": 207.178355,
+     "elevation_deg": 51.927291
+    },
+    {
+     "utc": "2026-11-03T09:00:00Z",
+     "azimuth_deg": 224.803108,
+     "elevation_deg": 43.510983
+    },
+    {
+     "utc": "2026-11-03T10:00:00Z",
+     "azimuth_deg": 236.766558,
+     "elevation_deg": 32.481838
+    },
+    {
+     "utc": "2026-11-03T11:00:00Z",
+     "azimuth_deg": 245.107909,
+     "elevation_deg": 20.070087
+    },
+    {
+     "utc": "2026-11-03T12:00:00Z",
+     "azimuth_deg": 251.301467,
+     "elevation_deg": 6.898898
+    },
+    {
+     "utc": "2026-11-03T13:00:00Z",
+     "azimuth_deg": 256.233353,
+     "elevation_deg": -6.714554
+    },
+    {
+     "utc": "2026-11-03T14:00:00Z",
+     "azimuth_deg": 260.45927,
+     "elevation_deg": -20.597618
+    },
+    {
+     "utc": "2026-11-03T15:00:00Z",
+     "azimuth_deg": 264.400934,
+     "elevation_deg": -34.647186
+    },
+    {
+     "utc": "2026-11-03T16:00:00Z",
+     "azimuth_deg": 268.539814,
+     "elevation_deg": -48.79171
+    },
+    {
+     "utc": "2026-11-03T17:00:00Z",
+     "azimuth_deg": 273.902515,
+     "elevation_deg": -62.959226
+    },
+    {
+     "utc": "2026-11-03T18:00:00Z",
+     "azimuth_deg": 285.326579,
+     "elevation_deg": -76.955727
+    },
+    {
+     "utc": "2026-11-03T19:00:00Z",
+     "azimuth_deg": 26.102108,
+     "elevation_deg": -85.695972
+    },
+    {
+     "utc": "2026-11-03T20:00:00Z",
+     "azimuth_deg": 79.214542,
+     "elevation_deg": -73.351722
+    },
+    {
+     "utc": "2026-11-03T21:00:00Z",
+     "azimuth_deg": 87.842317,
+     "elevation_deg": -59.269147
+    },
+    {
+     "utc": "2026-11-03T22:00:00Z",
+     "azimuth_deg": 92.711862,
+     "elevation_deg": -45.104096
+    },
+    {
+     "utc": "2026-11-03T23:00:00Z",
+     "azimuth_deg": 96.74672,
+     "elevation_deg": -30.986274
+    },
+    {
+     "utc": "2026-11-04T00:00:00Z",
+     "azimuth_deg": 100.735229,
+     "elevation_deg": -16.983871
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-11-03&coords=19.116667,72.850000&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "00:47"
+    },
+    {
+     "phen": "Rise",
+     "time": "01:10"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "06:52"
+    },
+    {
+     "phen": "Set",
+     "time": "12:34"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "12:57"
+    }
+   ]
+  },
+  {
+   "site": "Oklahoma City",
+   "latitude_deg": 35.388889,
+   "longitude_deg": -97.600556,
+   "date": "2026-11-03",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='-97.600556,35.388889,0'&START_TIME='2026-11-03%2000%3A00'&STOP_TIME='2026-11-04%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-11-03T00:00:00Z",
+     "azimuth_deg": 255.743853,
+     "elevation_deg": -5.8517
+    },
+    {
+     "utc": "2026-11-03T01:00:00Z",
+     "azimuth_deg": 263.999557,
+     "elevation_deg": -17.886908
+    },
+    {
+     "utc": "2026-11-03T02:00:00Z",
+     "azimuth_deg": 272.542775,
+     "elevation_deg": -30.105123
+    },
+    {
+     "utc": "2026-11-03T03:00:00Z",
+     "azimuth_deg": 282.416002,
+     "elevation_deg": -42.226326
+    },
+    {
+     "utc": "2026-11-03T04:00:00Z",
+     "azimuth_deg": 295.554083,
+     "elevation_deg": -53.799361
+    },
+    {
+     "utc": "2026-11-03T05:00:00Z",
+     "azimuth_deg": 316.129002,
+     "elevation_deg": -63.777999
+    },
+    {
+     "utc": "2026-11-03T06:00:00Z",
+     "azimuth_deg": 350.365544,
+     "elevation_deg": -69.445581
+    },
+    {
+     "utc": "2026-11-03T07:00:00Z",
+     "azimuth_deg": 29.851599,
+     "elevation_deg": -67.226997
+    },
+    {
+     "utc": "2026-11-03T08:00:00Z",
+     "azimuth_deg": 56.248351,
+     "elevation_deg": -58.781551
+    },
+    {
+     "utc": "2026-11-03T09:00:00Z",
+     "azimuth_deg": 72.143474,
+     "elevation_deg": -47.76244
+    },
+    {
+     "utc": "2026-11-03T10:00:00Z",
+     "azimuth_deg": 83.216991,
+     "elevation_deg": -35.830138
+    },
+    {
+     "utc": "2026-11-03T11:00:00Z",
+     "azimuth_deg": 92.227843,
+     "elevation_deg": -23.630137
+    },
+    {
+     "utc": "2026-11-03T12:00:00Z",
+     "azimuth_deg": 100.528093,
+     "elevation_deg": -11.495545
+    },
+    {
+     "utc": "2026-11-03T13:00:00Z",
+     "azimuth_deg": 108.953376,
+     "elevation_deg": 0.314534
+    },
+    {
+     "utc": "2026-11-03T14:00:00Z",
+     "azimuth_deg": 118.191496,
+     "elevation_deg": 11.510608
+    },
+    {
+     "utc": "2026-11-03T15:00:00Z",
+     "azimuth_deg": 128.943043,
+     "elevation_deg": 21.694364
+    },
+    {
+     "utc": "2026-11-03T16:00:00Z",
+     "azimuth_deg": 141.9319,
+     "elevation_deg": 30.278864
+    },
+    {
+     "utc": "2026-11-03T17:00:00Z",
+     "azimuth_deg": 157.64072,
+     "elevation_deg": 36.443938
+    },
+    {
+     "utc": "2026-11-03T18:00:00Z",
+     "azimuth_deg": 175.649231,
+     "elevation_deg": 39.272595
+    },
+    {
+     "utc": "2026-11-03T19:00:00Z",
+     "azimuth_deg": 194.182755,
+     "elevation_deg": 38.204819
+    },
+    {
+     "utc": "2026-11-03T20:00:00Z",
+     "azimuth_deg": 211.078927,
+     "elevation_deg": 33.464222
+    },
+    {
+     "utc": "2026-11-03T21:00:00Z",
+     "azimuth_deg": 225.285115,
+     "elevation_deg": 25.874669
+    },
+    {
+     "utc": "2026-11-03T22:00:00Z",
+     "azimuth_deg": 236.967255,
+     "elevation_deg": 16.33626
+    },
+    {
+     "utc": "2026-11-03T23:00:00Z",
+     "azimuth_deg": 246.794754,
+     "elevation_deg": 5.543137
+    },
+    {
+     "utc": "2026-11-04T00:00:00Z",
+     "azimuth_deg": 255.487629,
+     "elevation_deg": -6.030156
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-11-03&coords=35.388889,-97.600556&tz=0",
+   "events": [
+    {
+     "phen": "End Civil Twilight",
+     "time": "00:01"
+    },
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "12:28"
+    },
+    {
+     "phen": "Rise",
+     "time": "12:54"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "18:14"
+    },
+    {
+     "phen": "Set",
+     "time": "23:33"
+    }
+   ]
+  },
+  {
+   "site": "Singapore",
+   "latitude_deg": 1.368056,
+   "longitude_deg": 103.9825,
+   "date": "2026-11-03",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='103.982500,1.368056,0'&START_TIME='2026-11-03%2000%3A00'&STOP_TIME='2026-11-04%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-11-03T00:00:00Z",
+     "azimuth_deg": 106.146146,
+     "elevation_deg": 17.079415
+    },
+    {
+     "utc": "2026-11-03T01:00:00Z",
+     "azimuth_deg": 108.545511,
+     "elevation_deg": 31.400948
+    },
+    {
+     "utc": "2026-11-03T02:00:00Z",
+     "azimuth_deg": 113.183013,
+     "elevation_deg": 45.430253
+    },
+    {
+     "utc": "2026-11-03T03:00:00Z",
+     "azimuth_deg": 122.635385,
+     "elevation_deg": 58.73508
+    },
+    {
+     "utc": "2026-11-03T04:00:00Z",
+     "azimuth_deg": 144.767964,
+     "elevation_deg": 69.795389
+    },
+    {
+     "utc": "2026-11-03T05:00:00Z",
+     "azimuth_deg": 190.44312,
+     "elevation_deg": 73.288491
+    },
+    {
+     "utc": "2026-11-03T06:00:00Z",
+     "azimuth_deg": 226.772276,
+     "elevation_deg": 65.695
+    },
+    {
+     "utc": "2026-11-03T07:00:00Z",
+     "azimuth_deg": 242.068458,
+     "elevation_deg": 53.364048
+    },
+    {
+     "utc": "2026-11-03T08:00:00Z",
+     "azimuth_deg": 249.001026,
+     "elevation_deg": 39.674384
+    },
+    {
+     "utc": "2026-11-03T09:00:00Z",
+     "azimuth_deg": 252.523058,
+     "elevation_deg": 25.498948
+    },
+    {
+     "utc": "2026-11-03T10:00:00Z",
+     "azimuth_deg": 254.294713,
+     "elevation_deg": 11.118084
+    },
+    {
+     "utc": "2026-11-03T11:00:00Z",
+     "azimuth_deg": 254.913947,
+     "elevation_deg": -3.345958
+    },
+    {
+     "utc": "2026-11-03T12:00:00Z",
+     "azimuth_deg": 254.518315,
+     "elevation_deg": -17.81687
+    },
+    {
+     "utc": "2026-11-03T13:00:00Z",
+     "azimuth_deg": 252.889295,
+     "elevation_deg": -32.21712
+    },
+    {
+     "utc": "2026-11-03T14:00:00Z",
+     "azimuth_deg": 249.222539,
+     "elevation_deg": -46.414846
+    },
+    {
+     "utc": "2026-11-03T15:00:00Z",
+     "azimuth_deg": 241.068333,
+     "elevation_deg": -60.067766
+    },
+    {
+     "utc": "2026-11-03T16:00:00Z",
+     "azimuth_deg": 219.721709,
+     "elevation_deg": -71.849195
+    },
+    {
+     "utc": "2026-11-03T17:00:00Z",
+     "azimuth_deg": 167.725423,
+     "elevation_deg": -75.820298
+    },
+    {
+     "utc": "2026-11-03T18:00:00Z",
+     "azimuth_deg": 128.77196,
+     "elevation_deg": -67.396564
+    },
+    {
+     "utc": "2026-11-03T19:00:00Z",
+     "azimuth_deg": 114.808646,
+     "elevation_deg": -54.52519
+    },
+    {
+     "utc": "2026-11-03T20:00:00Z",
+     "azimuth_deg": 109.029463,
+     "elevation_deg": -40.579657
+    },
+    {
+     "utc": "2026-11-03T21:00:00Z",
+     "azimuth_deg": 106.377436,
+     "elevation_deg": -26.280133
+    },
+    {
+     "utc": "2026-11-03T22:00:00Z",
+     "azimuth_deg": 105.327816,
+     "elevation_deg": -11.846952
+    },
+    {
+     "utc": "2026-11-03T23:00:00Z",
+     "azimuth_deg": 105.378945,
+     "elevation_deg": 2.6192
+    },
+    {
+     "utc": "2026-11-04T00:00:00Z",
+     "azimuth_deg": 106.469589,
+     "elevation_deg": 17.044957
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-11-03&coords=1.368056,103.982500&tz=0",
+   "events": [
+    {
+     "phen": "Upper Transit",
+     "time": "04:48"
+    },
+    {
+     "phen": "Set",
+     "time": "10:50"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "11:11"
+    },
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "22:24"
+    },
+    {
+     "phen": "Rise",
+     "time": "22:46"
+    }
+   ]
+  },
+  {
+   "site": "Vostok",
+   "latitude_deg": -78.5,
+   "longitude_deg": 106.9,
+   "date": "2026-11-03",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='106.900000,-78.500000,0'&START_TIME='2026-11-03%2000%3A00'&STOP_TIME='2026-11-04%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-11-03T00:00:00Z",
+     "azimuth_deg": 72.298221,
+     "elevation_deg": 18.817196
+    },
+    {
+     "utc": "2026-11-03T01:00:00Z",
+     "azimuth_deg": 57.130411,
+     "elevation_deg": 21.526783
+    },
+    {
+     "utc": "2026-11-03T02:00:00Z",
+     "azimuth_deg": 41.619199,
+     "elevation_deg": 23.80352
+    },
+    {
+     "utc": "2026-11-03T03:00:00Z",
+     "azimuth_deg": 25.78027,
+     "elevation_deg": 25.471558
+    },
+    {
+     "utc": "2026-11-03T04:00:00Z",
+     "azimuth_deg": 9.697185,
+     "elevation_deg": 26.393479
+    },
+    {
+     "utc": "2026-11-03T05:00:00Z",
+     "azimuth_deg": 353.511962,
+     "elevation_deg": 26.490039
+    },
+    {
+     "utc": "2026-11-03T06:00:00Z",
+     "azimuth_deg": 337.392957,
+     "elevation_deg": 25.753698
+    },
+    {
+     "utc": "2026-11-03T07:00:00Z",
+     "azimuth_deg": 321.491202,
+     "elevation_deg": 24.250029
+    },
+    {
+     "utc": "2026-11-03T08:00:00Z",
+     "azimuth_deg": 305.90446,
+     "elevation_deg": 22.106352
+    },
+    {
+     "utc": "2026-11-03T09:00:00Z",
+     "azimuth_deg": 290.662783,
+     "elevation_deg": 19.492655
+    },
+    {
+     "utc": "2026-11-03T10:00:00Z",
+     "azimuth_deg": 275.7359,
+     "elevation_deg": 16.601764
+    },
+    {
+     "utc": "2026-11-03T11:00:00Z",
+     "azimuth_deg": 261.053538,
+     "elevation_deg": 13.633279
+    },
+    {
+     "utc": "2026-11-03T12:00:00Z",
+     "azimuth_deg": 246.528928,
+     "elevation_deg": 10.782138
+    },
+    {
+     "utc": "2026-11-03T13:00:00Z",
+     "azimuth_deg": 232.079495,
+     "elevation_deg": 8.230255
+    },
+    {
+     "utc": "2026-11-03T14:00:00Z",
+     "azimuth_deg": 217.642069,
+     "elevation_deg": 6.139131
+    },
+    {
+     "utc": "2026-11-03T15:00:00Z",
+     "azimuth_deg": 203.181421,
+     "elevation_deg": 4.642066
+    },
+    {
+     "utc": "2026-11-03T16:00:00Z",
+     "azimuth_deg": 188.691262,
+     "elevation_deg": 3.835961
+    },
+    {
+     "utc": "2026-11-03T17:00:00Z",
+     "azimuth_deg": 174.187503,
+     "elevation_deg": 3.773964
+    },
+    {
+     "utc": "2026-11-03T18:00:00Z",
+     "azimuth_deg": 159.69527,
+     "elevation_deg": 4.460871
+    },
+    {
+     "utc": "2026-11-03T19:00:00Z",
+     "azimuth_deg": 145.233191,
+     "elevation_deg": 5.852714
+    },
+    {
+     "utc": "2026-11-03T20:00:00Z",
+     "azimuth_deg": 130.799575,
+     "elevation_deg": 7.860688
+    },
+    {
+     "utc": "2026-11-03T21:00:00Z",
+     "azimuth_deg": 116.364321,
+     "elevation_deg": 10.358144
+    },
+    {
+     "utc": "2026-11-03T22:00:00Z",
+     "azimuth_deg": 101.868414,
+     "elevation_deg": 13.18874
+    },
+    {
+     "utc": "2026-11-03T23:00:00Z",
+     "azimuth_deg": 87.231036,
+     "elevation_deg": 16.174301
+    },
+    {
+     "utc": "2026-11-04T00:00:00Z",
+     "azimuth_deg": 72.363538,
+     "elevation_deg": 19.122124
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-11-03&coords=-78.500000,106.900000&tz=0",
+   "events": [
+    {
+     "phen": "Object continuously above the Horizon",
+     "time": null
+    },
+    {
+     "phen": "Object continuously above the Twilight Limit",
+     "time": null
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "04:36"
+    },
+    {
+     "phen": "Lower Transit",
+     "time": "16:36"
+    }
+   ]
+  },
+  {
+   "site": "Yakutsk",
+   "latitude_deg": 62.016667,
+   "longitude_deg": 129.716667,
+   "date": "2026-11-03",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='129.716667,62.016667,0'&START_TIME='2026-11-03%2000%3A00'&STOP_TIME='2026-11-04%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-11-03T00:00:00Z",
+     "azimuth_deg": 135.620197,
+     "elevation_deg": 4.895557
+    },
+    {
+     "utc": "2026-11-03T01:00:00Z",
+     "azimuth_deg": 149.575427,
+     "elevation_deg": 9.152082
+    },
+    {
+     "utc": "2026-11-03T02:00:00Z",
+     "azimuth_deg": 164.042567,
+     "elevation_deg": 11.907824
+    },
+    {
+     "utc": "2026-11-03T03:00:00Z",
+     "azimuth_deg": 178.838663,
+     "elevation_deg": 12.94138
+    },
+    {
+     "utc": "2026-11-03T04:00:00Z",
+     "azimuth_deg": 193.657478,
+     "elevation_deg": 12.163034
+    },
+    {
+     "utc": "2026-11-03T05:00:00Z",
+     "azimuth_deg": 208.183351,
+     "elevation_deg": 9.639727
+    },
+    {
+     "utc": "2026-11-03T06:00:00Z",
+     "azimuth_deg": 222.210328,
+     "elevation_deg": 5.576009
+    },
+    {
+     "utc": "2026-11-03T07:00:00Z",
+     "azimuth_deg": 235.704209,
+     "elevation_deg": 0.264465
+    },
+    {
+     "utc": "2026-11-03T08:00:00Z",
+     "azimuth_deg": 248.798728,
+     "elevation_deg": -5.963913
+    },
+    {
+     "utc": "2026-11-03T09:00:00Z",
+     "azimuth_deg": 261.760864,
+     "elevation_deg": -12.767968
+    },
+    {
+     "utc": "2026-11-03T10:00:00Z",
+     "azimuth_deg": 274.958441,
+     "elevation_deg": -19.798917
+    },
+    {
+     "utc": "2026-11-03T11:00:00Z",
+     "azimuth_deg": 288.83712,
+     "elevation_deg": -26.682367
+    },
+    {
+     "utc": "2026-11-03T12:00:00Z",
+     "azimuth_deg": 303.884035,
+     "elevation_deg": -32.988551
+    },
+    {
+     "utc": "2026-11-03T13:00:00Z",
+     "azimuth_deg": 320.522853,
+     "elevation_deg": -38.207771
+    },
+    {
+     "utc": "2026-11-03T14:00:00Z",
+     "azimuth_deg": 338.874924,
+     "elevation_deg": -41.770246
+    },
+    {
+     "utc": "2026-11-03T15:00:00Z",
+     "azimuth_deg": 358.44931,
+     "elevation_deg": -43.167484
+    },
+    {
+     "utc": "2026-11-03T16:00:00Z",
+     "azimuth_deg": 18.129296,
+     "elevation_deg": -42.165181
+    },
+    {
+     "utc": "2026-11-03T17:00:00Z",
+     "azimuth_deg": 36.737033,
+     "elevation_deg": -38.935829
+    },
+    {
+     "utc": "2026-11-03T18:00:00Z",
+     "azimuth_deg": 53.66481,
+     "elevation_deg": -33.959429
+    },
+    {
+     "utc": "2026-11-03T19:00:00Z",
+     "azimuth_deg": 68.952947,
+     "elevation_deg": -27.808255
+    },
+    {
+     "utc": "2026-11-03T20:00:00Z",
+     "azimuth_deg": 82.995617,
+     "elevation_deg": -21.005991
+    },
+    {
+     "utc": "2026-11-03T21:00:00Z",
+     "azimuth_deg": 96.279018,
+     "elevation_deg": -13.995026
+    },
+    {
+     "utc": "2026-11-03T22:00:00Z",
+     "azimuth_deg": 109.257946,
+     "elevation_deg": -7.157184
+    },
+    {
+     "utc": "2026-11-03T23:00:00Z",
+     "azimuth_deg": 122.312613,
+     "elevation_deg": -0.844041
+    },
+    {
+     "utc": "2026-11-04T00:00:00Z",
+     "azimuth_deg": 135.725717,
+     "elevation_deg": 4.602749
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-11-03&coords=62.016667,129.716667&tz=0",
+   "events": [
+    {
+     "phen": "Upper Transit",
+     "time": "03:05"
+    },
+    {
+     "phen": "Set",
+     "time": "07:11"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "08:00"
+    },
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "22:11"
+    },
+    {
+     "phen": "Rise",
+     "time": "23:00"
+    }
+   ]
+  },
+  {
+   "site": "Athens",
+   "latitude_deg": 37.9,
+   "longitude_deg": 23.75,
+   "date": "2026-12-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='23.750000,37.900000,0'&START_TIME='2026-12-21%2000%3A00'&STOP_TIME='2026-12-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-12-21T00:00:00Z",
+     "azimuth_deg": 62.099553,
+     "elevation_deg": -64.713877
+    },
+    {
+     "utc": "2026-12-21T01:00:00Z",
+     "azimuth_deg": 78.10492,
+     "elevation_deg": -53.576841
+    },
+    {
+     "utc": "2026-12-21T02:00:00Z",
+     "azimuth_deg": 88.832178,
+     "elevation_deg": -41.833162
+    },
+    {
+     "utc": "2026-12-21T03:00:00Z",
+     "azimuth_deg": 97.594527,
+     "elevation_deg": -30.032551
+    },
+    {
+     "utc": "2026-12-21T04:00:00Z",
+     "azimuth_deg": 105.75771,
+     "elevation_deg": -18.455885
+    },
+    {
+     "utc": "2026-12-21T05:00:00Z",
+     "azimuth_deg": 114.076735,
+     "elevation_deg": -7.33878
+    },
+    {
+     "utc": "2026-12-21T06:00:00Z",
+     "azimuth_deg": 123.108387,
+     "elevation_deg": 3.047459
+    },
+    {
+     "utc": "2026-12-21T07:00:00Z",
+     "azimuth_deg": 133.344661,
+     "elevation_deg": 12.345285
+    },
+    {
+     "utc": "2026-12-21T08:00:00Z",
+     "azimuth_deg": 145.202573,
+     "elevation_deg": 20.074488
+    },
+    {
+     "utc": "2026-12-21T09:00:00Z",
+     "azimuth_deg": 158.863974,
+     "elevation_deg": 25.636732
+    },
+    {
+     "utc": "2026-12-21T10:00:00Z",
+     "azimuth_deg": 173.993666,
+     "elevation_deg": 28.42309
+    },
+    {
+     "utc": "2026-12-21T11:00:00Z",
+     "azimuth_deg": 189.608089,
+     "elevation_deg": 28.049599
+    },
+    {
+     "utc": "2026-12-21T12:00:00Z",
+     "azimuth_deg": 204.462472,
+     "elevation_deg": 24.571351
+    },
+    {
+     "utc": "2026-12-21T13:00:00Z",
+     "azimuth_deg": 217.71106,
+     "elevation_deg": 18.448724
+    },
+    {
+     "utc": "2026-12-21T14:00:00Z",
+     "azimuth_deg": 229.163222,
+     "elevation_deg": 10.305297
+    },
+    {
+     "utc": "2026-12-21T15:00:00Z",
+     "azimuth_deg": 239.078142,
+     "elevation_deg": 0.716647
+    },
+    {
+     "utc": "2026-12-21T16:00:00Z",
+     "azimuth_deg": 247.898551,
+     "elevation_deg": -9.867428
+    },
+    {
+     "utc": "2026-12-21T17:00:00Z",
+     "azimuth_deg": 256.127471,
+     "elevation_deg": -21.113325
+    },
+    {
+     "utc": "2026-12-21T18:00:00Z",
+     "azimuth_deg": 264.349497,
+     "elevation_deg": -32.763055
+    },
+    {
+     "utc": "2026-12-21T19:00:00Z",
+     "azimuth_deg": 273.407635,
+     "elevation_deg": -44.579927
+    },
+    {
+     "utc": "2026-12-21T20:00:00Z",
+     "azimuth_deg": 284.938604,
+     "elevation_deg": -56.251153
+    },
+    {
+     "utc": "2026-12-21T21:00:00Z",
+     "azimuth_deg": 303.155706,
+     "elevation_deg": -67.083689
+    },
+    {
+     "utc": "2026-12-21T22:00:00Z",
+     "azimuth_deg": 339.354513,
+     "elevation_deg": -74.705883
+    },
+    {
+     "utc": "2026-12-21T23:00:00Z",
+     "azimuth_deg": 31.102866,
+     "elevation_deg": -73.546111
+    },
+    {
+     "utc": "2026-12-22T00:00:00Z",
+     "azimuth_deg": 61.931378,
+     "elevation_deg": -64.802018
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-12-21&coords=37.900000,23.750000&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "05:07"
+    },
+    {
+     "phen": "Rise",
+     "time": "05:37"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "10:23"
+    },
+    {
+     "phen": "Set",
+     "time": "15:09"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "15:39"
+    }
+   ]
+  },
+  {
+   "site": "Cairo",
+   "latitude_deg": 30.133333,
+   "longitude_deg": 31.4,
+   "date": "2026-12-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='31.400000,30.133333,0'&START_TIME='2026-12-21%2000%3A00'&STOP_TIME='2026-12-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-12-21T00:00:00Z",
+     "azimuth_deg": 84.48261,
+     "elevation_deg": -60.809916
+    },
+    {
+     "utc": "2026-12-21T01:00:00Z",
+     "azimuth_deg": 92.517567,
+     "elevation_deg": -47.855707
+    },
+    {
+     "utc": "2026-12-21T02:00:00Z",
+     "azimuth_deg": 98.932894,
+     "elevation_deg": -34.960582
+    },
+    {
+     "utc": "2026-12-21T03:00:00Z",
+     "azimuth_deg": 105.019462,
+     "elevation_deg": -22.280604
+    },
+    {
+     "utc": "2026-12-21T04:00:00Z",
+     "azimuth_deg": 111.403963,
+     "elevation_deg": -9.965198
+    },
+    {
+     "utc": "2026-12-21T05:00:00Z",
+     "azimuth_deg": 118.571381,
+     "elevation_deg": 1.7897
+    },
+    {
+     "utc": "2026-12-21T06:00:00Z",
+     "azimuth_deg": 127.027769,
+     "elevation_deg": 12.696575
+    },
+    {
+     "utc": "2026-12-21T07:00:00Z",
+     "azimuth_deg": 137.345534,
+     "elevation_deg": 22.319955
+    },
+    {
+     "utc": "2026-12-21T08:00:00Z",
+     "azimuth_deg": 150.062384,
+     "elevation_deg": 30.020219
+    },
+    {
+     "utc": "2026-12-21T09:00:00Z",
+     "azimuth_deg": 165.297387,
+     "elevation_deg": 34.970885
+    },
+    {
+     "utc": "2026-12-21T10:00:00Z",
+     "azimuth_deg": 182.158692,
+     "elevation_deg": 36.397197
+    },
+    {
+     "utc": "2026-12-21T11:00:00Z",
+     "azimuth_deg": 198.760922,
+     "elevation_deg": 34.02721
+    },
+    {
+     "utc": "2026-12-21T12:00:00Z",
+     "azimuth_deg": 213.395157,
+     "elevation_deg": 28.299663
+    },
+    {
+     "utc": "2026-12-21T13:00:00Z",
+     "azimuth_deg": 225.468036,
+     "elevation_deg": 20.041026
+    },
+    {
+     "utc": "2026-12-21T14:00:00Z",
+     "azimuth_deg": 235.25936,
+     "elevation_deg": 10.041731
+    },
+    {
+     "utc": "2026-12-21T15:00:00Z",
+     "azimuth_deg": 243.338242,
+     "elevation_deg": -1.113599
+    },
+    {
+     "utc": "2026-12-21T16:00:00Z",
+     "azimuth_deg": 250.262141,
+     "elevation_deg": -13.032785
+    },
+    {
+     "utc": "2026-12-21T17:00:00Z",
+     "azimuth_deg": 256.523563,
+     "elevation_deg": -25.456253
+    },
+    {
+     "utc": "2026-12-21T18:00:00Z",
+     "azimuth_deg": 262.62129,
+     "elevation_deg": -38.20383
+    },
+    {
+     "utc": "2026-12-21T19:00:00Z",
+     "azimuth_deg": 269.271868,
+     "elevation_deg": -51.130779
+    },
+    {
+     "utc": "2026-12-21T20:00:00Z",
+     "azimuth_deg": 278.160801,
+     "elevation_deg": -64.063221
+    },
+    {
+     "utc": "2026-12-21T21:00:00Z",
+     "azimuth_deg": 296.5721,
+     "elevation_deg": -76.490979
+    },
+    {
+     "utc": "2026-12-21T22:00:00Z",
+     "azimuth_deg": 14.146857,
+     "elevation_deg": -83.107946
+    },
+    {
+     "utc": "2026-12-21T23:00:00Z",
+     "azimuth_deg": 69.959749,
+     "elevation_deg": -73.578506
+    },
+    {
+     "utc": "2026-12-22T00:00:00Z",
+     "azimuth_deg": 84.407393,
+     "elevation_deg": -60.917485
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-12-21&coords=30.133333,31.400000&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "04:20"
+    },
+    {
+     "phen": "Rise",
+     "time": "04:46"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "09:52"
+    },
+    {
+     "phen": "Set",
+     "time": "14:59"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "15:25"
+    }
+   ]
+  },
+  {
+   "site": "Darwin",
+   "latitude_deg": -12.423889,
+   "longitude_deg": 130.8925,
+   "date": "2026-12-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='130.892500,-12.423889,0'&START_TIME='2026-12-21%2000%3A00'&STOP_TIME='2026-12-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-12-21T00:00:00Z",
+     "azimuth_deg": 110.542077,
+     "elevation_deg": 42.729362
+    },
+    {
+     "utc": "2026-12-21T01:00:00Z",
+     "azimuth_deg": 113.815413,
+     "elevation_deg": 56.320438
+    },
+    {
+     "utc": "2026-12-21T02:00:00Z",
+     "azimuth_deg": 124.557645,
+     "elevation_deg": 69.215268
+    },
+    {
+     "utc": "2026-12-21T03:00:00Z",
+     "azimuth_deg": 163.344892,
+     "elevation_deg": 78.476028
+    },
+    {
+     "utc": "2026-12-21T04:00:00Z",
+     "azimuth_deg": 222.977943,
+     "elevation_deg": 74.548249
+    },
+    {
+     "utc": "2026-12-21T05:00:00Z",
+     "azimuth_deg": 242.592981,
+     "elevation_deg": 62.629379
+    },
+    {
+     "utc": "2026-12-21T06:00:00Z",
+     "azimuth_deg": 248.392373,
+     "elevation_deg": 49.252471
+    },
+    {
+     "utc": "2026-12-21T07:00:00Z",
+     "azimuth_deg": 249.932022,
+     "elevation_deg": 35.546752
+    },
+    {
+     "utc": "2026-12-21T08:00:00Z",
+     "azimuth_deg": 249.481035,
+     "elevation_deg": 21.800518
+    },
+    {
+     "utc": "2026-12-21T09:00:00Z",
+     "azimuth_deg": 247.67612,
+     "elevation_deg": 8.159132
+    },
+    {
+     "utc": "2026-12-21T10:00:00Z",
+     "azimuth_deg": 244.584198,
+     "elevation_deg": -5.242197
+    },
+    {
+     "utc": "2026-12-21T11:00:00Z",
+     "azimuth_deg": 239.917465,
+     "elevation_deg": -18.21619
+    },
+    {
+     "utc": "2026-12-21T12:00:00Z",
+     "azimuth_deg": 232.995007,
+     "elevation_deg": -30.445835
+    },
+    {
+     "utc": "2026-12-21T13:00:00Z",
+     "azimuth_deg": 222.589557,
+     "elevation_deg": -41.338668
+    },
+    {
+     "utc": "2026-12-21T14:00:00Z",
+     "azimuth_deg": 206.995832,
+     "elevation_deg": -49.772581
+    },
+    {
+     "utc": "2026-12-21T15:00:00Z",
+     "azimuth_deg": 185.681415,
+     "elevation_deg": -53.964017
+    },
+    {
+     "utc": "2026-12-21T16:00:00Z",
+     "azimuth_deg": 162.754872,
+     "elevation_deg": -52.458833
+    },
+    {
+     "utc": "2026-12-21T17:00:00Z",
+     "azimuth_deg": 144.232103,
+     "elevation_deg": -45.837145
+    },
+    {
+     "utc": "2026-12-21T18:00:00Z",
+     "azimuth_deg": 131.521217,
+     "elevation_deg": -35.953754
+    },
+    {
+     "utc": "2026-12-21T19:00:00Z",
+     "azimuth_deg": 123.100596,
+     "elevation_deg": -24.273444
+    },
+    {
+     "utc": "2026-12-21T20:00:00Z",
+     "azimuth_deg": 117.453766,
+     "elevation_deg": -11.60882
+    },
+    {
+     "utc": "2026-12-21T21:00:00Z",
+     "azimuth_deg": 113.655035,
+     "elevation_deg": 1.61406
+    },
+    {
+     "utc": "2026-12-21T22:00:00Z",
+     "azimuth_deg": 111.240256,
+     "elevation_deg": 15.15752
+    },
+    {
+     "utc": "2026-12-21T23:00:00Z",
+     "azimuth_deg": 110.09775,
+     "elevation_deg": 28.868609
+    },
+    {
+     "utc": "2026-12-22T00:00:00Z",
+     "azimuth_deg": 110.5335,
+     "elevation_deg": 42.615897
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-12-21&coords=-12.423889,130.892500&tz=0",
+   "events": [
+    {
+     "phen": "Upper Transit",
+     "time": "03:14"
+    },
+    {
+     "phen": "Set",
+     "time": "09:40"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "10:03"
+    },
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "20:26"
+    },
+    {
+     "phen": "Rise",
+     "time": "20:49"
+    }
+   ]
+  },
+  {
+   "site": "Denver",
+   "latitude_deg": 39.832778,
+   "longitude_deg": -104.6575,
+   "date": "2026-12-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='-104.657500,39.832778,0'&START_TIME='2026-12-21%2000%3A00'&STOP_TIME='2026-12-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-12-21T00:00:00Z",
+     "azimuth_deg": 243.240216,
+     "elevation_deg": -4.760901
+    },
+    {
+     "utc": "2026-12-21T01:00:00Z",
+     "azimuth_deg": 252.097849,
+     "elevation_deg": -15.405129
+    },
+    {
+     "utc": "2026-12-21T02:00:00Z",
+     "azimuth_deg": 260.69336,
+     "elevation_deg": -26.586229
+    },
+    {
+     "utc": "2026-12-21T03:00:00Z",
+     "azimuth_deg": 269.72055,
+     "elevation_deg": -38.047589
+    },
+    {
+     "utc": "2026-12-21T04:00:00Z",
+     "azimuth_deg": 280.325757,
+     "elevation_deg": -49.50518
+    },
+    {
+     "utc": "2026-12-21T05:00:00Z",
+     "azimuth_deg": 294.95739,
+     "elevation_deg": -60.479036
+    },
+    {
+     "utc": "2026-12-21T06:00:00Z",
+     "azimuth_deg": 319.712925,
+     "elevation_deg": -69.71472
+    },
+    {
+     "utc": "2026-12-21T07:00:00Z",
+     "azimuth_deg": 2.76665,
+     "elevation_deg": -73.588242
+    },
+    {
+     "utc": "2026-12-21T08:00:00Z",
+     "azimuth_deg": 43.943634,
+     "elevation_deg": -68.8376
+    },
+    {
+     "utc": "2026-12-21T09:00:00Z",
+     "azimuth_deg": 67.050312,
+     "elevation_deg": -59.284114
+    },
+    {
+     "utc": "2026-12-21T10:00:00Z",
+     "azimuth_deg": 81.017838,
+     "elevation_deg": -48.216334
+    },
+    {
+     "utc": "2026-12-21T11:00:00Z",
+     "azimuth_deg": 91.35781,
+     "elevation_deg": -36.740557
+    },
+    {
+     "utc": "2026-12-21T12:00:00Z",
+     "azimuth_deg": 100.291113,
+     "elevation_deg": -25.298398
+    },
+    {
+     "utc": "2026-12-21T13:00:00Z",
+     "azimuth_deg": 108.8861,
+     "elevation_deg": -14.165362
+    },
+    {
+     "utc": "2026-12-21T14:00:00Z",
+     "azimuth_deg": 117.808938,
+     "elevation_deg": -3.600227
+    },
+    {
+     "utc": "2026-12-21T15:00:00Z",
+     "azimuth_deg": 127.581963,
+     "elevation_deg": 6.088125
+    },
+    {
+     "utc": "2026-12-21T16:00:00Z",
+     "azimuth_deg": 138.652104,
+     "elevation_deg": 14.497407
+    },
+    {
+     "utc": "2026-12-21T17:00:00Z",
+     "azimuth_deg": 151.325864,
+     "elevation_deg": 21.11331
+    },
+    {
+     "utc": "2026-12-21T18:00:00Z",
+     "azimuth_deg": 165.572708,
+     "elevation_deg": 25.353766
+    },
+    {
+     "utc": "2026-12-21T19:00:00Z",
+     "azimuth_deg": 180.811149,
+     "elevation_deg": 26.723325
+    },
+    {
+     "utc": "2026-12-21T20:00:00Z",
+     "azimuth_deg": 195.989563,
+     "elevation_deg": 25.035542
+    },
+    {
+     "utc": "2026-12-21T21:00:00Z",
+     "azimuth_deg": 210.087568,
+     "elevation_deg": 20.51817
+    },
+    {
+     "utc": "2026-12-21T22:00:00Z",
+     "azimuth_deg": 222.585877,
+     "elevation_deg": 13.686241
+    },
+    {
+     "utc": "2026-12-21T23:00:00Z",
+     "azimuth_deg": 233.501285,
+     "elevation_deg": 5.119855
+    },
+    {
+     "utc": "2026-12-22T00:00:00Z",
+     "azimuth_deg": 243.162291,
+     "elevation_deg": -4.677943
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-12-21&coords=39.832778,-104.657500&tz=0",
+   "events": [
+    {
+     "phen": "End Civil Twilight",
+     "time": "00:07"
+    },
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "13:46"
+    },
+    {
+     "phen": "Rise",
+     "time": "14:16"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "18:57"
+    },
+    {
+     "phen": "Set",
+     "time": "23:37"
+    }
+   ]
+  },
+  {
+   "site": "London",
+   "latitude_deg": 51.479167,
+   "longitude_deg": -0.450556,
+   "date": "2026-12-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='-0.450556,51.479167,0'&START_TIME='2026-12-21%2000%3A00'&STOP_TIME='2026-12-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-12-21T00:00:00Z",
+     "azimuth_deg": 0.185181,
+     "elevation_deg": -61.956369
+    },
+    {
+     "utc": "2026-12-21T01:00:00Z",
+     "azimuth_deg": 28.2034,
+     "elevation_deg": -59.642765
+    },
+    {
+     "utc": "2026-12-21T02:00:00Z",
+     "azimuth_deg": 50.924377,
+     "elevation_deg": -53.670348
+    },
+    {
+     "utc": "2026-12-21T03:00:00Z",
+     "azimuth_deg": 68.250111,
+     "elevation_deg": -45.61713
+    },
+    {
+     "utc": "2026-12-21T04:00:00Z",
+     "azimuth_deg": 82.094499,
+     "elevation_deg": -36.602793
+    },
+    {
+     "utc": "2026-12-21T05:00:00Z",
+     "azimuth_deg": 94.048375,
+     "elevation_deg": -27.285995
+    },
+    {
+     "utc": "2026-12-21T06:00:00Z",
+     "azimuth_deg": 105.154702,
+     "elevation_deg": -18.093767
+    },
+    {
+     "utc": "2026-12-21T07:00:00Z",
+     "azimuth_deg": 116.108268,
+     "elevation_deg": -9.366873
+    },
+    {
+     "utc": "2026-12-21T08:00:00Z",
+     "azimuth_deg": 127.401359,
+     "elevation_deg": -1.435222
+    },
+    {
+     "utc": "2026-12-21T09:00:00Z",
+     "azimuth_deg": 139.378533,
+     "elevation_deg": 5.346266
+    },
+    {
+     "utc": "2026-12-21T10:00:00Z",
+     "azimuth_deg": 152.218547,
+     "elevation_deg": 10.594477
+    },
+    {
+     "utc": "2026-12-21T11:00:00Z",
+     "azimuth_deg": 165.873509,
+     "elevation_deg": 13.935117
+    },
+    {
+     "utc": "2026-12-21T12:00:00Z",
+     "azimuth_deg": 180.031246,
+     "elevation_deg": 15.081548
+    },
+    {
+     "utc": "2026-12-21T13:00:00Z",
+     "azimuth_deg": 194.187756,
+     "elevation_deg": 13.924851
+    },
+    {
+     "utc": "2026-12-21T14:00:00Z",
+     "azimuth_deg": 207.839529,
+     "elevation_deg": 10.574889
+    },
+    {
+     "utc": "2026-12-21T15:00:00Z",
+     "azimuth_deg": 220.675516,
+     "elevation_deg": 5.318899
+    },
+    {
+     "utc": "2026-12-21T16:00:00Z",
+     "azimuth_deg": 232.648971,
+     "elevation_deg": -1.468636
+    },
+    {
+     "utc": "2026-12-21T17:00:00Z",
+     "azimuth_deg": 243.939504,
+     "elevation_deg": -9.404688
+    },
+    {
+     "utc": "2026-12-21T18:00:00Z",
+     "azimuth_deg": 254.892315,
+     "elevation_deg": -18.13449
+    },
+    {
+     "utc": "2026-12-21T19:00:00Z",
+     "azimuth_deg": 266.000391,
+     "elevation_deg": -27.328202
+    },
+    {
+     "utc": "2026-12-21T20:00:00Z",
+     "azimuth_deg": 277.959659,
+     "elevation_deg": -36.644906
+    },
+    {
+     "utc": "2026-12-21T21:00:00Z",
+     "azimuth_deg": 291.815101,
+     "elevation_deg": -45.656967
+    },
+    {
+     "utc": "2026-12-21T22:00:00Z",
+     "azimuth_deg": 309.160352,
+     "elevation_deg": -53.704275
+    },
+    {
+     "utc": "2026-12-21T23:00:00Z",
+     "azimuth_deg": 331.908418,
+     "elevation_deg": -59.664652
+    },
+    {
+     "utc": "2026-12-22T00:00:00Z",
+     "azimuth_deg": 359.943555,
+     "elevation_deg": -61.959328
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-12-21&coords=51.479167,-0.450556&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "07:25"
+    },
+    {
+     "phen": "Rise",
+     "time": "08:05"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "12:00"
+    },
+    {
+     "phen": "Set",
+     "time": "15:55"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "16:35"
+    }
+   ]
+  },
+  {
+   "site": "Miami",
+   "latitude_deg": 25.790556,
+   "longitude_deg": -80.316389,
+   "date": "2026-12-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='-80.316389,25.790556,0'&START_TIME='2026-12-21%2000%3A00'&STOP_TIME='2026-12-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-12-21T00:00:00Z",
+     "azimuth_deg": 252.355666,
+     "elevation_deg": -18.649321
+    },
+    {
+     "utc": "2026-12-21T01:00:00Z",
+     "azimuth_deg": 257.239831,
+     "elevation_deg": -31.67637
+    },
+    {
+     "utc": "2026-12-21T02:00:00Z",
+     "azimuth_deg": 261.850168,
+     "elevation_deg": -44.949859
+    },
+    {
+     "utc": "2026-12-21T03:00:00Z",
+     "azimuth_deg": 266.69301,
+     "elevation_deg": -58.378067
+    },
+    {
+     "utc": "2026-12-21T04:00:00Z",
+     "azimuth_deg": 273.226202,
+     "elevation_deg": -71.871471
+    },
+    {
+     "utc": "2026-12-21T05:00:00Z",
+     "azimuth_deg": 297.352848,
+     "elevation_deg": -85.044695
+    },
+    {
+     "utc": "2026-12-21T06:00:00Z",
+     "azimuth_deg": 77.915859,
+     "elevation_deg": -80.43775
+    },
+    {
+     "utc": "2026-12-21T07:00:00Z",
+     "azimuth_deg": 89.54368,
+     "elevation_deg": -67.011424
+    },
+    {
+     "utc": "2026-12-21T08:00:00Z",
+     "azimuth_deg": 95.130392,
+     "elevation_deg": -53.528741
+    },
+    {
+     "utc": "2026-12-21T09:00:00Z",
+     "azimuth_deg": 99.806106,
+     "elevation_deg": -40.14698
+    },
+    {
+     "utc": "2026-12-21T10:00:00Z",
+     "azimuth_deg": 104.470423,
+     "elevation_deg": -26.95069
+    },
+    {
+     "utc": "2026-12-21T11:00:00Z",
+     "azimuth_deg": 109.542878,
+     "elevation_deg": -14.040988
+    },
+    {
+     "utc": "2026-12-21T12:00:00Z",
+     "azimuth_deg": 115.387758,
+     "elevation_deg": -1.562651
+    },
+    {
+     "utc": "2026-12-21T13:00:00Z",
+     "azimuth_deg": 122.441024,
+     "elevation_deg": 10.26195
+    },
+    {
+     "utc": "2026-12-21T14:00:00Z",
+     "azimuth_deg": 131.277181,
+     "elevation_deg": 21.078718
+    },
+    {
+     "utc": "2026-12-21T15:00:00Z",
+     "azimuth_deg": 142.600446,
+     "elevation_deg": 30.32289
+    },
+    {
+     "utc": "2026-12-21T16:00:00Z",
+     "azimuth_deg": 156.985988,
+     "elevation_deg": 37.151471
+    },
+    {
+     "utc": "2026-12-21T17:00:00Z",
+     "azimuth_deg": 174.129888,
+     "elevation_deg": 40.546019
+    },
+    {
+     "utc": "2026-12-21T18:00:00Z",
+     "azimuth_deg": 192.132556,
+     "elevation_deg": 39.801743
+    },
+    {
+     "utc": "2026-12-21T19:00:00Z",
+     "azimuth_deg": 208.436984,
+     "elevation_deg": 35.08729
+    },
+    {
+     "utc": "2026-12-21T20:00:00Z",
+     "azimuth_deg": 221.712662,
+     "elevation_deg": 27.295458
+    },
+    {
+     "utc": "2026-12-21T21:00:00Z",
+     "azimuth_deg": 232.078026,
+     "elevation_deg": 17.416583
+    },
+    {
+     "utc": "2026-12-21T22:00:00Z",
+     "azimuth_deg": 240.211213,
+     "elevation_deg": 6.1934
+    },
+    {
+     "utc": "2026-12-21T23:00:00Z",
+     "azimuth_deg": 246.781668,
+     "elevation_deg": -5.893473
+    },
+    {
+     "utc": "2026-12-22T00:00:00Z",
+     "azimuth_deg": 252.310345,
+     "elevation_deg": -18.544118
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-12-21&coords=25.790556,-80.316389&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "11:38"
+    },
+    {
+     "phen": "Rise",
+     "time": "12:04"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "17:19"
+    },
+    {
+     "phen": "Set",
+     "time": "22:35"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "23:01"
+    }
+   ]
+  },
+  {
+   "site": "Moscow",
+   "latitude_deg": 55.833333,
+   "longitude_deg": 37.616667,
+   "date": "2026-12-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='37.616667,55.833333,0'&START_TIME='2026-12-21%2000%3A00'&STOP_TIME='2026-12-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-12-21T00:00:00Z",
+     "azimuth_deg": 56.618639,
+     "elevation_deg": -47.241822
+    },
+    {
+     "utc": "2026-12-21T01:00:00Z",
+     "azimuth_deg": 72.475547,
+     "elevation_deg": -39.647491
+    },
+    {
+     "utc": "2026-12-21T02:00:00Z",
+     "azimuth_deg": 86.02576,
+     "elevation_deg": -31.389829
+    },
+    {
+     "utc": "2026-12-21T03:00:00Z",
+     "azimuth_deg": 98.292161,
+     "elevation_deg": -22.991478
+    },
+    {
+     "utc": "2026-12-21T04:00:00Z",
+     "azimuth_deg": 110.01599,
+     "elevation_deg": -14.841258
+    },
+    {
+     "utc": "2026-12-21T05:00:00Z",
+     "azimuth_deg": 121.727361,
+     "elevation_deg": -7.276497
+    },
+    {
+     "utc": "2026-12-21T06:00:00Z",
+     "azimuth_deg": 133.800603,
+     "elevation_deg": -0.627988
+    },
+    {
+     "utc": "2026-12-21T07:00:00Z",
+     "azimuth_deg": 146.46354,
+     "elevation_deg": 4.765095
+    },
+    {
+     "utc": "2026-12-21T08:00:00Z",
+     "azimuth_deg": 159.771042,
+     "elevation_deg": 8.570771
+    },
+    {
+     "utc": "2026-12-21T09:00:00Z",
+     "azimuth_deg": 173.577705,
+     "elevation_deg": 10.511196
+    },
+    {
+     "utc": "2026-12-21T10:00:00Z",
+     "azimuth_deg": 187.563051,
+     "elevation_deg": 10.427212
+    },
+    {
+     "utc": "2026-12-21T11:00:00Z",
+     "azimuth_deg": 201.338955,
+     "elevation_deg": 8.325975
+    },
+    {
+     "utc": "2026-12-21T12:00:00Z",
+     "azimuth_deg": 214.596292,
+     "elevation_deg": 4.378651
+    },
+    {
+     "utc": "2026-12-21T13:00:00Z",
+     "azimuth_deg": 227.206163,
+     "elevation_deg": -1.130122
+    },
+    {
+     "utc": "2026-12-21T14:00:00Z",
+     "azimuth_deg": 239.238934,
+     "elevation_deg": -7.866413
+    },
+    {
+     "utc": "2026-12-21T15:00:00Z",
+     "azimuth_deg": 250.935078,
+     "elevation_deg": -15.491595
+    },
+    {
+     "utc": "2026-12-21T16:00:00Z",
+     "azimuth_deg": 262.6807,
+     "elevation_deg": -23.67531
+    },
+    {
+     "utc": "2026-12-21T17:00:00Z",
+     "azimuth_deg": 275.020515,
+     "elevation_deg": -32.078165
+    },
+    {
+     "utc": "2026-12-21T18:00:00Z",
+     "azimuth_deg": 288.716576,
+     "elevation_deg": -40.3041
+    },
+    {
+     "utc": "2026-12-21T19:00:00Z",
+     "azimuth_deg": 304.815453,
+     "elevation_deg": -47.814591
+    },
+    {
+     "utc": "2026-12-21T20:00:00Z",
+     "azimuth_deg": 324.508973,
+     "elevation_deg": -53.809646
+    },
+    {
+     "utc": "2026-12-21T21:00:00Z",
+     "azimuth_deg": 348.179703,
+     "elevation_deg": -57.203189
+    },
+    {
+     "utc": "2026-12-21T22:00:00Z",
+     "azimuth_deg": 13.667112,
+     "elevation_deg": -57.066603
+    },
+    {
+     "utc": "2026-12-21T23:00:00Z",
+     "azimuth_deg": 37.080683,
+     "elevation_deg": -53.443209
+    },
+    {
+     "utc": "2026-12-22T00:00:00Z",
+     "azimuth_deg": 56.476862,
+     "elevation_deg": -47.302306
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-12-21&coords=55.833333,37.616667&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "05:11"
+    },
+    {
+     "phen": "Rise",
+     "time": "05:58"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "09:28"
+    },
+    {
+     "phen": "Set",
+     "time": "12:57"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "13:44"
+    }
+   ]
+  },
+  {
+   "site": "Mumbai",
+   "latitude_deg": 19.116667,
+   "longitude_deg": 72.85,
+   "date": "2026-12-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='72.850000,19.116667,0'&START_TIME='2026-12-21%2000%3A00'&STOP_TIME='2026-12-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-12-21T00:00:00Z",
+     "azimuth_deg": 108.247998,
+     "elevation_deg": -22.210921
+    },
+    {
+     "utc": "2026-12-21T01:00:00Z",
+     "azimuth_deg": 111.826697,
+     "elevation_deg": -8.896058
+    },
+    {
+     "utc": "2026-12-21T02:00:00Z",
+     "azimuth_deg": 116.515717,
+     "elevation_deg": 4.036647
+    },
+    {
+     "utc": "2026-12-21T03:00:00Z",
+     "azimuth_deg": 122.718178,
+     "elevation_deg": 16.365743
+    },
+    {
+     "utc": "2026-12-21T04:00:00Z",
+     "azimuth_deg": 131.11713,
+     "elevation_deg": 27.715504
+    },
+    {
+     "utc": "2026-12-21T05:00:00Z",
+     "azimuth_deg": 142.699608,
+     "elevation_deg": 37.434233
+    },
+    {
+     "utc": "2026-12-21T06:00:00Z",
+     "azimuth_deg": 158.407783,
+     "elevation_deg": 44.455075
+    },
+    {
+     "utc": "2026-12-21T07:00:00Z",
+     "azimuth_deg": 177.774781,
+     "elevation_deg": 47.415428
+    },
+    {
+     "utc": "2026-12-21T08:00:00Z",
+     "azimuth_deg": 197.597118,
+     "elevation_deg": 45.49519
+    },
+    {
+     "utc": "2026-12-21T09:00:00Z",
+     "azimuth_deg": 214.234183,
+     "elevation_deg": 39.246598
+    },
+    {
+     "utc": "2026-12-21T10:00:00Z",
+     "azimuth_deg": 226.657733,
+     "elevation_deg": 30.011119
+    },
+    {
+     "utc": "2026-12-21T11:00:00Z",
+     "azimuth_deg": 235.659997,
+     "elevation_deg": 18.949959
+    },
+    {
+     "utc": "2026-12-21T12:00:00Z",
+     "azimuth_deg": 242.273394,
+     "elevation_deg": 6.795749
+    },
+    {
+     "utc": "2026-12-21T13:00:00Z",
+     "azimuth_deg": 247.250109,
+     "elevation_deg": -6.027712
+    },
+    {
+     "utc": "2026-12-21T14:00:00Z",
+     "azimuth_deg": 251.048794,
+     "elevation_deg": -19.272828
+    },
+    {
+     "utc": "2026-12-21T15:00:00Z",
+     "azimuth_deg": 253.890461,
+     "elevation_deg": -32.786843
+    },
+    {
+     "utc": "2026-12-21T16:00:00Z",
+     "azimuth_deg": 255.738229,
+     "elevation_deg": -46.46518
+    },
+    {
+     "utc": "2026-12-21T17:00:00Z",
+     "azimuth_deg": 256.003915,
+     "elevation_deg": -60.215287
+    },
+    {
+     "utc": "2026-12-21T18:00:00Z",
+     "azimuth_deg": 251.538197,
+     "elevation_deg": -73.864814
+    },
+    {
+     "utc": "2026-12-21T19:00:00Z",
+     "azimuth_deg": 199.859895,
+     "elevation_deg": -85.39758
+    },
+    {
+     "utc": "2026-12-21T20:00:00Z",
+     "azimuth_deg": 111.569214,
+     "elevation_deg": -76.889924
+    },
+    {
+     "utc": "2026-12-21T21:00:00Z",
+     "azimuth_deg": 104.348714,
+     "elevation_deg": -63.33499
+    },
+    {
+     "utc": "2026-12-21T22:00:00Z",
+     "azimuth_deg": 104.020381,
+     "elevation_deg": -49.585203
+    },
+    {
+     "utc": "2026-12-21T23:00:00Z",
+     "azimuth_deg": 105.594602,
+     "elevation_deg": -35.882042
+    },
+    {
+     "utc": "2026-12-22T00:00:00Z",
+     "azimuth_deg": 108.225474,
+     "elevation_deg": -22.322627
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-12-21&coords=19.116667,72.850000&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "01:13"
+    },
+    {
+     "phen": "Rise",
+     "time": "01:37"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "07:07"
+    },
+    {
+     "phen": "Set",
+     "time": "12:36"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "13:00"
+    }
+   ]
+  },
+  {
+   "site": "Oklahoma City",
+   "latitude_deg": 35.388889,
+   "longitude_deg": -97.600556,
+   "date": "2026-12-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='-97.600556,35.388889,0'&START_TIME='2026-12-21%2000%3A00'&STOP_TIME='2026-12-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-12-21T00:00:00Z",
+     "azimuth_deg": 246.841669,
+     "elevation_deg": -7.960215
+    },
+    {
+     "utc": "2026-12-21T01:00:00Z",
+     "azimuth_deg": 254.569102,
+     "elevation_deg": -19.492136
+    },
+    {
+     "utc": "2026-12-21T02:00:00Z",
+     "azimuth_deg": 262.105232,
+     "elevation_deg": -31.455043
+    },
+    {
+     "utc": "2026-12-21T03:00:00Z",
+     "azimuth_deg": 270.188727,
+     "elevation_deg": -43.640287
+    },
+    {
+     "utc": "2026-12-21T04:00:00Z",
+     "azimuth_deg": 280.21718,
+     "elevation_deg": -55.803502
+    },
+    {
+     "utc": "2026-12-21T05:00:00Z",
+     "azimuth_deg": 295.988869,
+     "elevation_deg": -67.437424
+    },
+    {
+     "utc": "2026-12-21T06:00:00Z",
+     "azimuth_deg": 330.86358,
+     "elevation_deg": -76.5583
+    },
+    {
+     "utc": "2026-12-21T07:00:00Z",
+     "azimuth_deg": 31.997449,
+     "elevation_deg": -76.217412
+    },
+    {
+     "utc": "2026-12-21T08:00:00Z",
+     "azimuth_deg": 65.170834,
+     "elevation_deg": -66.832116
+    },
+    {
+     "utc": "2026-12-21T09:00:00Z",
+     "azimuth_deg": 80.428042,
+     "elevation_deg": -55.143454
+    },
+    {
+     "utc": "2026-12-21T10:00:00Z",
+     "azimuth_deg": 90.288619,
+     "elevation_deg": -42.970439
+    },
+    {
+     "utc": "2026-12-21T11:00:00Z",
+     "azimuth_deg": 98.315709,
+     "elevation_deg": -30.792121
+    },
+    {
+     "utc": "2026-12-21T12:00:00Z",
+     "azimuth_deg": 105.846208,
+     "elevation_deg": -18.847634
+    },
+    {
+     "utc": "2026-12-21T13:00:00Z",
+     "azimuth_deg": 113.600847,
+     "elevation_deg": -7.346318
+    },
+    {
+     "utc": "2026-12-21T14:00:00Z",
+     "azimuth_deg": 122.123666,
+     "elevation_deg": 3.459404
+    },
+    {
+     "utc": "2026-12-21T15:00:00Z",
+     "azimuth_deg": 131.92331,
+     "elevation_deg": 13.22365
+    },
+    {
+     "utc": "2026-12-21T16:00:00Z",
+     "azimuth_deg": 143.472494,
+     "elevation_deg": 21.462835
+    },
+    {
+     "utc": "2026-12-21T17:00:00Z",
+     "azimuth_deg": 157.043012,
+     "elevation_deg": 27.54435
+    },
+    {
+     "utc": "2026-12-21T18:00:00Z",
+     "azimuth_deg": 172.362993,
+     "elevation_deg": 30.783105
+    },
+    {
+     "utc": "2026-12-21T19:00:00Z",
+     "azimuth_deg": 188.376793,
+     "elevation_deg": 30.703761
+    },
+    {
+     "utc": "2026-12-21T20:00:00Z",
+     "azimuth_deg": 203.632837,
+     "elevation_deg": 27.319084
+    },
+    {
+     "utc": "2026-12-21T21:00:00Z",
+     "azimuth_deg": 217.109505,
+     "elevation_deg": 21.121464
+    },
+    {
+     "utc": "2026-12-21T22:00:00Z",
+     "azimuth_deg": 228.568479,
+     "elevation_deg": 12.798181
+    },
+    {
+     "utc": "2026-12-21T23:00:00Z",
+     "azimuth_deg": 238.297506,
+     "elevation_deg": 2.975845
+    },
+    {
+     "utc": "2026-12-22T00:00:00Z",
+     "azimuth_deg": 246.773121,
+     "elevation_deg": -7.869092
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-12-21&coords=35.388889,-97.600556&tz=0",
+   "events": [
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "13:07"
+    },
+    {
+     "phen": "Rise",
+     "time": "13:36"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "18:29"
+    },
+    {
+     "phen": "Set",
+     "time": "23:22"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "23:50"
+    }
+   ]
+  },
+  {
+   "site": "Singapore",
+   "latitude_deg": 1.368056,
+   "longitude_deg": 103.9825,
+   "date": "2026-12-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='103.982500,1.368056,0'&START_TIME='2026-12-21%2000%3A00'&STOP_TIME='2026-12-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-12-21T00:00:00Z",
+     "azimuth_deg": 114.409899,
+     "elevation_deg": 12.741682
+    },
+    {
+     "utc": "2026-12-21T01:00:00Z",
+     "azimuth_deg": 117.090354,
+     "elevation_deg": 26.26101
+    },
+    {
+     "utc": "2026-12-21T02:00:00Z",
+     "azimuth_deg": 122.260701,
+     "elevation_deg": 39.315239
+    },
+    {
+     "utc": "2026-12-21T03:00:00Z",
+     "azimuth_deg": 131.818318,
+     "elevation_deg": 51.344446
+    },
+    {
+     "utc": "2026-12-21T04:00:00Z",
+     "azimuth_deg": 149.658294,
+     "elevation_deg": 60.975419
+    },
+    {
+     "utc": "2026-12-21T05:00:00Z",
+     "azimuth_deg": 178.910731,
+     "elevation_deg": 65.190451
+    },
+    {
+     "utc": "2026-12-21T06:00:00Z",
+     "azimuth_deg": 208.739799,
+     "elevation_deg": 61.466153
+    },
+    {
+     "utc": "2026-12-21T07:00:00Z",
+     "azimuth_deg": 227.3083,
+     "elevation_deg": 52.081106
+    },
+    {
+     "utc": "2026-12-21T08:00:00Z",
+     "azimuth_deg": 237.269132,
+     "elevation_deg": 40.154708
+    },
+    {
+     "utc": "2026-12-21T09:00:00Z",
+     "azimuth_deg": 242.654788,
+     "elevation_deg": 27.146175
+    },
+    {
+     "utc": "2026-12-21T10:00:00Z",
+     "azimuth_deg": 245.46733,
+     "elevation_deg": 13.647761
+    },
+    {
+     "utc": "2026-12-21T11:00:00Z",
+     "azimuth_deg": 246.557641,
+     "elevation_deg": -0.061379
+    },
+    {
+     "utc": "2026-12-21T12:00:00Z",
+     "azimuth_deg": 246.182827,
+     "elevation_deg": -13.807826
+    },
+    {
+     "utc": "2026-12-21T13:00:00Z",
+     "azimuth_deg": 244.161018,
+     "elevation_deg": -27.429194
+    },
+    {
+     "utc": "2026-12-21T14:00:00Z",
+     "azimuth_deg": 239.726532,
+     "elevation_deg": -40.68599
+    },
+    {
+     "utc": "2026-12-21T15:00:00Z",
+     "azimuth_deg": 230.916622,
+     "elevation_deg": -53.075279
+    },
+    {
+     "utc": "2026-12-21T16:00:00Z",
+     "azimuth_deg": 213.161649,
+     "elevation_deg": -63.271242
+    },
+    {
+     "utc": "2026-12-21T17:00:00Z",
+     "azimuth_deg": 181.36676,
+     "elevation_deg": -67.924997
+    },
+    {
+     "utc": "2026-12-21T18:00:00Z",
+     "azimuth_deg": 148.716851,
+     "elevation_deg": -63.868082
+    },
+    {
+     "utc": "2026-12-21T19:00:00Z",
+     "azimuth_deg": 130.020382,
+     "elevation_deg": -53.938274
+    },
+    {
+     "utc": "2026-12-21T20:00:00Z",
+     "azimuth_deg": 120.743977,
+     "elevation_deg": -41.650299
+    },
+    {
+     "utc": "2026-12-21T21:00:00Z",
+     "azimuth_deg": 116.072392,
+     "elevation_deg": -28.435627
+    },
+    {
+     "utc": "2026-12-21T22:00:00Z",
+     "azimuth_deg": 113.906482,
+     "elevation_deg": -14.831571
+    },
+    {
+     "utc": "2026-12-21T23:00:00Z",
+     "azimuth_deg": 113.420621,
+     "elevation_deg": -1.088605
+    },
+    {
+     "utc": "2026-12-22T00:00:00Z",
+     "azimuth_deg": 114.398351,
+     "elevation_deg": 12.628605
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-12-21&coords=1.368056,103.982500&tz=0",
+   "events": [
+    {
+     "phen": "Upper Transit",
+     "time": "05:02"
+    },
+    {
+     "phen": "Set",
+     "time": "11:03"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "11:26"
+    },
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "22:39"
+    },
+    {
+     "phen": "Rise",
+     "time": "23:01"
+    }
+   ]
+  },
+  {
+   "site": "Vostok",
+   "latitude_deg": -78.5,
+   "longitude_deg": 106.9,
+   "date": "2026-12-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='106.900000,-78.500000,0'&START_TIME='2026-12-21%2000%3A00'&STOP_TIME='2026-12-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-12-21T00:00:00Z",
+     "azimuth_deg": 77.73709,
+     "elevation_deg": 26.392679
+    },
+    {
+     "utc": "2026-12-21T01:00:00Z",
+     "azimuth_deg": 62.505482,
+     "elevation_deg": 29.19677
+    },
+    {
+     "utc": "2026-12-21T02:00:00Z",
+     "azimuth_deg": 46.795573,
+     "elevation_deg": 31.629027
+    },
+    {
+     "utc": "2026-12-21T03:00:00Z",
+     "azimuth_deg": 30.612276,
+     "elevation_deg": 33.493928
+    },
+    {
+     "utc": "2026-12-21T04:00:00Z",
+     "azimuth_deg": 14.050162,
+     "elevation_deg": 34.627337
+    },
+    {
+     "utc": "2026-12-21T05:00:00Z",
+     "azimuth_deg": 357.29231,
+     "elevation_deg": 34.922294
+    },
+    {
+     "utc": "2026-12-21T06:00:00Z",
+     "azimuth_deg": 340.573303,
+     "elevation_deg": 34.349985
+    },
+    {
+     "utc": "2026-12-21T07:00:00Z",
+     "azimuth_deg": 324.117188,
+     "elevation_deg": 32.965989
+    },
+    {
+     "utc": "2026-12-21T08:00:00Z",
+     "azimuth_deg": 308.080791,
+     "elevation_deg": 30.898459
+    },
+    {
+     "utc": "2026-12-21T09:00:00Z",
+     "azimuth_deg": 292.528345,
+     "elevation_deg": 28.324425
+    },
+    {
+     "utc": "2026-12-21T10:00:00Z",
+     "azimuth_deg": 277.440238,
+     "elevation_deg": 25.44453
+    },
+    {
+     "utc": "2026-12-21T11:00:00Z",
+     "azimuth_deg": 262.740966,
+     "elevation_deg": 22.463314
+    },
+    {
+     "utc": "2026-12-21T12:00:00Z",
+     "azimuth_deg": 248.330043,
+     "elevation_deg": 19.576539
+    },
+    {
+     "utc": "2026-12-21T13:00:00Z",
+     "azimuth_deg": 234.106935,
+     "elevation_deg": 16.963455
+    },
+    {
+     "utc": "2026-12-21T14:00:00Z",
+     "azimuth_deg": 219.987613,
+     "elevation_deg": 14.781205
+    },
+    {
+     "utc": "2026-12-21T15:00:00Z",
+     "azimuth_deg": 205.913094,
+     "elevation_deg": 13.159424
+    },
+    {
+     "utc": "2026-12-21T16:00:00Z",
+     "azimuth_deg": 191.85074,
+     "elevation_deg": 12.194469
+    },
+    {
+     "utc": "2026-12-21T17:00:00Z",
+     "azimuth_deg": 177.789086,
+     "elevation_deg": 11.943962
+    },
+    {
+     "utc": "2026-12-21T18:00:00Z",
+     "azimuth_deg": 163.727552,
+     "elevation_deg": 12.422917
+    },
+    {
+     "utc": "2026-12-21T19:00:00Z",
+     "azimuth_deg": 149.663466,
+     "elevation_deg": 13.602656
+    },
+    {
+     "utc": "2026-12-21T20:00:00Z",
+     "azimuth_deg": 135.579607,
+     "elevation_deg": 15.412856
+    },
+    {
+     "utc": "2026-12-21T21:00:00Z",
+     "azimuth_deg": 121.435322,
+     "elevation_deg": 17.746068
+    },
+    {
+     "utc": "2026-12-21T22:00:00Z",
+     "azimuth_deg": 107.163277,
+     "elevation_deg": 20.463402
+    },
+    {
+     "utc": "2026-12-21T23:00:00Z",
+     "azimuth_deg": 92.672969,
+     "elevation_deg": 23.400197
+    },
+    {
+     "utc": "2026-12-22T00:00:00Z",
+     "azimuth_deg": 77.861686,
+     "elevation_deg": 26.371358
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-12-21&coords=-78.500000,106.900000&tz=0",
+   "events": [
+    {
+     "phen": "Object continuously above the Horizon",
+     "time": null
+    },
+    {
+     "phen": "Object continuously above the Twilight Limit",
+     "time": null
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "04:50"
+    },
+    {
+     "phen": "Lower Transit",
+     "time": "16:51"
+    }
+   ]
+  },
+  {
+   "site": "Yakutsk",
+   "latitude_deg": 62.016667,
+   "longitude_deg": 129.716667,
+   "date": "2026-12-21",
+   "positions_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='10'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='coord@399'&COORD_TYPE='GEODETIC'&SITE_COORD='129.716667,62.016667,0'&START_TIME='2026-12-21%2000%3A00'&STOP_TIME='2026-12-22%2000%3A00'&STEP_SIZE='1%20h'&QUANTITIES='4'&APPARENT='AIRLESS'&ANG_FORMAT='DEG'",
+   "positions": [
+    {
+     "utc": "2026-12-21T00:00:00Z",
+     "azimuth_deg": 135.410149,
+     "elevation_deg": -4.187096
+    },
+    {
+     "utc": "2026-12-21T01:00:00Z",
+     "azimuth_deg": 148.47343,
+     "elevation_deg": 0.143636
+    },
+    {
+     "utc": "2026-12-21T02:00:00Z",
+     "azimuth_deg": 161.912283,
+     "elevation_deg": 3.091824
+    },
+    {
+     "utc": "2026-12-21T03:00:00Z",
+     "azimuth_deg": 175.625975,
+     "elevation_deg": 4.460495
+    },
+    {
+     "utc": "2026-12-21T04:00:00Z",
+     "azimuth_deg": 189.413326,
+     "elevation_deg": 4.151245
+    },
+    {
+     "utc": "2026-12-21T05:00:00Z",
+     "azimuth_deg": 203.045573,
+     "elevation_deg": 2.186722
+    },
+    {
+     "utc": "2026-12-21T06:00:00Z",
+     "azimuth_deg": 216.351642,
+     "elevation_deg": -1.294808
+    },
+    {
+     "utc": "2026-12-21T07:00:00Z",
+     "azimuth_deg": 229.278324,
+     "elevation_deg": -6.069329
+    },
+    {
+     "utc": "2026-12-21T08:00:00Z",
+     "azimuth_deg": 241.910072,
+     "elevation_deg": -11.863861
+    },
+    {
+     "utc": "2026-12-21T09:00:00Z",
+     "azimuth_deg": 254.462563,
+     "elevation_deg": -18.382656
+    },
+    {
+     "utc": "2026-12-21T10:00:00Z",
+     "azimuth_deg": 267.273588,
+     "elevation_deg": -25.314106
+    },
+    {
+     "utc": "2026-12-21T11:00:00Z",
+     "azimuth_deg": 280.804161,
+     "elevation_deg": -32.316841
+    },
+    {
+     "utc": "2026-12-21T12:00:00Z",
+     "azimuth_deg": 295.638883,
+     "elevation_deg": -38.986332
+    },
+    {
+     "utc": "2026-12-21T13:00:00Z",
+     "azimuth_deg": 312.426852,
+     "elevation_deg": -44.809
+    },
+    {
+     "utc": "2026-12-21T14:00:00Z",
+     "azimuth_deg": 331.623662,
+     "elevation_deg": -49.137704
+    },
+    {
+     "utc": "2026-12-21T15:00:00Z",
+     "azimuth_deg": 352.926932,
+     "elevation_deg": -51.28266
+    },
+    {
+     "utc": "2026-12-21T16:00:00Z",
+     "azimuth_deg": 14.866367,
+     "elevation_deg": -50.803709
+    },
+    {
+     "utc": "2026-12-21T17:00:00Z",
+     "azimuth_deg": 35.525087,
+     "elevation_deg": -47.805999
+    },
+    {
+     "utc": "2026-12-21T18:00:00Z",
+     "azimuth_deg": 53.84097,
+     "elevation_deg": -42.861818
+    },
+    {
+     "utc": "2026-12-21T19:00:00Z",
+     "azimuth_deg": 69.85887,
+     "elevation_deg": -36.668753
+    },
+    {
+     "utc": "2026-12-21T20:00:00Z",
+     "azimuth_deg": 84.153241,
+     "elevation_deg": -29.827854
+    },
+    {
+     "utc": "2026-12-21T21:00:00Z",
+     "azimuth_deg": 97.365485,
+     "elevation_deg": -22.808485
+    },
+    {
+     "utc": "2026-12-21T22:00:00Z",
+     "azimuth_deg": 110.037626,
+     "elevation_deg": -15.98766
+    },
+    {
+     "utc": "2026-12-21T23:00:00Z",
+     "azimuth_deg": 122.585903,
+     "elevation_deg": -9.693229
+    },
+    {
+     "utc": "2026-12-22T00:00:00Z",
+     "azimuth_deg": 135.304886,
+     "elevation_deg": -4.230599
+    }
+   ],
+   "events_url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-12-21&coords=62.016667,129.716667&tz=0",
+   "events": [
+    {
+     "phen": "Rise",
+     "time": "00:45"
+    },
+    {
+     "phen": "Upper Transit",
+     "time": "03:19"
+    },
+    {
+     "phen": "Set",
+     "time": "05:53"
+    },
+    {
+     "phen": "End Civil Twilight",
+     "time": "06:59"
+    },
+    {
+     "phen": "Begin Civil Twilight",
+     "time": "23:39"
+    }
+   ]
+  }
+ ]
+}

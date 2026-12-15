@@ -1,6 +1,5 @@
 export module gse.network:notify_scene_change;
 
-
 import gse.core;
 
 import :message;

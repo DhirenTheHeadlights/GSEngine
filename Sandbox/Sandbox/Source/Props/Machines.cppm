@@ -1,7 +1,7 @@
 export module sandbox:machines;
 
-import std;
 import gse;
+import std;
 
 import :archetypes;
 import :piston;
@@ -67,9 +67,7 @@ auto sandbox::spawn_elevator(gse::scene& s, const gse::vec3<gse::position>& orig
 			.amplitude = gse::meters(0.f, oscillation_amplitude, 0.f),
 			.omega = gse::radians_per_second(omega_value),
 		})
-		.with<gse::physics::kinematic_target_component>({
-			.position = platform_origin,
-		});
+		.with<gse::physics::kinematic_target_component>({ .position = platform_origin });
 
 	constexpr int grid = 3;
 	constexpr float box_size = 0.5f;
@@ -108,8 +106,8 @@ auto sandbox::spawn_vise(gse::scene& s, const gse::vec3<gse::position>& origin) 
 	);
 
 	constexpr std::array<std::pair<std::string_view, float>, 2> wall_defs = {
-		std::pair{ std::string_view{"Right"}, 1.f },
-		std::pair{ std::string_view{"Left"}, -1.f },
+		std::pair{ std::string_view{ "Right" }, 1.f },
+		std::pair{ std::string_view{ "Left" }, -1.f },
 	};
 
 	for (const auto& [name, sign] : wall_defs) {
@@ -132,9 +130,7 @@ auto sandbox::spawn_vise(gse::scene& s, const gse::vec3<gse::position>& origin) 
 				.amplitude = gse::meters(-sign * wall_amplitude, 0.f, 0.f),
 				.omega = gse::radians_per_second(omega_value),
 			})
-			.with<gse::physics::kinematic_target_component>({
-				.position = wall_center,
-			});
+			.with<gse::physics::kinematic_target_component>({ .position = wall_center });
 	}
 
 	s.spawn(
@@ -164,15 +160,16 @@ auto sandbox::spawn_slider_elevator(gse::scene& s, const gse::vec3<gse::position
 		.with<gse::physics::joint_spec>({
 			.entity_a = rail_id,
 			.entity_b = platform_id,
-			.config = gse::physics::slider_joint{
-				.axis = { 0.f, 1.f, 0.f },
-			},
+			.config = gse::physics::slider_joint{ .axis = { 0.f, 1.f, 0.f } },
 		});
 }
 
 auto sandbox::spawn_hinge_door(gse::scene& s, const gse::vec3<gse::position>& origin) -> void {
 	const auto frame_pos = origin + gse::meters(0.f, 2.f, 0.f);
-	const auto frame_id = s.spawn("Hinge Frame", static_box(frame_pos, gse::meters(0.3f, 4.f, 0.3f)));
+	const auto frame_id = s.spawn(
+		"Hinge Frame",
+		static_box(frame_pos, gse::meters(0.3f, 4.f, 0.3f))
+	);
 
 	auto door = box(
 		frame_pos + gse::meters(1.5f, 0.f, 0.f),
@@ -236,10 +233,9 @@ auto sandbox::spawn_funnel(gse::scene& s, const gse::vec3<gse::position>& origin
 
 	for (int row = 0; row < 3; ++row) {
 		for (int col = 0; col < 3; ++col) {
-			const auto pos = origin +
-				gse::meters(
+			const auto pos = origin + gse::meters(
 					-1.f + static_cast<float>(col) * 1.1f,
-					0.5f + static_cast<float>(row) * 1.1f,
+				0.5f + static_cast<float>(row) * 1.1f,
 					-3.f
 				);
 			s.spawn(
@@ -305,7 +301,10 @@ auto sandbox::spawn_tumbler(gse::scene& s, const int index, const gse::vec3<gse:
 		auto wall_arch = box(center + wall.local_offset, wall.size, gse::kilograms(10000.f));
 		wall_arch.motion.body = gse::physics::kinematic_body{};
 		wall_arch.spec.material.opacity = 0.2f;
-		const auto wall_id = s.spawn(std::format("Tumbler {} Wall {}", index, wall.suffix), std::move(wall_arch));
+		const auto wall_id = s.spawn(
+			std::format("Tumbler {} Wall {}", index, wall.suffix),
+			std::move(wall_arch)
+		);
 		s.build(wall_id)
 			.with<tumbler::component>({
 				.center = center,

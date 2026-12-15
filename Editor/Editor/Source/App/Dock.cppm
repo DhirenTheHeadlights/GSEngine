@@ -1,7 +1,7 @@
 export module gse.ide.app:dock;
 
-import std;
 import gse;
+import std;
 
 export namespace gse::ide {
 	struct panel_desc {

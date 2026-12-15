@@ -1,0 +1,46 @@
+{
+  "use": "validation only: weather_probe.py cloudlw prints the model's grid-mean water paths beside these numbers; the engine never reads this file",
+  "source": "S. Eliasson, S. A. Buehler, M. Milz, P. Eriksson and V. O. John, Assessing observed and modelled spatial distributions of ice water path using satellite data, Atmospheric Chemistry and Physics 11, 375-391, 2011, doi:10.5194/acp-11-375-2011, read from the journal's PDF with pdftotext. Table 4 gives monthly-mean IWP statistics for 2007 on a common 5 degree grid; section 3.1 gives the cloud-ice share of CloudSat's IWP",
+  "precipitation": "CloudSat 2B-CWC-RO retrievals count all ice, precipitating or suspended (section 2.2); the model's cloud ice is suspended ice only, so the cloud-ice shares below are the paper's rough estimate of the part comparable with a model",
+  "values": [
+    {
+      "kind": "ice",
+      "latitude": [-60.0, 60.0],
+      "dataset": "CloudSat 2B-CWC-RO, 2007",
+      "value_g_m2": 77,
+      "what": "mean of monthly means, all ice including precipitating",
+      "source": "Table 4, 'Total' region (60 S-60 N), CloudSat row: Mean 77"
+    },
+    {
+      "kind": "ice",
+      "latitude": [-30.0, 30.0],
+      "dataset": "CloudSat 2B-CWC-RO, 2007",
+      "value_g_m2": 75,
+      "what": "mean of monthly means, all ice including precipitating",
+      "source": "Table 4, 'Tropics' region (30 S-30 N), CloudSat row: Mean 75"
+    },
+    {
+      "kind": "ice",
+      "latitude": [-60.0, 60.0],
+      "dataset": "the CMIP3 (AR4) models of Table 4, 100 years each",
+      "value_g_m2": "11 to 211",
+      "what": "model cloud ice, no precipitating ice: INM 11, CCSM 18, ECHAM 34, UKMO 39, CSIRO 42, GISS 211",
+      "source": "Table 4, 'Total' region, AR4 rows; CCSM 3 is the model whose radiation carries the Ebert and Curry ice optics and the ice radius of stage 5 task 11"
+    },
+    {
+      "kind": "ice",
+      "latitude": [-30.0, 30.0],
+      "dataset": "the CMIP3 (AR4) models of Table 4, 100 years each",
+      "value_g_m2": "10 to 115",
+      "what": "model cloud ice: INM 10, UKMO 11, CCSM 12, ECHAM 24, CSIRO 25, GISS 115",
+      "source": "Table 4, 'Tropics' region, AR4 rows"
+    }
+  ],
+  "cloud_ice_share": {
+    "convective": 0.2,
+    "westerlies": 0.4,
+    "subsidence": 0.9,
+    "source": "section 3.1: 'for regions with the strongest convection, e.g. associated with the ITCZ and the TWP, the mean of IWPnoPrecip is around 20% of the mean IWP. The fraction is around 40% for regions of westerlies in the northern and southern hemispheres, and in the subsidence regions the fraction is closer to 90%'"
+  },
+  "liquid": "no liquid water path reference was reached: Elsaesser et al. 2017 (MAC-LWP), Lebsock and Su 2014 and O'Dell et al. 2008 were not fetched, and Duncan and Eriksson 2018 states no absolute values in its text"
+}

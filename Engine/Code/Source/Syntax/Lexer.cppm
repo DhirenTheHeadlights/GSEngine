@@ -12,7 +12,7 @@ export namespace gse::syntax {
 		number [[= kind::number]],
 		identifier,
 		preprocessor [[= kind::preprocessor]],
-		punctuation [[= kind::punctuation]]
+		punctuation [[= kind::punctuation]],
 	};
 
 	struct token {
@@ -28,7 +28,7 @@ export namespace gse::syntax {
 		block_comment,
 		raw_string,
 		quoted_string,
-		line_comment
+		line_comment,
 	};
 
 	struct lex_result {
@@ -207,60 +207,24 @@ auto gse::syntax::scan_quoted(const quoted_scan_info& info) -> quoted_scan {
 			escaped = true;
 		}
 		else if (c == info.quote) {
-			return {
-				.close = i + 1,
-				.escaped = false,
-			};
+			return { .close = i + 1, .escaped = false };
 		}
 	}
-	return {
-		.close = std::nullopt,
-		.escaped = escaped,
-	};
+	return { .close = std::nullopt, .escaped = escaped };
 }
 
 auto gse::syntax::match_literal_start(const std::string_view line, const std::size_t index) -> std::optional<literal_start> {
 	static constexpr std::array<literal_prefix, 10> prefixes = {
-		literal_prefix{
-			.text = "u8R",
-			.raw = true,
-		},
-		literal_prefix{
-			.text = "LR",
-			.raw = true,
-		},
-		literal_prefix{
-			.text = "uR",
-			.raw = true,
-		},
-		literal_prefix{
-			.text = "UR",
-			.raw = true,
-		},
-		literal_prefix{
-			.text = "u8",
-			.raw = false,
-		},
-		literal_prefix{
-			.text = "R",
-			.raw = true,
-		},
-		literal_prefix{
-			.text = "L",
-			.raw = false,
-		},
-		literal_prefix{
-			.text = "u",
-			.raw = false,
-		},
-		literal_prefix{
-			.text = "U",
-			.raw = false,
-		},
-		literal_prefix{
-			.text = "",
-			.raw = false,
-		},
+		literal_prefix{ .text = "u8R", .raw = true },
+		literal_prefix{ .text = "LR", .raw = true },
+		literal_prefix{ .text = "uR", .raw = true },
+		literal_prefix{ .text = "UR", .raw = true },
+		literal_prefix{ .text = "u8", .raw = false },
+		literal_prefix{ .text = "R", .raw = true },
+		literal_prefix{ .text = "L", .raw = false },
+		literal_prefix{ .text = "u", .raw = false },
+		literal_prefix{ .text = "U", .raw = false },
+		literal_prefix{ .text = "", .raw = false },
 	};
 	for (const literal_prefix& prefix : prefixes) {
 		if (index + prefix.text.size() >= line.size()) {
@@ -272,17 +236,11 @@ auto gse::syntax::match_literal_start(const std::string_view line, const std::si
 		const char quote = line[index + prefix.text.size()];
 		if (prefix.raw) {
 			if (quote == '"') {
-				return literal_start{
-					.prefix_len = prefix.text.size(),
-					.raw = true,
-				};
+				return literal_start{ .prefix_len = prefix.text.size(), .raw = true };
 			}
 		}
 		else if (quote == '"' || quote == '\'') {
-			return literal_start{
-				.prefix_len = prefix.text.size(),
-				.raw = false,
-			};
+			return literal_start{ .prefix_len = prefix.text.size(), .raw = false };
 		}
 	}
 	return std::nullopt;
@@ -380,7 +338,10 @@ auto gse::syntax::tokenize(const std::span<const std::string_view> lines) -> lex
 				++j;
 			}
 			push(first_code, j, token_type::preprocessor);
-			const std::string_view directive = line_text.substr(directive_start, j - directive_start);
+			const std::string_view directive = line_text.substr(
+				directive_start,
+				j - directive_start
+			);
 			include_like = directive == "include" || directive == "import";
 			i = j;
 		}
@@ -430,7 +391,9 @@ auto gse::syntax::tokenize(const std::span<const std::string_view> lines) -> lex
 						++delimiter_end;
 					}
 					if (delimiter_end < line_text.size() && line_text[delimiter_end] == '(') {
-						const std::string delimiter(line_text.substr(open + 1, delimiter_end - (open + 1)));
+						const std::string delimiter(
+							line_text.substr(open + 1, delimiter_end - (open + 1))
+						);
 						const std::string needle = ")" + delimiter + "\"";
 						const std::size_t close = line_text.find(needle, delimiter_end + 1);
 						if (close == std::string_view::npos) {

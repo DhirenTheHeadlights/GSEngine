@@ -2,10 +2,10 @@ export module gse.math:mixed_mat;
 
 import std;
 
-import :vector;
 import :matrix;
 import :mixed_vec;
 import :quant;
+import :vector;
 
 export namespace gse {
 	template <typename... Ts>
@@ -81,11 +81,7 @@ export namespace gse {
 			const vec3<Q>& p
 		) const -> vec3<row_t<0>>
 		requires(
-			N == 4 &&
-			std::same_as<col_t<0>, col_t<1>> &&
-			std::same_as<col_t<1>, col_t<2>> &&
-			std::same_as<row_t<0>, row_t<1>> &&
-			std::same_as<row_t<1>, row_t<2>>
+			N == 4 && std::same_as<col_t<0>, col_t<1>> && std::same_as<col_t<1>, col_t<2>> && std::same_as<row_t<0>, row_t<1>> && std::same_as<row_t<1>, row_t<2>>
 		);
 
 		constexpr auto transform_direction(
@@ -101,8 +97,7 @@ export namespace gse {
 }
 
 template <typename ColSpec, typename RowSpec, typename T>
-constexpr gse::mixed_mat<ColSpec, RowSpec, T>::mixed_mat(const mat<T, N, N>& raw) : base(raw) {
-}
+constexpr gse::mixed_mat<ColSpec, RowSpec, T>::mixed_mat(const mat<T, N, N>& raw) : base(raw) {}
 
 template <typename ColSpec, typename RowSpec, typename T>
 template <std::size_t Col, std::size_t Row>
@@ -133,17 +128,14 @@ template <typename ColSpec, typename RowSpec, typename T>
 template <gse::internal::is_quantity Q>
 requires(gse::internal::same_unit_family_v<typename Q::quantity_tag, typename ColSpec::template type<0>::quantity_tag>)
 constexpr auto gse::mixed_mat<ColSpec, RowSpec, T>::transform_point(const vec3<Q>& p) const -> vec3<row_t<0>>
-requires(N == 4 && std::same_as<col_t<0>, col_t<1>> && std::same_as<col_t<1>, col_t<2>> && std::same_as<row_t<0>, row_t<1>> && std::same_as<row_t<1>, row_t<2>>)
-{
-	const auto v4 = static_cast<const base&>(*this) *
-		vec4f{ internal::to_storage(p.x()), internal::to_storage(p.y()), internal::to_storage(p.z()), T(1) };
+requires(N == 4 && std::same_as<col_t<0>, col_t<1>> && std::same_as<col_t<1>, col_t<2>> && std::same_as<row_t<0>, row_t<1>> && std::same_as<row_t<1>, row_t<2>>) {
+	const auto v4 = static_cast<const base&>(*this) * vec4f{ internal::to_storage(p.x()), internal::to_storage(p.y()), internal::to_storage(p.z()), T(1) };
 	return { internal::from_storage<row_t<0>>(v4[0]), internal::from_storage<row_t<0>>(v4[1]), internal::from_storage<row_t<0>>(v4[2]) };
 }
 
 template <typename ColSpec, typename RowSpec, typename T>
 constexpr auto gse::mixed_mat<ColSpec, RowSpec, T>::transform_direction(const vec3f& d) const -> vec3f
-requires(N == 4)
-{
+requires(N == 4) {
 	const auto v4 = static_cast<const base&>(*this) * vec4f{ d, T(0) };
 	return { v4[0], v4[1], v4[2] };
 }

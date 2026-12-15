@@ -894,7 +894,8 @@ struct std::formatter<gse::internal::quantity<A, Dim, Tag, Unit>, CharT> {
 			while (unit_end != end) {
 				const auto c = *unit_end;
 				const bool is_alpha = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
-				if (!is_alpha && c != '^' && c != '_' && c != '/') {
+				const bool is_digit = c >= '0' && c <= '9';
+				if (!is_alpha && !is_digit && c != '^' && c != '_' && c != '/') {
 					break;
 				}
 				++unit_end;
@@ -1523,6 +1524,12 @@ export namespace gse {
 	constexpr auto sqrt(const Q& q) pre(internal::value_in<internal::quantity_base_unit_t<Q>>(q) >= 0) {
 		using result_d = decltype(internal::dim_sqrt(typename Q::dimension()));
 		return internal::generic_quantity<typename Q::value_type, result_d>::template from<internal::no_default_unit>(std::sqrt(internal::value_in<internal::quantity_base_unit_t<Q>>(q)));
+	}
+
+	template <internal::is_quantity Q>
+	constexpr auto cbrt(const Q& q) {
+		using result_d = decltype(internal::dim_cbrt(typename Q::dimension()));
+		return internal::generic_quantity<typename Q::value_type, result_d>::template from<internal::no_default_unit>(std::cbrt(internal::value_in<internal::quantity_base_unit_t<Q>>(q)));
 	}
 
 	template <internal::is_quantity Q>

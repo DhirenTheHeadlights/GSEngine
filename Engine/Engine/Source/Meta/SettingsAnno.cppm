@@ -20,7 +20,7 @@ export namespace gse::settings {
 	enum class scope_kind : std::uint8_t {
 		user,
 		project,
-		app
+		app,
 	};
 
 	template <scope_kind V>
@@ -67,7 +67,10 @@ export namespace gse::settings {
 
 auto gse::settings::choice_index(const choice& c) -> std::size_t {
 	const auto it = std::ranges::find(c.options, c.value);
-	return it == c.options.end() ? 0 : static_cast<std::size_t>(std::ranges::distance(c.options.begin(), it));
+	if (it == c.options.end()) {
+		return 0;
+	}
+	return static_cast<std::size_t>(std::ranges::distance(c.options.begin(), it));
 }
 
 auto gse::settings::set_choice_index(choice& c, const std::size_t index) -> void {

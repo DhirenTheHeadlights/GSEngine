@@ -1,10 +1,9 @@
 module gse.diag:lifecycle_impl;
 
-import std;
-
 import gse.core;
 import gse.log;
 import gse.math;
+import std;
 
 import :lifecycle;
 import :trace;

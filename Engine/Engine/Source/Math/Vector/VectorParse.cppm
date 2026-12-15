@@ -1,8 +1,7 @@
 export module gse.math:vector_parse;
 
-import std;
-
 import gse.meta;
+import std;
 
 import :vector;
 

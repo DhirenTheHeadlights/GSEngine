@@ -37,10 +37,7 @@ auto gse::gui::draw_struct(builder& b, T& value, settings::panel_state& state, c
 				dw.fn(b, state, label, &value.[:m:]);
 			}
 			else if constexpr (std::same_as<F, bool>) {
-				b.draw<toggle>({
-					.name = label,
-					.value = value.[:m:],
-				});
+				b.draw<toggle>({ .name = label, .value = value.[:m:] });
 			}
 			else if constexpr (settings::is_choice_v<F>) {
 				auto& dd_state = state.dropdowns[field_key];

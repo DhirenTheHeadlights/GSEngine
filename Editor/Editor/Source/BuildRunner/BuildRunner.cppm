@@ -10,23 +10,20 @@ import std;
 import :configs;
 import :inbox;
 import :profiles;
+import :snapshots;
 import :spawn;
+import :staging;
 
 export namespace gse::ide::build_runner {
 	struct stop_session_request {};
 
-	struct run_bounds {
-		std::string scenario;
-		time exit_after{};
+	struct kill_games_request {
+		std::vector<std::uint32_t> pids;
 	};
 
 	struct [[= reveals<"Terminal">{}]] build_request {
 		build_target target = build_target::game;
-		bool run_after = false;
-		bool skip_build = false;
-		std::vector<std::string> settings;
-		run_bounds bounds;
-		play_session session;
+		job work;
 		std::string config;
 		std::string profile;
 		std::string tree;
@@ -64,14 +61,17 @@ export namespace gse::ide::build_runner {
 		stream_kind kind = stream_kind::none;
 		std::vector<build_error> errors;
 		std::vector<std::string> output;
+		std::vector<std::string> results;
 		std::vector<std::uint32_t> pids;
 		std::string tree;
 		std::string inbox_id;
 		bool succeeded = false;
+		bool built = false;
 	};
 
 	struct source_changed {
 		std::filesystem::path path;
+		id file;
 		std::int64_t mtime = 0;
 	};
 
@@ -85,12 +85,20 @@ export namespace gse::ide::build_runner {
 
 	constexpr std::uint32_t max_attached_instances = 4;
 
-	template <typename Data>
-	[[nodiscard]] auto session_for(
-		const Data& d,
-		std::uint32_t generation,
-		std::uint32_t instance
-	) -> bool;
+	enum class viewport_owner : std::uint8_t {
+		owner,
+		agent,
+	};
+
+	enum class instance_stage : std::uint8_t {
+		ended,
+		awaiting_surface,
+		active,
+	};
+
+	struct viewport_launching {
+		viewport_owner owner = viewport_owner::owner;
+	};
 
 	struct attached_surface_ready {
 		std::uint32_t generation = 0;
@@ -99,9 +107,35 @@ export namespace gse::ide::build_runner {
 		std::shared_ptr<const attached_surface_message> message;
 	};
 
+	struct viewport_attached {
+		viewport_owner owner = viewport_owner::owner;
+		std::uint32_t generation = 0;
+		std::array<instance_stage, max_attached_instances> instances{};
+		std::array<std::optional<attached_surface_ready>, max_attached_instances> surfaces{};
+	};
+
+	struct viewport_failed {
+		std::uint32_t generation = 0;
+		std::string reason;
+	};
+
+	using viewport_state = std::variant<std::monostate, viewport_launching, viewport_attached, viewport_failed>;
+
+	[[nodiscard]] auto session_for(
+		const viewport_state& viewport,
+		std::uint32_t generation,
+		std::uint32_t instance
+	) -> bool;
+
+	[[nodiscard]] auto instance_active(
+		const viewport_state& viewport,
+		std::uint32_t instance
+	) -> bool;
+
 	struct attached_surface_imported {
 		std::uint32_t generation = 0;
 		std::uint32_t instance = 0;
+		std::uint32_t revision = 0;
 	};
 
 	struct attached_surface_rejected {
@@ -134,17 +168,6 @@ export namespace gse::ide::build_runner {
 		vec2u extent{ 0, 0 };
 	};
 
-	enum class attached_session_status : std::uint8_t {
-		awaiting_surface,
-		active,
-	};
-
-	struct attached_session {
-		std::uint32_t generation = 0;
-		std::uint32_t instance = 0;
-		attached_session_status status = attached_session_status::awaiting_surface;
-	};
-
 	struct launched_child {
 		std::uint32_t instance = 0;
 		void* process = nullptr;
@@ -154,6 +177,7 @@ export namespace gse::ide::build_runner {
 		void* surface_pipe = nullptr;
 		bool attached = false;
 		std::string label;
+		std::string snapshot;
 	};
 
 	struct build_completion {
@@ -162,7 +186,9 @@ export namespace gse::ide::build_runner {
 		std::string tree;
 		std::vector<build_error> errors;
 		std::vector<std::string> output;
+		std::vector<std::string> results;
 		bool succeeded = false;
+		bool built = false;
 		bool game_launched = false;
 		std::uint32_t generation = 0;
 		std::filesystem::path graph_path;
@@ -183,6 +209,7 @@ export namespace gse::ide::build_runner {
 		void* output = nullptr;
 		bool owns_pipe = false;
 		std::string pending;
+		std::string snapshot;
 	};
 
 	enum class surface_pipe_stage : std::uint8_t {
@@ -207,8 +234,7 @@ export namespace gse::ide::build_runner {
 		void* handle = nullptr;
 		lifecycle<surface_pipe_stage> stage;
 		std::size_t received = 0;
-		std::size_t expected = sizeof(std::uint32_t);
-		bool have_magic = false;
+		std::optional<std::uint32_t> magic;
 		std::uint32_t revision_base = 0;
 		std::uint32_t last_revision = 0;
 		std::array<char, std::max(sizeof(attached_surface_message), sizeof(attached_fatal_message))> bytes{};
@@ -221,33 +247,28 @@ export namespace gse::ide::build_runner {
 			= entered_from({ awaiting_baseline })
 		]],
 		unavailable [[
-			= entered_from({ awaiting_baseline, watching }),
-			= returns_to({ watching })
-		]],
-		newer_image_seen [[
-			= entered_from({ watching, unavailable }),
-			= returns_to({ watching, unavailable })
+			= entered_from({ awaiting_baseline })
 		]],
 		restart_held [[
-			= entered_from({ unavailable, newer_image_seen }),
-			= returns_to({ watching, unavailable, newer_image_seen })
+			= entered_from({ watching })
 		]],
 		restarting [[
-			= entered_from({ unavailable, newer_image_seen, restart_held })
+			= entered_from({ watching, restart_held })
 		]],
+	};
+
+	struct staged_probe {
+		std::string current;
+		std::string error;
 	};
 
 	struct [[= system_state<"Build Runner">{}]] data {
 		[[= shared]] bool building = false;
-		[[= shared]] bool building_session = false;
 		[[= shared]] std::uint32_t game_generation = 0;
-		[[= shared]] bool agent_game_attached = false;
-		[[= shared]] bool agent_session = false;
-		std::uint32_t agent_generation = 0;
 		std::uint32_t build_run = 0;
 		[[= shared]] std::filesystem::path game_graph_path;
-		[[= shared]] std::array<attached_session, max_attached_instances> sessions{};
-		[[= shared]] std::string session_error;
+		[[= shared]] viewport_state viewport;
+		[[= shared]] std::uint32_t running_games = 0;
 		[[= shared]] play_session session;
 		[[= shared]] server_status server;
 		[[= shared]] std::vector<build_profile> profiles;
@@ -271,11 +292,10 @@ export namespace gse::ide::build_runner {
 				.stage = { "surface_pipe 3", log::category::general },
 			},
 		};
-		std::optional<std::filesystem::file_time_type> editor_image_time;
-		std::int64_t editor_image_reported = 0;
+		std::string editor_stamp;
 		lifecycle<editor_watch_stage> editor_watch{ "editor_watch", log::category::general };
-		time editor_image_seen{};
 		time next_image_poll{};
+		task::pending<staged_probe> image_check;
 		std::string inbox_id;
 	};
 
@@ -288,7 +308,7 @@ export namespace gse::ide::build_runner {
 	auto run(
 		context& ctx,
 		data& d,
-		channel_read<attached_surface_imported, attached_surface_rejected, build_request, stop_session_request, attached_input, attached_resize, select_profile_request, edit_profiles_request> requests_in,
+		channel_read<attached_surface_imported, attached_surface_rejected, build_request, stop_session_request, kill_games_request, attached_input, attached_resize, select_profile_request, edit_profiles_request> requests_in,
 		channel_write<attached_session_ended, stream_opened, build_finished, attached_surface_ready, attached_fatal_reported> events_out
 	) -> async::task<>;
 
@@ -304,11 +324,17 @@ export namespace gse::ide::build_runner {
 
 	auto request_for_profile(
 		const build_profile& profile,
-		bool run_after
+		job work
 	) -> build_request;
 
-	auto request_analysis_pause(
-		bool paused
+	enum class analysis_hold : std::uint8_t {
+		job,
+		quiet_lease,
+	};
+
+	auto hold_analysis(
+		analysis_hold reason,
+		bool held
 	) -> void;
 
 	auto analysis_pause_requested() -> bool;
@@ -317,12 +343,14 @@ export namespace gse::ide::build_runner {
 		bool busy
 	) -> void;
 
+	auto analysis_busy() -> bool;
+
 	auto is_build_source(
 		const std::filesystem::path& path
 	) -> bool;
 
 	auto is_build_touch(
-		const std::filesystem::path& file,
+		id file,
 		std::int64_t mtime
 	) -> bool;
 
@@ -339,12 +367,10 @@ export namespace gse::ide::build_runner {
 }
 
 namespace gse::ide::build_runner {
-	auto analysis_pause_state() -> std::atomic<bool>&;
+	auto analysis_pause_state() -> std::atomic<std::uint8_t>&;
 
 	auto analysis_busy_state() -> std::atomic<bool>&;
 
-	constexpr std::string_view backup_suffix = ".bak";
-	constexpr std::uint32_t max_backups = 64;
 	constexpr std::uint32_t source_state_magic = 0x47534253;
 	constexpr std::uint32_t source_state_version = 2;
 	constexpr std::uint32_t build_state_magic = 0x47534254;
@@ -366,8 +392,6 @@ namespace gse::ide::build_runner {
 	constexpr std::string_view module_write_signature = "failed to write compiled module";
 	constexpr std::string_view module_read_signature = "failed to read compiled module";
 	constexpr std::string_view file_exists_signature = "File exists";
-	constexpr std::string_view copy_error_signature = "Error copying file";
-	constexpr std::string_view permission_denied_signature = "Permission denied";
 	constexpr std::string_view dependency_cycle_signature = "build stopped: dependency cycle:";
 	constexpr std::string_view ninja_deps_name = ".ninja_deps";
 
@@ -506,41 +530,16 @@ namespace gse::ide::build_runner {
 		std::string_view target
 	) -> std::wstring;
 
-	auto sweep_backups(
-		const std::filesystem::path& executable
-	) -> std::size_t;
-
-	auto next_backup_path(
-		const std::filesystem::path& executable
-	) -> std::filesystem::path;
-
-	auto image_readable(
-		const std::filesystem::path& file
-	) -> bool;
-
-	auto image_ready_marker(
-		const std::filesystem::path& executable
-	) -> std::filesystem::path;
-
-	auto mark_image_ready(
-		const std::filesystem::path& executable
-	) -> void;
-
-	auto image_marked_ready(
-		const std::filesystem::path& executable,
-		std::int64_t stamp
-	) -> bool;
+	auto probe_staged(
+		const std::filesystem::path& output,
+		bool adopt
+	) -> staged_probe;
 
 	auto watch_editor_image(
 		data& d
 	) -> void;
 
 	auto collect_module_write_conflicts(
-		std::span<const std::string> lines,
-		const std::filesystem::path& build_dir
-	) -> std::vector<std::filesystem::path>;
-
-	auto collect_locked_output_copies(
 		std::span<const std::string> lines,
 		const std::filesystem::path& build_dir
 	) -> std::vector<std::filesystem::path>;
@@ -593,14 +592,27 @@ namespace gse::ide::build_runner {
 		const std::filesystem::path& compiler_bin
 	) -> build_outcome;
 
-	auto launch_game_attached(
+	struct game_args {
+		engine_config engine;
+	};
+
+	struct game_host {
+		std::filesystem::path program;
+		std::vector<std::string> prefix;
+		std::filesystem::path working_dir;
+		std::string snapshot;
+		bool attachable = true;
+	};
+
+	struct attach_slot {
+		std::uint32_t generation = 0;
+		std::uint32_t instance = 0;
+	};
+
+	auto refuse(
 		build_completion& completion,
 		spawn::output_stream& stream,
-		const config::worktree& tree,
-		std::uint32_t generation,
-		std::uint32_t instance,
-		std::string label,
-		const std::wstring& extra_args
+		std::string reason
 	) -> void;
 
 	auto wasm_launcher(
@@ -611,32 +623,50 @@ namespace gse::ide::build_runner {
 		const config::worktree& tree
 	) -> std::filesystem::path;
 
-	auto game_launch_command(
-		const config::worktree& tree
-	) -> std::wstring;
+	auto game_host_for(
+		const config::worktree& tree,
+		std::string_view pinned_name
+	) -> std::expected<game_host, std::string>;
 
-	auto browser_launch_command(
-		spawn::output_stream& stream,
-		const config::worktree& tree
-	) -> std::wstring;
-
-	auto launch_child(
-		build_completion& completion,
+	auto browser_host_for(
 		spawn::output_stream& stream,
 		const config::worktree& tree,
-		const std::wstring& game,
+		const game_host& fallback
+	) -> game_host;
+
+	auto test_report_path(
+		std::uint32_t generation
+	) -> std::filesystem::path;
+
+	auto engine_config_for(
+		const launch_spec& launch,
+		std::uint32_t processes,
+		std::uint32_t generation
+	) -> engine_config;
+
+	auto launch_process(
+		build_completion& completion,
+		spawn::output_stream& stream,
+		const game_host& host,
+		engine_config config,
 		std::string label,
-		const std::wstring& extra_args
+		std::optional<attach_slot> attach
 	) -> void;
 
-	auto launch_play_session(
+	auto launch_session(
 		build_completion& completion,
 		spawn::output_stream& stream,
 		const config::worktree& tree,
-		const play_session& session,
-		std::uint32_t generation,
-		std::span<const std::string> settings,
-		const run_bounds& bounds
+		const launch_spec& launch,
+		std::uint32_t generation
+	) -> void;
+
+	auto run_snapshot_job(
+		build_completion& completion,
+		spawn::output_stream& stream,
+		const config::worktree& tree,
+		const build_request& request,
+		std::span<const std::string> in_use
 	) -> void;
 
 	auto build_game(
@@ -648,20 +678,31 @@ namespace gse::ide::build_runner {
 		std::uint32_t next_generation
 	) -> void;
 
+	auto editor_tree_build_dir(
+		spawn::output_stream& stream
+	) -> std::filesystem::path;
+
 	auto rebuild_editor(
 		const std::stop_token& st,
 		build_completion& completion,
 		spawn::output_stream& stream
 	) -> void;
 
+	auto build_tool(
+		const std::stop_token& st,
+		build_completion& completion,
+		spawn::output_stream& stream,
+		build_target target
+	) -> void;
+
 	auto build_worker(
 		const std::stop_token& st,
 		std::shared_ptr<spawn::output_stream> stream,
 		build_request request,
-		std::uint32_t next_generation
+		std::uint32_t next_generation,
+		std::vector<std::string> snapshots_in_use
 	) -> build_completion;
 
-	auto cleanup_backups() -> void;
 
 	auto start_build(
 		channel_write<attached_session_ended, stream_opened, build_finished, attached_surface_ready, attached_fatal_reported> events_out,
@@ -690,11 +731,13 @@ namespace gse::ide::build_runner {
 	) -> void;
 
 	auto stop_games(
-		data& d
+		data& d,
+		std::string_view reason
 	) -> std::optional<std::uint32_t>;
 
 	auto stop_attached_session(
-		data& d
+		data& d,
+		std::string_view reason
 	) -> std::optional<std::uint32_t>;
 
 	auto poll_stopping_games(
@@ -710,6 +753,10 @@ namespace gse::ide::build_runner {
 	auto reset_surface_reads(
 		surface_pipe& pipe
 	) -> void;
+
+	auto message_size(
+		std::uint32_t magic
+	) -> std::size_t;
 
 	auto release_surface_client(
 		data& d,
@@ -806,10 +853,10 @@ auto gse::ide::build_runner::note_build_touch(const std::filesystem::path& file,
 	log.stamps[config::path_id(file)] = mtime;
 }
 
-auto gse::ide::build_runner::is_build_touch(const std::filesystem::path& file, const std::int64_t mtime) -> bool {
+auto gse::ide::build_runner::is_build_touch(const id file, const std::int64_t mtime) -> bool {
 	build_touch_log& log = build_touches();
 	std::lock_guard _(log.mutex);
-	const auto found = log.stamps.find(config::path_id(file));
+	const auto found = log.stamps.find(file);
 	return found != log.stamps.end() && found->second == mtime;
 }
 
@@ -1262,125 +1309,53 @@ auto gse::ide::build_runner::build_command(const std::filesystem::path& build_di
 	return command;
 }
 
-auto gse::ide::build_runner::sweep_backups(const std::filesystem::path& executable) -> std::size_t {
-	const std::filesystem::path dir = executable.parent_path();
-	std::error_code ec;
-	if (dir.empty() || !std::filesystem::exists(dir, ec)) {
-		return 0;
-	}
-
-	const std::string prefix = executable.filename().generic_display_string() + ".";
-	std::size_t held = 0;
-	for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(dir, std::filesystem::directory_options::skip_permission_denied, ec)) {
-		const std::string name = entry.path().filename().generic_display_string();
-		if (!name.starts_with(prefix) || !name.ends_with(backup_suffix)) {
-			continue;
-		}
-		std::error_code remove_ec;
-		if (!std::filesystem::remove(entry.path(), remove_ec)) {
-			++held;
-		}
-	}
-	return held;
-}
-
-auto gse::ide::build_runner::next_backup_path(const std::filesystem::path& executable) -> std::filesystem::path {
-	std::error_code ec;
-	for (std::uint32_t index = 1; index <= max_backups; ++index) {
-		std::filesystem::path candidate = executable;
-		candidate += std::format(".{}{}", index, backup_suffix);
-		if (!std::filesystem::exists(candidate, ec)) {
-			return candidate;
-		}
-	}
-
-	std::filesystem::path exhausted = executable;
-	exhausted += std::format(".{}{}", max_backups, backup_suffix);
-	return exhausted;
-}
-
 auto gse::ide::build_runner::watch_editor_image(data& d) -> void {
-	if (d.editor_watch.state() == editor_watch_stage::restarting) {
+	const editor_watch_stage stage = d.editor_watch.state();
+	if (stage == editor_watch_stage::restarting || stage == editor_watch_stage::unavailable) {
+		return;
+	}
+
+	if (stage == editor_watch_stage::awaiting_baseline) {
+		d.editor_stamp = staging::running_stamp(os::current_executable(), config::editor_executable());
+		if (d.editor_stamp.empty()) {
+			log::println(log::level::warning, log::category::general, "editor_watch: this instance does not run from a staged image under {}, so rebuilds will not relaunch it", config::editor_executable().parent_path());
+			d.editor_watch.enter(editor_watch_stage::unavailable);
+			return;
+		}
+		log::println(log::level::info, log::category::general, "editor_watch: running staged image {}", d.editor_stamp);
+		d.editor_watch.enter(editor_watch_stage::watching);
 		return;
 	}
 
 	const time now = system_clock::now<time>();
-	if (now < d.next_image_poll) {
-		return;
-	}
-	d.next_image_poll = now + seconds(1.f);
-
-	const std::filesystem::path editor_exe = os::current_executable();
-	if (editor_exe.empty()) {
-		log::println(log::level::warning, log::category::general, "editor_watch: could not resolve this instance's executable path");
-		return;
-	}
-
-	std::error_code ec;
-	const std::filesystem::file_time_type stamp = std::filesystem::last_write_time(editor_exe, ec);
-	if (ec) {
-		if (d.editor_watch.state() != editor_watch_stage::unavailable) {
-			log::println(log::level::info, log::category::general, "editor_watch: '{}' is unreadable ({})", editor_exe, ec.message());
-			d.editor_watch.enter(editor_watch_stage::unavailable);
-		}
-		return;
-	}
-	const auto stamp_ticks = static_cast<std::int64_t>(stamp.time_since_epoch().count());
-
-	if (!d.editor_image_time) {
-		d.editor_image_time = stamp;
-		d.editor_image_reported = stamp_ticks;
-		log::println(log::level::info, log::category::general, "editor_watch: '{}' baseline image {}", editor_exe, stamp_ticks);
-		d.editor_watch.enter(editor_watch_stage::watching);
-		return;
-	}
-	const auto baseline_ticks = static_cast<std::int64_t>(d.editor_image_time->time_since_epoch().count());
-
-	if (stamp <= *d.editor_image_time) {
-		if (d.editor_image_reported != stamp_ticks) {
-			d.editor_image_reported = stamp_ticks;
-			log::println(log::level::info, log::category::general, "editor_watch: '{}' image {} is not newer than the baseline {}", editor_exe, stamp_ticks, baseline_ticks);
-		}
-		if (d.editor_watch.state() != editor_watch_stage::watching) {
-			d.editor_watch.enter(editor_watch_stage::watching);
+	std::optional<staged_probe> probe = d.image_check.take();
+	if (!probe) {
+		if (!d.image_check.active() && now >= d.next_image_poll) {
+			d.next_image_poll = now + seconds(1.f);
+			d.image_check.start([adopt = !d.job.active()] {
+				return probe_staged(config::editor_executable(), adopt);
+			}, trace_id<"build_runner::image_probe">(), task::lane::io);
 		}
 		return;
 	}
 
-	if (d.editor_image_reported != stamp_ticks) {
-		d.editor_image_reported = stamp_ticks;
-		d.editor_image_seen = now;
-		log::println(
-			log::level::info,
-			log::category::general,
-			"editor_watch: '{}' newer image {} over baseline {}, building {}, session {}, relaunching {}",
-			editor_exe,
-			stamp_ticks,
-			baseline_ticks,
-			d.job.active(),
-			d.sessions[0].generation != 0,
-			app::relaunch_pending()
-		);
-		if (d.editor_watch.state() != editor_watch_stage::newer_image_seen) {
-			d.editor_watch.enter(editor_watch_stage::newer_image_seen);
-		}
+	if (!probe->error.empty()) {
+		log::println(log::level::warning, log::category::general, "editor_watch: could not stage an outside build: {}", probe->error);
+	}
+	if (probe->current.empty() || probe->current == d.editor_stamp) {
 		return;
 	}
 
-	const time unmarked_settle = seconds(30.f);
-	const bool readable = image_readable(editor_exe);
-	const bool settled = image_marked_ready(editor_exe, stamp_ticks) || now - d.editor_image_seen >= unmarked_settle;
-	if (!readable || !settled || d.job.active() || d.sessions[0].generation != 0 || app::relaunch_pending()) {
-		if (d.editor_watch.state() != editor_watch_stage::restart_held) {
+	if (d.job.active() || std::holds_alternative<viewport_attached>(d.viewport) || app::relaunch_pending()) {
+		if (stage != editor_watch_stage::restart_held) {
 			log::println(
 				log::level::info,
 				log::category::general,
-				"editor_watch: '{}' restart blocked (readable {}, settled {}, building {}, session {}, relaunching {})",
-				editor_exe,
-				readable,
-				settled,
+				"editor_watch: staged image {} replaces {}, restart held (building {}, session {}, relaunching {})",
+				probe->current,
+				d.editor_stamp,
 				d.job.active(),
-				d.sessions[0].generation != 0,
+				std::holds_alternative<viewport_attached>(d.viewport),
 				app::relaunch_pending()
 			);
 			d.editor_watch.enter(editor_watch_stage::restart_held);
@@ -1388,40 +1363,25 @@ auto gse::ide::build_runner::watch_editor_image(data& d) -> void {
 		return;
 	}
 
+	const std::filesystem::path image = staging::current(config::editor_executable());
+	if (image.empty()) {
+		return;
+	}
+	log::println(log::level::info, log::category::general, "editor_watch: relaunching into staged image {}", probe->current);
 	d.editor_watch.enter(editor_watch_stage::restarting);
-	app::relaunch_self_on_exit();
+	app::relaunch_self_on_exit(image, app::relaunch_reason::handover);
 	gse::shutdown();
 }
 
-auto gse::ide::build_runner::image_readable(const std::filesystem::path& file) -> bool {
-	void* handle = win32::CreateFileW(file.wstring().c_str(), win32::generic_read, win32::file_share_read, nullptr, win32::open_existing, win32::file_attribute_normal, nullptr);
-	if (!win32::valid_handle(handle)) {
-		return false;
+auto gse::ide::build_runner::probe_staged(const std::filesystem::path& output, const bool adopt) -> staged_probe {
+	staged_probe probe;
+	if (adopt && staging::awaiting_stage(output)) {
+		if (const std::expected<std::filesystem::path, std::string> staged = staging::stage(output); !staged) {
+			probe.error = staged.error();
+		}
 	}
-	win32::CloseHandle(handle);
-	return true;
-}
-
-auto gse::ide::build_runner::image_ready_marker(const std::filesystem::path& executable) -> std::filesystem::path {
-	std::filesystem::path marker = executable;
-	marker += ".ready";
-	return marker;
-}
-
-auto gse::ide::build_runner::mark_image_ready(const std::filesystem::path& executable) -> void {
-	std::error_code ec;
-	const std::filesystem::file_time_type stamp = std::filesystem::last_write_time(executable, ec);
-	if (ec) {
-		return;
-	}
-	std::ofstream file(image_ready_marker(executable), std::ios::trunc);
-	file << static_cast<std::int64_t>(stamp.time_since_epoch().count());
-}
-
-auto gse::ide::build_runner::image_marked_ready(const std::filesystem::path& executable, const std::int64_t stamp) -> bool {
-	std::ifstream file(image_ready_marker(executable));
-	std::int64_t marked = 0;
-	return file >> marked && marked == stamp;
+	probe.current = staging::current_stamp(output);
+	return probe;
 }
 
 auto gse::ide::build_runner::collect_module_write_conflicts(
@@ -1488,53 +1448,6 @@ auto gse::ide::build_runner::collect_module_write_conflicts(
 		}
 	}
 	return conflicts;
-}
-
-auto gse::ide::build_runner::collect_locked_output_copies(const std::span<const std::string> lines, const std::filesystem::path& build_dir) -> std::vector<std::filesystem::path> {
-	std::vector<std::filesystem::path> locked;
-	std::unordered_set<std::string> seen;
-	const std::filesystem::path normalized_build_dir = std::filesystem::absolute(build_dir).lexically_normal();
-
-	for (const std::string& line : lines) {
-		if (line.find(copy_error_signature) == std::string::npos || line.find(permission_denied_signature) == std::string::npos) {
-			continue;
-		}
-
-		std::vector<std::string> quoted;
-		for (std::size_t pos = 0;;) {
-			const std::size_t open = line.find('"', pos);
-			if (open == std::string::npos) {
-				break;
-			}
-			const std::size_t close = line.find('"', open + 1);
-			if (close == std::string::npos) {
-				break;
-			}
-			quoted.push_back(line.substr(open + 1, close - open - 1));
-			pos = close + 1;
-		}
-		if (quoted.size() < 2) {
-			continue;
-		}
-
-		const std::filesystem::path source(quoted[0]);
-		std::filesystem::path target(quoted[1]);
-
-		std::error_code ec;
-		if (std::filesystem::is_directory(target, ec)) {
-			target /= source.filename();
-		}
-		target = std::filesystem::absolute(target).lexically_normal();
-
-		const std::filesystem::path relative = target.lexically_relative(normalized_build_dir);
-		if (relative.empty() || relative.is_absolute() || *relative.begin() == "..") {
-			continue;
-		}
-		if (seen.insert(target.generic_native_encoded_string()).second) {
-			locked.push_back(std::move(target));
-		}
-	}
-	return locked;
 }
 
 auto gse::ide::build_runner::parse_diagnostic_site(std::string_view text, const std::filesystem::path& build_dir) -> std::optional<diagnostic_site> {
@@ -1678,9 +1591,9 @@ auto gse::ide::build_runner::failure_excerpt(const std::span<const std::string> 
 	return { kept.begin(), kept.end() };
 }
 
-auto gse::ide::build_runner::analysis_pause_state() -> std::atomic<bool>& {
-	static std::atomic<bool> paused = false;
-	return paused;
+auto gse::ide::build_runner::analysis_pause_state() -> std::atomic<std::uint8_t>& {
+	static std::atomic<std::uint8_t> holds = 0;
+	return holds;
 }
 
 auto gse::ide::build_runner::analysis_busy_state() -> std::atomic<bool>& {
@@ -1688,16 +1601,26 @@ auto gse::ide::build_runner::analysis_busy_state() -> std::atomic<bool>& {
 	return busy;
 }
 
-auto gse::ide::build_runner::request_analysis_pause(const bool paused) -> void {
-	analysis_pause_state().store(paused, std::memory_order_release);
+auto gse::ide::build_runner::hold_analysis(const analysis_hold reason, const bool held) -> void {
+	const auto bit = static_cast<std::uint8_t>(1u << std::to_underlying(reason));
+	if (held) {
+		analysis_pause_state().fetch_or(bit, std::memory_order_acq_rel);
+	}
+	else {
+		analysis_pause_state().fetch_and(static_cast<std::uint8_t>(~bit), std::memory_order_acq_rel);
+	}
 }
 
 auto gse::ide::build_runner::analysis_pause_requested() -> bool {
-	return analysis_pause_state().load(std::memory_order_acquire);
+	return analysis_pause_state().load(std::memory_order_acquire) != 0;
 }
 
 auto gse::ide::build_runner::report_analysis_busy(const bool busy) -> void {
 	analysis_busy_state().store(busy, std::memory_order_release);
+}
+
+auto gse::ide::build_runner::analysis_busy() -> bool {
+	return analysis_busy_state().load(std::memory_order_acquire);
 }
 
 auto gse::ide::build_runner::clear_stale_module_file(spawn::output_stream& stream, const std::filesystem::path& file) -> bool {
@@ -1780,7 +1703,7 @@ auto gse::ide::build_runner::run_build_with_module_recovery(
 	constexpr std::chrono::milliseconds analysis_poll_delay(50);
 
 	for (int waited = 0; waited < analysis_wait_polls; ++waited) {
-		if (!analysis_busy_state().load(std::memory_order_acquire) || st.stop_requested() || stream.terminated.load(std::memory_order_acquire)) {
+		if (!analysis_busy() || st.stop_requested() || stream.terminated.load(std::memory_order_acquire)) {
 			break;
 		}
 		if (waited == 0) {
@@ -1823,8 +1746,7 @@ auto gse::ide::build_runner::run_build_with_module_recovery(
 		}
 
 		const std::vector<std::filesystem::path> conflicts = collect_module_write_conflicts(transcript, build_dir);
-		const std::vector<std::filesystem::path> locked = collect_locked_output_copies(transcript, build_dir);
-		if (conflicts.empty() && locked.empty()) {
+		if (conflicts.empty()) {
 			return finish();
 		}
 
@@ -1840,103 +1762,18 @@ auto gse::ide::build_runner::run_build_with_module_recovery(
 			}
 		}
 
-		// A runtime dependency the running editor has loaded cannot be overwritten, but Windows
-		// does allow renaming it, which is the same trick the self-rebuild uses on Editor.exe.
-		// Moving it aside frees the path so the copy lands; the .bak is reclaimed on a later build.
-		std::size_t displaced = 0;
-		for (const std::filesystem::path& file : locked) {
-			const std::string key = file.generic_native_encoded_string();
-			if (recovered.contains(key)) {
-				continue;
-			}
-			std::filesystem::path backup = file;
-			backup += ".bak";
-
-			std::error_code ec;
-			std::filesystem::remove(backup, ec);
-			ec.clear();
-			std::filesystem::rename(file, backup, ec);
-			if (!ec) {
-				recovered.insert(key);
-				++displaced;
-			}
-			else {
-				spawn::emit(stream, "could not displace locked file " + file.generic_display_string() + ": " + ec.message());
-			}
-		}
-
-		if (cleared == 0 && displaced == 0) {
+		if (cleared == 0) {
 			return finish();
 		}
 
-		if (cleared > 0) {
-			spawn::emit(stream, "cleared " + std::to_string(cleared) + " stale module cache file(s); retrying build");
-		}
-		if (displaced > 0) {
-			spawn::emit(stream, "displaced " + std::to_string(displaced) + " locked runtime file(s); retrying build");
-		}
+		spawn::emit(stream, "cleared " + std::to_string(cleared) + " stale module cache file(s); retrying build");
 	}
 }
 
-auto gse::ide::build_runner::launch_game_attached(build_completion& completion, spawn::output_stream& stream, const config::worktree& tree, const std::uint32_t generation, const std::uint32_t instance, std::string label, const std::wstring& extra_args) -> void {
-	const std::filesystem::path& game_exe = tree.game_executable;
-	std::error_code ec;
-	if (!std::filesystem::exists(game_exe, ec)) {
-		spawn::emit(stream, "game executable not found: " + game_exe.generic_display_string());
-		return;
-	}
-
-	const win32::DWORD editor_pid = win32::GetCurrentProcessId();
-	const std::string pipe_name = "\\\\.\\pipe\\gse_editor_" + std::to_string(editor_pid) + "_" + std::to_string(generation) + "_" + std::to_string(instance);
-	const std::wstring wide_pipe(pipe_name.begin(), pipe_name.end());
-	const std::filesystem::path graph_file = std::filesystem::temp_directory_path() / std::format("gse_editor_game_graph_{}_{}_{}.bin", editor_pid, generation, instance);
-
-	void* pipe = win32::CreateNamedPipeW(wide_pipe.c_str(), win32::pipe_access_duplex, win32::pipe_type_byte | win32::pipe_nowait, 1, sizeof(attached_input_message) * 512, sizeof(attached_surface_message) * 2, 0, nullptr);
-	if (!win32::valid_handle(pipe)) {
-		spawn::emit(stream, "failed to create editor pipe");
-		return;
-	}
-
-	const std::string_view backend_name = enum_to_string(gpu::active_backend);
-	const std::wstring wide_backend(backend_name.begin(), backend_name.end());
-
-	std::wstring command = L"\"" + game_exe.wstring() + L"\"";
-	command += L" --engine-attached";
-	command += L" --engine-ipc-pipe-name " + wide_pipe;
-	command += L" --engine-parent-pid " + std::to_wstring(editor_pid);
-	command += L" --engine-setting Graphics.backend=" + wide_backend;
-	if (instance == 0) {
-		command += L" --engine-dump-system-graph-path \"" + graph_file.wstring() + L"\"";
-	}
-	command += extra_args;
-
-	const spawn::launched game = spawn::launch_streamed(command, tree.project_root.wstring());
-	if (!win32::valid_handle(game.process)) {
-		win32::CloseHandle(pipe);
-		spawn::emit(stream, "failed to launch " + label);
-		return;
-	}
-
-	if (win32::valid_handle(game.input)) {
-		win32::CloseHandle(game.input);
-	}
-
-	spawn::emit(stream, "launched " + label + " (pid " + std::to_string(game.pid) + ")");
-
-	completion.game_launched = true;
-	if (instance == 0) {
-		completion.graph_path = graph_file;
-	}
-	completion.children.push_back({
-		.instance = instance,
-		.process = game.process,
-		.job = game.job,
-		.output = game.output,
-		.pid = game.pid,
-		.surface_pipe = pipe,
-		.attached = true,
-		.label = std::move(label),
-	});
+auto gse::ide::build_runner::refuse(build_completion& completion, spawn::output_stream& stream, std::string reason) -> void {
+	spawn::emit(stream, reason);
+	completion.output.push_back(std::move(reason));
+	completion.succeeded = false;
 }
 
 auto gse::ide::build_runner::wasm_launcher(const config::worktree& tree) -> std::filesystem::path {
@@ -1952,37 +1789,136 @@ auto gse::ide::build_runner::wasm_server(const config::worktree& tree) -> std::f
 	return std::filesystem::exists(server, ec) ? server : std::filesystem::path{};
 }
 
-auto gse::ide::build_runner::game_launch_command(const config::worktree& tree) -> std::wstring {
+auto gse::ide::build_runner::game_host_for(const config::worktree& tree, const std::string_view pinned_name) -> std::expected<game_host, std::string> {
+	if (!pinned_name.empty()) {
+		const snapshots::layout pinned = snapshots::layout_of(tree, pinned_name);
+		std::error_code ec;
+		if (!std::filesystem::exists(pinned.executable, ec)) {
+			return std::unexpected(std::format("no snapshot named '{}' in this tree - {}", pinned_name, snapshots::listing(tree)));
+		}
+		return game_host{
+			.program = pinned.executable,
+			.working_dir = pinned.project,
+			.snapshot = std::string(pinned_name),
+		};
+	}
+
+	const std::filesystem::path launcher = wasm_launcher(tree);
 	std::error_code ec;
+	if (!launcher.empty()) {
+		if (std::filesystem::exists(tree.game_executable, ec)) {
+			return game_host{
+				.program = tree.game_executable,
+				.working_dir = tree.project_root,
+				.attachable = false,
+			};
+		}
+		return game_host{
+			.program = "node",
+			.prefix = { launcher.generic_display_string() },
+			.working_dir = tree.project_root,
+			.attachable = false,
+		};
+	}
 	if (std::filesystem::exists(tree.game_executable, ec)) {
-		return L"\"" + tree.game_executable.wstring() + L"\"";
+		if (staging::awaiting_stage(tree.game_executable)) {
+			if (const std::expected<std::filesystem::path, std::string> staged = staging::stage(tree.game_executable); !staged) {
+				return std::unexpected(staged.error());
+			}
+		}
+		if (std::filesystem::path image = staging::current(tree.game_executable); !image.empty()) {
+			return game_host{
+				.program = std::move(image),
+				.working_dir = tree.project_root,
+			};
+		}
+		return std::unexpected(std::format("{} has not been staged yet - build it again", tree.game_executable.generic_display_string()));
 	}
-	if (const std::filesystem::path launcher = wasm_launcher(tree); !launcher.empty()) {
-		return L"node \"" + launcher.wstring() + L"\"";
-	}
-	return {};
+	return std::unexpected(std::format("no {} executable at {} - build it before asking for a run", tree.game_target, tree.game_executable.generic_display_string()));
 }
 
-auto gse::ide::build_runner::browser_launch_command(spawn::output_stream& stream, const config::worktree& tree) -> std::wstring {
+auto gse::ide::build_runner::browser_host_for(spawn::output_stream& stream, const config::worktree& tree, const game_host& fallback) -> game_host {
+	if (wasm_launcher(tree).empty()) {
+		return fallback;
+	}
 	const std::filesystem::path server = wasm_server(tree);
 	if (server.empty()) {
 		spawn::emit(stream, "no serve.mjs beside " + tree.game_executable.generic_display_string() + "; running under node instead of the browser");
-		return game_launch_command(tree);
+		return fallback;
 	}
-	return L"node \"" + server.wstring() + L"\" --open --headed --";
+	return {
+		.program = "node",
+		.prefix = { server.generic_display_string(), "--open", "--headed", "--" },
+		.working_dir = tree.project_root,
+		.attachable = false,
+	};
 }
 
-auto gse::ide::build_runner::launch_child(build_completion& completion, spawn::output_stream& stream, const config::worktree& tree, const std::wstring& game, std::string label, const std::wstring& extra_args) -> void {
-	if (game.empty()) {
-		spawn::emit(stream, "game executable not found: " + tree.game_executable.generic_display_string());
-		return;
+auto gse::ide::build_runner::test_report_path(const std::uint32_t generation) -> std::filesystem::path {
+	return build_inbox::exits_dir() / std::format("tests_{}_{}.txt", win32::GetCurrentProcessId(), generation);
+}
+
+auto gse::ide::build_runner::engine_config_for(const launch_spec& launch, const std::uint32_t processes, const std::uint32_t generation) -> engine_config {
+	const std::uint32_t hardware = std::max<std::uint32_t>(2, std::thread::hardware_concurrency());
+	engine_config config{
+		.worker_threads = std::max<std::uint32_t>(2, hardware / processes),
+		.setting = launch.settings,
+	};
+
+	if (const scenario_run* scripted = std::get_if<scenario_run>(&launch.run)) {
+		config.bench.scenario = scripted->name;
+		config.bench.quiet = scripted->quiet;
+	}
+	else if (const timed_run* timed = std::get_if<timed_run>(&launch.run)) {
+		config.exit_after = timed->exit_after;
+	}
+	else if (const test_run* tests = std::get_if<test_run>(&launch.run)) {
+		config.test = {
+			.filter = tests->filter,
+			.tags = tests->tags,
+			.report_out = test_report_path(generation).generic_display_string(),
+			.all = tests->filter.empty() && tests->tags.empty(),
+			.repeat = tests->repeat,
+		};
+	}
+	return config;
+}
+
+auto gse::ide::build_runner::launch_process(build_completion& completion, spawn::output_stream& stream, const game_host& host, engine_config config, std::string label, const std::optional<attach_slot> attach) -> void {
+	void* pipe = nullptr;
+	std::filesystem::path graph_file;
+	if (attach) {
+		const win32::DWORD editor_pid = win32::GetCurrentProcessId();
+		const std::string pipe_name = std::format("\\\\.\\pipe\\gse_editor_{}_{}_{}", editor_pid, attach->generation, attach->instance);
+		const std::wstring wide_pipe(pipe_name.begin(), pipe_name.end());
+
+		pipe = win32::CreateNamedPipeW(wide_pipe.c_str(), win32::pipe_access_duplex, win32::pipe_type_byte | win32::pipe_nowait, 1, sizeof(attached_input_message) * 512, sizeof(attached_surface_message) * 2, 0, nullptr);
+		if (!win32::valid_handle(pipe)) {
+			refuse(completion, stream, "failed to create the editor pipe for " + label);
+			return;
+		}
+
+		config.attached = true;
+		config.ipc_pipe_name = pipe_name;
+		config.parent_pid = editor_pid;
+		config.setting.insert(config.setting.begin(), std::format("Graphics.backend={}", enum_to_string(gpu::active_backend)));
+		if (attach->instance == 0) {
+			graph_file = std::filesystem::temp_directory_path() / std::format("gse_editor_game_graph_{}_{}_{}.bin", editor_pid, attach->generation, attach->instance);
+			config.dump_system_graph_path = graph_file.generic_display_string();
+		}
 	}
 
-	const std::wstring command = game + extra_args;
+	std::vector<std::string> words = host.prefix;
+	words.append_range(write_args(game_args{
+		.engine = std::move(config),
+	}));
 
-	const spawn::launched child = spawn::launch_streamed(command, tree.project_root.wstring());
+	const spawn::launched child = spawn::launch_streamed(os::command_line_of(host.program, words), host.working_dir.wstring());
 	if (!win32::valid_handle(child.process)) {
-		spawn::emit(stream, "failed to launch " + label);
+		if (attach) {
+			win32::CloseHandle(pipe);
+		}
+		refuse(completion, stream, "failed to launch " + label);
 		return;
 	}
 
@@ -1992,59 +1928,63 @@ auto gse::ide::build_runner::launch_child(build_completion& completion, spawn::o
 
 	spawn::emit(stream, "launched " + label + " (pid " + std::to_string(child.pid) + ")");
 
+	if (attach) {
+		completion.game_launched = true;
+		if (attach->instance == 0) {
+			completion.graph_path = graph_file;
+		}
+	}
 	completion.children.push_back({
+		.instance = attach ? attach->instance : 0u,
 		.process = child.process,
 		.job = child.job,
 		.output = child.output,
 		.pid = child.pid,
+		.surface_pipe = pipe,
+		.attached = attach.has_value(),
 		.label = std::move(label),
+		.snapshot = host.snapshot,
 	});
 }
 
-auto gse::ide::build_runner::launch_play_session(build_completion& completion, spawn::output_stream& stream, const config::worktree& tree, const play_session& session, const std::uint32_t generation, const std::span<const std::string> settings, const run_bounds& bounds) -> void {
-	const bool scripted = !bounds.scenario.empty();
-	const bool dedicated_server = session.dedicated_server && !scripted;
-	const std::uint32_t clients = scripted ? 1u : std::min<std::uint32_t>(std::max<std::uint32_t>(effective_clients(session), 1), max_attached_instances);
+auto gse::ide::build_runner::launch_session(build_completion& completion, spawn::output_stream& stream, const config::worktree& tree, const launch_spec& launch, const std::uint32_t generation) -> void {
+	const std::expected<game_host, std::string> host = game_host_for(tree, launch.snapshot);
+	if (!host) {
+		refuse(completion, stream, host.error());
+		return;
+	}
+
+	const play_session& session = launch.session;
+	const bool alone = runs_alone(launch);
+	const bool dedicated_server = session.dedicated_server && !alone;
+	const std::uint32_t clients = alone ? 1u : std::min<std::uint32_t>(std::max<std::uint32_t>(effective_clients(session), 1), max_attached_instances);
 	const std::uint32_t processes = clients + (dedicated_server ? 1u : 0u) + 1u;
-	const std::uint32_t hardware = std::max<std::uint32_t>(2, std::thread::hardware_concurrency());
-	std::wstring pool_args = L" --engine-worker-threads " + std::to_wstring(std::max<std::uint32_t>(2, hardware / processes));
 
-	for (const std::string& assignment : settings) {
-		pool_args += L" --engine-setting \"" + std::wstring(assignment.begin(), assignment.end()) + L"\"";
-	}
-
-	if (scripted) {
-		pool_args += L" --engine-bench-scenario \"" + std::wstring(bounds.scenario.begin(), bounds.scenario.end()) + L"\"";
-	}
-	else if (bounds.exit_after > time{}) {
-		const std::string bound = std::format("{::s}", bounds.exit_after);
-		pool_args += L" --engine-exit-after \"" + std::wstring(bound.begin(), bound.end()) + L"\"";
-	}
-
-	std::wstring connect_args = pool_args;
+	engine_config shared = engine_config_for(launch, processes, generation);
 
 	if (dedicated_server) {
-		launch_child(
-			completion,
-			stream,
-			tree,
-			game_launch_command(tree),
-			"server",
-			L" --engine-net-role dedicated --engine-net-listen-port " + std::to_wstring(session.base_port) + pool_args
-		);
-		connect_args += L" --engine-net-connect 127.0.0.1:" + std::to_wstring(session.base_port);
+		engine_config server = shared;
+		server.net.role = network::session_role::dedicated;
+		server.net.listen_port = session.base_port;
+		launch_process(completion, stream, *host, std::move(server), "server", std::nullopt);
+		shared.net.connect = std::format("127.0.0.1:{}", session.base_port);
 	}
 
-	const bool wasm = !wasm_launcher(tree).empty();
-	const std::wstring client = session.browser && wasm ? browser_launch_command(stream, tree) : game_launch_command(tree);
+	const bool tests = std::holds_alternative<test_run>(launch.run);
+	if (tests) {
+		completion.results.push_back("report " + shared.test.report_out);
+	}
+
+	const game_host client = session.browser ? browser_host_for(stream, tree, *host) : *host;
 	for (std::uint32_t i = 0; i < clients; ++i) {
-		auto label = std::format("client {}", i + 1);
-		if (session.attached && !wasm) {
-			launch_game_attached(completion, stream, tree, generation, i, std::move(label), connect_args);
-		}
-		else {
-			launch_child(completion, stream, tree, client, std::move(label), connect_args);
-		}
+		launch_process(
+			completion,
+			stream,
+			client,
+			shared,
+			tests ? std::string("tests") : std::format("client {}", i + 1),
+			takes_viewport(launch) && client.attachable ? std::optional(attach_slot{ .generation = generation, .instance = i }) : std::nullopt
+		);
 	}
 }
 
@@ -2056,24 +1996,21 @@ auto gse::ide::build_runner::build_game(
 	const build_request& request,
 	const std::uint32_t next_generation
 ) -> void {
-	if (request.skip_build) {
-		if (game_launch_command(tree).empty()) {
-			spawn::emit(stream, "no " + tree.game_target + " executable at " + tree.game_executable.generic_display_string() + " - build it before asking for a run");
-			return;
-		}
-
-		spawn::emit(stream, "running the existing " + tree.game_target + " without building");
+	if (const run_only* run = std::get_if<run_only>(&request.work)) {
+		spawn::emit(stream, run->launch.snapshot.empty()
+			? "running the existing " + tree.game_target + " without building"
+			: "running " + tree.game_target + " from snapshot '" + run->launch.snapshot + "'");
 		completion.generation = next_generation;
 		completion.succeeded = true;
 		if (!st.stop_requested()) {
-			launch_play_session(completion, stream, tree, request.session, next_generation, request.settings, request.bounds);
+			launch_session(completion, stream, tree, run->launch, next_generation);
 		}
 		return;
 	}
 
 	const std::filesystem::path build_dir = ensure_configured(stream, tree, request.config);
 	if (build_dir.empty()) {
-		spawn::emit(stream, "configured build directory is unavailable");
+		refuse(completion, stream, "configured build directory is unavailable");
 		return;
 	}
 
@@ -2081,67 +2018,46 @@ auto gse::ide::build_runner::build_game(
 	const std::int64_t snapshot = source_snapshot_time();
 	const std::filesystem::path compiler_bin = compiler_bin_dir(build_dir);
 
-	const std::filesystem::path& game_exe = tree.game_executable;
-	const std::size_t still_running = sweep_backups(game_exe);
-	const std::filesystem::path backup = next_backup_path(game_exe);
-	std::error_code ec;
-	if (std::filesystem::exists(game_exe, ec)) {
-		if (still_running > 0) {
-			spawn::emit(stream, std::format("{} earlier build(s) are still running; they keep their own copy and are cleaned up once they exit", still_running));
-		}
-
-		ec.clear();
-		std::filesystem::rename(game_exe, backup, ec);
-		if (ec) {
-			spawn::emit(stream, "could not rename " + game_exe.generic_display_string() + " to " + backup.filename().generic_display_string() + ": " + ec.message());
-			spawn::emit(stream, "something has the game executable locked for writing, usually an attached debugger or antivirus scanning it, then build again");
-			return;
-		}
-	}
-
 	spawn::emit(stream, "building " + tree.game_target + "...");
+	completion.built = true;
 	build_outcome outcome = run_build_with_module_recovery(st, stream, build_command(build_dir, tree.game_target), tree.project_root, build_dir, compiler_bin);
 	if (outcome.code != 0) {
 		spawn::emit(stream, "build failed (exit " + std::to_string(outcome.code) + ")");
 		completion.errors = std::move(outcome.errors);
 		completion.output = std::move(outcome.output);
-		if (std::filesystem::exists(backup, ec)) {
-			std::filesystem::remove(game_exe, ec);
-			std::filesystem::rename(backup, game_exe, ec);
-		}
 		return;
 	}
 
 	spawn::emit(stream, "build succeeded");
 	record_build_time(build_key(tree, tree.game_target), snapshot);
-	std::filesystem::remove(backup, ec);
+	if (wasm_launcher(tree).empty()) {
+		if (const std::expected<std::filesystem::path, std::string> staged = staging::stage(tree.game_executable); !staged) {
+			spawn::emit(stream, "the build could not be staged: " + staged.error());
+		}
+		else if (const std::size_t held = staging::sweep(tree.game_executable); held > 0) {
+			spawn::emit(stream, std::format("{} earlier build(s) are still running; they keep their own copy and are cleaned up once they exit", held));
+		}
+	}
 	completion.generation = next_generation;
 	completion.succeeded = true;
 
-	if (request.run_after && !st.stop_requested()) {
-		launch_play_session(completion, stream, tree, request.session, next_generation, request.settings, request.bounds);
+	if (const build_and_run* run = std::get_if<build_and_run>(&request.work); run && !st.stop_requested()) {
+		launch_session(completion, stream, tree, run->launch, next_generation);
 	}
 }
 
-auto gse::ide::build_runner::rebuild_editor(const std::stop_token& st, build_completion& completion, spawn::output_stream& stream) -> void {
-	const std::filesystem::path running_exe = os::current_executable();
-	if (running_exe.empty()) {
-		spawn::emit(stream, "could not resolve editor executable path");
-		return;
-	}
-
+auto gse::ide::build_runner::editor_tree_build_dir(spawn::output_stream& stream) -> std::filesystem::path {
 	const std::filesystem::path& running_build = config::build_dir();
 	const std::filesystem::path preset_build = editor_preset_build_dir();
-	const bool relocating = config::canonical_path(preset_build) != config::canonical_path(running_build);
 
-	if (relocating) {
-		spawn::emit(stream, "the editor runs from " + running_build.generic_display_string() + ", but CMakePresets.json builds " + std::string(active_build_config()) + " in " + preset_build.generic_display_string() + "; rebuilding there");
+	if (config::canonical_path(preset_build) != config::canonical_path(running_build)) {
+		spawn::emit(stream, "the editor runs from " + running_build.generic_display_string() + ", but CMakePresets.json builds " + std::string(active_build_config()) + " in " + preset_build.generic_display_string() + "; building there");
 		if (find_build_dir(preset_build).empty()) {
 			spawn::emit(stream, "configuring " + preset_build.generic_display_string() + "; the first build of a tree compiles everything");
 			const std::filesystem::path& root = gse::config::root_dir();
 			if (spawn::run_capture(stream, preset_configure_command(root, active_build_config()), root.wstring(), compiler_bin_dir(running_build)) != 0) {
 				spawn::emit(stream, "configure failed");
-				return;
+				return {};
 			}
 		}
 	}
@@ -2149,6 +2065,35 @@ auto gse::ide::build_runner::rebuild_editor(const std::stop_token& st, build_com
 	const std::filesystem::path build_dir = find_build_dir(preset_build);
 	if (build_dir.empty()) {
 		spawn::emit(stream, "configured build directory is unavailable");
+	}
+	return build_dir;
+}
+
+auto gse::ide::build_runner::build_tool(const std::stop_token& st, build_completion& completion, spawn::output_stream& stream, const build_target target) -> void {
+	const std::filesystem::path build_dir = editor_tree_build_dir(stream);
+	if (build_dir.empty()) {
+		return;
+	}
+
+	spawn::emit(stream, "building " + std::string(cmake_target(target)) + "...");
+	completion.built = true;
+	build_outcome outcome = run_build_with_module_recovery(st, stream, build_command(build_dir, cmake_target(target)), gse::config::root_dir(), build_dir, compiler_bin_dir(build_dir));
+	if (outcome.code != 0) {
+		spawn::emit(stream, "build failed (exit " + std::to_string(outcome.code) + ")");
+		completion.errors = std::move(outcome.errors);
+		completion.output = std::move(outcome.output);
+		return;
+	}
+	completion.succeeded = true;
+}
+
+auto gse::ide::build_runner::rebuild_editor(const std::stop_token& st, build_completion& completion, spawn::output_stream& stream) -> void {
+	const std::filesystem::path& running_build = config::build_dir();
+	const std::filesystem::path preset_build = editor_preset_build_dir();
+	const bool relocating = config::canonical_path(preset_build) != config::canonical_path(running_build);
+
+	const std::filesystem::path build_dir = editor_tree_build_dir(stream);
+	if (build_dir.empty()) {
 		return;
 	}
 
@@ -2158,37 +2103,25 @@ auto gse::ide::build_runner::rebuild_editor(const std::stop_token& st, build_com
 
 	const std::filesystem::path editor_exe = relocating
 		? retarget_build_path(config::editor_executable(), running_build, preset_build)
-		: running_exe;
-
-	std::error_code ec;
-	const bool replacing = std::filesystem::exists(editor_exe, ec);
-	std::filesystem::path backup;
-	if (replacing) {
-		const std::size_t still_running = sweep_backups(editor_exe);
-		backup = next_backup_path(editor_exe);
-		if (still_running > 0) {
-			spawn::emit(stream, std::format("{} earlier editor image(s) are still mapped; they are cleaned up once those instances exit", still_running));
-		}
-
-		std::filesystem::rename(editor_exe, backup, ec);
-		if (ec) {
-			spawn::emit(stream, "could not rename " + editor_exe.generic_display_string() + " to " + backup.filename().generic_display_string() + ": " + ec.message());
-			spawn::emit(stream, "something has the editor executable locked for writing, usually an attached debugger or antivirus scanning it, then rebuild");
-			return;
-		}
-	}
+		: config::editor_executable();
 
 	spawn::emit(stream, "rebuilding editor...");
+	completion.built = true;
 	build_outcome outcome = run_build_with_module_recovery(st, stream, build_command(build_dir, config::editor_target), gse::config::root_dir(), build_dir, compiler_bin);
 	if (outcome.code != 0) {
-		spawn::emit(stream, "rebuild failed (exit " + std::to_string(outcome.code) + ")" + (replacing ? "; restoring previous editor" : ""));
+		spawn::emit(stream, "rebuild failed (exit " + std::to_string(outcome.code) + "); the running editor is unchanged");
 		completion.errors = std::move(outcome.errors);
 		completion.output = std::move(outcome.output);
-		if (replacing) {
-			std::filesystem::remove(editor_exe, ec);
-			std::filesystem::rename(backup, editor_exe, ec);
-		}
 		return;
+	}
+
+	const std::expected<std::filesystem::path, std::string> staged = staging::stage(editor_exe);
+	if (!staged) {
+		spawn::emit(stream, "rebuild succeeded but could not be staged: " + staged.error());
+		return;
+	}
+	if (const std::size_t held = staging::sweep(editor_exe); held > 0) {
+		spawn::emit(stream, std::format("{} earlier editor image(s) are still running; they are cleaned up once those instances exit", held));
 	}
 
 	if (relocating) {
@@ -2203,26 +2136,64 @@ auto gse::ide::build_runner::rebuild_editor(const std::stop_token& st, build_com
 
 	completion.succeeded = true;
 
-	spawn::emit(stream, "rebuild succeeded; relaunching editor");
-	mark_image_ready(editor_exe);
-	app::relaunch_on_exit(editor_exe, gse::config::root_dir());
+	spawn::emit(stream, "rebuild succeeded; relaunching editor from " + staged->generic_display_string());
+	app::relaunch_self_on_exit(*staged, app::relaunch_reason::handover);
 	gse::shutdown();
 }
 
-auto gse::ide::build_runner::build_worker(const std::stop_token& st, const std::shared_ptr<spawn::output_stream> stream, const build_request request, const std::uint32_t next_generation) -> build_completion {
+auto gse::ide::build_runner::run_snapshot_job(build_completion& completion, spawn::output_stream& stream, const config::worktree& tree, const build_request& request, const std::span<const std::string> in_use) -> void {
+	if (const drop_snapshot* dropped = std::get_if<drop_snapshot>(&request.work)) {
+		if (std::ranges::contains(in_use, dropped->name)) {
+			refuse(completion, stream, std::format("a game started from snapshot '{}' is still running - drop it once that run has exited", dropped->name));
+			return;
+		}
+		if (const std::expected<void, std::string> removed = snapshots::drop(tree, dropped->name); !removed) {
+			refuse(completion, stream, removed.error());
+			return;
+		}
+		spawn::emit(stream, "dropped snapshot '" + dropped->name + "'");
+		completion.succeeded = true;
+		return;
+	}
+
+	const take_snapshot& taken = std::get<take_snapshot>(request.work);
+	const std::expected<snapshots::summary, std::string> pinned = taken.from.empty()
+		? snapshots::take(tree, taken.name)
+		: snapshots::derive(tree, taken.from, taken.name);
+	if (!pinned) {
+		refuse(completion, stream, pinned.error());
+		return;
+	}
+
+	spawn::emit(stream, std::format("snapshot '{}' holds {} files, {:.1f:MiB}, at {}", taken.name, pinned->files, pinned->size, pinned->where.root.generic_display_string()));
+	completion.results = {
+		"snapshot " + pinned->where.root.generic_display_string(),
+		"resources " + pinned->where.resources.generic_display_string(),
+		"project " + pinned->where.project.generic_display_string(),
+		std::format("files {}", pinned->files),
+		std::format("size {:.1f:MiB}", pinned->size),
+	};
+	completion.succeeded = true;
+}
+
+auto gse::ide::build_runner::build_worker(const std::stop_token& st, const std::shared_ptr<spawn::output_stream> stream, const build_request request, const std::uint32_t next_generation, const std::vector<std::string> snapshots_in_use) -> build_completion {
 	const auto trees = config::worktrees();
 	const auto named = std::ranges::find(trees, request.tree, &config::worktree::name);
 	const config::worktree& base = named != trees.end() ? *named : config::primary();
 	const bool editor = request.target == build_target::editor;
+	const bool editor_tree = editor || is_tool(request.target);
 	build_completion completion{
-		.key = editor
-			? build_key(config::primary(), config::editor_target)
+		.key = editor_tree
+			? build_key(config::primary(), cmake_target(request.target))
 			: build_key(base, base.game_target),
-		.kind = editor ? stream_kind::build_editor : stream_kind::build_game,
-		.tree = editor ? config::primary().name : base.name,
+		.kind = editor_tree ? stream_kind::build_editor : stream_kind::build_game,
+		.tree = editor_tree ? config::primary().name : base.name,
 	};
 
-	if (editor) {
+	if (is_tool(request.target)) {
+		build_tool(st, completion, *stream, request.target);
+	}
+	else if (editor) {
 		if (!request.config.empty() && request.config != active_build_config()) {
 			spawn::emit(*stream, "the editor always rebuilds in the configuration it is running, so '" + request.config + "' was ignored");
 		}
@@ -2236,22 +2207,16 @@ auto gse::ide::build_runner::build_worker(const std::stop_token& st, const std::
 		if (!request.config.empty() && request.config != active_build_config()) {
 			spawn::emit(*stream, "building in " + std::string(build_config_label(request.config)) + " (" + tree.project_build.generic_display_string() + ")");
 		}
-		build_game(st, completion, *stream, tree, request, next_generation);
+		if (compiles(request.work) || launch_of(request.work)) {
+			build_game(st, completion, *stream, tree, request, next_generation);
+		}
+		else {
+			run_snapshot_job(completion, *stream, tree, request, snapshots_in_use);
+		}
 	}
 
 	spawn::close_process(*stream);
 	return completion;
-}
-
-auto gse::ide::build_runner::cleanup_backups() -> void {
-	for (const config::worktree& tree : config::worktrees()) {
-		(void)sweep_backups(tree.game_executable);
-	}
-	(void)sweep_backups(config::editor_executable());
-	const std::filesystem::path editor_exe = os::current_executable();
-	if (!editor_exe.empty()) {
-		(void)sweep_backups(editor_exe);
-	}
 }
 
 auto gse::ide::build_runner::start_build(const channel_write<attached_session_ended, stream_opened, build_finished, attached_surface_ready, attached_fatal_reported> events_out, data& d, const build_request& request) -> void {
@@ -2259,14 +2224,18 @@ auto gse::ide::build_runner::start_build(const channel_write<attached_session_en
 		return;
 	}
 
-	d.session_error.clear();
+	if (std::holds_alternative<viewport_failed>(d.viewport)) {
+		d.viewport = std::monostate{};
+	}
 
 	build_request resolved = request;
 	std::string profile_note;
 	if (!resolved.profile.empty()) {
 		if (const build_profile* named = profile_for(d.profiles, resolved.profile)) {
 			resolved.config = named->config;
-			resolved.session = named->session;
+			if (launch_spec* launch = launch_of(resolved.work)) {
+				launch->session = named->session;
+			}
 		}
 		else {
 			profile_note = "no build profile named '" + resolved.profile + "'; building with the editor's own configuration and one attached client";
@@ -2274,21 +2243,22 @@ auto gse::ide::build_runner::start_build(const channel_write<attached_session_en
 		}
 	}
 
-	if (resolved.target == build_target::game) {
-		const bool takes_viewport = resolved.run_after && resolved.session.attached;
-		if (const std::optional<std::uint32_t> ended = takes_viewport ? stop_attached_session(d) : std::nullopt) {
-			events_out.push<attached_session_ended>({
-				.generation = *ended,
-			});
-		}
-		if (resolved.run_after) {
-			d.session = resolved.session;
-		}
+	const launch_spec* launch = resolved.target == build_target::game ? launch_of(std::as_const(resolved.work)) : nullptr;
+	const bool claims_viewport = launch && takes_viewport(*launch);
+	if (const viewport_attached* live = std::get_if<viewport_attached>(&d.viewport); claims_viewport && !resolved.inbox_id.empty() && live && live->owner == viewport_owner::agent && !std::ranges::all_of(live->instances, [](const instance_stage stage) { return stage == instance_stage::ended; })) {
+		log::println(log::level::info, log::category::task, "build_runner: refused agent launch {} - an agent's attached game (generation {}) still owns the viewport", resolved.inbox_id, live->generation);
+		return;
+	}
+	if (const std::optional<std::uint32_t> ended = claims_viewport ? stop_attached_session(d, "an attached launch takes the viewport") : std::nullopt) {
+		events_out.push<attached_session_ended>({
+			.generation = *ended,
+		});
+	}
+	if (launch && !std::holds_alternative<test_run>(launch->run)) {
+		d.session = launch->session;
 	}
 
-	std::string name = resolved.target == build_target::editor
-		? "Rebuild Editor"
-		: resolved.run_after ? "Build & Run" : "Build Game";
+	std::string name = job_label(resolved.target, resolved.work);
 	if (resolved.target == build_target::game && !resolved.config.empty() && resolved.config != active_build_config()) {
 		name += " [" + std::string(build_config_label(resolved.config)) + "]";
 	}
@@ -2304,19 +2274,31 @@ auto gse::ide::build_runner::start_build(const channel_write<attached_session_en
 	++d.build_run;
 	events_out.push<stream_opened>({
 		.name = name,
-		.kind = resolved.target == build_target::editor ? stream_kind::build_editor : stream_kind::build_game,
+		.kind = resolved.target == build_target::game ? stream_kind::build_game : stream_kind::build_editor,
 		.stream = stream,
 		.run = d.build_run,
 	});
 
-	request_analysis_pause(true);
+	hold_analysis(analysis_hold::job, true);
 
-	d.building_session = resolved.target == build_target::game && resolved.run_after && resolved.session.attached;
+	if (claims_viewport) {
+		d.viewport = viewport_launching{
+			.owner = resolved.inbox_id.empty() ? viewport_owner::owner : viewport_owner::agent,
+		};
+	}
+
+	std::vector<std::string> snapshots_in_use;
+	for (const attached_game& game : d.games) {
+		if (!game.snapshot.empty()) {
+			snapshots_in_use.push_back(game.snapshot);
+		}
+	}
+
 	d.inbox_id = resolved.inbox_id;
 	d.active_stream = stream;
 	d.job.start(
-		[stream = std::move(stream), resolved = std::move(resolved), generation = d.game_generation + 1](const std::stop_token& st) mutable {
-			return build_worker(st, std::move(stream), std::move(resolved), generation);
+		[stream = std::move(stream), resolved = std::move(resolved), generation = d.game_generation + 1, snapshots_in_use = std::move(snapshots_in_use)](const std::stop_token& st) mutable {
+			return build_worker(st, std::move(stream), std::move(resolved), generation, std::move(snapshots_in_use));
 		},
 		trace_id<"build_runner::build">(),
 		task::lane::background
@@ -2328,8 +2310,7 @@ auto gse::ide::build_runner::drain_completion(const channel_write<attached_sessi
 	if (!finished) {
 		return;
 	}
-	d.building_session = false;
-	request_analysis_pause(false);
+	hold_analysis(analysis_hold::job, false);
 
 	if (finished->generation != 0) {
 		d.game_generation = finished->generation;
@@ -2341,21 +2322,29 @@ auto gse::ide::build_runner::drain_completion(const channel_write<attached_sessi
 		}
 	}
 
+	if (d.inbox_id.empty() && !finished->children.empty()) {
+		if (const std::optional<std::uint32_t> ended = stop_games(d, "the owner started a new play session")) {
+			events_out.push<attached_session_ended>({
+				.generation = *ended,
+			});
+		}
+	}
+
+	const viewport_launching* launching = std::get_if<viewport_launching>(&d.viewport);
+	viewport_attached attached{
+		.owner = launching ? launching->owner : viewport_owner::owner,
+		.generation = finished->generation,
+	};
 	std::vector<std::uint32_t> pids;
 	for (launched_child& child : finished->children) {
 		pids.push_back(child.pid);
 		if (child.attached && child.instance < max_attached_instances) {
-			d.agent_generation = d.inbox_id.empty() ? 0 : finished->generation;
 			close_surface_pipe(d, child.instance);
 			d.pipes[child.instance].generation = finished->generation;
 			d.pipes[child.instance].instance = child.instance;
 			d.pipes[child.instance].handle = child.surface_pipe;
 			d.pipes[child.instance].stage.enter(surface_pipe_stage::listening);
-			d.sessions[child.instance] = attached_session{
-				.generation = finished->generation,
-				.instance = child.instance,
-				.status = attached_session_status::awaiting_surface,
-			};
+			attached.instances[child.instance] = instance_stage::awaiting_surface;
 		}
 
 		auto child_stream = std::make_shared<spawn::output_stream>();
@@ -2365,7 +2354,7 @@ auto gse::ide::build_runner::drain_completion(const channel_write<attached_sessi
 			.name = std::format("{} {}", child.label, child.pid),
 			.kind = stream_kind::game,
 			.stream = child_stream,
-			.attached_instance = child.instance,
+			.attached_instance = child.attached ? std::optional(child.instance) : std::nullopt,
 		});
 
 		d.games.push_back({
@@ -2376,7 +2365,14 @@ auto gse::ide::build_runner::drain_completion(const channel_write<attached_sessi
 			.stream = std::move(child_stream),
 			.output = child.output,
 			.owns_pipe = child.attached,
+			.snapshot = std::move(child.snapshot),
 		});
+	}
+	if (std::ranges::contains(attached.instances, instance_stage::awaiting_surface)) {
+		d.viewport = attached;
+	}
+	else if (launching) {
+		d.viewport = std::monostate{};
 	}
 	d.active_stream.reset();
 
@@ -2386,10 +2382,12 @@ auto gse::ide::build_runner::drain_completion(const channel_write<attached_sessi
 		.kind = finished->kind,
 		.errors = std::move(finished->errors),
 		.output = std::move(finished->output),
+		.results = std::move(finished->results),
 		.pids = std::move(pids),
 		.tree = std::move(finished->tree),
 		.inbox_id = std::exchange(d.inbox_id, {}),
 		.succeeded = finished->succeeded,
+		.built = finished->built,
 	});
 }
 
@@ -2413,8 +2411,13 @@ auto gse::ide::build_runner::poll_games(const channel_write<attached_session_end
 		if (owned_pipe) {
 			poll_surface_pipe(events_out, d, instance);
 			close_surface_pipe(d, instance);
-			if (session_for(d, generation, instance)) {
-				d.sessions[instance] = {};
+			if (session_for(d.viewport, generation, instance)) {
+				viewport_attached& attached = std::get<viewport_attached>(d.viewport);
+				attached.instances[instance] = instance_stage::ended;
+				attached.surfaces[instance].reset();
+				if (std::ranges::all_of(attached.instances, [](const instance_stage stage) { return stage == instance_stage::ended; })) {
+					d.viewport = std::monostate{};
+				}
 			}
 			events_out.push<attached_session_ended>({
 				.generation = generation,
@@ -2495,18 +2498,14 @@ auto gse::ide::build_runner::reap_game(attached_game& game) -> void {
 	report_game_exit(*game.stream, game.pid, exit_code);
 }
 
-auto gse::ide::build_runner::stop_games(data& d) -> std::optional<std::uint32_t> {
-	std::optional<std::uint32_t> ended;
-	for (const attached_session& session : d.sessions) {
-		if (session.generation != 0) {
-			ended = session.generation;
-			break;
-		}
-	}
+auto gse::ide::build_runner::stop_games(data& d, const std::string_view reason) -> std::optional<std::uint32_t> {
+	const viewport_attached* attached = std::get_if<viewport_attached>(&d.viewport);
+	const std::optional<std::uint32_t> ended = attached ? std::optional(attached->generation) : std::nullopt;
 	std::ranges::stable_sort(d.games, [](const attached_game& a, const attached_game& b) {
 		return a.owns_pipe && !b.owns_pipe;
 	});
 	for (attached_game& game : d.games) {
+		log::println(log::level::info, log::category::general, "build_runner: terminating game (pid {}, generation {}) - {}", game.pid, game.generation, reason);
 		spawn::terminate_process(*game.stream);
 		d.stopping.push_back(std::move(game));
 	}
@@ -2515,18 +2514,19 @@ auto gse::ide::build_runner::stop_games(data& d) -> std::optional<std::uint32_t>
 	for (std::uint32_t instance = 0; instance < max_attached_instances; ++instance) {
 		close_surface_pipe(d, instance);
 	}
-	d.sessions = {};
+	if (ended) {
+		d.viewport = std::monostate{};
+	}
 	return ended;
 }
 
-auto gse::ide::build_runner::stop_attached_session(data& d) -> std::optional<std::uint32_t> {
-	const auto live = std::ranges::find_if(d.sessions, [](const attached_session& session) {
-		return session.generation != 0;
-	});
-	if (live == d.sessions.end()) {
+auto gse::ide::build_runner::stop_attached_session(data& d, const std::string_view reason) -> std::optional<std::uint32_t> {
+	const viewport_attached* live = std::get_if<viewport_attached>(&d.viewport);
+	if (!live) {
 		return std::nullopt;
 	}
-	const std::uint32_t generation = live->generation;
+	const viewport_attached stopped = *live;
+	const std::uint32_t generation = stopped.generation;
 
 	const auto [first, last] = std::ranges::stable_partition(d.games, [generation](const attached_game& game) {
 		return game.generation != generation;
@@ -2535,6 +2535,7 @@ auto gse::ide::build_runner::stop_attached_session(data& d) -> std::optional<std
 		return a.owns_pipe && !b.owns_pipe;
 	});
 	for (attached_game& game : std::ranges::subrange(first, last)) {
+		log::println(log::level::info, log::category::general, "build_runner: terminating attached game (pid {}, generation {}, {}-owned) - {}", game.pid, generation, stopped.owner == viewport_owner::agent ? "agent" : "owner", reason);
 		spawn::terminate_process(*game.stream);
 		d.stopping.push_back(std::move(game));
 	}
@@ -2542,11 +2543,11 @@ auto gse::ide::build_runner::stop_attached_session(data& d) -> std::optional<std
 	d.stopping_deadline = system_clock::now<time>() + seconds(5.f);
 
 	for (std::uint32_t instance = 0; instance < max_attached_instances; ++instance) {
-		if (d.sessions[instance].generation == generation) {
+		if (stopped.instances[instance] != instance_stage::ended) {
 			close_surface_pipe(d, instance);
-			d.sessions[instance] = {};
 		}
 	}
+	d.viewport = std::monostate{};
 	return generation;
 }
 
@@ -2569,9 +2570,18 @@ auto gse::ide::build_runner::close_surface_pipe(data& d, const std::uint32_t ins
 
 auto gse::ide::build_runner::reset_surface_reads(surface_pipe& pipe) -> void {
 	pipe.received = 0;
-	pipe.expected = sizeof(std::uint32_t);
-	pipe.have_magic = false;
+	pipe.magic.reset();
 	pipe.pending_tail.clear();
+}
+
+auto gse::ide::build_runner::message_size(const std::uint32_t magic) -> std::size_t {
+	if (magic == attached_surface_magic) {
+		return sizeof(attached_surface_message);
+	}
+	if (magic == attached_fatal_magic) {
+		return sizeof(attached_fatal_message);
+	}
+	return 0;
 }
 
 auto gse::ide::build_runner::release_surface_client(data& d, const std::uint32_t instance) -> void {
@@ -2587,8 +2597,10 @@ auto gse::ide::build_runner::release_surface_client(data& d, const std::uint32_t
 	pipe.stage.enter(surface_pipe_stage::listening);
 	reset_surface_reads(pipe);
 	pipe.revision_base = pipe.last_revision;
-	if (session_for(d, pipe.generation, instance)) {
-		d.sessions[instance].status = attached_session_status::awaiting_surface;
+	if (session_for(d.viewport, pipe.generation, instance)) {
+		viewport_attached& attached = std::get<viewport_attached>(d.viewport);
+		attached.instances[instance] = instance_stage::awaiting_surface;
+		attached.surfaces[instance].reset();
 	}
 }
 
@@ -2615,11 +2627,19 @@ auto gse::ide::build_runner::adopt_surface_client(data& d, const std::uint32_t i
 	spawn::emit(*owner->stream, std::format("relaunched as pid {}", client));
 }
 
-template <typename Data>
-auto gse::ide::build_runner::session_for(const Data& d, const std::uint32_t generation, const std::uint32_t instance) -> bool {
-	return instance < max_attached_instances
-		&& d.sessions[instance].generation != 0
-		&& d.sessions[instance].generation == generation;
+auto gse::ide::build_runner::session_for(const viewport_state& viewport, const std::uint32_t generation, const std::uint32_t instance) -> bool {
+	const viewport_attached* attached = std::get_if<viewport_attached>(&viewport);
+	return attached
+		&& attached->generation == generation
+		&& instance < max_attached_instances
+		&& attached->instances[instance] != instance_stage::ended;
+}
+
+auto gse::ide::build_runner::instance_active(const viewport_state& viewport, const std::uint32_t instance) -> bool {
+	const viewport_attached* attached = std::get_if<viewport_attached>(&viewport);
+	return attached
+		&& instance < max_attached_instances
+		&& attached->instances[instance] == instance_stage::active;
 }
 
 auto gse::ide::build_runner::import_surface_handles(attached_surface_message& message) -> bool {
@@ -2721,7 +2741,8 @@ auto gse::ide::build_runner::poll_surface_pipe(const channel_write<attached_sess
 			return;
 		}
 		win32::DWORD read = 0;
-		const auto remaining = static_cast<win32::DWORD>(pipe.expected - pipe.received);
+		const std::size_t expected = pipe.magic ? message_size(*pipe.magic) : sizeof(std::uint32_t);
+		const auto remaining = static_cast<win32::DWORD>(expected - pipe.received);
 		if (!win32::ReadFile(pipe.handle, pipe.bytes.data() + pipe.received, remaining, &read, nullptr)) {
 			const win32::DWORD error = win32::GetLastError();
 			if (error == win32::error_broken_pipe) {
@@ -2736,32 +2757,23 @@ auto gse::ide::build_runner::poll_surface_pipe(const channel_write<attached_sess
 			return;
 		}
 		pipe.received += read;
-		if (pipe.received < pipe.expected) {
+		if (pipe.received < expected) {
 			continue;
 		}
 
-		std::uint32_t magic = 0;
-		std::memcpy(&magic, pipe.bytes.data(), sizeof(magic));
-
-		if (!pipe.have_magic) {
-			std::size_t total = 0;
-			if (magic == attached_surface_magic) {
-				total = sizeof(attached_surface_message);
-			}
-			else if (magic == attached_fatal_magic) {
-				total = sizeof(attached_fatal_message);
-			}
-			if (total == 0) {
+		if (!pipe.magic) {
+			std::uint32_t magic = 0;
+			std::memcpy(&magic, pipe.bytes.data(), sizeof(magic));
+			if (message_size(magic) == 0) {
 				log::println(log::level::warning, log::category::general, "attached pipe: unknown message magic {:#x} from instance {}; closing pipe", magic, instance);
 				close_surface_pipe(d, instance);
 				return;
 			}
-			pipe.have_magic = true;
-			pipe.expected = total;
+			pipe.magic = magic;
 			continue;
 		}
 
-		if (magic == attached_surface_magic) {
+		if (*pipe.magic == attached_surface_magic) {
 			attached_surface_message surface{};
 			std::memcpy(&surface, pipe.bytes.data(), sizeof(surface));
 			if (!import_surface_handles(surface)) {
@@ -2769,15 +2781,20 @@ auto gse::ide::build_runner::poll_surface_pipe(const channel_write<attached_sess
 				return;
 			}
 			pipe.last_revision = pipe.revision_base + surface.revision;
-			events_out.push<attached_surface_ready>({
+			const attached_surface_ready ready{
 				.generation = pipe.generation,
 				.instance = instance,
 				.revision = pipe.last_revision,
 				.message = own_surface_message(std::move(surface)),
-			});
+			};
+			if (session_for(d.viewport, pipe.generation, instance)) {
+				std::get<viewport_attached>(d.viewport).surfaces[instance] = ready;
+			}
+			events_out.push<attached_surface_ready>(ready);
 			if (pipe.stage.state() == surface_pipe_stage::connected) {
 				pipe.stage.enter(surface_pipe_stage::surface_received);
 			}
+			frame_demand::request_redraw();
 		}
 		else {
 			attached_fatal_message fatal{};
@@ -2793,8 +2810,7 @@ auto gse::ide::build_runner::poll_surface_pipe(const channel_write<attached_sess
 		}
 
 		pipe.received = 0;
-		pipe.expected = sizeof(std::uint32_t);
-		pipe.have_magic = false;
+		pipe.magic.reset();
 	}
 }
 
@@ -2850,21 +2866,22 @@ auto gse::ide::build_runner::send_attached_resize(data& d, const std::uint32_t i
 }
 
 auto gse::ide::build_runner::init(data& d) -> async::task<> {
-	cleanup_backups();
 	load_profiles(d.profiles, d.active_profile);
 	return {};
 }
 
-auto gse::ide::build_runner::request_for_profile(const build_profile& profile, const bool run_after) -> build_request {
+auto gse::ide::build_runner::request_for_profile(const build_profile& profile, job work) -> build_request {
+	if (launch_spec* launch = launch_of(work)) {
+		launch->session = profile.session;
+	}
 	return {
 		.target = build_target::game,
-		.run_after = run_after,
-		.session = profile.session,
+		.work = std::move(work),
 		.config = profile.config,
 	};
 }
 
-auto gse::ide::build_runner::run(context& ctx, data& d, const channel_read<attached_surface_imported, attached_surface_rejected, build_request, stop_session_request, attached_input, attached_resize, select_profile_request, edit_profiles_request> requests_in, const channel_write<attached_session_ended, stream_opened, build_finished, attached_surface_ready, attached_fatal_reported> events_out) -> async::task<> {
+auto gse::ide::build_runner::run(context& ctx, data& d, const channel_read<attached_surface_imported, attached_surface_rejected, build_request, stop_session_request, kill_games_request, attached_input, attached_resize, select_profile_request, edit_profiles_request> requests_in, const channel_write<attached_session_ended, stream_opened, build_finished, attached_surface_ready, attached_fatal_reported> events_out) -> async::task<> {
 	for (const edit_profiles_request& edited : requests_in.of<edit_profiles_request>()) {
 		if (edited.profiles.empty()) {
 			continue;
@@ -2878,26 +2895,42 @@ auto gse::ide::build_runner::run(context& ctx, data& d, const channel_read<attac
 		}
 	}
 	for (const attached_surface_imported& imported : requests_in.of<attached_surface_imported>()) {
-		if (session_for(d, imported.generation, imported.instance)) {
-			d.sessions[imported.instance].status = attached_session_status::active;
-		}
-	}
-	for (const attached_surface_rejected& rejected : requests_in.of<attached_surface_rejected>()) {
-		if (session_for(d, rejected.generation, rejected.instance)) {
-			d.session_error = rejected.reason;
-			if (const std::optional<std::uint32_t> ended = stop_attached_session(d)) {
-				events_out.push<attached_session_ended>({
-					.generation = *ended,
-				});
+		if (session_for(d.viewport, imported.generation, imported.instance)) {
+			viewport_attached& attached = std::get<viewport_attached>(d.viewport);
+			attached.instances[imported.instance] = instance_stage::active;
+			if (attached.surfaces[imported.instance] && attached.surfaces[imported.instance]->revision == imported.revision) {
+				attached.surfaces[imported.instance].reset();
 			}
 		}
 	}
+	for (const attached_surface_rejected& rejected : requests_in.of<attached_surface_rejected>()) {
+		if (session_for(d.viewport, rejected.generation, rejected.instance)) {
+			(void)stop_attached_session(d, "the game's surface was rejected");
+			d.viewport = viewport_failed{
+				.generation = rejected.generation,
+				.reason = rejected.reason,
+			};
+			events_out.push<attached_session_ended>({
+				.generation = rejected.generation,
+			});
+		}
+	}
 	for (const auto& _ : requests_in.of<stop_session_request>()) {
-		d.session_error.clear();
-		if (const std::optional<std::uint32_t> ended = stop_attached_session(d)) {
+		if (std::holds_alternative<viewport_failed>(d.viewport)) {
+			d.viewport = std::monostate{};
+		}
+		if (const std::optional<std::uint32_t> ended = stop_attached_session(d, "a stop was requested")) {
 			events_out.push<attached_session_ended>({
 				.generation = *ended,
 			});
+		}
+	}
+
+	for (const kill_games_request& kill : requests_in.of<kill_games_request>()) {
+		for (attached_game& game : d.games) {
+			if (std::ranges::contains(kill.pids, game.pid)) {
+				spawn::terminate_process(*game.stream);
+			}
 		}
 	}
 
@@ -2907,6 +2940,7 @@ auto gse::ide::build_runner::run(context& ctx, data& d, const channel_read<attac
 	drain_completion(events_out, d);
 	d.building = d.job.active();
 	poll_games(events_out, d);
+	d.running_games = static_cast<std::uint32_t>(d.games.size());
 	poll_stopping_games(d, false);
 	d.server = {
 		.running = d.session.dedicated_server && std::ranges::any_of(d.games, [](const attached_game& game) {
@@ -2925,15 +2959,13 @@ auto gse::ide::build_runner::run(context& ctx, data& d, const channel_read<attac
 	for (const attached_resize& resized : requests_in.of<attached_resize>()) {
 		send_attached_resize(d, resized.instance, resized.extent);
 	}
-	if (d.sessions[0].generation != 0 && d.pipes[0].stage.state() == surface_pipe_stage::closed) {
-		if (const std::optional<std::uint32_t> ended = stop_attached_session(d)) {
+	if (const viewport_attached* attached = std::get_if<viewport_attached>(&d.viewport); attached && attached->instances[0] != instance_stage::ended && d.pipes[0].stage.state() == surface_pipe_stage::closed) {
+		if (const std::optional<std::uint32_t> ended = stop_attached_session(d, "the surface pipe closed")) {
 			events_out.push<attached_session_ended>({
 				.generation = *ended,
 			});
 		}
 	}
-	d.agent_game_attached = d.agent_generation != 0 && d.sessions[0].generation == d.agent_generation;
-	d.agent_session = d.building_session ? !d.inbox_id.empty() : d.agent_game_attached;
 	watch_editor_image(d);
 	return {};
 }
@@ -2947,6 +2979,6 @@ auto gse::ide::build_runner::shutdown(data& d) -> void {
 	if (d.active_stream) {
 		spawn::terminate_process(*d.active_stream);
 	}
-	(void)stop_games(d);
+	(void)stop_games(d, "the editor is shutting down");
 	poll_stopping_games(d, true);
 }

@@ -18,9 +18,9 @@ import :registry;
 import :scheduler;
 import :settings;
 import :system_anno;
+import :system_dispatch;
 import :system_node;
 import :task_graph;
-import :system_dispatch;
 
 auto gse::scheduler::set_registry(registry& reg) -> void {
 	m_registry = &reg;
@@ -77,7 +77,7 @@ auto gse::scheduler::snapshot_graph() const -> introspection::system_graph {
 			.has_init = node.invoke_init_fn != nullptr,
 			.has_run = node.invoke_run_fn != nullptr,
 			.has_frame = node.invoke_frame_fn != nullptr,
-			.deferred = node.deferred
+			.deferred = node.deferred,
 		};
 		gn.reads.reserve(node.component_reads.size());
 		for (const id r : node.component_reads) {
@@ -110,7 +110,10 @@ auto gse::scheduler::snapshot_graph() const -> introspection::system_graph {
 			case dep_kind::structural:
 				return introspection::edge_kind::structural;
 			case dep_kind::output:
-				return reason.via.exists() ? introspection::edge_kind::data_waw : introspection::edge_kind::structural;
+				if (reason.via.exists()) {
+					return introspection::edge_kind::data_waw;
+				}
+				return introspection::edge_kind::structural;
 		}
 		return std::nullopt;
 	};
@@ -152,7 +155,7 @@ auto gse::scheduler::snapshot_graph() const -> introspection::system_graph {
 			graph.edges.push_back(introspection::graph_edge{
 				.from = dep.number(),
 				.to = to_id,
-				.kind = introspection::edge_kind::lifecycle
+				.kind = introspection::edge_kind::lifecycle,
 			});
 		};
 		std::ranges::for_each(node.init_state_deps, add_lifecycle);
@@ -173,7 +176,7 @@ auto gse::scheduler::snapshot_graph() const -> introspection::system_graph {
 			graph.edges.push_back(introspection::graph_edge{
 				.from = target.number(),
 				.to = viewer_id,
-				.kind = introspection::edge_kind::shared_view
+				.kind = introspection::edge_kind::shared_view,
 			});
 		}
 	}
@@ -209,7 +212,7 @@ namespace gse {
 		unknown,
 		checking,
 		ready,
-		blocked
+		blocked,
 	};
 
 	auto find_dep_cycle(
@@ -254,7 +257,7 @@ auto gse::find_dep_cycle(const std::vector<std::vector<run_dep>>& deps, const st
 	enum class color : std::uint8_t {
 		white,
 		gray,
-		black
+		black,
 	};
 
 	std::vector<color> colors(deps.size(), color::white);
@@ -329,11 +332,15 @@ auto gse::scheduler::wire_component_deps() -> void {
 	};
 
 	const auto vias_of = [](const run_dep& dep, const dep_kind kind) -> std::string {
-		return dep.reasons | std::views::filter([kind](const dep_reason& reason) {
-			return reason.kind == kind && reason.via.exists();
-		}) | std::views::transform([](const dep_reason& reason) {
-			return std::format("{}", reason.via);
-		}) | std::views::join_with(std::string_view(", ")) | std::ranges::to<std::string>();
+		return dep.reasons | std::views::filter(
+			[kind](const dep_reason& reason) {
+				return reason.kind == kind && reason.via.exists();
+			}
+		) | std::views::transform(
+			[](const dep_reason& reason) {
+				return std::format("{}", reason.via);
+			}
+		) | std::views::join_with(std::string_view(", ")) | std::ranges::to<std::string>();
 	};
 
 	std::unordered_map<id, std::vector<std::pair<std::size_t, id>>> writers;
@@ -369,9 +376,7 @@ auto gse::scheduler::wire_component_deps() -> void {
 				deps[idx].push_back({
 					.state = dep,
 					.reasons = {
-						{
-							.kind = dep_kind::declared,
-						},
+						{ .kind = dep_kind::declared },
 					},
 				});
 			}
@@ -386,10 +391,7 @@ auto gse::scheduler::wire_component_deps() -> void {
 				return;
 			}
 			auto& list = deps[idx];
-			const dep_reason reason{
-				.kind = kind,
-				.via = via,
-			};
+			const dep_reason reason{ .kind = kind, .via = via };
 			if (const auto existing = std::ranges::find(list, other_state, &run_dep::state); existing != list.end()) {
 				if (!std::ranges::contains(existing->reasons, reason)) {
 					existing->reasons.push_back(reason);
@@ -407,7 +409,11 @@ auto gse::scheduler::wire_component_deps() -> void {
 		for (const id r : node.component_reads) {
 			if (const auto it = writers.find(r); it != writers.end()) {
 				for (const auto& [other_idx, other_state] : it->second) {
-					add_dep(other_state, r, other_idx > idx ? dep_kind::reordered_read : dep_kind::pinned);
+					add_dep(
+						other_state,
+						r,
+						other_idx > idx ? dep_kind::reordered_read : dep_kind::pinned
+					);
 				}
 			}
 		}
@@ -425,7 +431,11 @@ auto gse::scheduler::wire_component_deps() -> void {
 		for (const id r : node.resource_reads) {
 			if (const auto it = resource_writers.find(r); it != resource_writers.end()) {
 				for (const auto& [other_idx, other_state] : it->second) {
-					add_dep(other_state, r, other_idx > idx ? dep_kind::reordered_read : dep_kind::pinned);
+					add_dep(
+						other_state,
+						r,
+						other_idx > idx ? dep_kind::reordered_read : dep_kind::pinned
+					);
 				}
 			}
 		}
@@ -448,15 +458,18 @@ auto gse::scheduler::wire_component_deps() -> void {
 			}
 		}
 
-		const bool touches_components =
-			!node.component_reads.empty() || !node.component_writes.empty();
+		const bool touches_components = !node.component_reads.empty() || !node.component_writes.empty();
 
 		if (touches_components || node.entity_structural) {
 			for (const auto& [other_idx, other_state] : entity_structural_nodes) {
 				if (node.entity_structural && other_idx >= idx) {
 					continue;
 				}
-				add_dep(other_state, {}, node.entity_structural ? dep_kind::output : dep_kind::structural);
+				add_dep(
+					other_state,
+					{},
+					node.entity_structural ? dep_kind::output : dep_kind::structural
+				);
 			}
 		}
 
@@ -519,10 +532,7 @@ auto gse::scheduler::wire_component_deps() -> void {
 					));
 				}
 				else if (target == dep_kind::structural) {
-					dropped.push_back({
-						.accessor = from,
-						.structural_writer = to,
-					});
+					dropped.push_back({ .accessor = from, .structural_writer = to });
 				}
 				else if (target == dep_kind::pinned) {
 					warn_once(std::format(
@@ -598,8 +608,7 @@ auto gse::scheduler::wire_component_deps() -> void {
 	}
 
 	for (const auto& [accessor, structural_writer] : dropped) {
-		if (dep_path_exists(deps, state_to_index, accessor, structural_writer)
-			|| dep_path_exists(deps, state_to_index, structural_writer, accessor)) {
+		if (dep_path_exists(deps, state_to_index, accessor, structural_writer) || dep_path_exists(deps, state_to_index, structural_writer, accessor)) {
 			warn_once(std::format(
 				"scheduler: {} accesses components while {} creates or destroys entities, and ordering them that way closes a cycle. they stay serialised by the reverse path, so the access sees the entities from before the change",
 				m_nodes[accessor].state_id,
@@ -651,7 +660,7 @@ auto gse::scheduler::check_state_dep_cycles() -> void {
 	enum class color : std::uint8_t {
 		white,
 		gray,
-		black
+		black,
 	};
 	std::vector<color> colors(m_nodes.size(), color::white);
 	std::vector<std::size_t> stack;
@@ -744,9 +753,12 @@ auto gse::scheduler::settle_progress() const -> settle_stats {
 }
 
 auto gse::scheduler::has_frame_work() const -> bool {
-	return std::ranges::any_of(m_nodes, [](const system_node& node) {
-		return node.invoke_frame_fn != nullptr;
-	});
+	return std::ranges::any_of(
+		m_nodes,
+		[](const system_node& node) {
+			return node.invoke_frame_fn != nullptr;
+		}
+	);
 }
 
 auto gse::scheduler::dep_initialized(const id dep) const -> bool {
@@ -770,7 +782,10 @@ auto gse::scheduler::gate_rejection(const std::span<const activation_gate> gates
 		const void* state = gate_state(gate.state, staged);
 		if (!state) {
 			const auto gated = m_gated_out.find(gate.state);
-			return std::format("dependency '{}' is inactive", gated != m_gated_out.end() ? gated->second : std::string(gate.state.tag()));
+			return std::format(
+				"dependency '{}' is inactive",
+				gated != m_gated_out.end() ? gated->second : std::string(gate.state.tag())
+			);
 		}
 		if (!gate.holds(state)) {
 			return std::format("requires {}", gate.requirement);
@@ -936,7 +951,12 @@ auto gse::scheduler::dispatch_run_systems() -> void {
 			}
 			auto& ctx = *m_run_contexts[idx];
 			const int held = ctx.held_lock_count();
-			assert(held == 0, "system {} still held {} component access handle(s) when its next run() was dispatched; scope read<>/write<> to the function body", node.trace_id, held);
+			assert(
+				held == 0,
+				"system {} still held {} component access handle(s) when its next run() was dispatched; scope read<>/write<> to the function body",
+				node.trace_id,
+				held
+			);
 			tasks.push_back(run_node_update(ctx, node));
 			++idx;
 		}
@@ -1046,7 +1066,10 @@ auto gse::scheduler::drain_hot_add_queue() -> void {
 }
 
 auto gse::scheduler::register_node(system_node node) -> void {
-	assert(m_registry != nullptr, "scheduler::set_registry must be called before a system node is registered");
+	assert(
+		m_registry != nullptr,
+		"scheduler::set_registry must be called before a system node is registered"
+	);
 
 	m_states.register_state(node.state_id, node.state_ptr, node.state_snapshot_ptr);
 	for (const auto ensure_storage : node.ensure_storage_fns) {
@@ -1058,7 +1081,12 @@ auto gse::scheduler::register_node(system_node node) -> void {
 	}
 
 	if (const auto rejection = gate_rejection(node.frame_gates, {})) {
-		log::println(log::category::runtime, "system '{}' frame hook not wired: {}", node.system_name, *rejection);
+		log::println(
+			log::category::runtime,
+			"system '{}' frame hook not wired: {}",
+			node.system_name,
+			*rejection
+		);
 		node.invoke_frame_fn = nullptr;
 		node.frame_state_deps.clear();
 	}
@@ -1071,7 +1099,12 @@ auto gse::scheduler::register_node(system_node node) -> void {
 }
 
 auto gse::scheduler::drop_node(system_node node, const std::string_view reason) -> void {
-	log::println(log::category::runtime, "system '{}' not registered: {}", node.system_name, reason);
+	log::println(
+		log::category::runtime,
+		"system '{}' not registered: {}",
+		node.system_name,
+		reason
+	);
 	if (m_settings_retire_hook) {
 		m_settings_retire_hook(node.state_ptr);
 	}
@@ -1081,17 +1114,23 @@ auto gse::scheduler::admit_settings(system_node& node) -> void {
 	if (!node.settings_record || !m_settings_register_hook) {
 		return;
 	}
-	std::erase_if(node.settings_record->fallbacks, [this](const settings::settings_fallback& fallback) {
-		const void* state = gate_state(fallback.gate.state, {});
-		return !state || fallback.gate.holds(state);
-	});
+	std::erase_if(
+		node.settings_record->fallbacks,
+		[this](const settings::settings_fallback& fallback) {
+			const void* state = gate_state(fallback.gate.state, {});
+			return !state || fallback.gate.holds(state);
+		}
+	);
 	m_settings_register_hook(std::move(*node.settings_record));
 	node.settings_record.reset();
 }
 
 auto gse::scheduler::add_system_node(system_node node) -> void {
 	assert(m_registry != nullptr, "scheduler::set_registry must be called before add_system_node");
-	assert(m_phase != scheduler_phase::shutdown, "scheduler::add_system_node called during shutdown");
+	assert(
+		m_phase != scheduler_phase::shutdown,
+		"scheduler::add_system_node called during shutdown"
+	);
 
 	if (m_staging) {
 		admit_settings(node);
@@ -1112,7 +1151,7 @@ auto gse::scheduler::add_system_node(system_node node) -> void {
 
 	std::lock_guard _(m_hot_add_mutex);
 	m_hot_add_queue.push_back(std::move(node));
-	frame_demand::request_redraw();
+	frame_demand::request_tick();
 }
 
 auto gse::scheduler::begin_staging() -> void {
@@ -1238,7 +1277,10 @@ auto gse::scheduler::resolve_activation() -> void {
 			for (const id dep : n.required_deps()) {
 				if (inactive.contains(dep)) {
 					const auto it = name_of.find(dep);
-					reason = std::format("dependency '{}' is inactive", it != name_of.end() ? it->second : std::string("<unprovided>"));
+					reason = std::format(
+						"dependency '{}' is inactive",
+						it != name_of.end() ? it->second : std::string("<unprovided>")
+					);
 					break;
 				}
 			}
@@ -1266,13 +1308,18 @@ auto gse::scheduler::register_deferred() -> void {
 }
 
 auto gse::scheduler::advance_one_init_system(system_node& node) -> async::task<> {
-	const bool launching = node.stage.try_enter(system_stage::awaiting_init, system_stage::init_in_slice);
+	const bool launching = node.stage.try_enter(
+		system_stage::awaiting_init,
+		system_stage::init_in_slice
+	);
 	if (!launching) {
 		node.stage.try_enter(system_stage::init_between_slices, system_stage::init_in_slice);
 	}
-	auto _ = make_scope_exit([&node] {
-		node.stage.try_enter(system_stage::init_in_slice, system_stage::init_between_slices);
-	});
+	auto _ = make_scope_exit(
+		[&node] {
+			node.stage.try_enter(system_stage::init_in_slice, system_stage::init_between_slices);
+		}
+	);
 
 	if (!node.init_ctx) {
 		node.init_ctx = std::make_unique<context>(
@@ -1318,12 +1365,12 @@ auto gse::scheduler::run_node_update(context& ctx, system_node& node) -> async::
 
 auto gse::wait_section_for(const wait_phase phase) -> wait_section_info {
 	if (phase == wait_phase::init) {
-		return { trace_id<"sched::wait::init">(), milliseconds(2000.f) };
+		return { trace_id<"sched::wait::init">(), seconds(10.f) };
 	}
 	if (phase == wait_phase::frame) {
-		return { trace_id<"sched::wait::frame">(), milliseconds(250.f) };
+		return { trace_id<"sched::wait::frame">(), seconds(3.f) };
 	}
-	return { trace_id<"sched::wait::update">(), milliseconds(500.f) };
+	return { trace_id<"sched::wait::update">(), seconds(3.f) };
 }
 
 auto gse::scheduler::sync_wait_or_dump(std::vector<async::task<>>&& tasks, const wait_phase phase) -> void {

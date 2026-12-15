@@ -30,16 +30,36 @@ export namespace gse::ide::docs {
 	struct cppref_index {
 		std::unordered_map<std::string, cppref_entry, transparent_hash, transparent_equal> entries;
 		bool loaded = false;
-		auto load(const std::filesystem::path& file) -> void;
-		auto find(std::string_view qualified) const -> std::optional<cppref_hit>;
+		auto load(
+			const std::filesystem::path& file
+		) -> void;
+		auto find(
+			std::string_view qualified
+		) const -> std::optional<cppref_hit>;
 	};
 
-	auto cppref_url(std::string_view page) -> std::string;
+	auto cppref_url(
+		std::string_view page
+	) -> std::string;
 
-	auto normalize_qualified(std::string_view raw) -> std::string;
-	auto expand_qualified(std::string_view line, std::size_t ident_start) -> std::string;
-	auto extract_header_doc(const std::filesystem::path& file, std::uint32_t line, std::string_view title) -> std::optional<doc_card>;
-	auto extract_definition(const std::filesystem::path& file, std::uint32_t line, std::string_view title, bool signature_only) -> std::optional<doc_card>;
+	auto normalize_qualified(
+		std::string_view raw
+	) -> std::string;
+	auto expand_qualified(
+		std::string_view line,
+		std::size_t ident_start
+	) -> std::string;
+	auto extract_header_doc(
+		const std::filesystem::path& file,
+		std::uint32_t line,
+		std::string_view title
+	) -> std::optional<doc_card>;
+	auto extract_definition(
+		const std::filesystem::path& file,
+		std::uint32_t line,
+		std::string_view title,
+		bool signature_only
+	) -> std::optional<doc_card>;
 }
 
 namespace gse::ide::docs {
@@ -567,8 +587,8 @@ auto gse::ide::docs::extract_header_doc(const std::filesystem::path& file, std::
 
 	return doc_card{
 		.title = title.empty() ? decl : std::string(title),
-		.body = body.empty() ? decl : body
-    };
+		.body = body.empty() ? decl : body,
+	};
 }
 
 auto gse::ide::docs::extract_definition(const std::filesystem::path& file, std::uint32_t line, std::string_view title, const bool signature_only) -> std::optional<doc_card> {
@@ -725,7 +745,9 @@ auto gse::ide::docs::extract_definition(const std::filesystem::path& file, std::
 		std::size_t p = 0;
 		while (p <= collapsed.size()) {
 			const std::size_t nl = collapsed.find('\n', p);
-			render.emplace_back(collapsed.substr(p, (nl == std::string::npos ? collapsed.size() : nl) - p));
+			render.emplace_back(
+				collapsed.substr(p, (nl == std::string::npos ? collapsed.size() : nl) - p)
+			);
 			if (nl == std::string::npos) {
 				break;
 			}
@@ -823,7 +845,12 @@ auto gse::ide::docs::cppref_index::load(const std::filesystem::path& file) -> vo
 	loaded = true;
 	std::ifstream in(file, std::ios::binary);
 	if (!in) {
-		log::println(log::level::warning, log::category::general, "cppref: no hover index at '{}' - every std:: hover falls back to the libstdc++ definition preview; rebuild it with 'python bootstrap.py --skip-submodules --skip-gcc --skip-ninja'", file.generic_display_string());
+		log::println(
+			log::level::warning,
+			log::category::general,
+			"cppref: no hover index at '{}' - every std:: hover falls back to the libstdc++ definition preview; rebuild it with 'python bootstrap.py --skip-submodules --skip-gcc --skip-ninja'",
+			file.generic_display_string()
+		);
 		return;
 	}
 	std::string line;
@@ -838,7 +865,10 @@ auto gse::ide::docs::cppref_index::load(const std::filesystem::path& file) -> vo
 			continue;
 		}
 		std::string key = line.substr(0, t1);
-		cppref_entry entry{ .kind = line.substr(t1 + 1, t2 - t1 - 1), .page = line.substr(t2 + 1, t3 - t2 - 1) };
+		cppref_entry entry{
+			.kind = line.substr(t1 + 1, t2 - t1 - 1),
+			.page = line.substr(t2 + 1, t3 - t2 - 1),
+		};
 		const std::string_view raw = std::string_view(line).substr(t3 + 1);
 		entry.brief.reserve(raw.size());
 		for (std::size_t i = 0; i < raw.size(); ++i) {
@@ -865,10 +895,20 @@ auto gse::ide::docs::cppref_index::load(const std::filesystem::path& file) -> vo
 		entries.insert_or_assign(std::move(key), std::move(entry));
 	}
 	if (entries.empty()) {
-		log::println(log::level::warning, log::category::general, "cppref: hover index '{}' parsed to zero entries - every std:: hover falls back to the libstdc++ definition preview; delete it and rebuild with 'python bootstrap.py --skip-submodules --skip-gcc --skip-ninja'", file.generic_display_string());
+		log::println(
+			log::level::warning,
+			log::category::general,
+			"cppref: hover index '{}' parsed to zero entries - every std:: hover falls back to the libstdc++ definition preview; delete it and rebuild with 'python bootstrap.py --skip-submodules --skip-gcc --skip-ninja'",
+			file.generic_display_string()
+		);
 		return;
 	}
-	log::println(log::category::general, "cppref: loaded {} hover entries from '{}'", entries.size(), file.generic_display_string());
+	log::println(
+		log::category::general,
+		"cppref: loaded {} hover entries from '{}'",
+		entries.size(),
+		file.generic_display_string()
+	);
 }
 
 auto gse::ide::docs::cppref_index::find(std::string_view qualified) const -> std::optional<cppref_hit> {
@@ -876,7 +916,11 @@ auto gse::ide::docs::cppref_index::find(std::string_view qualified) const -> std
 	if (it == entries.end()) {
 		return std::nullopt;
 	}
-	return cppref_hit{ .kind = it->second.kind, .page = it->second.page, .brief = it->second.brief };
+	return cppref_hit{
+		.kind = it->second.kind,
+		.page = it->second.page,
+		.brief = it->second.brief,
+	};
 }
 
 auto gse::ide::docs::cppref_url(std::string_view page) -> std::string {

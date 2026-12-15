@@ -3,10 +3,10 @@ module gse.gpu:buffer_impl;
 import std;
 
 import :buffer;
+import :command_contract;
+import :device;
 import :gpu_task;
 import :sync_token;
-import :device;
-import :command_contract;
 
 auto gse::gpu::upload_to_buffers(device& dev, const std::span<const buffer_upload> uploads) -> sync_token {
 	if (uploads.empty()) {
@@ -17,11 +17,7 @@ auto gse::gpu::upload_to_buffers(device& dev, const std::span<const buffer_uploa
 	stagings.reserve(uploads.size());
 	for (const auto& u : uploads) {
 		stagings.push_back(dev.create_buffer(
-			buffer_desc{
-				.size = u.size,
-				.usage = buffer_flag::transfer_src,
-				.data = u.data,
-			}
+			buffer_desc{ .size = u.size, .usage = buffer_flag::transfer_src, .data = u.data }
 		));
 	}
 

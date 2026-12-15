@@ -1,9 +1,8 @@
 export module gse.sdk:pack;
 
-import std;
-
 import gse.containers;
 import gse.meta;
+import std;
 
 export namespace gse::sdk {
 	struct pack_kind_info {
@@ -14,8 +13,18 @@ export namespace gse::sdk {
 	};
 
 	enum class pack_kind : std::uint8_t {
-		sdk [[= pack_kind_info{ .uninstall_prefix = "GSEngineSDK", .install_subdir = "sdk", .registers_image = true, .scoped_by_product = false }]],
-		game [[= pack_kind_info{ .uninstall_prefix = "GSEngineGame", .install_subdir = "game", .registers_image = false, .scoped_by_product = true }]]
+		sdk [[= pack_kind_info{
+			.uninstall_prefix = "GSEngineSDK",
+			.install_subdir = "sdk",
+			.registers_image = true,
+			.scoped_by_product = false,
+		}]],
+		game [[= pack_kind_info{
+			.uninstall_prefix = "GSEngineGame",
+			.install_subdir = "game",
+			.registers_image = false,
+			.scoped_by_product = true,
+		}]],
 	};
 
 	auto traits_of(
@@ -115,7 +124,13 @@ auto gse::sdk::read_bytes(const std::filesystem::path& path) -> std::expected<st
 	}
 	const std::streamoff size = in.tellg();
 	if (!std::in_range<std::size_t>(size)) {
-		return std::unexpected(std::format("{} is {} bytes, which does not fit this build's address space", path.generic_display_string(), size));
+		return std::unexpected(
+			std::format(
+				"{} is {} bytes, which does not fit this build's address space",
+				path.generic_display_string(),
+				size
+			)
+		);
 	}
 	std::vector<char> bytes(static_cast<std::size_t>(size));
 	in.seekg(0);
@@ -140,7 +155,9 @@ auto gse::sdk::write_file(const std::filesystem::path& path, const std::span<con
 auto gse::sdk::append_pack(const std::filesystem::path& root, const std::filesystem::path& target, const pack_stamp& stamp) -> std::expected<pack_table, std::string> {
 	std::fstream out(target, std::ios::in | std::ios::out | std::ios::binary | std::ios::ate);
 	if (!out) {
-		return std::unexpected(std::format("could not open {} for appending", target.generic_display_string()));
+		return std::unexpected(
+			std::format("could not open {} for appending", target.generic_display_string())
+		);
 	}
 	pack_trailer trailer{ .payload_offset = static_cast<std::uint64_t>(out.tellp()) };
 	pack_table table{ .stamp = stamp };
@@ -156,7 +173,9 @@ auto gse::sdk::append_pack(const std::filesystem::path& root, const std::filesys
 		}
 		const auto packed = compress(*bytes);
 		if (!packed) {
-			return std::unexpected(std::format("{}: {}", entry.path().generic_display_string(), packed.error()));
+			return std::unexpected(
+				std::format("{}: {}", entry.path().generic_display_string(), packed.error())
+			);
 		}
 		table.entries.push_back({
 			.path = entry.path().lexically_relative(root).generic_native_encoded_string(),
@@ -167,10 +186,14 @@ auto gse::sdk::append_pack(const std::filesystem::path& root, const std::filesys
 		out.write(packed->data(), static_cast<std::streamsize>(packed->size()));
 	}
 	if (ec) {
-		return std::unexpected(std::format("could not walk {}: {}", root.generic_display_string(), ec.message()));
+		return std::unexpected(
+			std::format("could not walk {}: {}", root.generic_display_string(), ec.message())
+		);
 	}
 	if (table.entries.empty()) {
-		return std::unexpected(std::format("{} holds no files to pack", root.generic_display_string()));
+		return std::unexpected(
+			std::format("{} holds no files to pack", root.generic_display_string())
+		);
 	}
 
 	trailer.table_offset = static_cast<std::uint64_t>(out.tellp());
@@ -178,7 +201,9 @@ auto gse::sdk::append_pack(const std::filesystem::path& root, const std::filesys
 	writer & table;
 	out.write(reinterpret_cast<const char*>(&trailer), sizeof(trailer));
 	if (!out) {
-		return std::unexpected(std::format("could not write the pack table to {}", target.generic_display_string()));
+		return std::unexpected(
+			std::format("could not write the pack table to {}", target.generic_display_string())
+		);
 	}
 	return table;
 }
@@ -190,24 +215,35 @@ auto gse::sdk::read_pack(const std::filesystem::path& file) -> std::expected<pac
 	}
 	const std::streamoff end = in.tellg();
 	if (end < static_cast<std::streamoff>(sizeof(pack_trailer))) {
-		return std::unexpected(std::format("{} carries no SDK payload", file.generic_display_string()));
+		return std::unexpected(
+			std::format("{} carries no SDK payload", file.generic_display_string())
+		);
 	}
 	pack_trailer trailer{};
 	in.seekg(end - static_cast<std::streamoff>(sizeof(pack_trailer)));
 	in.read(reinterpret_cast<char*>(&trailer), sizeof(trailer));
 	if (!in || trailer.magic != trailer_magic || trailer.table_offset >= static_cast<std::uint64_t>(end)) {
-		return std::unexpected(std::format("{} carries no SDK payload", file.generic_display_string()));
+		return std::unexpected(
+			std::format("{} carries no SDK payload", file.generic_display_string())
+		);
 	}
 
 	in.seekg(static_cast<std::streamoff>(trailer.table_offset));
 	auto reader = binary_reader::open(in, pack_magic, pack_version);
 	if (!reader) {
-		return std::unexpected(std::format("{} carries a payload table this installer cannot read", file.generic_display_string()));
+		return std::unexpected(
+			std::format(
+				"{} carries a payload table this installer cannot read",
+				file.generic_display_string()
+			)
+		);
 	}
 	pack_view view{ .file = file, .payload_offset = trailer.payload_offset };
 	*reader & view.table;
 	if (!reader->valid()) {
-		return std::unexpected(std::format("{} carries a truncated payload table", file.generic_display_string()));
+		return std::unexpected(
+			std::format("{} carries a truncated payload table", file.generic_display_string())
+		);
 	}
 	return view;
 }
@@ -230,7 +266,14 @@ auto gse::sdk::digest_of(const std::filesystem::path& file) -> std::expected<std
 
 auto gse::sdk::extract_entry(std::ifstream& payload, const pack_entry& entry, const std::filesystem::path& destination) -> std::expected<void, std::string> {
 	if (!std::in_range<std::size_t>(entry.compressed) || !std::in_range<std::size_t>(entry.size)) {
-		return std::unexpected(std::format("{}: {} bytes compressed and {} uncompressed, which does not fit this build's address space", entry.path, entry.compressed, entry.size));
+		return std::unexpected(
+			std::format(
+				"{}: {} bytes compressed and {} uncompressed, which does not fit this build's address space",
+				entry.path,
+				entry.compressed,
+				entry.size
+			)
+		);
 	}
 	std::vector<char> packed(static_cast<std::size_t>(entry.compressed));
 	payload.seekg(static_cast<std::streamoff>(entry.offset));

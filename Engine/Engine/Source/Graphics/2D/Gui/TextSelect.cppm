@@ -1,24 +1,23 @@
 export module gse.graphics:text_select;
 
-import std;
-
-import gse.core;
-import gse.math;
-import gse.os;
 import gse.assets;
-import gse.containers;
-import gse.time;
 import gse.concurrency;
+import gse.containers;
+import gse.core;
 import gse.diag;
 import gse.ecs;
+import gse.math;
+import gse.os;
+import gse.time;
+import std;
 
-import :types;
 import :font;
 import :ids;
 import :input_layers;
 import :render_layer;
 import :styles;
 import :texture;
+import :types;
 import :ui_renderer;
 
 export namespace gse::gui {
@@ -159,19 +158,18 @@ auto gse::gui::lay_out_runs(const std::span<const renderer::text_command> texts,
 		if (cmd.clip_rect && !cmd.clip_rect->intersects(rect)) {
 			continue;
 		}
-		out.push_back({
-			.index = i,
-			.rect = rect,
-			.face = face,
-		});
+		out.push_back({ .index = i, .rect = rect, .face = face });
 	}
 
-	std::ranges::sort(out, [](const laid_run& a, const laid_run& b) {
-		if (a.rect.top() != b.rect.top()) {
-			return a.rect.top() > b.rect.top();
+	std::ranges::sort(
+		out,
+		[](const laid_run& a, const laid_run& b) {
+			if (a.rect.top() != b.rect.top()) {
+				return a.rect.top() > b.rect.top();
+			}
+			return a.rect.left() < b.rect.left();
 		}
-		return a.rect.left() < b.rect.left();
-	});
+	);
 }
 
 auto gse::gui::layer_for_point(const std::span<const renderer::text_command> texts, const font_set& fonts, const vec2f point) -> std::optional<render_layer> {
@@ -194,7 +192,10 @@ auto gse::gui::layer_for_point(const std::span<const renderer::text_command> tex
 		if (!face) {
 			continue;
 		}
-		const rectf band = rectf::from_position_size(cmd.position, { 0.f, face->line_height(cmd.scale) });
+		const rectf band = rectf::from_position_size(
+			cmd.position,
+			{ 0.f, face->line_height(cmd.scale) }
+		);
 		if (row_contains(band, point.y())) {
 			raise(on_row, cmd.layer);
 		}
@@ -291,10 +292,7 @@ auto gse::gui::update_text_selection(const text_selection_frame& frame) -> void 
 	};
 
 	if (frame.input.mouse_button_pressed(mouse_button::button_1)) {
-		const bool eligible = frame.bounds.contains(mouse)
-			&& std::holds_alternative<states::idle>(frame.gesture.v)
-			&& !frame.layers.text_selection_blocked_at(mouse)
-			&& !frame.context_menu.open;
+		const bool eligible = frame.bounds.contains(mouse) && std::holds_alternative<states::idle>(frame.gesture.v) && !frame.layers.text_selection_blocked_at(mouse) && !frame.context_menu.open;
 		discard();
 		state.dragging = eligible;
 		state.anchor = mouse;
@@ -333,7 +331,11 @@ auto gse::gui::update_text_selection(const text_selection_frame& frame) -> void 
 		return;
 	}
 
-	const std::optional<render_layer> layer = layer_for_point(frame.texts, frame.fonts, state.anchor);
+	const std::optional<render_layer> layer = layer_for_point(
+		frame.texts,
+		frame.fonts,
+		state.anchor
+	);
 	if (!layer) {
 		discard();
 		return;
@@ -364,7 +366,10 @@ auto gse::gui::update_text_selection(const text_selection_frame& frame) -> void 
 		const float left = laid[i].rect.left() + offsets[begin];
 		const float right = laid[i].rect.left() + offsets[end];
 		state.runs.push_back({
-			.rect = rectf::from_position_size({ left, laid[i].rect.top() }, { right - left, laid[i].rect.height() }),
+			.rect = rectf::from_position_size(
+				{ left, laid[i].rect.top() },
+				{ right - left, laid[i].rect.height() }
+			),
 			.text = cmd.text.substr(begin, end - begin),
 			.layer = cmd.layer,
 			.z_order = cmd.z_order,
@@ -402,10 +407,7 @@ auto gse::gui::update_text_selection(const text_selection_frame& frame) -> void 
 		frame.context_menu.just_opened = true;
 		frame.context_menu.position = mouse;
 		frame.context_menu.items = {
-			{
-				.label = "Copy",
-				.action_id = static_cast<std::uint32_t>(text_edit_action::copy),
-			},
+			{ .label = "Copy", .action_id = static_cast<std::uint32_t>(text_edit_action::copy) },
 		};
 		frame.context_menu.target = {};
 		frame.context_menu.tag = text_copy_menu_tag();

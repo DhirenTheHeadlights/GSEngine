@@ -1,12 +1,11 @@
 export module gse.network:remote_peer;
 
+import gse.math;
+import gse.time;
 import std;
 
 import :packet_header;
 import :socket;
-
-import gse.math;
-import gse.time;
 
 export namespace gse::network {
 	struct pending_reliable_message {
@@ -104,7 +103,8 @@ auto gse::network::remote_peer::last_traffic() const -> time_t<std::uint64_t, mi
 	return m_last_traffic;
 }
 
-gse::network::remote_peer::remote_peer(const address& addr) : m_address(addr), m_last_traffic(system_clock::now<time_t<std::uint64_t, milliseconds>>()) {}
+gse::network::remote_peer::remote_peer(const address& addr)
+	: m_address(addr), m_last_traffic(system_clock::now<time_t<std::uint64_t, milliseconds>>()) {}
 
 inline auto gse::network::remote_peer::addr() const -> const address& {
 	return m_address;

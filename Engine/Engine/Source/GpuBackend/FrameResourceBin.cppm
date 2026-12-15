@@ -18,8 +18,7 @@ export namespace gse::gpu {
 			template <typename U>
 			explicit retained_holder(
 				U&& v
-			) : m_value(std::forward<U>(v)) {
-			}
+			) : m_value(std::forward<U>(v)) {}
 
 			T m_value;
 		};

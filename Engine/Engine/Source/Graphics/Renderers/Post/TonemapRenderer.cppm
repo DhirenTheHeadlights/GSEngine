@@ -1,19 +1,18 @@
 export module gse.graphics:tonemap_renderer;
 
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.math;
+import gse.meta;
 import std;
 
 import :atmosphere_renderer;
 import :bloom_renderer;
 import :camera_system;
-
-import gse.gpu;
-import gse.core;
-import gse.containers;
-import gse.concurrency;
-import gse.ecs;
-import gse.math;
-import gse.meta;
-import gse.gpu_record;
 
 export namespace gse::renderer::tonemap {
 	constexpr std::uint32_t histogram_bins = 256;
@@ -63,15 +62,19 @@ export namespace gse::renderer::tonemap {
 		irradiance max_luminance = watts_per_square_meter(5000.f);
 
 		[[
-			= settings::describe<"Fraction of the darkest pixels left out of the histogram average, so unlit floor "
-									  "and sky do not drag a night scene's exposure up.">{},
+			= settings::describe<
+				"Fraction of the darkest pixels left out of the histogram average, so unlit floor "
+				"and sky do not drag a night scene's exposure up."
+			>{},
 			= settings::range<0.f, 1.f>{}
 		]]
 		float low_percentile = 0.5f;
 
 		[[
-			= settings::describe<"Fraction of pixels below which the histogram average stops, so the sun disc and "
-									  "specular highlights do not drag exposure down.">{},
+			= settings::describe<
+				"Fraction of pixels below which the histogram average stops, so the sun disc and "
+				"specular highlights do not drag exposure down."
+			>{},
 			= settings::range<0.f, 1.f>{}
 		]]
 		float high_percentile = 0.95f;

@@ -53,4 +53,8 @@ export namespace gse::input {
 	struct synthetic_input_request {
 		event value;
 	};
+
+	struct attached_input_request {
+		event value;
+	};
 }

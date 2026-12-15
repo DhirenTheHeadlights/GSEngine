@@ -118,19 +118,23 @@ auto gse::gui::checkbox::draw(const draw_context& ctx, const params& p, id& hot,
 
 	const id widget_id = ids::make_from_key(stable_id(p.name));
 
-	const float widget_height =
-		fnt_view->line_height(ctx.style.font_size) + ctx.style.padding * ctx.style.widget_height_padding;
-	const rectf content_rect = ctx.current_menu->rect.inset({ ctx.style.padding, ctx.style.padding });
+	const float widget_height = fnt_view->line_height(ctx.style.font_size) + ctx.style.padding * ctx.style.widget_height_padding;
+	const rectf content_rect = ctx.current_menu->rect.inset(
+		{ ctx.style.padding, ctx.style.padding }
+	);
 
 	const rectf row_rect = rectf::from_position_size(
 		{ content_rect.left(), ctx.layout_cursor.y() },
 		{ content_rect.width(), widget_height }
 	);
 
-	const interaction::press pressed = interaction::press_in_rect(ctx, hot, active, widget_id, {
-		.rect = row_rect,
-		.enabled = p.enabled,
-	});
+	const interaction::press pressed = interaction::press_in_rect(
+		ctx,
+		hot,
+		active,
+		widget_id,
+		{ .rect = row_rect, .enabled = p.enabled }
+	);
 	if (pressed.activated) {
 		p.value = !p.value;
 	}
@@ -143,11 +147,13 @@ auto gse::gui::checkbox::draw(const draw_context& ctx, const params& p, id& hot,
 		{ label_width, widget_height }
 	);
 
-	draw::label(ctx, label_rect, p.name, skin.label, {
-		.color = pressed.select(skin.label_colors),
-		.font = p.font,
-		.clip_rect = label_rect,
-	});
+	draw::label(
+		ctx,
+		label_rect,
+		p.name,
+		skin.label,
+		{ .color = pressed.select(skin.label_colors), .font = p.font, .clip_rect = label_rect }
+	);
 
 	const float extent = checkbox_extent(ctx.style);
 	const rectf box_rect = rectf::from_position_size(
@@ -155,11 +161,16 @@ auto gse::gui::checkbox::draw(const draw_context& ctx, const params& p, id& hot,
 		{ extent, extent }
 	);
 
-	draw_checkbox(ctx, box_rect, p.value, {
-		.color_frame = pressed.select(skin.frame),
-		.color_mark = pressed.select(skin.mark),
-		.extent = extent,
-	});
+	draw_checkbox(
+		ctx,
+		box_rect,
+		p.value,
+		{
+			.color_frame = pressed.select(skin.frame),
+			.color_mark = pressed.select(skin.mark),
+			.extent = extent,
+		}
+	);
 
 	ctx.layout_cursor.y() -= widget_height + ctx.style.padding + ctx.style.item_spacing;
 

@@ -4,8 +4,8 @@ import std;
 
 import :core;
 import :enums;
-import :sync;
 import :image;
+import :sync;
 
 export namespace gse::gpu {
 	struct image_discard {

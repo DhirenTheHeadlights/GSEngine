@@ -13,7 +13,6 @@ import :device;
 import :frame_output;
 import :render_graph;
 import :shared_output;
-import :swap_chain;
 
 namespace gse::gpu {
 	constexpr time shared_slot_timeout = seconds(2.f);
@@ -36,8 +35,11 @@ auto gse::gpu::context::request_shared_output(data& d) -> void {
 	d.shared_output.stage.enter(shared_output_stage::requested);
 }
 
-auto gse::gpu::context::abandon_shared_output(data& d) -> void {
-	d.shared_output.stage.enter(shared_output_stage::abandoned);
+auto gse::gpu::context::resize_shared_output(data& d, const vec2u extent) -> void {
+	if (extent.x() == 0 || extent.y() == 0) {
+		return;
+	}
+	d.shared_output.requested_extent = extent;
 }
 
 auto gse::gpu::context::await_shared_output_slot(data& d) -> void {
@@ -62,27 +64,21 @@ auto gse::gpu::context::shared_output(const data& d) -> std::optional<shared_out
 auto gse::gpu::context::advance_shared_output(data& d) -> void {
 	auto& s = d.shared_output;
 	const shared_output_stage stage = s.stage.state();
-	if (stage == shared_output_stage::off || stage == shared_output_stage::abandoned || !d.swapchain) {
+	if (stage == shared_output_stage::off) {
 		return;
 	}
 
-	if (const vec2u extent = d.swapchain->extent(); extent.x() > 0 && extent.y() > 0) {
-		if (stage == shared_output_stage::requested) {
-			if (!d.device->capabilities().shared_surface_export) {
-				log::println(log::category::runtime, "attached: the {} device cannot export shared surfaces; presenting into the game's own window", active_backend);
-				s.stage.enter(shared_output_stage::abandoned);
-				return;
-			}
-			create_shared_ring(s, *d.render_graph, extent);
-			s.stage.enter(shared_output_stage::ready);
-		}
-		else if (extent != d.render_graph->exported_output()->extent) {
-			create_shared_ring(s, *d.render_graph, extent);
-		}
+	if (s.requested_extent.x() == 0 || s.requested_extent.y() == 0) {
+		s.requested_extent = d.render_graph->extent();
 	}
 
-	if (s.stage.state() != shared_output_stage::ready) {
-		return;
+	if (stage == shared_output_stage::requested) {
+		assert(d.device->capabilities().shared_surface_export, "attached: the {} device cannot export shared surfaces to the editor", active_backend);
+		create_shared_ring(s, *d.render_graph, s.requested_extent);
+		s.stage.enter(shared_output_stage::ready);
+	}
+	else if (s.requested_extent != d.render_graph->exported_output()->extent) {
+		create_shared_ring(s, *d.render_graph, s.requested_extent);
 	}
 
 	if (d.render_graph->claim_output()) {

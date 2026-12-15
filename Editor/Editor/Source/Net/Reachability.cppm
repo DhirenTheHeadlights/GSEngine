@@ -1,8 +1,8 @@
 export module gse.ide.net;
 
-import std;
 import gse;
 import gse.sockets;
+import std;
 
 export namespace gse::ide::net {
 	constexpr std::uint64_t no_handle = ~std::uint64_t{ 0 };
@@ -70,7 +70,12 @@ namespace gse::ide::net {
 gse::ide::net::winsock_lifetime::winsock_lifetime() {
 	::WSADATA data;
 	if (const int result = ::WSAStartup(sockets::make_word(2, 2), &data); result != 0) {
-		log::println(log::level::error, log::category::task, "agent: WSAStartup failed ({}) - connection probing is unavailable", result);
+		log::println(
+			log::level::error,
+			log::category::task,
+			"agent: WSAStartup failed ({}) - connection probing is unavailable",
+			result
+		);
 	}
 }
 

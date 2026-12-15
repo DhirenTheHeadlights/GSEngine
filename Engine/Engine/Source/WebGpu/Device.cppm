@@ -374,6 +374,14 @@ export namespace gse::webgpu {
 
 		auto collect_garbage() -> void;
 
+		auto destroy_buffer(
+			gpu::handle<gpu::buffer> handle
+		) -> void;
+
+		auto destroy_image(
+			gpu::handle<gpu::image> handle
+		) -> void;
+
 		auto finish_readback(
 			buffer_record& buffer,
 			bool mapped
@@ -1927,6 +1935,44 @@ auto gse::webgpu::device::write_texture_region(const texture_record& texture, co
 
 auto gse::webgpu::device::collect_garbage() -> void {
 	process_events();
+}
+
+auto gse::webgpu::device::destroy_buffer(const gpu::handle<gpu::buffer> handle) -> void {
+	const std::lock_guard _(m_mutex);
+	auto* record = record_of<buffer_record>(handle.value);
+	if (!record || !record->buffer) {
+		return;
+	}
+	std::erase(m_mapping, record);
+	m_addresses.erase(record->address);
+	if (record->slot.valid()) {
+		m_slots[record->slot.index] = {};
+		m_buffer_pool.release(record->slot);
+	}
+	wgpuBufferRelease(record->buffer);
+	*record = {};
+}
+
+auto gse::webgpu::device::destroy_image(const gpu::handle<gpu::image> handle) -> void {
+	const std::lock_guard _(m_mutex);
+	auto* record = record_of<texture_record>(handle.value);
+	if (!record || !record->texture) {
+		return;
+	}
+	if (record->storage_slot.valid()) {
+		m_slots[record->storage_slot.index] = {};
+		m_image_pool.release(record->storage_slot);
+	}
+	if (record->sampled_slot.valid()) {
+		m_slots[record->sampled_slot.index] = {};
+		m_texture_pool.release(record->sampled_slot);
+	}
+	if (record->default_record) {
+		record->default_record->view = nullptr;
+	}
+	wgpuTextureViewRelease(record->default_view);
+	wgpuTextureRelease(record->texture);
+	*record = {};
 }
 
 auto gse::webgpu::device::create_dummies() -> void {

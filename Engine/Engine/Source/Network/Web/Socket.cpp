@@ -1,24 +1,32 @@
 module gse.network:socket_impl;
 
-import std;
-
-import :socket;
-
 import gse.core;
 import gse.log;
 import gse.math;
+import std;
+
+import :socket;
 
 namespace gse::network {
 	constexpr auto handle_invalid = ~std::uint64_t{ 0 };
 }
 
 auto gse::network::resolve_address(const address& addr) -> std::optional<address> {
-	log::println(log::level::warning, log::category::network, "no socket backend on this platform; cannot resolve host '{}'", addr.ip);
+	log::println(
+		log::level::warning,
+		log::category::network,
+		"no socket backend on this platform; cannot resolve host '{}'",
+		addr.ip
+	);
 	return std::nullopt;
 }
 
 gse::network::udp_socket::udp_socket() {
-	log::println(log::level::warning, log::category::network, "no socket backend on this platform; every send and receive will fail");
+	log::println(
+		log::level::warning,
+		log::category::network,
+		"no socket backend on this platform; every send and receive will fail"
+	);
 }
 
 gse::network::udp_socket::~udp_socket() = default;
@@ -38,7 +46,13 @@ auto gse::network::udp_socket::operator=(udp_socket&& other) noexcept -> udp_soc
 }
 
 auto gse::network::udp_socket::bind(const address& address) -> bool {
-	log::println(log::level::error, log::category::network, "no socket backend on this platform; cannot bind {}:{}", address.ip, address.port);
+	log::println(
+		log::level::error,
+		log::category::network,
+		"no socket backend on this platform; cannot bind {}:{}",
+		address.ip,
+		address.port
+	);
 	return false;
 }
 

@@ -1,7 +1,7 @@
 export module gse.containers:slot_map;
 
-import std;
 import gse.assert;
+import std;
 
 export namespace gse {
 	template <typename T>

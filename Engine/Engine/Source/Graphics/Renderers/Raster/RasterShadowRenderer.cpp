@@ -1,5 +1,13 @@
 module gse.graphics:raster_shadow_renderer_impl;
 
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.math;
+import gse.physics;
 import std;
 
 import :atmosphere_renderer;
@@ -18,18 +26,8 @@ import :shared_shaders;
 import :skin_renderer;
 import :spot_light;
 
-import gse.concurrency;
-import gse.containers;
-import gse.core;
-import gse.ecs;
-import gse.gpu;
-import gse.gpu_record;
-import gse.math;
-import gse.physics;
-
 namespace gse::renderer::raster_shadow {
-	struct [[= shaders::shader_constant_block]]
-	raster_shadow_limits {
+	struct [[= shaders::shader_constant_block]] raster_shadow_limits {
 		std::uint32_t cascade_count = raster_shadow::cascade_count;
 		length local_near_plane = meters(0.05f);
 		length caster_reach = meters(200.f);
@@ -43,8 +41,7 @@ namespace gse::renderer::raster_shadow {
 		shaders::ssbo_readwrite<shaders::raster_shadow::shadow_tile> tiles_out;
 	};
 
-	struct [[= shaders::shader_struct]]
-	setup_push_constants {
+	struct [[= shaders::shader_struct]] setup_push_constants {
 		std::uint32_t tile_count;
 		std::int32_t shadow_quality;
 	};
@@ -58,8 +55,7 @@ namespace gse::renderer::raster_shadow {
 		gpu::push_constant<setup_push_constants>
 	>;
 
-	struct [[= shaders::shader_struct]]
-	depth_push_constants {
+	struct [[= shaders::shader_struct]] depth_push_constants {
 		std::uint32_t meshlet_offset;
 		std::uint32_t meshlet_count;
 		std::uint32_t first_instance;
@@ -78,14 +74,13 @@ namespace gse::renderer::raster_shadow {
 		gpu::body_path<"Graphics/raster_shadow_depth">,
 		gpu::bindings<tile_bindings, shaders::meshlet::vertices, shaders::meshlet::meshlets, shaders::meshlet::instances>,
 		gpu::amplification_stage<>,
-		gpu::mesh_stage<>,
-		gpu::fragment_stage<>,
-		gpu::push_constant<depth_push_constants>,
-		depth_pass
+	gpu::mesh_stage<>,
+	gpu::fragment_stage<>,
+	gpu::push_constant<depth_push_constants>,
+	depth_pass
 	>;
 
-	struct [[= shaders::shader_struct]]
-	vertex_depth_push_constants {
+	struct [[= shaders::shader_struct]] vertex_depth_push_constants {
 		std::uint32_t first_instance;
 		std::uint32_t tile_index;
 	};
@@ -94,9 +89,9 @@ namespace gse::renderer::raster_shadow {
 		gpu::body_path<"Graphics/raster_shadow_depth_vertex">,
 		gpu::bindings<tile_bindings, shaders::meshlet::vertices, shaders::meshlet::instances>,
 		gpu::vertex_stage<>,
-		gpu::fragment_stage<>,
-		gpu::push_constant<vertex_depth_push_constants>,
-		depth_pass
+	gpu::fragment_stage<>,
+	gpu::push_constant<vertex_depth_push_constants>,
+	depth_pass
 	>;
 
 	auto create_atlas(
@@ -156,10 +151,7 @@ auto gse::renderer::raster_shadow::record_tiles(gpu::recording_context& rec, con
 
 			if (vertex_pulled) {
 				rec.push_bindings<vertex_depth_entry>(
-					{
-						.first_instance = batch.first_instance,
-						.tile_index = tile_index,
-					},
+					{ .first_instance = batch.first_instance, .tile_index = tile_index },
 					{
 						.tiles = tiles_slot,
 						.vertices_buffer = vertices_slot,
@@ -167,7 +159,10 @@ auto gse::renderer::raster_shadow::record_tiles(gpu::recording_context& rec, con
 					}
 				);
 				rec.bind_index(mesh.index_gpu_buffer());
-				rec.draw_indexed(static_cast<std::uint32_t>(mesh.indices().size()), batch.instance_count);
+				rec.draw_indexed(
+					static_cast<std::uint32_t>(mesh.indices().size()),
+					batch.instance_count
+				);
 				continue;
 			}
 
@@ -197,8 +192,18 @@ auto gse::renderer::raster_shadow::record_tiles(gpu::recording_context& rec, con
 
 auto gse::renderer::raster_shadow::set_tile_viewport(gpu::recording_context& rec, const tile_request& request) -> void {
 	const auto size = static_cast<float>(request.atlas_extent);
-	rec.set_viewport(static_cast<float>(request.atlas_offset.x()), static_cast<float>(request.atlas_offset.y()), size, size);
-	rec.set_scissor(static_cast<std::int32_t>(request.atlas_offset.x()), static_cast<std::int32_t>(request.atlas_offset.y()), request.atlas_extent, request.atlas_extent);
+	rec.set_viewport(
+		static_cast<float>(request.atlas_offset.x()),
+		static_cast<float>(request.atlas_offset.y()),
+		size,
+		size
+	);
+	rec.set_scissor(
+		static_cast<std::int32_t>(request.atlas_offset.x()),
+		static_cast<std::int32_t>(request.atlas_offset.y()),
+		request.atlas_extent,
+		request.atlas_extent
+	);
 }
 
 auto gse::renderer::raster_shadow::init(context& ctx, const shared_view<gpu::context::data> gpu_s, data& d) -> async::task<> {
@@ -215,31 +220,22 @@ auto gse::renderer::raster_shadow::init(context& ctx, const shared_view<gpu::con
 	for (std::size_t i = 0; i < per_frame_resource<gpu::buffer>::frames_in_flight; ++i) {
 		d.light_buffers[i] = gpu_s.device->create_buffer<shaders::forward::light>(
 			max_lights,
-			{
-				.usage = gpu::buffer_flag::storage,
-			},
+			{ .usage = gpu::buffer_flag::storage },
 			"raster_shadow.lights"
 		);
 		d.request_buffers[i] = gpu_s.device->create_buffer<tile_request>(
 			max_tiles,
-			{
-				.usage = gpu::buffer_flag::storage,
-			},
+			{ .usage = gpu::buffer_flag::storage },
 			"raster_shadow.requests"
 		);
 		d.tile_buffers[i] = gpu_s.device->create_buffer<shaders::raster_shadow::shadow_tile>(
 			max_tiles,
-			{
-				.usage = gpu::buffer_flag::storage,
-				.writable = true,
-			},
+			{ .usage = gpu::buffer_flag::storage, .writable = true },
 			"raster_shadow.tiles"
 		);
 		d.light_tile_buffers[i] = gpu_s.device->create_buffer<vec2u>(
 			max_lights,
-			{
-				.usage = gpu::buffer_flag::storage,
-			},
+			{ .usage = gpu::buffer_flag::storage },
 			"raster_shadow.light_tiles"
 		);
 	}
@@ -280,8 +276,18 @@ auto gse::renderer::raster_shadow::frame(context& ctx, shared_view<gpu::context:
 	const auto view = cam_state.view_matrix;
 	const auto camera_position = view.inverse().transform_point(vec3<position>{});
 
-	const auto light_count = light_packing::pack(d.packed_lights.span(), atm_state, dir_lights, spot_lights, point_lights, transforms);
-	d.light_buffers[frame_index].host_write(d.packed_lights.data(), light_count * sizeof(shaders::forward::light));
+	const auto light_count = light_packing::pack(
+		d.packed_lights.span(),
+		atm_state,
+		dir_lights,
+		spot_lights,
+		point_lights,
+		transforms
+	);
+	d.light_buffers[frame_index].host_write(
+		d.packed_lights.data(),
+		light_count * sizeof(shaders::forward::light)
+	);
 
 	d.light_tiles.assign(light_count, vec2u{ 0, 0 });
 
@@ -359,12 +365,28 @@ auto gse::renderer::raster_shadow::frame(context& ctx, shared_view<gpu::context:
 			.pipeline(d.depth_pipeline)
 			.depth(gpu::clear_depth(gpu::depth_clear{ 0.0f }, d.cascade_atlas))
 			.after<^^setup_pass, ^^skin::deform_pass, ^^physics_transform::frame>();
-		record_tiles(rec, geometry, requests.first(cascade_count), 0, tiles_slot, instance_slot, d.vertex_pulled);
+		record_tiles(
+			rec,
+			geometry,
+			requests.first(cascade_count),
+			0,
+			tiles_slot,
+			instance_slot,
+			d.vertex_pulled
+		);
 	}
 
 	auto rec = co_await gpu::pass<^^frame>(pass_out)
 		.pipeline(d.depth_pipeline)
 		.depth(gpu::clear_depth(gpu::depth_clear{ 0.0f }, d.local_atlas))
 		.after<^^cascade_pass>();
-	record_tiles(rec, geometry, requests.subspan(cascade_count), cascade_count, tiles_slot, instance_slot, d.vertex_pulled);
+	record_tiles(
+		rec,
+		geometry,
+		requests.subspan(cascade_count),
+		cascade_count,
+		tiles_slot,
+		instance_slot,
+		d.vertex_pulled
+	);
 }

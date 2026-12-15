@@ -3,7 +3,7 @@ module gse.ide.navigation;
 import std;
 import gse.ide.config;
 
-auto gse::ide::path_link_at(const std::string_view row, const std::uint32_t column, const std::filesystem::path& base) -> std::optional<link_hit> {
+auto gse::ide::link_token_at(const std::string_view row, const std::uint32_t column) -> std::optional<link_token> {
 	auto is_link_char = [](const char c) -> bool {
 		return std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '.' || c == '-' || c == '/' || c == '\\' || c == ':' || c == '~' || c == '+';
 	};
@@ -26,10 +26,21 @@ auto gse::ide::path_link_at(const std::string_view row, const std::uint32_t colu
 		++b;
 	}
 
-	std::optional<link_hit> hit = resolve_link(row.substr(a, b - a), base);
+	return link_token{
+		.start_col = static_cast<std::uint32_t>(a),
+		.end_col = static_cast<std::uint32_t>(b),
+	};
+}
+
+auto gse::ide::path_link_at(const std::string_view row, const std::uint32_t column, const std::filesystem::path& base) -> std::optional<link_hit> {
+	const std::optional<link_token> token = link_token_at(row, column);
+	if (!token) {
+		return std::nullopt;
+	}
+	std::optional<link_hit> hit = resolve_link(row.substr(token->start_col, token->end_col - token->start_col), base);
 	if (hit) {
-		hit->start_col = static_cast<std::uint32_t>(a);
-		hit->end_col = static_cast<std::uint32_t>(b);
+		hit->start_col = token->start_col;
+		hit->end_col = token->end_col;
 	}
 	return hit;
 }

@@ -1,10 +1,9 @@
 module gse.stacktrace;
 
-import std;
-
 import gse.log;
 import gse.meta;
 import gse.win32;
+import std;
 
 namespace gse {
 	using namespace gse::win32;
@@ -43,6 +42,8 @@ namespace gse {
 
 	auto self_module_base() -> std::uintptr_t;
 
+	auto claim_fatal_report() noexcept -> void;
+
 	auto run_crash_responder(
 		const crash_record& record
 	) -> void;
@@ -76,14 +77,21 @@ namespace gse {
 
 	auto step_context(CONTEXT& context) -> bool {
 		DWORD64 image_base = 0;
-		const auto function_entry = context.Rip != 0
-			? RtlLookupFunctionEntry(context.Rip, &image_base, nullptr)
-			: nullptr;
+		const auto function_entry = context.Rip != 0 ? RtlLookupFunctionEntry(context.Rip, &image_base, nullptr) : nullptr;
 
 		if (function_entry != nullptr) {
 			PVOID handler_data = nullptr;
 			DWORD64 establisher_frame = 0;
-			RtlVirtualUnwind(unw_flag_nhandler, image_base, context.Rip, function_entry, &context, &handler_data, &establisher_frame, nullptr);
+			RtlVirtualUnwind(
+				unw_flag_nhandler,
+				image_base,
+				context.Rip,
+				function_entry,
+				&context,
+				&handler_data,
+				&establisher_frame,
+				nullptr
+			);
 			return context.Rip != 0;
 		}
 
@@ -113,15 +121,7 @@ namespace gse {
 	};
 
 	auto respond_to_fatal_exception(const EXCEPTION_POINTERS* info) noexcept -> void {
-		const std::thread::id self = std::this_thread::get_id();
-		if (std::thread::id unowned{}; !fatal_owner.compare_exchange_strong(unowned, self)) {
-			if (unowned == self) {
-				std::_Exit(3);
-			}
-			while (true) {
-				std::this_thread::sleep_for(std::chrono::hours(1));
-			}
-		}
+		claim_fatal_report();
 
 		const auto* rec = info->ExceptionRecord;
 		const auto code = rec->ExceptionCode;
@@ -129,16 +129,25 @@ namespace gse {
 		std::string access;
 		if (code == exception_access_violation && rec->NumberParameters >= 2) {
 			const auto op = rec->ExceptionInformation[0];
-			const std::string_view op_name = op == 0 ? "read" : op == 1 ? "write"
-				: op == 8												? "execute"
-																		: "unknown";
+			const std::string_view op_name = op == 0 ? "read" : op == 1 ? "write" : op == 8												? "execute" : "unknown";
 			access = std::format(" ({} at 0x{:016x})", op_name, rec->ExceptionInformation[1]);
 		}
 
 		const crash_record record{
-			.reason = std::format("{} (0x{:08x})", enum_to_string(static_cast<seh_code>(code)), static_cast<std::uint32_t>(code)),
-			.detail = std::format("at {}{}", module_frame(reinterpret_cast<std::uintptr_t>(rec->ExceptionAddress)), access),
-			.thread = std::format("{:#x}", std::hash<std::thread::id>{}(std::this_thread::get_id())),
+			.reason = std::format(
+				"{} (0x{:08x})",
+				enum_to_string(static_cast<seh_code>(code)),
+				static_cast<std::uint32_t>(code)
+			),
+			.detail = std::format(
+				"at {}{}",
+				module_frame(reinterpret_cast<std::uintptr_t>(rec->ExceptionAddress)),
+				access
+			),
+			.thread = std::format(
+				"{:#x}",
+				std::hash<std::thread::id>{}(std::this_thread::get_id())
+			),
 			.frames = context_frames(*info->ContextRecord),
 			.module_base = self_module_base(),
 		};
@@ -147,7 +156,15 @@ namespace gse {
 		for (const std::string& frame : record.frames) {
 			stack += std::format("  {}\n", frame);
 		}
-		log::println(log::level::error, log::category::general, "[SEH] {} {} thread={}\nStack:\n{}", record.reason, record.detail, record.thread, stack);
+		log::println(
+			log::level::error,
+			log::category::general,
+			"[SEH] {} {} thread={}\nStack:\n{}",
+			record.reason,
+			record.detail,
+			record.thread,
+			stack
+		);
 		log::flush();
 
 		run_crash_responder(record);
@@ -173,6 +190,18 @@ auto gse::context_frames(CONTEXT context) -> std::vector<std::string> {
 		}
 	}
 	return out;
+}
+
+auto gse::claim_fatal_report() noexcept -> void {
+	const std::thread::id self = std::this_thread::get_id();
+	if (std::thread::id unowned{}; !fatal_owner.compare_exchange_strong(unowned, self)) {
+		if (unowned == self) {
+			std::_Exit(3);
+		}
+		while (true) {
+			std::this_thread::sleep_for(std::chrono::hours(1));
+		}
+	}
 }
 
 auto gse::self_module_base() -> std::uintptr_t {
@@ -219,10 +248,57 @@ auto gse::capture_stacktrace(const std::size_t skip_frames) -> std::string {
 	return out;
 }
 
+namespace gse {
+	constexpr int abort_signal = 22;
+	constexpr std::size_t out_of_memory_reserve_bytes = 16 * 1024 * 1024;
+
+	std::atomic<void*> out_of_memory_reserve = nullptr;
+
+	auto report_fatal_signal(
+		std::string_view reason
+	) noexcept -> void;
+
+	auto abort_handler(
+		int signal
+	) -> void;
+
+	auto out_of_memory_handler() -> void;
+}
+
+auto gse::report_fatal_signal(const std::string_view reason) noexcept -> void {
+	claim_fatal_report();
+	std::free(out_of_memory_reserve.exchange(nullptr, std::memory_order_acq_rel));
+
+	const std::string stack = capture_stacktrace(2);
+	log::println(
+		log::level::error,
+		log::category::general,
+		"[{}] thread={:#x}\nStack:\n{}",
+		reason,
+		std::hash<std::thread::id>{}(std::this_thread::get_id()),
+		stack
+	);
+	log::flush();
+
+	report_crash(std::string(reason), stack);
+	std::_Exit(3);
+}
+
+auto gse::abort_handler(int) -> void {
+	report_fatal_signal("abort");
+}
+
+auto gse::out_of_memory_handler() -> void {
+	report_fatal_signal("out of memory");
+}
+
 auto gse::install_crash_handlers() -> void {
 	using namespace gse::win32;
 	const auto* handle = AddVectoredExceptionHandler(1, &vectored_handler);
 	SetUnhandledExceptionFilter(&unhandled_handler);
+	out_of_memory_reserve.store(std::malloc(out_of_memory_reserve_bytes), std::memory_order_release);
+	std::signal(abort_signal, &abort_handler);
+	std::set_new_handler(&out_of_memory_handler);
 	log::println(
 		log::level::info,
 		log::category::general,

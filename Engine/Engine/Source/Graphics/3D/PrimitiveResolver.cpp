@@ -1,18 +1,5 @@
 module gse.graphics:primitive_resolver_impl;
 
-import std;
-
-import :primitive_resolver;
-import :hull_mesh;
-import :mesh;
-import :model;
-import :mountain_ring;
-import :primitive_specs;
-import :primitives;
-import :render_component;
-import :texture;
-
-
 import gse.assets;
 import gse.concurrency;
 import gse.core;
@@ -20,6 +7,17 @@ import gse.ecs;
 import gse.math;
 import gse.meta;
 import gse.physics;
+import std;
+
+import :hull_mesh;
+import :mesh;
+import :model;
+import :mountain_ring;
+import :primitive_resolver;
+import :primitive_specs;
+import :primitives;
+import :render_component;
+import :texture;
 
 namespace gse::primitive_resolver {
 	auto attach_box(
@@ -74,7 +72,15 @@ auto gse::primitive_resolver::textured(const material_spec& material, const std:
 	if (!material.diffuse_texture_name && !material.normal_texture_name && !material.specular_texture_name) {
 		return untextured;
 	}
-	const auto name = std::format("Primitives/{}_{:016x}", shape, hash_of(material.diffuse_texture_name, material.normal_texture_name, material.specular_texture_name));
+	const auto name = std::format(
+		"Primitives/{}_{:016x}",
+		shape,
+		hash_of(
+			material.diffuse_texture_name,
+			material.normal_texture_name,
+			material.specular_texture_name
+		)
+	);
 	if (auto handle = asset::try_get<model>(assets, name); handle.state() != resource::state::unloaded) {
 		return handle;
 	}
@@ -185,9 +191,19 @@ auto gse::primitive_resolver::populate(context& ctx, const primitives::data& pri
 		if (!render) {
 			continue;
 		}
-		attach_box(spec, textured(spec.material, "box", prims.unit_box, assets, [] {
-			return primitives::build_box_meshes();
-		}), *render);
+		attach_box(
+			spec,
+			textured(
+				spec.material,
+				"box",
+				prims.unit_box,
+				assets,
+				[] {
+					return primitives::build_box_meshes();
+				}
+			),
+			*render
+		);
 		spec.resolved = true;
 	}
 
@@ -201,16 +217,22 @@ auto gse::primitive_resolver::populate(context& ctx, const primitives::data& pri
 		if (!render) {
 			continue;
 		}
-		const auto& handle = (spec.lod == sphere_lod::lo) ? prims.sphere_lo
-			: (spec.lod == sphere_lod::hi)				  ? prims.sphere_hi
-														  : prims.sphere_mid;
-		const auto resolution = (spec.lod == sphere_lod::lo) ? primitives::sphere_lo_resolution
-			: (spec.lod == sphere_lod::hi)					 ? primitives::sphere_hi_resolution
-															 : primitives::sphere_mid_resolution;
+		const auto& handle = (spec.lod == sphere_lod::lo) ? prims.sphere_lo : (spec.lod == sphere_lod::hi)				  ? prims.sphere_hi : prims.sphere_mid;
+		const auto resolution = (spec.lod == sphere_lod::lo) ? primitives::sphere_lo_resolution : (spec.lod == sphere_lod::hi)					 ? primitives::sphere_hi_resolution : primitives::sphere_mid_resolution;
 		const auto shape = std::format("sphere_{}x{}", resolution.sectors, resolution.stacks);
-		attach_sphere(spec, textured(spec.material, shape, handle, assets, [resolution] {
-			return primitives::build_sphere_meshes(resolution.sectors, resolution.stacks);
-		}), *render);
+		attach_sphere(
+			spec,
+			textured(
+				spec.material,
+				shape,
+				handle,
+				assets,
+				[resolution] {
+					return primitives::build_sphere_meshes(resolution.sectors, resolution.stacks);
+				}
+			),
+			*render
+		);
 		spec.resolved = true;
 	}
 
@@ -224,9 +246,19 @@ auto gse::primitive_resolver::populate(context& ctx, const primitives::data& pri
 		if (!render) {
 			continue;
 		}
-		attach_cylinder(spec, textured(spec.material, "cylinder", prims.unit_cylinder, assets, [] {
-			return primitives::build_cylinder_meshes(primitives::unit_cylinder_segments);
-		}), *render);
+		attach_cylinder(
+			spec,
+			textured(
+				spec.material,
+				"cylinder",
+				prims.unit_cylinder,
+				assets,
+				[] {
+					return primitives::build_cylinder_meshes(primitives::unit_cylinder_segments);
+				}
+			),
+			*render
+		);
 		spec.resolved = true;
 	}
 
@@ -263,7 +295,11 @@ auto gse::primitive_resolver::populate(context& ctx, const primitives::data& pri
 		const auto name = hull_asset_name(spec, definition->points);
 		auto handle = asset::try_get<model>(assets, name);
 		if (handle.state() == resource::state::unloaded) {
-			handle = asset::queue<model>(assets, name, build_hull_meshes(spec.surface, definition->points));
+			handle = asset::queue<model>(
+				assets,
+				name,
+				build_hull_meshes(spec.surface, definition->points)
+			);
 		}
 		attach_hull(spec, handle, *render);
 		spec.resolved = true;

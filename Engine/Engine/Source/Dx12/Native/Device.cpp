@@ -18,6 +18,8 @@ import :pipeline;
 
 namespace {
 	std::atomic<bool> dred_enabled{ false };
+	constexpr std::uint32_t rtv_view_capacity = 1024;
+	constexpr std::uint32_t dsv_view_capacity = 256;
 }
 
 namespace gse::dx12 {
@@ -78,8 +80,9 @@ auto gse::dx12::build_graphics_pipeline_desc(const gfx_template& tmpl, const gra
 		switch (m) {
 			case gpu::cull_mode::front: return directx::cull_front;
 			case gpu::cull_mode::back: return directx::cull_back;
-			default: return directx::cull_none;
+			case gpu::cull_mode::none: return directx::cull_none;
 		}
+		std::unreachable();
 	};
 	const auto compare_of = [](const gpu::compare_op op) -> directx::D3D12_COMPARISON_FUNC {
 		switch (op) {
@@ -90,8 +93,9 @@ auto gse::dx12::build_graphics_pipeline_desc(const gfx_template& tmpl, const gra
 			case gpu::compare_op::greater: return directx::compare_greater;
 			case gpu::compare_op::not_equal: return directx::compare_not_equal;
 			case gpu::compare_op::greater_or_equal: return directx::compare_greater_equal;
-			default: return directx::compare_always;
+			case gpu::compare_op::always: return directx::compare_always;
 		}
+		std::unreachable();
 	};
 	const auto factor_of = [](const gpu::blend_factor f) -> directx::D3D12_BLEND {
 		switch (f) {
@@ -104,8 +108,9 @@ auto gse::dx12::build_graphics_pipeline_desc(const gfx_template& tmpl, const gra
 			case gpu::blend_factor::src_alpha: return directx::blend_src_alpha;
 			case gpu::blend_factor::one_minus_src_alpha: return directx::blend_inv_src_alpha;
 			case gpu::blend_factor::dst_alpha: return directx::blend_dst_alpha;
-			default: return directx::blend_inv_dst_alpha;
+			case gpu::blend_factor::one_minus_dst_alpha: return directx::blend_inv_dst_alpha;
 		}
+		std::unreachable();
 	};
 	const auto op_of = [](const gpu::blend_op o) -> directx::D3D12_BLEND_OP {
 		switch (o) {
@@ -113,24 +118,30 @@ auto gse::dx12::build_graphics_pipeline_desc(const gfx_template& tmpl, const gra
 			case gpu::blend_op::subtract: return directx::blend_op_subtract;
 			case gpu::blend_op::reverse_subtract: return directx::blend_op_reverse_subtract;
 			case gpu::blend_op::min: return directx::blend_op_min;
-			default: return directx::blend_op_max;
+			case gpu::blend_op::max: return directx::blend_op_max;
 		}
+		std::unreachable();
 	};
 	const auto topology_type_of = [](const gpu::topology t) -> directx::D3D12_PRIMITIVE_TOPOLOGY_TYPE {
 		switch (t) {
 			case gpu::topology::line_list: return directx::topology_type_line;
 			case gpu::topology::point_list: return directx::topology_type_point;
-			default: return directx::topology_type_triangle;
+			case gpu::topology::triangle_list: return directx::topology_type_triangle;
 		}
+		std::unreachable();
 	};
 	const auto sample_count_of = [](const gpu::sample_count c) -> std::uint32_t {
 		switch (c) {
+			case gpu::sample_count::e1: return 1;
 			case gpu::sample_count::e2: return 2;
 			case gpu::sample_count::e4: return 4;
 			case gpu::sample_count::e8: return 8;
 			case gpu::sample_count::e16: return 16;
-			default: return 1;
+			case gpu::sample_count::e32:
+			case gpu::sample_count::e64:
+				assert(false, "dx12: sample count {} exceeds the 16 samples D3D12 supports", std::to_underlying(c));
 		}
+		std::unreachable();
 	};
 
 	const bool has_depth = pass.dsv_format != directx::format_unknown;
@@ -205,10 +216,10 @@ auto gse::dx12::device::create(const std::optional<shared_view<window::data>> wi
 		return std::unexpected{ gpu::result::error_unknown };
 	}
 	log::println(log::category::dx12, "factory={} device={} nvidia_create_hr=0x{:08x}", static_cast<void*>(factory.get()), static_cast<void*>(raw_device.get()), static_cast<std::uint32_t>(nvidia_hr));
-	return std::unique_ptr<device>(new device(win, enable_validation, std::move(factory), std::move(raw_device)));
+	return std::unique_ptr<device>(new device(win, enable_validation, cfg.video_encode, std::move(factory), std::move(raw_device)));
 }
 
-gse::dx12::device::device(const std::optional<shared_view<window::data>> win, const bool enable_validation, directx::com_ptr<directx::IDXGIFactory4>&& factory, directx::com_ptr<directx::ID3D12Device>&& d3d_device)
+gse::dx12::device::device(const std::optional<shared_view<window::data>> win, const bool enable_validation, const bool video_encode_requested, directx::com_ptr<directx::IDXGIFactory4>&& factory, directx::com_ptr<directx::ID3D12Device>&& d3d_device)
 	: m_factory(std::move(factory)), m_device(std::move(d3d_device)) {
 	m_validation_enabled = enable_validation;
 	log::println(log::category::dx12, "ctor begin");
@@ -238,20 +249,30 @@ gse::dx12::device::device(const std::optional<shared_view<window::data>> win, co
 
 	for (std::size_t qi = 0; qi < gpu::queue_type_count; ++qi) {
 		const bool compute = qi == static_cast<std::size_t>(gpu::queue_type::compute);
-		m_frames[qi].resize(3);
+		m_frames[qi].resize(gpu::max_frames_in_flight);
 		for (std::size_t fi = 0; fi < m_frames[qi].size(); ++fi) {
 			auto& f = m_frames[qi][fi];
 			f.allocator = directx::create_command_allocator(m_device.get(), compute);
 			f.list = directx::create_command_list(m_device.get(), f.allocator.get(), compute);
 			const auto name = std::format("gse.frame_primary {} f{}", compute ? "compute" : "graphics", fi);
 			directx::set_object_name(f.list.get(), name.c_str(), name.size());
+			register_list(f.list.get());
 		}
 	}
 
 	init_bindless();
 
-	constexpr std::uint32_t rtv_view_capacity = 1024;
-	constexpr std::uint32_t dsv_view_capacity = 256;
+	if (video_encode_requested && (m_video_support.av1.encode || m_video_support.h265.encode)) {
+		m_video_encode_queue = directx::create_video_encode_queue(m_device.get());
+		if (m_video_encode_queue) {
+			constexpr std::string_view video_encode_queue_name = "gse.video_encode_queue";
+			directx::set_object_name(m_video_encode_queue.get(), video_encode_queue_name.data(), video_encode_queue_name.size());
+		}
+		else {
+			log::println(log::level::warning, log::category::dx12, "video encode queue creation failed; capture limited to screenshots");
+		}
+	}
+
 	m_rtv_view_heap = directx::create_rtv_heap(m_device.get(), rtv_view_capacity);
 	m_dsv_view_heap = directx::create_dsv_heap(m_device.get(), dsv_view_capacity);
 	m_rtv_size = directx::rtv_descriptor_size(m_device.get());
@@ -294,16 +315,6 @@ auto gse::dx12::device::init_bindless() -> void {
 	m_resource_heap = directx::create_cbv_srv_uav_heap(m_device.get(), resource_count, true);
 	m_sampler_heap = directx::create_sampler_heap(m_device.get(), sampler_count, true);
 
-	m_bindless_layout = {
-		.image_range_offset = image_range_offset,
-		.image_stride = image_size,
-		.texture_image_offset = texture_image_offset,
-		.buffer_range_offset = buffer_range_offset,
-		.buffer_stride = image_size,
-		.texture_sampler_offset = texture_sampler_offset,
-		.sampler_range_offset = sampler_range_offset,
-		.sampler_stride = sampler_size,
-	};
 	m_resource_binding = {
 		.address = directx::descriptor_heap_gpu_start(m_resource_heap.get()).ptr,
 		.size = resource_count * image_size,
@@ -327,6 +338,9 @@ auto gse::dx12::device::init_bindless() -> void {
 	m_buffer_pool.base_index = texture_capacity + image_capacity;
 	m_buffer_pool.reset(buffer_capacity);
 
+	m_texture_pool.base_offset = texture_image_offset;
+	m_texture_pool.stride = image_size;
+	m_texture_pool.base_index = 0;
 	m_texture_pool.reset(texture_capacity);
 
 	m_sampler_pool.base_offset = sampler_range_offset;
@@ -387,8 +401,15 @@ auto gse::dx12::device::write_buffer_srv(const directx::D3D12_CPU_DESCRIPTOR_HAN
 }
 
 auto gse::dx12::device::graphics_state(directx::ID3D12GraphicsCommandList* list) -> graphics_pass_state& {
-	static thread_local std::unordered_map<directx::ID3D12GraphicsCommandList*, graphics_pass_state> states;
-	return states[list];
+	const std::shared_lock _(m_list_states_mutex);
+	const auto it = m_list_states.find(list);
+	assert(it != m_list_states.end(), "dx12: command list {} was never registered with the device", static_cast<void*>(list));
+	return it->second;
+}
+
+auto gse::dx12::device::register_list(directx::ID3D12GraphicsCommandList* list) -> void {
+	const std::unique_lock _(m_list_states_mutex);
+	m_list_states.try_emplace(list);
 }
 
 auto gse::dx12::device::resolve_graphics_pso(graphics_pass_state& pass) -> directx::ID3D12PipelineState* {
@@ -444,7 +465,7 @@ auto gse::dx12::device::prewarm_graphics_pso(const gpu::shader_program_create_in
 	if (info.color_target_count == 0) {
 		return;
 	}
-	graphics_pass_state warm;
+	graphics_pass_state warm{};
 	warm.pending = tmpl;
 	warm.rtv_count = info.color_target_count;
 	for (std::uint32_t i = 0; i < info.color_target_count && i < warm.rtv_formats.size(); ++i) {
@@ -929,10 +950,10 @@ auto gse::dx12::device::push_spilled_bindings(const gpu::command_buffer_handle c
 	arena.cursor += block_bytes;
 
 	if (state.compute_pso_bound) {
-		list->SetComputeRootConstantBufferView(0, address);
+		list->SetComputeRootConstantBufferView(directx::bindless_binding_root_parameter, address);
 	}
 	if (!directx::is_compute_command_list(list) && state.pending) {
-		list->SetGraphicsRootConstantBufferView(0, address);
+		list->SetGraphicsRootConstantBufferView(directx::bindless_binding_root_parameter, address);
 	}
 	return true;
 }
@@ -1081,6 +1102,10 @@ auto gse::dx12::device::command_queue(const gpu::queue_type queue_type) const ->
 	return queue_type == gpu::queue_type::compute ? m_compute_queue.get() : m_graphics_queue.get();
 }
 
+auto gse::dx12::device::video_encode_queue() const -> directx::ID3D12CommandQueue* {
+	return m_video_encode_queue.get();
+}
+
 auto gse::dx12::device::validation_enabled() const -> bool {
 	return m_validation_enabled;
 }
@@ -1138,14 +1163,14 @@ auto gse::dx12::device::create_image_unbound(const gpu::image_create_info& info)
 		return {};
 	}
 	auto* raw = resource.get();
-	m_owned_images.push_back(std::move(resource));
+	m_owned_images.emplace(raw, std::move(resource));
 
-	const auto texels = static_cast<gpu::device_size>(info.extent.x()) * info.extent.y() * std::max(info.extent.z(), info.array_layers);
+	const auto allocation = directx::allocation_info(m_device.get(), raw);
 	return {
 		std::bit_cast<gpu::handle<gpu::image>>(raw),
 		gpu::memory_requirements{
-			.size = texels * 8 * info.mip_levels,
-			.alignment = 65536,
+			.size = allocation.size,
+			.alignment = allocation.alignment,
 			.memory_type_bits = 1,
 		},
 	};
@@ -1162,12 +1187,13 @@ auto gse::dx12::device::create_buffer_unbound(const gpu::buffer_desc& info) cons
 	const auto address = directx::gpu_address(resource.get());
 	auto* raw = resource.get();
 	m_buffer_by_address.emplace(address, std::pair{ raw, info.size });
-	m_owned_buffers.push_back(std::move(resource));
+	m_owned_buffers.emplace(raw, std::move(resource));
+	const auto allocation = directx::allocation_info(m_device.get(), raw);
 	return {
 		std::bit_cast<gpu::handle<gpu::buffer>>(raw),
 		gpu::memory_requirements{
-			.size = info.size,
-			.alignment = 65536,
+			.size = allocation.size,
+			.alignment = allocation.alignment,
 			.memory_type_bits = 1,
 		},
 	};
@@ -1186,15 +1212,61 @@ auto gse::dx12::device::create_image_view(const gpu::handle<gpu::image> img, con
 	const auto format = dxgi_format_of(info.format);
 	const auto rest = directx::allows_simultaneous_access(resource) ? directx::layout_common : directx::layout_direct_queue_common;
 	if (info.aspects.test(gpu::image_aspect_flag::depth)) {
-		const auto handle = directx::offset_cpu_handle(directx::descriptor_heap_cpu_start(m_dsv_view_heap.get()), m_dsv_view_next++, m_dsv_size);
+		assert(directx::allows_depth_stencil(resource), "dx12: depth view requested on an image created without depth_attachment usage");
+		const auto handle = next_dsv_view_handle();
 		directx::create_depth_stencil_view(m_device.get(), resource, format, handle);
 		m_views[handle.ptr] = { .format = format, .resource = resource, .rest_layout = rest };
 		return std::bit_cast<gpu::handle<gpu::image_view>>(handle.ptr);
 	}
-	const auto handle = directx::offset_cpu_handle(directx::descriptor_heap_cpu_start(m_rtv_view_heap.get()), m_rtv_view_next++, m_rtv_size);
+	if (!directx::allows_render_target(resource)) {
+		return {};
+	}
+	const auto handle = next_rtv_view_handle();
 	directx::create_render_target_view(m_device.get(), resource, handle);
 	m_views[handle.ptr] = { .format = format, .resource = resource, .rest_layout = rest };
 	return std::bit_cast<gpu::handle<gpu::image_view>>(handle.ptr);
+}
+
+auto gse::dx12::device::next_rtv_view_handle() const -> directx::D3D12_CPU_DESCRIPTOR_HANDLE {
+	const auto start = directx::descriptor_heap_cpu_start(m_rtv_view_heap.get());
+	if (!m_rtv_view_free.empty()) {
+		const auto index = m_rtv_view_free.back();
+		m_rtv_view_free.pop_back();
+		return directx::offset_cpu_handle(start, index, m_rtv_size);
+	}
+	assert(m_rtv_view_next < rtv_view_capacity, "dx12: RTV view heap exhausted ({} of {} used)", m_rtv_view_next, rtv_view_capacity);
+	return directx::offset_cpu_handle(start, m_rtv_view_next++, m_rtv_size);
+}
+
+auto gse::dx12::device::next_dsv_view_handle() const -> directx::D3D12_CPU_DESCRIPTOR_HANDLE {
+	const auto start = directx::descriptor_heap_cpu_start(m_dsv_view_heap.get());
+	if (!m_dsv_view_free.empty()) {
+		const auto index = m_dsv_view_free.back();
+		m_dsv_view_free.pop_back();
+		return directx::offset_cpu_handle(start, index, m_dsv_size);
+	}
+	assert(m_dsv_view_next < dsv_view_capacity, "dx12: DSV view heap exhausted ({} of {} used)", m_dsv_view_next, dsv_view_capacity);
+	return directx::offset_cpu_handle(start, m_dsv_view_next++, m_dsv_size);
+}
+
+auto gse::dx12::device::forget_views_of(directx::ID3D12Resource* resource) const -> void {
+	const auto rtv_start = directx::descriptor_heap_cpu_start(m_rtv_view_heap.get()).ptr;
+	const auto dsv_start = directx::descriptor_heap_cpu_start(m_dsv_view_heap.get()).ptr;
+	const auto rtv_end = rtv_start + static_cast<std::size_t>(rtv_view_capacity) * m_rtv_size;
+	const auto dsv_end = dsv_start + static_cast<std::size_t>(dsv_view_capacity) * m_dsv_size;
+	std::erase_if(m_views, [&](const auto& entry) {
+		const auto& [ptr, record] = entry;
+		if (record.resource != resource) {
+			return false;
+		}
+		if (ptr >= rtv_start && ptr < rtv_end) {
+			m_rtv_view_free.push_back(static_cast<std::uint32_t>((ptr - rtv_start) / m_rtv_size));
+		}
+		else if (ptr >= dsv_start && ptr < dsv_end) {
+			m_dsv_view_free.push_back(static_cast<std::uint32_t>((ptr - dsv_start) / m_dsv_size));
+		}
+		return true;
+	});
 }
 
 auto gse::dx12::device::create_shared_surface(const gpu::shared_surface_desc& desc) const -> std::expected<gpu::shared_surface, std::string> {
@@ -1222,7 +1294,7 @@ auto gse::dx12::device::create_shared_surface(const gpu::shared_surface_desc& de
 	const auto byte_size = directx::texture_byte_size(m_device.get(), raw);
 	{
 		const std::lock_guard _(m_mutex);
-		m_owned_images.push_back(std::move(resource));
+		m_owned_images.emplace(raw, std::move(resource));
 	}
 
 	const gpu::image_view_create_info view_info{
@@ -1257,7 +1329,7 @@ auto gse::dx12::device::import_shared_surface(const gpu::shared_surface_desc& de
 	const auto byte_size = directx::texture_byte_size(m_device.get(), raw);
 	{
 		const std::lock_guard _(m_mutex);
-		m_owned_images.push_back(std::move(resource));
+		m_owned_images.emplace(raw, std::move(resource));
 	}
 
 	const gpu::image_view_create_info view_info{
@@ -1284,12 +1356,8 @@ auto gse::dx12::device::destroy_shared_surface(const gpu::shared_surface& surfac
 	auto* resource = std::bit_cast<directx::ID3D12Resource*>(surface.image);
 	{
 		const std::lock_guard _(m_mutex);
-		const auto it = std::ranges::find_if(m_owned_images, [resource](const directx::com_ptr<directx::ID3D12Resource>& owned) {
-			return owned.get() == resource;
-		});
-		if (it != m_owned_images.end()) {
-			m_owned_images.erase(it);
-		}
+		m_owned_images.erase(resource);
+		forget_views_of(resource);
 	}
 	if (surface.handle) {
 		win32::CloseHandle(surface.handle);
@@ -1339,16 +1407,17 @@ auto gse::dx12::device::fill_source_buffer() const -> directx::ID3D12Resource* {
 
 auto gse::dx12::device::reset_acquired_list(directx::ID3D12GraphicsCommandList* list) -> void {
 	auto& state = graphics_state(list);
-	state.compute_pso_bound = false;
-	state.pending = nullptr;
-	state.resolved_pso = nullptr;
-	state.push_size = 0;
-	state.bindings_in_cbv = false;
-	state.binding_shadow.clear();
-	if (state.binding_arena.chunks.size() > 1) {
-		state.binding_arena.chunks.erase(state.binding_arena.chunks.begin(), state.binding_arena.chunks.end() - 1);
+	auto arena = std::move(state.binding_arena);
+	auto shadow = std::move(state.binding_shadow);
+	if (arena.chunks.size() > 1) {
+		arena.chunks.erase(arena.chunks.begin(), arena.chunks.end() - 1);
 	}
-	state.binding_arena.cursor = 0;
+	arena.cursor = 0;
+	shadow.clear();
+	state = graphics_pass_state{
+		.binding_shadow = std::move(shadow),
+		.binding_arena = std::move(arena),
+	};
 	const std::lock_guard _(m_unclosed_mutex);
 	m_unclosed_lists.erase(list);
 }
@@ -1447,34 +1516,28 @@ auto gse::dx12::device::create_shader_program(const gpu::shader_program_create_i
 
 auto gse::dx12::device::create_semaphore() -> gpu::handle<gpu::semaphore> {
 	const std::lock_guard _(m_mutex);
-	m_sync_points.push_back({
+	return std::bit_cast<gpu::handle<gpu::semaphore>>(new_sync_point({
 		.fence = directx::create_fence(m_device.get(), 0),
 		.value = 0,
-	});
-	register_sync_point(&m_sync_points.back());
-	return std::bit_cast<gpu::handle<gpu::semaphore>>(&m_sync_points.back());
+	}));
 }
 
 auto gse::dx12::device::create_timeline_semaphore(const std::uint64_t initial_value) -> gpu::handle<gpu::semaphore> {
 	const std::lock_guard _(m_mutex);
-	m_sync_points.push_back({
+	return std::bit_cast<gpu::handle<gpu::semaphore>>(new_sync_point({
 		.fence = directx::create_fence(m_device.get(), initial_value),
 		.value = initial_value,
 		.is_timeline = true,
-	});
-	register_sync_point(&m_sync_points.back());
-	return std::bit_cast<gpu::handle<gpu::semaphore>>(&m_sync_points.back());
+	}));
 }
 
 auto gse::dx12::device::create_exportable_semaphore() -> gpu::handle<gpu::semaphore> {
 	const std::lock_guard _(m_mutex);
-	m_sync_points.push_back({
+	return std::bit_cast<gpu::handle<gpu::semaphore>>(new_sync_point({
 		.fence = directx::create_shared_fence(m_device.get(), 0),
 		.value = 0,
 		.is_timeline = true,
-	});
-	register_sync_point(&m_sync_points.back());
-	return std::bit_cast<gpu::handle<gpu::semaphore>>(&m_sync_points.back());
+	}));
 }
 
 auto gse::dx12::device::export_semaphore_handle(const gpu::handle<gpu::semaphore> semaphore) const -> std::expected<void*, std::string> {
@@ -1495,48 +1558,105 @@ auto gse::dx12::device::import_semaphore_handle(void* handle) -> std::expected<g
 		return std::unexpected(std::string("OpenSharedHandle failed for fence"));
 	}
 	const std::lock_guard _(m_mutex);
-	m_sync_points.push_back({
+	return std::bit_cast<gpu::handle<gpu::semaphore>>(new_sync_point({
 		.fence = std::move(fence),
 		.value = 0,
 		.is_timeline = true,
-	});
-	register_sync_point(&m_sync_points.back());
-	return std::bit_cast<gpu::handle<gpu::semaphore>>(&m_sync_points.back());
+	}));
 }
 
 auto gse::dx12::device::create_fence(const bool signaled) -> gpu::handle<gpu::fence> {
 	const std::lock_guard _(m_mutex);
-	m_sync_points.push_back({
+	auto* sp = new_sync_point({
 		.fence = directx::create_fence(m_device.get(), 0),
 		.value = 0,
 	});
-	auto& sp = m_sync_points.back();
-	if (signaled && sp.fence) {
-		sp.value = 1;
-		sp.fence->Signal(1);
+	if (signaled && sp->fence) {
+		sp->value = 1;
+		sp->fence->Signal(1);
 	}
-	register_sync_point(&sp);
-	return std::bit_cast<gpu::handle<gpu::fence>>(&sp);
+	return std::bit_cast<gpu::handle<gpu::fence>>(sp);
+}
+
+auto gse::dx12::device::retire_frame() const -> std::uint64_t {
+	return m_resource_frame + gpu::max_frames_in_flight + 1;
+}
+
+auto gse::dx12::device::new_sync_point(sync_point&& initial) -> sync_point* {
+	sync_point* sp = nullptr;
+	if (!m_free_sync_points.empty()) {
+		sp = m_free_sync_points.back();
+		m_free_sync_points.pop_back();
+		*sp = std::move(initial);
+	}
+	else {
+		sp = &m_sync_points.emplace_back(std::move(initial));
+	}
+	register_sync_point(sp);
+	return sp;
 }
 
 auto gse::dx12::device::retire_semaphore(const gpu::handle<gpu::semaphore> semaphore) -> void {
-	if (auto* sp = std::bit_cast<sync_point*>(semaphore)) {
-		sp->fence.reset();
+	if (semaphore) {
+		const std::lock_guard _(m_mutex);
+		m_retired_sync_points.push_back({ semaphore.value, retire_frame() });
 	}
 }
 
 auto gse::dx12::device::retire_fence(const gpu::handle<gpu::fence> fence) -> void {
-	if (auto* sp = std::bit_cast<sync_point*>(fence)) {
-		sp->fence.reset();
+	if (fence) {
+		const std::lock_guard _(m_mutex);
+		m_retired_sync_points.push_back({ fence.value, retire_frame() });
 	}
 }
 
 auto gse::dx12::device::retire_query_pool(const gpu::handle<gpu::query_pool> pool) -> void {
-	const auto* raw = std::bit_cast<timestamp_query_pool*>(pool);
-	const std::lock_guard _(m_mutex);
-	std::erase_if(m_query_pools, [raw](const std::unique_ptr<timestamp_query_pool>& p) {
-		return p.get() == raw;
-	});
+	if (pool) {
+		const std::lock_guard _(m_mutex);
+		m_retired_query_pools.push_back({ pool.value, retire_frame() });
+	}
+}
+
+auto gse::dx12::device::retire(const gpu::handle<gpu::buffer> buffer) -> void {
+	if (buffer) {
+		const std::lock_guard _(m_mutex);
+		m_retired_buffers.push_back({ buffer.value, retire_frame() });
+	}
+}
+
+auto gse::dx12::device::retire(const gpu::handle<gpu::image> image, gpu::handle<gpu::image_view>) -> void {
+	if (image) {
+		const std::lock_guard _(m_mutex);
+		m_retired_images.push_back({ image.value, retire_frame() });
+	}
+}
+
+auto gse::dx12::device::destroy_buffer(directx::ID3D12Resource* resource) -> void {
+	const auto value = std::bit_cast<gpu::handle<gpu::buffer>>(resource).value;
+	if (const auto it = m_live_buffers.find(value); it != m_live_buffers.end()) {
+		if (it->second.slot.valid()) {
+			m_buffer_pool.release(it->second.slot);
+		}
+		m_live_buffers.erase(it);
+	}
+	m_buffer_by_address.erase(directx::gpu_address(resource));
+	m_owned_buffers.erase(resource);
+}
+
+auto gse::dx12::device::destroy_image(directx::ID3D12Resource* resource) -> void {
+	assert(!m_present_images.contains(resource), "dx12: a present image was retired through the resource owner; swapchain images belong to the swapchain");
+	const auto value = std::bit_cast<gpu::handle<gpu::image>>(resource).value;
+	if (const auto it = m_live_images.find(value); it != m_live_images.end()) {
+		if (it->second.storage_slot.valid()) {
+			m_image_pool.release(it->second.storage_slot);
+		}
+		if (it->second.sampled_slot.valid()) {
+			m_image_pool.release(it->second.sampled_slot);
+		}
+		m_live_images.erase(it);
+	}
+	forget_views_of(resource);
+	m_owned_images.erase(resource);
 }
 
 auto gse::dx12::device::semaphore_counter_value(const gpu::handle<gpu::semaphore> semaphore) const -> std::uint64_t {
@@ -1663,11 +1783,11 @@ auto gse::dx12::device::create_tlas(const std::uint32_t max_instances) -> gpu::t
 
 auto gse::dx12::device::query_blas_build_sizes(const gpu::acceleration_structure_geometry& geometry, const std::uint32_t prim_count, const gpu::build_acceleration_structure_flags flags) const -> gpu::acceleration_structure_build_sizes {
 	const directx::blas_triangles triangles{
-		.vertex_format = directx::format_r32g32b32_float,
+		.vertex_format = blas_vertex_format_of(geometry.triangles.vertex_format),
 		.vertex_address = geometry.triangles.vertex_data,
 		.vertex_stride = geometry.triangles.vertex_stride,
 		.vertex_count = geometry.triangles.max_vertex + 1,
-		.index_format = directx::format_r32_uint,
+		.index_format = index_format_of(geometry.triangles.index_type),
 		.index_address = geometry.triangles.index_data,
 		.prim_count = prim_count,
 	};
@@ -1753,7 +1873,7 @@ auto gse::dx12::device::create_buffer(const gpu::buffer_desc& desc, const std::s
 		directx::set_resource_name(as_raw, tag.data(), tag.size());
 		const auto as_address = directx::gpu_address(as_raw);
 		m_buffer_by_address.emplace(as_address, std::pair{ as_raw, desc.size });
-		m_owned_buffers.push_back(std::move(as_resource));
+		m_owned_buffers.emplace(as_raw, std::move(as_resource));
 		const auto as_handle = std::bit_cast<gpu::handle<gpu::buffer>>(as_raw);
 		m_live_buffers[as_handle.value] = live_buffer{ {}, desc.size, as_address, nullptr };
 		return gpu::buffer(
@@ -1794,7 +1914,7 @@ auto gse::dx12::device::create_buffer(const gpu::buffer_desc& desc, const std::s
 	auto* raw = resource.get();
 	directx::set_resource_name(raw, tag.data(), tag.size());
 	m_buffer_by_address.emplace(address, std::pair{ raw, desc.size });
-	m_owned_buffers.push_back(std::move(resource));
+	m_owned_buffers.emplace(raw, std::move(resource));
 
 	const buffer_view_format format = {
 		.stride = desc.stride ? desc.stride : desc.size,
@@ -1866,17 +1986,17 @@ auto gse::dx12::device::create_image(const gpu::image_desc& desc, const std::str
 	}
 	auto* raw = resource.get();
 	directx::set_resource_name(raw, tag.data(), tag.size());
-	m_owned_images.push_back(std::move(resource));
+	m_owned_images.emplace(raw, std::move(resource));
 
-	auto view = std::bit_cast<gpu::handle<gpu::image_view>>(raw);
+	gpu::handle<gpu::image_view> view;
 	if (desc.usage.test(gpu::image_flag::depth_attachment)) {
-		const auto handle = directx::offset_cpu_handle(directx::descriptor_heap_cpu_start(m_dsv_view_heap.get()), m_dsv_view_next++, m_dsv_size);
+		const auto handle = next_dsv_view_handle();
 		directx::create_depth_stencil_view(m_device.get(), raw, dxgi_format_of(desc.format), handle);
 		m_views[handle.ptr] = { .format = dxgi_format_of(desc.format), .resource = raw };
 		view = std::bit_cast<gpu::handle<gpu::image_view>>(handle.ptr);
 	}
 	else if (desc.usage.test(gpu::image_flag::color_attachment)) {
-		const auto handle = directx::offset_cpu_handle(directx::descriptor_heap_cpu_start(m_rtv_view_heap.get()), m_rtv_view_next++, m_rtv_size);
+		const auto handle = next_rtv_view_handle();
 		directx::create_render_target_view(m_device.get(), raw, handle);
 		m_views[handle.ptr] = { .format = dxgi_format_of(desc.format), .resource = raw };
 		view = std::bit_cast<gpu::handle<gpu::image_view>>(handle.ptr);
@@ -1979,6 +2099,14 @@ auto gse::dx12::device::write_sampled_image(const gpu::bindless_slot slot, const
 	directx::create_texture_srv(m_device.get(), resource, srv_format_of(img.format()), handle);
 }
 
+auto gse::dx12::device::write_plane_storage_image(const gpu::bindless_slot slot, directx::ID3D12Resource* resource, const directx::DXGI_FORMAT format, const std::uint32_t plane) -> void {
+	const std::lock_guard _(m_mutex);
+	const directx::D3D12_CPU_DESCRIPTOR_HANDLE handle = {
+		.ptr = directx::descriptor_heap_cpu_start(m_resource_heap.get()).ptr + static_cast<std::size_t>(m_image_pool.offset(slot)),
+	};
+	directx::create_texture_plane_uav(m_device.get(), resource, format, plane, handle);
+}
+
 auto gse::dx12::device::register_sampler(const gpu::sampler_desc& desc) -> gpu::bindless_handle {
 	const std::lock_guard _(m_mutex);
 	const auto slot = m_sampler_pool.allocate();
@@ -1991,11 +2119,11 @@ auto gse::dx12::device::register_texture(const gpu::image& img, const gpu::sampl
 	const auto slot = m_texture_pool.allocate();
 	if (auto* resource = std::bit_cast<directx::ID3D12Resource*>(img.handle())) {
 		const directx::D3D12_CPU_DESCRIPTOR_HANDLE srv = {
-			.ptr = directx::descriptor_heap_cpu_start(m_resource_heap.get()).ptr + static_cast<std::size_t>(m_bindless_layout.texture_image_offset + slot.index * m_bindless_layout.image_stride),
+			.ptr = directx::descriptor_heap_cpu_start(m_resource_heap.get()).ptr + static_cast<std::size_t>(m_texture_pool.offset(slot)),
 		};
 		directx::create_texture_srv(m_device.get(), resource, srv_format_of(img.format()), srv);
 	}
-	write_sampler_at(m_bindless_layout.texture_sampler_offset + slot.index * m_bindless_layout.sampler_stride, desc);
+	write_sampler_at(static_cast<gpu::device_size>(slot.index) * m_sampler_size, desc);
 	return gpu::bindless_handle(&m_texture_pool, slot);
 }
 
@@ -2007,7 +2135,50 @@ auto gse::dx12::device::bindless_sampler_heap_binding() const -> gpu::bindless_h
 	return m_sampler_binding;
 }
 
-auto gse::dx12::device::collect_garbage() -> void {}
+auto gse::dx12::device::collect_garbage() -> void {
+	const std::lock_guard _(m_mutex);
+	++m_resource_frame;
+	const auto due = [&](const gpu::retired_resource& r) {
+		return m_resource_frame >= r.retire_after;
+	};
+	std::erase_if(m_retired_buffers, [&](const gpu::retired_resource& r) {
+		if (!due(r)) {
+			return false;
+		}
+		destroy_buffer(std::bit_cast<directx::ID3D12Resource*>(r.value));
+		return true;
+	});
+	std::erase_if(m_retired_images, [&](const gpu::retired_resource& r) {
+		if (!due(r)) {
+			return false;
+		}
+		destroy_image(std::bit_cast<directx::ID3D12Resource*>(r.value));
+		return true;
+	});
+	std::erase_if(m_retired_query_pools, [&](const gpu::retired_resource& r) {
+		if (!due(r)) {
+			return false;
+		}
+		const auto* raw = std::bit_cast<const timestamp_query_pool*>(r.value);
+		std::erase_if(m_query_pools, [raw](const std::unique_ptr<timestamp_query_pool>& p) {
+			return p.get() == raw;
+		});
+		return true;
+	});
+	std::erase_if(m_retired_sync_points, [&](const gpu::retired_resource& r) {
+		if (!due(r)) {
+			return false;
+		}
+		auto* sp = std::bit_cast<sync_point*>(r.value);
+		{
+			const std::lock_guard registry_lock(m_queue_op_mutex);
+			std::erase(m_sync_point_registry, sp);
+		}
+		*sp = {};
+		m_free_sync_points.push_back(sp);
+		return true;
+	});
+}
 
 auto gse::dx12::device::resource_heap() const -> directx::ID3D12DescriptorHeap* {
 	return m_resource_heap.get();

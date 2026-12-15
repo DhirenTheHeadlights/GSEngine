@@ -4,7 +4,7 @@ Single source of truth for the rendering pipeline. Lifetime tracker of what ship
 
 For workstream-specific deep dives, see:
 - [restir_plan.md](restir_plan.md) — phased ReSTIR (DI → GI → PT) rollout
-- [water_physics_plan.md](water_physics_plan.md) — fluid simulation and rendering (parked, design record only)
+- [fluid_goal.md](../Sandbox/docs/fluid_goal.md) — fluid simulation and rendering
 
 ---
 

@@ -10,19 +10,27 @@ import gse.math;
 import gse.time;
 import std;
 
+import :agent_query;
 import :index;
 
 export namespace gse::ide::search_system {
+	struct watched_change {
+		bool symbol_source = false;
+		std::optional<build_runner::source_changed> build_source;
+	};
+
 	struct [[= system_state<"Search">{}]] data {
 		[[= stable_shared]] std::unique_ptr<search::index_state> index;
 		file_watcher watcher;
 		time last_index_change{};
-		time next_query_poll{};
+		task::pending<std::vector<search::resolved_query>> query_scan;
+		interval_timer<> query_poll{ milliseconds(100.f) };
 		bool symbols_dirty = false;
 		std::atomic<bool> watcher_polling = false;
 		std::atomic<time> next_watcher_poll{};
 		std::mutex watcher_changes_mutex;
-		std::vector<std::filesystem::path> watcher_changes;
+		std::vector<watched_change> watcher_changes;
+		std::vector<std::filesystem::path> polled_paths;
 	};
 
 	[[= system_init{}]]

@@ -1,0 +1,30 @@
+# Fresh water at 20 degrees C and one atmosphere, the engine's built-in liquid.
+#
+# Every value is a published measurement; [Sources] says which. The optical
+# coefficients are pure-water values at 650, 550 and 450 nm for red, green and
+# blue.
+
+[Mechanics]
+rest_density = 998.2 kg/m^3
+viscosity = 1.002 mPa-s
+surface_tension = 72.75 mN/m
+freezing_point = 273.15 K
+latent_heat = 333.55 kJ/kg
+
+[Optics]
+absorption_red = 0.340 1/m
+absorption_green = 0.0565 1/m
+absorption_blue = 0.0092 1/m
+scattering_red = 0.0007 1/m
+scattering_green = 0.0019 1/m
+scattering_blue = 0.0049 1/m
+refractive_index = 1.333
+foam = 1.0
+
+[Sources]
+# Density, viscosity: CRC Handbook of Chemistry and Physics, 97th ed., 6-5 and 6-247.
+# Surface tension: Vargaftik, Volkov and Voljak (1983), J. Phys. Chem. Ref. Data 12, 817.
+# Absorption: Pope and Fry (1997), Applied Optics 36, 8710.
+# Scattering: Morel (1974), Optical Aspects of Oceanography, pure water.
+# Latent heat of fusion: CRC Handbook of Chemistry and Physics, 97th ed., 6-147.
+# Refractive index: Hale and Querry (1973), Applied Optics 12, 555, at 589 nm.

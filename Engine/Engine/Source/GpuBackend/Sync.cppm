@@ -1,11 +1,10 @@
 export module gse.gpu_backend:sync;
 
+import gse.math;
 import std;
 
 import :core;
 import :enums;
-
-import gse.math;
 
 export namespace gse::gpu {
 	struct queue_progress {

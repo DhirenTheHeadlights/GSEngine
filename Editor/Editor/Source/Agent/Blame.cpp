@@ -12,7 +12,7 @@ import :phase;
 import :session;
 import :stream;
 
-auto gse::ide::agent::note_source_change(session& s, const std::filesystem::path& file, const std::int64_t mtime) -> id {
+auto gse::ide::agent::note_source_change(session& s, const std::filesystem::path& file, const id file_key, const std::int64_t mtime) -> id {
 	id touched_id;
 	for (const id key : build_runner::build_keys_for(file)) {
 		const auto [stamp, unseen] = s.unbuilt.try_emplace(key, mtime);
@@ -20,8 +20,11 @@ auto gse::ide::agent::note_source_change(session& s, const std::filesystem::path
 			stamp->second = std::max(stamp->second, mtime);
 		}
 
-		touched_id = config::path_id(file);
-		const auto [touch, first] = s.touched.try_emplace(touched_id, touched_source{ .build_key = key, .mtime = mtime });
+		touched_id = file_key;
+		const auto [touch, first] = s.touched.try_emplace(
+			touched_id,
+			touched_source{ .build_key = key, .mtime = mtime }
+		);
 		if (!first) {
 			touch->second.build_key = key;
 			touch->second.mtime = std::max(touch->second.mtime, mtime);
@@ -32,8 +35,12 @@ auto gse::ide::agent::note_source_change(session& s, const std::filesystem::path
 }
 
 auto gse::ide::agent::note_written_file(session& s, const std::filesystem::path& file, const std::span<const std::string> added) -> void {
-	const auto requested = static_cast<std::int64_t>(std::filesystem::file_time_type::clock::now().time_since_epoch().count());
-	const auto touch = s.touched.find(note_source_change(s, file, requested));
+	const auto requested = static_cast<std::int64_t>(
+		std::filesystem::file_time_type::clock::now().time_since_epoch().count()
+	);
+	const auto touch = s.touched.find(
+		note_source_change(s, file, config::path_id(file), requested)
+	);
 	if (touch != s.touched.end()) {
 		touch->second.wrote = true;
 		if (!added.empty()) {
@@ -74,7 +81,10 @@ auto gse::ide::agent::editing_tree(const session& s) -> bool {
 		return false;
 	}
 	const live_turn* live = live_of(s);
-	if (live && (live->wrote || !s.unbuilt.empty())) {
+	if (live && (live->active_tool == tool_kind::run || live->active_tool == tool_kind::build)) {
+		return false;
+	}
+	if (live && live->wrote) {
 		return true;
 	}
 	return s.last_write && s.last_write->elapsed() < edit_settle();
@@ -158,7 +168,7 @@ auto gse::ide::agent::state_of(const data& d, const session& s) -> agent_state {
 	if (s.goal && s.goal->waiting) {
 		return agent_state::awaiting_goal;
 	}
-	if (!s.link && !s.info.failure.empty()) {
+	if (!s.link && s.info.failure) {
 		return agent_state::failed;
 	}
 	return agent_state::ready;
@@ -183,7 +193,10 @@ auto gse::ide::agent::status_label(const data& d, const session& s) -> std::stri
 	const agent_state state = state_of(d, s);
 	std::string out = style_of(state).label;
 	if (state == agent_state::rate_limited) {
-		out += std::format(" - resuming in {}m", std::max<std::int64_t>((held_of(s)->until - unix_now()) / 60, 1));
+		out += std::format(
+			" - resuming in {}m",
+			std::max<std::int64_t>((held_of(s)->until - unix_now()) / 60, 1)
+		);
 	}
 	if (state == agent_state::advancing) {
 		out += std::format(" {}", std::string_view(policy_of(next_phase(s, *s.gate)).label));
@@ -196,9 +209,12 @@ auto gse::ide::agent::holding_builds(const data& d, const session& s) -> std::si
 		return 0;
 	}
 
-	return static_cast<std::size_t>(std::ranges::count_if(d.inbox_queue, [&s](const queued_build& queued) {
-		return queued.reported == build_hold::tree_busy && queued.blocker == s.info.agent_id;
-	}));
+	return static_cast<std::size_t>(std::ranges::count_if(
+		d.inbox_queue,
+		[&s](const queued_build& queued) {
+			return queued.reported == build_hold::tree_busy && queued.blocker == s.info.agent_id;
+		}
+	));
 }
 
 auto gse::ide::agent::exe_label(const session& s) -> std::string {
@@ -209,25 +225,23 @@ auto gse::ide::agent::exe_label(const session& s) -> std::string {
 }
 
 auto gse::ide::agent::attribute_change(data& d, const build_runner::source_changed& change) -> void {
-	if (build_runner::is_build_touch(change.path, change.mtime)) {
+	if (build_runner::is_build_touch(change.file, change.mtime)) {
 		return;
 	}
 
 	const std::string& owner = config::worktree_for(change.path).name;
 	for (session& s : d.sessions) {
 		if (working_on_files(s) && config::worktree_for(s.cwd).name == owner) {
-			note_source_change(s, change.path, change.mtime);
+			note_source_change(s, change.path, change.file, change.mtime);
 		}
 	}
 }
 
-auto gse::ide::agent::refresh_build_times(data& d) -> void {
-	const time now = system_clock::now<time>();
-	if (now < d.next_built_poll) {
-		return;
+auto gse::ide::agent::merge_build_times(data& d, const std::unordered_map<id, std::int64_t>& scanned) -> void {
+	for (const auto& [key, built_at] : scanned) {
+		std::int64_t& known = d.built[key];
+		known = std::max(known, built_at);
 	}
-	d.next_built_poll = now + seconds(1.f);
-	d.built = build_runner::build_times();
 }
 
 auto gse::ide::agent::built_through(const data& d, const id key) -> std::int64_t {
@@ -236,22 +250,67 @@ auto gse::ide::agent::built_through(const data& d, const id key) -> std::int64_t
 }
 
 auto gse::ide::agent::edits_built(const data& d, const session& s) -> bool {
-	return std::ranges::all_of(s.unbuilt, [&d](const auto& entry) {
-		return entry.second <= built_through(d, entry.first);
-	});
+	return std::ranges::all_of(
+		s.unbuilt,
+		[&d](const auto& entry) {
+			return entry.second <= built_through(d, entry.first);
+		}
+	);
+}
+
+auto gse::ide::agent::edits_settled(const data& d, const session& s) -> bool {
+	return std::ranges::all_of(
+		s.unbuilt,
+		[&d, &s](const auto& entry) {
+			const auto attempt = s.attempted.find(entry.first);
+			return entry.second <= built_through(d, entry.first) || (attempt != s.attempted.end() && attempt->second >= entry.second);
+		}
+	);
+}
+
+auto gse::ide::agent::note_build_attempts(data& d, const build_runner::build_finished& finished) -> void {
+	const time now = system_clock::now<time>();
+	for (const queued_build& waiter : d.inbox_active) {
+		if (waiter.agent.empty() || !std::holds_alternative<build_runner::build_only>(waiter.work)) {
+			continue;
+		}
+		const auto requester = std::ranges::find_if(
+			d.sessions,
+			[&waiter](const session& s) {
+				return owns_transcript(s, waiter.agent);
+			}
+		);
+		if (requester == d.sessions.end() || (requester->blame_build == finished.key && !requester->blame.empty())) {
+			continue;
+		}
+		const auto edit = requester->unbuilt.find(finished.key);
+		if (edit == requester->unbuilt.end()) {
+			continue;
+		}
+		if (requester->last_write && now - requester->last_write->elapsed() > waiter.requested) {
+			continue;
+		}
+		requester->attempted.insert_or_assign(finished.key, edit->second);
+	}
 }
 
 auto gse::ide::agent::refresh_stale(data& d) -> void {
 	for (session& s : d.sessions) {
 		for (auto entry = s.unbuilt.begin(); entry != s.unbuilt.end();) {
-			entry = entry->second <= built_through(d, entry->first)
-				? s.unbuilt.erase(entry)
-				: std::next(entry);
+			if (entry->second <= built_through(d, entry->first)) {
+				entry = s.unbuilt.erase(entry);
+			}
+			else {
+				entry = std::next(entry);
+			}
 		}
 		for (auto entry = s.touched.begin(); entry != s.touched.end();) {
-			entry = entry->second.mtime <= built_through(d, entry->second.build_key)
-				? s.touched.erase(entry)
-				: std::next(entry);
+			if (entry->second.mtime <= built_through(d, entry->second.build_key)) {
+				entry = s.touched.erase(entry);
+			}
+			else {
+				entry = std::next(entry);
+			}
 		}
 		s.stale = !s.unbuilt.empty();
 	}
@@ -262,16 +321,25 @@ auto gse::ide::agent::unbuilt_label(const session& s) -> std::string {
 		return "up to date";
 	}
 
+	const auto because = [&s](const id key) -> std::string {
+		for (const touched_source& touch : s.touched | std::views::values) {
+			if (!touch.file.empty() && std::ranges::contains(build_runner::build_keys_for(touch.file), key)) {
+				return std::format(" (from {})", touch.file.filename().generic_display_string());
+			}
+		}
+		return {};
+	};
+
 	std::vector<std::string> pending;
 	for (const config::worktree& tree : config::worktrees()) {
-		if (s.unbuilt.contains(build_runner::build_key(tree, tree.game_target))) {
-			pending.push_back(&tree == &config::primary()
-				? tree.game_target
-				: std::format("{} ({})", tree.game_target, tree.name));
+		if (const id key = build_runner::build_key(tree, tree.game_target); s.unbuilt.contains(key)) {
+			pending.push_back(
+				&tree == &config::primary() ? tree.game_target + because(key) : std::format("{} ({}){}", tree.game_target, tree.name, because(key))
+			);
 		}
 	}
-	if (s.unbuilt.contains(build_runner::build_key(config::primary(), config::editor_target))) {
-		pending.emplace_back(config::editor_target);
+	if (const id key = build_runner::build_key(config::primary(), config::editor_target); s.unbuilt.contains(key)) {
+		pending.push_back(std::string(config::editor_target) + because(key));
 	}
 	if (pending.empty()) {
 		return "unbuilt";
@@ -284,11 +352,35 @@ auto gse::ide::agent::unbuilt_label(const session& s) -> std::string {
 	return out;
 }
 
-auto gse::ide::agent::touch_owner(data& d, const std::span<const std::filesystem::path> files) -> session* {
+auto gse::ide::agent::id_of(blame_pass& pass, const std::filesystem::path& file) -> id {
+	const auto [entry, fresh] = pass.ids.try_emplace(file);
+	if (fresh) {
+		entry->second = config::path_id(file);
+	}
+	return entry->second;
+}
+
+auto gse::ide::agent::lines_of(blame_pass& pass, const std::filesystem::path& file) -> const std::vector<std::string>& {
+	const auto [entry, fresh] = pass.lines.try_emplace(file);
+	if (fresh) {
+		entry->second = file_lines(file);
+	}
+	return entry->second;
+}
+
+auto gse::ide::agent::declared_of(blame_pass& pass, const std::filesystem::path& file) -> const std::string& {
+	const auto [entry, fresh] = pass.declared.try_emplace(file);
+	if (fresh) {
+		entry->second = declared_module(lines_of(pass, file));
+	}
+	return entry->second;
+}
+
+auto gse::ide::agent::touch_owner(data& d, blame_pass& pass, const std::span<const std::filesystem::path> files) -> session* {
 	session* owner = nullptr;
 	touched_source best;
 	for (const std::filesystem::path& file : files) {
-		const id key = config::path_id(file);
+		const id key = id_of(pass, file);
 		for (session& s : d.sessions) {
 			const auto touch = s.touched.find(key);
 			if (touch == s.touched.end()) {
@@ -304,9 +396,8 @@ auto gse::ide::agent::touch_owner(data& d, const std::span<const std::filesystem
 	return owner;
 }
 
-auto gse::ide::agent::hunk_owner(data& d, const std::filesystem::path& file, const std::uint32_t line) -> session* {
-	const id key = config::path_id(file);
-	std::vector<std::string> lines;
+auto gse::ide::agent::hunk_owner(data& d, blame_pass& pass, const std::filesystem::path& file, const std::uint32_t line) -> session* {
+	const id key = id_of(pass, file);
 	session* owner = nullptr;
 	std::int64_t latest = 0;
 	for (session& s : d.sessions) {
@@ -314,9 +405,7 @@ auto gse::ide::agent::hunk_owner(data& d, const std::filesystem::path& file, con
 		if (touch == s.touched.end() || touch->second.hunks.empty()) {
 			continue;
 		}
-		if (lines.empty()) {
-			lines = file_lines(file);
-		}
+		const std::vector<std::string>& lines = lines_of(pass, file);
 		for (const std::vector<std::string>& hunk : touch->second.hunks) {
 			const std::optional<std::uint32_t> start = locate_lines(lines, hunk);
 			const bool covers = start && line >= *start && line < *start + hunk.size();
@@ -329,19 +418,37 @@ auto gse::ide::agent::hunk_owner(data& d, const std::filesystem::path& file, con
 	return owner;
 }
 
-auto gse::ide::agent::blame_owner(data& d, const build_runner::build_error& error) -> blame_match {
-	if (session* exact = hunk_owner(d, error.file, error.line)) {
+auto gse::ide::agent::blame_owner(data& d, blame_pass& pass, const build_runner::build_error& error) -> blame_match {
+	if (session* exact = hunk_owner(d, pass, error.file, error.line)) {
 		return { .owner = exact, .at_line = true };
 	}
-	if (session* direct = touch_owner(d, std::span(&error.file, 1))) {
+	const id key = id_of(pass, error.file);
+	std::size_t writers = 0;
+	for (const session& s : d.sessions) {
+		if (const auto touch = s.touched.find(key); touch != s.touched.end() && touch->second.wrote) {
+			if (++writers > 1) {
+				return {};
+			}
+		}
+	}
+	if (session* direct = touch_owner(d, pass, std::span(&error.file, 1))) {
 		return { .owner = direct };
 	}
 	for (const std::filesystem::path& related : error.related) {
-		if (session* via_related = touch_owner(d, std::span(&related, 1))) {
+		if (session* via_related = touch_owner(d, pass, std::span(&related, 1))) {
 			return { .owner = via_related, .via = related };
 		}
 	}
-	return dependency_owner(d, error.file);
+	return dependency_owner(d, pass, error.file);
+}
+
+auto gse::ide::agent::blame_owners(data& d, blame_pass& pass, const build_runner::build_finished& finished) -> std::vector<blame_match> {
+	std::vector<blame_match> out;
+	out.reserve(finished.errors.size());
+	for (const build_runner::build_error& error : finished.errors) {
+		out.push_back(blame_owner(d, pass, error));
+	}
+	return out;
 }
 
 auto gse::ide::agent::trim_blank(const std::string_view text) -> std::string_view {
@@ -357,7 +464,9 @@ auto gse::ide::agent::declared_module(const std::span<const std::string> lines) 
 	for (const std::string& line : lines) {
 		const std::string_view text = trim_blank(line);
 		if (text.starts_with(exported) && text.ends_with(';')) {
-			return std::string(trim_blank(text.substr(exported.size(), text.size() - exported.size() - 1)));
+			return std::string(
+				trim_blank(text.substr(exported.size(), text.size() - exported.size() - 1))
+			);
 		}
 	}
 	return {};
@@ -401,13 +510,12 @@ auto gse::ide::agent::imported_modules(const std::span<const std::string> lines)
 	return out;
 }
 
-auto gse::ide::agent::dependency_owner(data& d, const std::filesystem::path& file) -> blame_match {
-	const std::vector<std::string> imports = imported_modules(file_lines(file));
+auto gse::ide::agent::dependency_owner(data& d, blame_pass& pass, const std::filesystem::path& file) -> blame_match {
+	const std::vector<std::string> imports = imported_modules(lines_of(pass, file));
 	if (imports.empty()) {
 		return {};
 	}
 
-	std::vector<std::pair<std::filesystem::path, std::string>> declared;
 	blame_match best;
 	std::int64_t latest = 0;
 	for (session& s : d.sessions) {
@@ -416,12 +524,8 @@ auto gse::ide::agent::dependency_owner(data& d, const std::filesystem::path& fil
 				continue;
 			}
 
-			auto known = std::ranges::find(declared, touch.file, &decltype(declared)::value_type::first);
-			if (known == declared.end()) {
-				declared.emplace_back(touch.file, declared_module(file_lines(touch.file)));
-				known = std::prev(declared.end());
-			}
-			if (known->second.empty() || !std::ranges::contains(imports, known->second)) {
+			const std::string& declared = declared_of(pass, touch.file);
+			if (declared.empty() || !std::ranges::contains(imports, declared)) {
 				continue;
 			}
 
@@ -434,12 +538,10 @@ auto gse::ide::agent::dependency_owner(data& d, const std::filesystem::path& fil
 	return best;
 }
 
-auto gse::ide::agent::attribute_build_errors(data& d, const build_runner::build_finished& finished, const channel_write<blame_offer> offers) -> void {
+auto gse::ide::agent::attribute_build_errors(data& d, const build_runner::build_finished& finished, const std::span<const blame_match> owners, const channel_write<blame_offer> offers) -> void {
 	constexpr std::size_t blame_limit = 8;
 
-	const std::vector<blamed_error> asked = d.inquiry && d.inquiry->build == finished.key
-		? d.unclaimed
-		: std::vector<blamed_error>{};
+	const std::vector<blamed_error> asked = d.inquiry && d.inquiry->build == finished.key ? d.unclaimed : std::vector<blamed_error>{};
 
 	for (session& s : d.sessions) {
 		if (s.blame_build == finished.key) {
@@ -455,13 +557,15 @@ auto gse::ide::agent::attribute_build_errors(data& d, const build_runner::build_
 	std::vector<blame_offer> grouped;
 
 	if (!finished.succeeded && finished.errors.empty() && !finished.output.empty()) {
-		d.unclaimed = { blamed_error{ .message = "the build failed without a diagnostic the editor could place on a line", .output = finished.output } };
+		d.unclaimed = { blamed_error{
+			.message = "the build failed without a diagnostic the editor could place on a line",
+			.output = finished.output,
+		} };
 		d.unclaimed_build = finished.key;
 		grouped.push_back({ .kind = finished.kind });
 	}
 
-	for (const build_runner::build_error& error : finished.errors) {
-		const blame_match match = blame_owner(d, error);
+	for (const auto [error, match] : std::views::zip(finished.errors, owners)) {
 		session* owner = match.owner;
 		std::vector<blamed_error>& claim = owner ? owner->blame : d.unclaimed;
 		if (claim.size() >= blame_limit) {
@@ -478,15 +582,16 @@ auto gse::ide::agent::attribute_build_errors(data& d, const build_runner::build_
 		});
 
 		if (owner) {
-			append_row(*owner, {
-				.kind = row_kind::failure,
-				.text = match.via.empty()
-					? std::format("broke the build in {}", error.file.filename().generic_display_string())
-					: std::format("your edit to {} likely broke {}", match.via.filename().generic_display_string(), error.file.filename().generic_display_string()),
-				.detail = std::format("line {}: {}", error.line, error.message),
-				.file = error.file,
-				.start_line = std::max(error.line, 1u),
-			});
+			append_row(
+				*owner,
+				{
+					.kind = row_kind::failure,
+					.text = match.via.empty() ? std::format("broke the build in {}", error.file.filename().generic_display_string()) : std::format("your edit to {} likely broke {}", match.via.filename().generic_display_string(), error.file.filename().generic_display_string()),
+					.detail = std::format("line {}: {}", error.line, error.message),
+					.file = error.file,
+					.start_line = std::max(error.line, 1u),
+				}
+			);
 		}
 
 		const std::uint32_t claimant = owner ? owner->id : 0;
@@ -523,9 +628,12 @@ auto gse::ide::agent::attribute_build_errors(data& d, const build_runner::build_
 	for (blame_offer& offer : grouped) {
 		offer.run = finished.run;
 		if (offer.session == 0) {
-			offer.asking = still_asking
-				? static_cast<std::uint32_t>(d.inquiry->forks.size())
-				: start_inquiry(d, finished.kind, finished.run);
+			if (still_asking) {
+				offer.asking = static_cast<std::uint32_t>(d.inquiry->forks.size());
+			}
+			else {
+				offer.asking = start_inquiry(d, finished.kind, finished.run);
+			}
 		}
 		offers.push<blame_offer>(offer);
 	}
@@ -560,11 +668,7 @@ auto gse::ide::agent::inquiry_prompt(const std::span<const blamed_error> errors)
 auto gse::ide::agent::start_inquiry(data& d, const build_runner::stream_kind kind, const std::uint32_t run) -> std::uint32_t {
 	cancel_inquiry(d);
 
-	unclaimed_inquiry inquiry{
-		.build = d.unclaimed_build,
-		.run = run,
-		.kind = kind,
-	};
+	unclaimed_inquiry inquiry{ .build = d.unclaimed_build, .run = run, .kind = kind };
 	const std::string prompt = inquiry_prompt(d.unclaimed);
 	for (const session* candidate : inquiry_candidates(d)) {
 		inquiry_fork fork = launch_inquiry(*candidate, prompt);
@@ -574,7 +678,13 @@ auto gse::ide::agent::start_inquiry(data& d, const build_runner::stream_kind kin
 	}
 
 	const auto asking = static_cast<std::uint32_t>(inquiry.forks.size());
-	log::println(log::level::info, log::category::task, "agent: no chat owns {} build error(s), asking {} chat(s) whether they caused them", d.unclaimed.size(), asking);
+	log::println(
+		log::level::info,
+		log::category::task,
+		"agent: no chat owns {} build error(s), asking {} chat(s) whether they caused them",
+		d.unclaimed.size(),
+		asking
+	);
 	d.inquiry = std::move(inquiry);
 	return asking;
 }
@@ -607,9 +717,12 @@ auto gse::ide::agent::service_inquiry(data& d, const channel_write<blame_offer> 
 			pump_inquiry(fork);
 		}
 	}
-	const bool answered = std::ranges::none_of(d.inquiry->forks, [](const inquiry_fork& fork) {
-		return fork.verdict == inquiry_verdict::pending;
-	});
+	const bool answered = std::ranges::none_of(
+		d.inquiry->forks,
+		[](const inquiry_fork& fork) {
+			return fork.verdict == inquiry_verdict::pending;
+		}
+	);
 	if (!answered) {
 		return;
 	}
@@ -622,7 +735,9 @@ auto gse::ide::agent::service_inquiry(data& d, const channel_write<blame_offer> 
 		return found == d.sessions.end() ? nullptr : &*found;
 	};
 	const auto latest_write = [](const session& s) {
-		return std::ranges::max(s.touched | std::views::values | std::views::transform(&touched_source::mtime));
+		return std::ranges::max(
+			s.touched | std::views::values | std::views::transform(&touched_source::mtime)
+		);
 	};
 
 	session* owner = nullptr;
@@ -655,10 +770,18 @@ auto gse::ide::agent::service_inquiry(data& d, const channel_write<blame_offer> 
 	}
 
 	if (!owner) {
-		log::println(log::level::info, log::category::task, "agent: no asked chat claimed the unowned build error(s) ({} denied)", denied.size());
-		const bool fixing = std::ranges::any_of(d.sessions, [](const session& s) {
-			return s.kind == chat_kind::build_error && origin_cycle(s) && current_phase(s) != task_phase::settled;
-		});
+		log::println(
+			log::level::info,
+			log::category::task,
+			"agent: no asked chat claimed the unowned build error(s) ({} denied)",
+			denied.size()
+		);
+		const bool fixing = std::ranges::any_of(
+			d.sessions,
+			[](const session& s) {
+				return s.kind == chat_kind::build_error && origin_cycle(s) && current_phase(s) != task_phase::settled;
+			}
+		);
 		if (d.auto_fix_unclaimed && !fixing) {
 			fix_unclaimed(d, denied);
 		}
@@ -666,15 +789,19 @@ auto gse::ide::agent::service_inquiry(data& d, const channel_write<blame_offer> 
 	}
 
 	const blamed_error& first = d.unclaimed.front();
-	append_row(*owner, {
-		.kind = row_kind::failure,
-		.text = std::format("asked whether your edits broke {}, a copy of this chat said they did", first.file.empty() ? std::string("the build") : first.file.filename().generic_display_string()),
-		.detail = also.empty()
-			? confession->answer
-			: std::format("{}\nalso claimed by: {}", confession->answer, also | std::views::join_with(std::string_view(", ")) | std::ranges::to<std::string>()),
-		.file = first.file,
-		.start_line = std::max(first.line, 1u),
-	});
+	append_row(
+		*owner,
+		{
+			.kind = row_kind::failure,
+			.text = std::format(
+				"asked whether your edits broke {}, a copy of this chat said they did",
+				first.file.empty() ? std::string("the build") : first.file.filename().generic_display_string()
+			),
+			.detail = also.empty() ? confession->answer : std::format("{}\nalso claimed by: {}", confession->answer, also | std::views::join_with(std::string_view(", ")) | std::ranges::to<std::string>()),
+			.file = first.file,
+			.start_line = std::max(first.line, 1u),
+		}
+	);
 	offers.push<blame_offer>({
 		.session = owner->id,
 		.session_name = owner->name,
@@ -694,6 +821,10 @@ auto gse::ide::agent::build_patience() -> time {
 	return seconds(120.f);
 }
 
+auto gse::ide::agent::quiet_lease_cap() -> time {
+	return seconds(600.f);
+}
+
 auto gse::ide::agent::blocker_for(const data& d, const queued_build& queued) -> std::string {
 	const config::worktree& tree = queued.tree ? *queued.tree : config::primary();
 
@@ -708,9 +839,12 @@ auto gse::ide::agent::blocker_for(const data& d, const queued_build& queued) -> 
 	}
 
 	const auto known_here = [&d](const build_inbox::presence& active) {
-		return std::ranges::any_of(d.sessions, [&active](const session& s) {
-			return s.info.agent_id == active.agent;
-		});
+		return std::ranges::any_of(
+			d.sessions,
+			[&active](const session& s) {
+				return s.info.agent_id == active.agent;
+			}
+		);
 	};
 	for (const build_inbox::presence& active : d.presence) {
 		if (active.agent == queued.agent || active.tree != tree.name || known_here(active)) {
@@ -721,18 +855,42 @@ auto gse::ide::agent::blocker_for(const data& d, const queued_build& queued) -> 
 	return {};
 }
 
+auto gse::ide::agent::sync_blockers(const data& d, const sync_request& request) -> std::vector<std::string> {
+	std::vector<std::string> names;
+	for (const session& s : d.sessions) {
+		if (!is_chat(s) || !is_busy(s) || policy_of(current_phase(s)).read_only) {
+			continue;
+		}
+		const bool edits_selection = std::ranges::any_of(
+			request.files,
+			[&](const sync_file& file) {
+				return s.touched.contains(config::path_id(request.root / file.relative));
+			}
+		);
+		if (edits_selection) {
+			names.push_back(s.name.empty() ? std::string("unnamed") : s.name);
+		}
+	}
+	return names;
+}
+
 auto gse::ide::agent::active_elsewhere(const data& d, const queued_build& queued) -> std::string {
 	const config::worktree& tree = queued.tree ? *queued.tree : config::primary();
 
 	std::vector<std::string_view> names;
 	for (const build_inbox::presence& active : d.presence) {
-		const bool here = std::ranges::any_of(d.sessions, [&active](const session& s) {
-			return s.info.agent_id == active.agent;
-		});
+		const bool here = std::ranges::any_of(
+			d.sessions,
+			[&active](const session& s) {
+				return s.info.agent_id == active.agent;
+			}
+		);
 		if (here || active.tree != tree.name) {
 			continue;
 		}
-		names.push_back(active.name.empty() ? std::string_view("unnamed") : std::string_view(active.name));
+		names.push_back(
+			active.name.empty() ? std::string_view("unnamed") : std::string_view(active.name)
+		);
 	}
 	if (names.empty()) {
 		return {};
@@ -782,7 +940,7 @@ auto gse::ide::agent::retire_presence(data& d) -> void {
 	}
 }
 
-auto gse::ide::agent::hold_for(const data& d, const queued_build& queued, const bool building, const bool game_attached) -> build_hold_state {
+auto gse::ide::agent::hold_for(const data& d, const queued_build& queued, const bool building, const bool game_attached, const std::uint32_t running_games) -> build_hold_state {
 	const auto rebuilding_editor = [](const queued_build& active) {
 		return active.target == build_runner::build_target::editor;
 	};
@@ -792,17 +950,29 @@ auto gse::ide::agent::hold_for(const data& d, const queued_build& queued, const 
 	if (building || d.build_dispatch.state() != build_dispatch_stage::idle) {
 		return { .reason = build_hold::building };
 	}
-	if (game_attached && queued.run && !queued.standalone) {
+	const build_runner::launch_spec* launch = build_runner::launch_of(queued.work);
+	if (game_attached && launch && build_runner::takes_viewport(*launch)) {
 		return { .reason = build_hold::game_running };
 	}
-	if (queued.forced || queued.run_only) {
+	if (!queued.forced) {
+		if (d.foreign_lease) {
+			return { .reason = build_hold::quiet_lease, .blocker = d.foreign_lease->agent };
+		}
+		if (d.lease && d.lease->id != queued.id) {
+			return { .reason = build_hold::quiet_lease, .blocker = d.lease->agent };
+		}
+		if (build_runner::wants_quiet(queued.work) && !d.lease) {
+			return { .reason = build_hold::draining };
+		}
+		if (d.lease && (running_games > 0 || build_runner::analysis_busy())) {
+			return { .reason = build_hold::draining };
+		}
+	}
+	if (queued.forced || !build_runner::compiles(queued.work)) {
 		return {};
 	}
 	if (std::string blocker = blocker_for(d, queued); !blocker.empty()) {
-		return {
-			.reason = build_hold::tree_busy,
-			.blocker = std::move(blocker),
-		};
+		return { .reason = build_hold::tree_busy, .blocker = std::move(blocker) };
 	}
 	return {};
 }
@@ -819,7 +989,10 @@ auto gse::ide::agent::blocker_name(const data& d, const std::string_view blocker
 	}
 	for (const build_inbox::presence& active : d.presence) {
 		if (active.agent == blocker) {
-			return std::format("{} (another editor)", active.name.empty() ? "unnamed" : active.name);
+			return std::format(
+				"{} (another editor)",
+				active.name.empty() ? "unnamed" : active.name
+			);
 		}
 	}
 	return std::string(blocker);
@@ -836,11 +1009,29 @@ auto gse::ide::agent::hold_message(const build_hold_state& hold, const std::stri
 				blocker.empty() ? std::string_view("unnamed") : blocker
 			);
 		case build_hold::editor_restart:
-			return std::format("{} - your request is preserved across the restart and resumes automatically", style.label);
+			return std::format(
+				"{} - your request is preserved across the restart and resumes automatically",
+				style.label
+			);
 		case build_hold::building:
 			return std::format("{} - you are queued behind it", style.label);
 		case build_hold::game_running:
-			return std::format("{} - an attached run would take its viewport mid-scenario, so yours starts when it exits. Call gse_hibernate and you will be woken with the result, or pass standalone to run beside it.", style.label);
+			return std::format(
+				"{} - an attached run would take its viewport mid-scenario, so yours starts when it exits. Call gse_hibernate and you will be woken with the result, or pass standalone to run beside it.",
+				style.label
+			);
+		case build_hold::draining:
+			return std::format(
+				"{} - you hold the quiet-machine lease, and your benchmark starts once the games already running exit and the editor's own indexing has stopped; nothing new starts meanwhile. Call gse_hibernate and you will be woken with the result.",
+				style.label
+			);
+		case build_hold::quiet_lease:
+			return std::format(
+				"{} (chat '{}') - builds and runs are held so its measurement is not skewed, for at most {::s}. Call gse_hibernate and you will be woken with the result; the owner can release yours early with 'Build now'.",
+				style.label,
+				blocker.empty() ? std::string_view("unnamed") : blocker,
+				quiet_lease_cap()
+			);
 		case build_hold::none:
 			break;
 	}
@@ -853,6 +1044,12 @@ auto gse::ide::agent::hold_label(const data& d, const queued_build& queued) -> s
 	}
 
 	const hold_style style = annotation_from_enum<hold_style>(queued.reported, {});
+	if (queued.reported == build_hold::quiet_lease) {
+		return std::format(
+			"held until '{}' finishes its benchmark",
+			blocker_name(d, queued.blocker)
+		);
+	}
 	if (queued.reported != build_hold::tree_busy) {
 		return style.label;
 	}
@@ -861,30 +1058,52 @@ auto gse::ide::agent::hold_label(const data& d, const queued_build& queued) -> s
 }
 
 auto gse::ide::agent::queue_label(const queued_build& queued) -> std::string {
-	std::string out = queued.target == build_runner::build_target::editor ? "editor" : "game";
+	std::string out(build_runner::target_name(queued.target));
 	if (queued.tree) {
 		out += " \xC2\xB7 " + queued.tree->name;
 	}
-	if (queued.run) {
-		out += " \xC2\xB7 run";
+	if (const build_runner::launch_spec* launch = build_runner::launch_of(queued.work)) {
+		out += std::holds_alternative<build_runner::test_run>(launch->run) ? " \xC2\xB7 tests" : " \xC2\xB7 run";
+	}
+	else if (!build_runner::compiles(queued.work)) {
+		out += " \xC2\xB7 snapshot";
 	}
 	return out;
 }
 
-auto gse::ide::agent::accept_requests(data& d) -> void {
+auto gse::ide::agent::scan_inbox(const std::vector<std::filesystem::path>& watched, const id project) -> inbox_scan {
+	inbox_scan out{
+		.requests = build_inbox::peek_requests(),
+		.hibernations = build_inbox::peek_hibernations(),
+		.phase_reports = build_inbox::peek_phase_reports(),
+		.awaits = build_inbox::peek_awaits(),
+		.asks = build_inbox::peek_ask_requests(),
+		.gaps = build_inbox::peek_gap_reports(),
+		.steps = build_inbox::peek_step_requests(),
+		.draws = build_inbox::peek_draw_requests(),
+		.presence = build_inbox::take_presence(),
+		.foreign_lease = build_inbox::take_foreign_lease(),
+		.built = build_runner::build_times(),
+	};
+	std::erase_if(
+		out.requests,
+		[project](const build_inbox::request& r) {
+			return !r.project.empty() && config::path_id(r.project) != project;
+		}
+	);
+	for (const std::filesystem::path& file : watched) {
+		out.stamps.emplace_back(file, stamp_of(file));
+	}
+	return out;
+}
+
+auto gse::ide::agent::accept_requests(data& d, std::vector<build_inbox::request>& requests) -> void {
 	const time now = system_clock::now<time>();
 
-	for (build_inbox::request& incoming : build_inbox::peek_requests()) {
+	for (build_inbox::request& incoming : requests) {
 		const config::worktree* origin = incoming.cwd.empty() ? &config::primary() : config::owning_worktree(incoming.cwd);
 		if (!origin) {
 			continue;
-		}
-		if (!incoming.project.empty()) {
-			std::error_code ec;
-			const bool same_project = std::filesystem::equivalent(incoming.project, config::project_root(), ec);
-			if (ec || !same_project) {
-				continue;
-			}
 		}
 		build_inbox::consume_request(incoming.id);
 
@@ -895,33 +1114,46 @@ auto gse::ide::agent::accept_requests(data& d) -> void {
 			.config = std::move(incoming.config),
 			.cwd = std::move(incoming.cwd),
 			.project = std::move(incoming.project),
-			.settings = std::move(incoming.settings),
-			.scenario = std::move(incoming.scenario),
-			.exit_after = incoming.exit_after,
 			.requested = now,
 		};
 
-		if (incoming.target == "editor") {
-			queued.target = build_runner::build_target::editor;
-		}
-		else if (incoming.target != "game") {
+		if (!incoming.work) {
 			build_inbox::publish({
 				.id = queued.id,
 				.outcome = build_inbox::status::rejected,
-				.lines = { std::format("unknown build target '{}'; expected 'game' or 'editor'", incoming.target) },
+				.lines = { incoming.work.error() },
 			});
 			continue;
 		}
-		queued.run_only = incoming.run_only;
-		queued.run = incoming.run || incoming.run_only;
-		queued.standalone = incoming.standalone;
-		queued.tree = queued.target == build_runner::build_target::editor ? nullptr : origin;
+		queued.work = std::move(*incoming.work);
 
-		if (queued.run_only && queued.target == build_runner::build_target::editor) {
+		const std::optional<build_runner::build_target> named_target = build_runner::target_named(
+			incoming.target
+		);
+		if (!named_target) {
 			build_inbox::publish({
 				.id = queued.id,
 				.outcome = build_inbox::status::rejected,
-				.lines = { "the editor cannot be launched as a run target - it is the process answering you" },
+				.lines = { std::format("unknown build target '{}'; expected game, editor, installer, setup, launcher or packer", incoming.target) },
+			});
+			continue;
+		}
+		queued.target = *named_target;
+		queued.tree = queued.target == build_runner::build_target::game ? origin : nullptr;
+
+		if (queued.target == build_runner::build_target::editor && !build_runner::compiles(queued.work)) {
+			build_inbox::publish({
+				.id = queued.id,
+				.outcome = build_inbox::status::rejected,
+				.lines = { "the editor cannot be launched as a run target or snapshotted - it is the process answering you" },
+			});
+			continue;
+		}
+		if (build_runner::is_tool(queued.target) && !std::holds_alternative<build_runner::build_only>(queued.work)) {
+			build_inbox::publish({
+				.id = queued.id,
+				.outcome = build_inbox::status::rejected,
+				.lines = { std::format("{} can only be built, not run or snapshotted", build_runner::cmake_target(queued.target)) },
 			});
 			continue;
 		}
@@ -941,27 +1173,49 @@ auto gse::ide::agent::accept_requests(data& d) -> void {
 		}
 
 		const auto same_slot = [&queued](const queued_build& existing) {
-			return !existing.agent.empty() && existing.agent == queued.agent
-				&& existing.target == queued.target
-				&& existing.run == queued.run
-				&& existing.run_only == queued.run_only
-				&& existing.standalone == queued.standalone
-				&& existing.settings == queued.settings
-				&& existing.scenario == queued.scenario
-				&& existing.exit_after == queued.exit_after
-				&& existing.tree == queued.tree
-				&& existing.profile == queued.profile
-				&& existing.config == queued.config;
+			return !existing.agent.empty() && existing.agent == queued.agent && existing.target == queued.target && existing.work == queued.work && existing.tree == queued.tree && existing.profile == queued.profile && existing.config == queued.config;
 		};
 		if (const auto held = std::ranges::find_if(d.inbox_queue, same_slot); held != d.inbox_queue.end()) {
-			log::println(log::level::info, log::category::task, "build inbox: agent '{}' re-attached to its queued {} build ({} -> {})", queued.agent, incoming.target, held->id, queued.id);
+			log::println(
+				log::level::info,
+				log::category::task,
+				"build inbox: agent '{}' re-attached to its queued {} build ({} -> {})",
+				queued.agent,
+				incoming.target,
+				held->id,
+				queued.id
+			);
+			if (d.lease && d.lease->id == held->id) {
+				d.lease->id = queued.id;
+			}
 			held->id = std::move(queued.id);
 			held->reported = build_hold::none;
 			held->blocker.clear();
 			continue;
 		}
 
-		log::println(log::level::info, log::category::task, "build inbox: agent '{}' queued a {} build ({})", queued.agent, incoming.target, queued.id);
+		if (build_runner::wants_quiet(queued.work)) {
+			const auto own_exclusive = [&queued](const queued_build& existing) {
+				return build_runner::wants_quiet(existing.work) && existing.agent == queued.agent;
+			};
+			if (std::ranges::count_if(d.inbox_queue, own_exclusive) >= max_exclusive_per_chat) {
+				build_inbox::publish({
+					.id = queued.id,
+					.outcome = build_inbox::status::rejected,
+					.lines = { std::format("you already have {} exclusive runs queued; wait for them to finish before asking for the quiet machine again", max_exclusive_per_chat) },
+				});
+				continue;
+			}
+		}
+
+		log::println(
+			log::level::info,
+			log::category::task,
+			"build inbox: agent '{}' queued a {} build ({})",
+			queued.agent,
+			incoming.target,
+			queued.id
+		);
 		d.inbox_queue.push_back(std::move(queued));
 	}
 }
@@ -989,16 +1243,19 @@ auto gse::ide::agent::claimed_session(data& d, const std::string_view agent, con
 		return nullptr;
 	}
 
-	const auto found = std::ranges::find_if(d.sessions, [agent](const session& s) {
-		return s.info.agent_id == agent;
-	});
+	const auto found = std::ranges::find_if(
+		d.sessions,
+		[agent](const session& s) {
+			return s.info.agent_id == agent;
+		}
+	);
 	return found != d.sessions.end() ? &*found : nullptr;
 }
 
-auto gse::ide::agent::accept_hibernations(data& d) -> bool {
+auto gse::ide::agent::accept_hibernations(data& d, std::vector<build_inbox::hibernate_request>& hibernations) -> bool {
 	bool recorded = false;
 
-	for (build_inbox::hibernate_request& incoming : build_inbox::peek_hibernations()) {
+	for (build_inbox::hibernate_request& incoming : hibernations) {
 		session* found = claimed_session(d, incoming.agent, incoming.cwd);
 		if (!found) {
 			continue;
@@ -1010,11 +1267,17 @@ auto gse::ide::agent::accept_hibernations(data& d) -> bool {
 
 		const std::string awaited = found->unbuilt.empty() ? "the next build" : unbuilt_label(*found);
 
-		log::println(log::level::info, log::category::task, "agent: chat '{}' is hibernating until {} lands", found->name, awaited);
-		append_row(*found, {
-			.kind = row_kind::note,
-			.text = std::format("hibernating until built: {}", awaited),
-		});
+		log::println(
+			log::level::info,
+			log::category::task,
+			"agent: chat '{}' is hibernating until {} lands",
+			found->name,
+			awaited
+		);
+		append_row(
+			*found,
+			{ .kind = row_kind::note, .text = std::format("hibernating until built: {}", awaited) }
+		);
 
 		build_inbox::result accepted{
 			.id = incoming.id,
@@ -1031,9 +1294,12 @@ auto gse::ide::agent::accept_hibernations(data& d) -> bool {
 }
 
 auto gse::ide::agent::hibernating_count(const data& d) -> std::size_t {
-	return static_cast<std::size_t>(std::ranges::count_if(d.sessions, [](const session& s) {
-		return asleep(s) != nullptr;
-	}));
+	return static_cast<std::size_t>(std::ranges::count_if(
+		d.sessions,
+		[](const session& s) {
+			return asleep(s) != nullptr;
+		}
+	));
 }
 
 auto gse::ide::agent::nudge_unclosed_phases(data& d) -> void {
@@ -1056,11 +1322,22 @@ auto gse::ide::agent::nudge_unclosed_phases(data& d) -> void {
 		}
 
 		++s.nudges;
-		log::println(log::level::info, log::category::task, "agent: chat '{}' ended a turn in {} without reporting the phase - nudging it once", s.name, enum_to_string(phase));
-		send_to_session(s, std::format(
-			"Your turn ended in the {} phase without calling gse_phase_done, so the task is sitting still - the editor only moves this chat on when you report. If the work this phase owns is finished, call gse_phase_done now with your summary. If it is not finished, carry on with it and do not call it yet. This is the only time you are asked.",
-			std::string_view(policy_of(phase).label)
-		), {}, true);
+		log::println(
+			log::level::info,
+			log::category::task,
+			"agent: chat '{}' ended a turn in {} without reporting the phase - nudging it once",
+			s.name,
+			enum_to_string(phase)
+		);
+		send_to_session(
+			s,
+			std::format(
+				"Your turn ended in the {} phase without calling gse_phase_done, so the task is sitting still - the editor only moves this chat on when you report. If the work this phase owns is finished, call gse_phase_done now with your summary. If it is not finished, carry on with it and do not call it yet. This is the only time you are asked.",
+				std::string_view(policy_of(phase).label)
+			),
+			{},
+			true
+		);
 	}
 }
 
@@ -1079,10 +1356,13 @@ auto gse::ide::agent::wake_session(session& s, const std::string_view lead) -> v
 
 auto gse::ide::agent::resume_with(session& s, std::string message, std::optional<transcript_row> shown) -> void {
 	if (!s.link && !launch_session(s)) {
-		append_row(s, {
-			.kind = row_kind::failure,
-			.text = "'claude' could not be relaunched to continue this chat",
-		});
+		append_row(
+			s,
+			{
+				.kind = row_kind::failure,
+				.text = "'claude' could not be relaunched to continue this chat",
+			}
+		);
 		return;
 	}
 
@@ -1106,14 +1386,22 @@ auto gse::ide::agent::wake_observers(data& d, const build_runner::build_finished
 	if (!finished.succeeded) {
 		const auto broke_it = std::ranges::find_if(d.sessions, broke_this_build);
 		orphaned = broke_it == d.sessions.end() && d.inbox_queue.empty();
-		red_owner = broke_it != d.sessions.end()
-			? std::format("errors owned by chat '{}'", broke_it->name)
-			: "errors nobody here wrote";
+		if (broke_it != d.sessions.end()) {
+			red_owner = std::format("errors owned by chat '{}'", broke_it->name);
+		}
+		else {
+			red_owner = "errors nobody here wrote";
+		}
 	}
 
 	std::string orphan_errors;
 	for (const build_runner::build_error& e : finished.errors | std::views::take(10)) {
-		orphan_errors += std::format("\n  {}:{}: {}", e.file.generic_string(), e.line, e.message);
+		orphan_errors += std::format(
+			"\n  {}:{}: {}",
+			e.file.generic_display_string(),
+			e.line,
+			e.message
+		);
 	}
 	if (orphan_errors.empty()) {
 		orphan_errors = "\n  (no compiler diagnostic was parsed - the tail of the build output follows)";
@@ -1129,13 +1417,24 @@ auto gse::ide::agent::wake_observers(data& d, const build_runner::build_finished
 		}
 
 		if (orphaned && !broke_this_build(s)) {
-			log::println(log::level::warning, log::category::task, "agent: waking chat '{}' - the build failed on errors no chat owns and nothing else is queued", s.name);
-			append_row(s, {
-				.kind = row_kind::failure,
-				.text = "the build failed on errors no chat owns - nothing else is queued to clear it",
-				.detail = orphan_errors.substr(1),
-			});
-			wake_session(s, "The build you were waiting on failed, and none of its errors are on lines any chat wrote. Every waiting chat was asleep on it, so nothing would ever have rebuilt - you are being woken instead. These are not yours: do not fix them. Report the state of the tree to the owner and stop." + orphan_errors);
+			log::println(
+				log::level::warning,
+				log::category::task,
+				"agent: waking chat '{}' - the build failed on errors no chat owns and nothing else is queued",
+				s.name
+			);
+			append_row(
+				s,
+				{
+					.kind = row_kind::failure,
+					.text = "the build failed on errors no chat owns - nothing else is queued to clear it",
+					.detail = orphan_errors.substr(1),
+				}
+			);
+			wake_session(
+				s,
+				"The build you were waiting on failed, and none of its errors are on lines any chat wrote. Every waiting chat was asleep on it, so nothing would ever have rebuilt - you are being woken instead. These are not yours: do not fix them. Report the state of the tree to the owner and stop." + orphan_errors
+			);
 			continue;
 		}
 
@@ -1143,12 +1442,24 @@ auto gse::ide::agent::wake_observers(data& d, const build_runner::build_finished
 			const std::string reason = "blocked on a red tree - " + red_owner;
 			if (sleep->blocker != reason) {
 				sleep->blocker = reason;
-				log::println(log::level::info, log::category::task, "agent: chat '{}' stays asleep - the failed build had no errors of its own ({})", s.name, red_owner);
-				append_row(s, {
-					.kind = row_kind::note,
-					.text = std::format("staying asleep - the build failed on {}", red_owner),
-					.detail = std::format("still hibernating until {} lands", s.unbuilt.empty() ? "the next build" : unbuilt_label(s)),
-				});
+				log::println(
+					log::level::info,
+					log::category::task,
+					"agent: chat '{}' stays asleep - the failed build had no errors of its own ({})",
+					s.name,
+					red_owner
+				);
+				append_row(
+					s,
+					{
+						.kind = row_kind::note,
+						.text = std::format("staying asleep - the build failed on {}", red_owner),
+						.detail = std::format(
+							"still hibernating until {} lands",
+							s.unbuilt.empty() ? "the next build" : unbuilt_label(s)
+						),
+					}
+				);
 			}
 			continue;
 		}
@@ -1160,50 +1471,117 @@ auto gse::ide::agent::wake_observers(data& d, const build_runner::build_finished
 			const std::string reason = "that build started before these edits";
 			if (sleep->blocker != reason) {
 				sleep->blocker = reason;
-				log::println(log::level::info, log::category::task, "agent: chat '{}' stays asleep - that build started before its latest edits to {}", s.name, pending);
-				append_row(s, {
-					.kind = row_kind::note,
-					.text = "staying asleep - that build started before your latest edits",
-					.detail = std::format("still hibernating until {} lands", pending),
-				});
+				log::println(
+					log::level::info,
+					log::category::task,
+					"agent: chat '{}' stays asleep - that build started before its latest edits to {}",
+					s.name,
+					pending
+				);
+				append_row(
+					s,
+					{
+						.kind = row_kind::note,
+						.text = "staying asleep - that build started before your latest edits",
+						.detail = std::format("still hibernating until {} lands", pending),
+					}
+				);
 			}
 			continue;
 		}
 
-		std::string lead = finished.succeeded
-			? "The build you were waiting on succeeded and your edits are in the current binaries."
-			: "The build you were waiting on failed. These errors land on lines you wrote:\n" + blame_prompt({}, s.blame);
+		std::string lead = finished.succeeded ? "The build you were waiting on succeeded and your edits are in the current binaries." : "The build you were waiting on failed. These errors were attributed to your edits:\n" + blame_prompt({}, s.blame);
 		if (finished.succeeded && !edits_built(d, s)) {
-			std::erase_if(s.unbuilt, [&d](const auto& entry) {
-				return entry.second <= built_through(d, entry.first);
-			});
-			lead = std::format(
-				"The build you were waiting on succeeded, but it only covered part of your edits - {} is still unbuilt. "
-				"Edits under Editor/ are only built by gse_build target: editor, which relaunches the editor; if you need them in the binary, request that build.",
-				unbuilt_label(s)
-			);
+			lead = prune_built_lead(d, s);
 		}
 		if (!finished.succeeded) {
 			s.blame.clear();
 			s.blame_build = {};
 		}
 
-		log::println(log::level::info, log::category::task, "agent: waking chat '{}' - its edits are in the build", s.name);
+		log::println(
+			log::level::info,
+			log::category::task,
+			"agent: waking chat '{}' - its edits are in the build",
+			s.name
+		);
 		wake_session(s, lead);
 	}
 }
 
+auto gse::ide::agent::build_queued_for(const data& d, const session& s) -> bool {
+	const auto owned = [&s](const queued_build& queued) {
+		return queued.agent == s.info.agent_id;
+	};
+	return std::ranges::any_of(d.inbox_queue, owned) || std::ranges::any_of(d.inbox_active, owned);
+}
+
+auto gse::ide::agent::prune_built_lead(const data& d, session& s) -> std::string {
+	std::erase_if(
+		s.unbuilt,
+		[&d](const auto& entry) {
+			return entry.second <= built_through(d, entry.first);
+		}
+	);
+	return std::format(
+		"The build you were waiting on succeeded, but it only covered part of your edits - {} is still unbuilt. {}",
+		unbuilt_label(s),
+		build_queued_for(d, s) ? "A build you requested is still queued, so you will be told when it lands." : "No build of yours is queued for it: request it with gse_build (target: editor for edits under Editor/, which relaunches the editor; the default game target otherwise) if you need it in the binary."
+	);
+}
+
 auto gse::ide::agent::wake_covered(data& d) -> void {
 	for (session& s : d.sessions) {
-		if (!asleep(s) || s.unbuilt.empty() || !edits_built(d, s)) {
+		hibernation* sleep = asleep(s);
+		if (!sleep || s.unbuilt.empty()) {
+			continue;
+		}
+		if (edits_built(d, s)) {
+			log::println(
+				log::level::info,
+				log::category::task,
+				"agent: waking chat '{}' - a build with no error list covered its edits",
+				s.name
+			);
+			wake_session(
+				s,
+				std::format(
+					"A build covering {} succeeded, so your edits are in the current binaries. It reached this editor without an error list - another editor instance, or the editor rebuild that restarted this one.",
+					unbuilt_label(s)
+				)
+			);
+			continue;
+		}
+		const bool covered_any = std::ranges::any_of(
+			s.unbuilt,
+			[&d](const auto& entry) {
+				return entry.second <= built_through(d, entry.first);
+			}
+		);
+		if (!covered_any) {
+			continue;
+		}
+		if (build_queued_for(d, s)) {
+			const std::string reason = "part of these edits is built and a requested build is still queued";
+			if (sleep->blocker != reason) {
+				sleep->blocker = reason;
+				log::println(
+					log::level::info,
+					log::category::task,
+					"agent: chat '{}' stays asleep - part of its edits is built and its own build is still queued",
+					s.name
+				);
+			}
 			continue;
 		}
 
-		log::println(log::level::info, log::category::task, "agent: waking chat '{}' - a build outside this editor covered its edits", s.name);
-		wake_session(s, std::format(
-			"A build covering {} succeeded, so your edits are in the current binaries. It landed outside this editor's own build - another editor instance, or the editor rebuild that restarted this one - so there is no error list attached to it.",
-			unbuilt_label(s)
-		));
+		log::println(
+			log::level::info,
+			log::category::task,
+			"agent: waking chat '{}' - a build with no error list covered part of its edits",
+			s.name
+		);
+		wake_session(s, prune_built_lead(d, s));
 	}
 }
 
@@ -1217,11 +1595,22 @@ auto gse::ide::agent::resume_interrupted(data& d) -> void {
 			return r.agent == s.info.agent_id;
 		})) {
 			if (s.resume_attempts >= resume_limit) {
-				log::println(log::level::warning, log::category::task, "agent: chat '{}' has been woken after a restart {} times in a row - leaving it asleep", s.name, s.resume_attempts);
+				log::println(
+					log::level::warning,
+					log::category::task,
+					"agent: chat '{}' has been woken after a restart {} times in a row - leaving it asleep",
+					s.name,
+					s.resume_attempts
+				);
 				continue;
 			}
 			++s.resume_attempts;
-			log::println(log::level::info, log::category::task, "agent: waking chat '{}' - the build it was hibernating on did not survive the editor restart", s.name);
+			log::println(
+				log::level::info,
+				log::category::task,
+				"agent: waking chat '{}' - the build it was hibernating on did not survive the editor restart",
+				s.name
+			);
 			wake_session(
 				s,
 				"The editor closed or crashed while you were hibernating, and the build you were waiting on was dropped with it - it never ran. "
@@ -1235,18 +1624,36 @@ auto gse::ide::agent::resume_interrupted(data& d) -> void {
 		}
 
 		if (s.resume_attempts >= resume_limit) {
-			log::println(log::level::warning, log::category::task, "agent: chat '{}' has been cut off mid-turn {} times in a row - leaving it stopped", s.name, s.resume_attempts);
+			log::println(
+				log::level::warning,
+				log::category::task,
+				"agent: chat '{}' has been cut off mid-turn {} times in a row - leaving it stopped",
+				s.name,
+				s.resume_attempts
+			);
 			s.turn = std::monostate{};
-			append_row(s, {
-				.kind = row_kind::failure,
-				.text = std::format("cut off mid-turn {} times in a row - not continuing it again on its own", s.resume_attempts),
-				.detail = "send a message to pick the turn back up",
-			});
+			append_row(
+				s,
+				{
+					.kind = row_kind::failure,
+					.text = std::format(
+						"cut off mid-turn {} times in a row - not continuing it again on its own",
+						s.resume_attempts
+					),
+					.detail = "send a message to pick the turn back up",
+				}
+			);
 			continue;
 		}
 
 		++s.resume_attempts;
-		log::println(log::level::info, log::category::task, "agent: chat '{}' was cut off mid-turn - continuing it (attempt {})", s.name, s.resume_attempts);
+		log::println(
+			log::level::info,
+			log::category::task,
+			"agent: chat '{}' was cut off mid-turn - continuing it (attempt {})",
+			s.name,
+			s.resume_attempts
+		);
 		wake_session(
 			s,
 			"The editor died while you were mid-turn, so 'claude' was killed with it and this chat has been relaunched against the same conversation. "
@@ -1259,18 +1666,13 @@ auto gse::ide::agent::request_of(const queued_build& queued) -> build_inbox::req
 	return {
 		.id = queued.id,
 		.agent = queued.agent,
-		.target = queued.target == build_runner::build_target::editor ? "editor" : "game",
+		.target = std::string(build_runner::target_name(queued.target)),
 		.tree = queued.tree ? queued.tree->name : std::string{},
 		.profile = queued.profile,
 		.config = queued.config,
 		.cwd = queued.cwd,
 		.project = queued.project,
-		.settings = queued.settings,
-		.scenario = queued.scenario,
-		.exit_after = queued.exit_after,
-		.run = queued.run,
-		.run_only = queued.run_only,
-		.standalone = queued.standalone,
+		.work = queued.work,
 	};
 }
 
@@ -1280,7 +1682,12 @@ auto gse::ide::agent::cancel_queued(data& d, const std::string_view id) -> void 
 		return;
 	}
 
-	log::println(log::level::info, log::category::task, "build inbox: cancelled queued build {}", found->id);
+	log::println(
+		log::level::info,
+		log::category::task,
+		"build inbox: cancelled queued build {}",
+		found->id
+	);
 	build_inbox::publish({
 		.id = found->id,
 		.outcome = build_inbox::status::aborted,
@@ -1295,12 +1702,18 @@ auto gse::ide::agent::force_queued(data& d, const std::string_view id) -> void {
 		return;
 	}
 
-	log::println(log::level::info, log::category::task, "build inbox: {} was released to build now", found->id);
+	log::println(
+		log::level::info,
+		log::category::task,
+		"build inbox: {} was released to build now",
+		found->id
+	);
 	found->forced = true;
 }
 
 auto gse::ide::agent::retire_dispatch(data& d) -> void {
 	d.inbox_active.clear();
+	d.formatted.clear();
 	d.build_dispatch.enter(build_dispatch_stage::idle);
 }
 
@@ -1313,9 +1726,7 @@ auto gse::ide::agent::hand_off_builds(data& d, const bool relaunching) -> void {
 		build_inbox::publish({
 			.id = waiter.id,
 			.outcome = relaunching ? build_inbox::status::ok : build_inbox::status::aborted,
-			.lines = { relaunching
-				? "the editor is relaunching into the new image"
-				: "the editor shut down before the build finished" },
+			.lines = { relaunching ? "the editor is relaunching into the new image" : "the editor shut down before the build finished" },
 		});
 	}
 
@@ -1332,25 +1743,183 @@ auto gse::ide::agent::hand_off_builds(data& d, const bool relaunching) -> void {
 	}
 
 	if (relaunching) {
-		log::println(log::level::info, log::category::task, "build inbox: handing {} queued request(s) to the relaunched editor", d.inbox_queue.size());
+		log::println(
+			log::level::info,
+			log::category::task,
+			"build inbox: handing {} queued request(s) to the relaunched editor",
+			d.inbox_queue.size()
+		);
 	}
 
 	if (d.build_dispatch.state() != build_dispatch_stage::idle) {
 		retire_dispatch(d);
 	}
 	d.inbox_queue.clear();
+	if (d.lease_claim) {
+		build_inbox::flush();
+		if (d.lease_claim->held) {
+			build_inbox::clear_lease(d.claimed_lease->id);
+		}
+		d.lease_claim.reset();
+		d.claimed_lease.reset();
+	}
+	if (d.lease) {
+		release_lease(d, "the editor is shutting down");
+	}
 }
 
-auto gse::ide::agent::poll_build_inbox(data& d, const channel_write<build_runner::build_request> builds, const bool building, const bool game_attached) -> bool {
+auto gse::ide::agent::release_lease(data& d, const std::string_view why) -> void {
+	log::println(
+		log::level::info,
+		log::category::task,
+		"quiet lease: released {} held by agent '{}' - {}",
+		d.lease->id,
+		d.lease->agent,
+		why
+	);
+	build_inbox::clear_lease(d.lease->id);
+	d.lease.reset();
+	d.lease_heartbeat.reset();
+}
+
+auto gse::ide::agent::service_lease(data& d, const channel_write<build_runner::kill_games_request> kills, const std::uint32_t running_games) -> void {
 	const time now = system_clock::now<time>();
+
+	if (d.lease && d.foreign_lease) {
+		log::println(
+			log::level::warning,
+			log::category::task,
+			"quiet lease: {} found another editor's lease ({}) in the shared file, so this editor stands down",
+			d.lease->id,
+			d.foreign_lease->id
+		);
+		d.lease.reset();
+	}
+
+	if (d.lease) {
+		const auto is_lease = [&d](const queued_build& queued) {
+			return queued.id == d.lease->id;
+		};
+		if (d.lease->launched && now >= d.lease->expires) {
+			log::println(
+				log::level::warning,
+				log::category::task,
+				"quiet lease: {} ran past the {::s} cap, so its game is killed and the lease returned",
+				d.lease->id,
+				quiet_lease_cap()
+			);
+			kills.push<build_runner::kill_games_request>({ .pids = d.lease->pids });
+			release_lease(d, "lease_expired");
+		}
+		else if (d.lease->launched && now >= d.lease->settled && running_games == 0 && std::ranges::none_of(d.inbox_active, is_lease)) {
+			release_lease(d, "its benchmark exited");
+		}
+		else if (!d.lease->launched && std::ranges::none_of(d.inbox_queue, is_lease) && std::ranges::none_of(d.inbox_active, is_lease)) {
+			release_lease(d, "its request left the queue without launching");
+		}
+		else if (!d.lease->launched && std::ranges::any_of(d.inbox_queue, [&is_lease](const queued_build& queued) { return is_lease(queued) && queued.reported == build_hold::tree_busy; })) {
+			release_lease(
+				d,
+				"its request is waiting on another chat's edits, which need their own build to settle"
+			);
+		}
+		else if (!d.lease->launched && now >= d.lease->expires) {
+			release_lease(d, "it never launched within the cap");
+		}
+	}
+
+	if (d.lease_claim && d.lease_claim->done.load(std::memory_order_acquire)) {
+		if (d.lease_claim->held) {
+			d.lease = std::move(d.claimed_lease);
+			d.lease->expires = now + quiet_lease_cap();
+			d.next_lease_write = now + seconds(5.f);
+			log::println(
+				log::level::info,
+				log::category::task,
+				"quiet lease: granted to {} from agent '{}'; holding new work until it has run",
+				d.lease->id,
+				d.lease->agent
+			);
+		}
+		else {
+			log::println(
+				log::level::warning,
+				log::category::task,
+				"quiet lease: could not create {} for {} - another editor holds it or the file cannot be written",
+				build_inbox::lease_path(),
+				d.claimed_lease->id
+			);
+		}
+		d.lease_claim.reset();
+		d.claimed_lease.reset();
+	}
+
+	if (!d.lease && !d.lease_claim && !d.foreign_lease) {
+		const auto first = std::ranges::find_if(
+			d.inbox_queue,
+			[&d](const queued_build& queued) {
+				return build_runner::wants_quiet(queued.work) && (queued.forced || !build_runner::compiles(queued.work) || blocker_for(d, queued).empty());
+			}
+		);
+		if (first != d.inbox_queue.end()) {
+			d.claimed_lease = quiet_lease{ .id = first->id, .agent = first->agent };
+			d.lease_claim = build_inbox::claim_lease({ .id = first->id, .agent = first->agent });
+		}
+	}
+
+	if (d.lease_heartbeat && d.lease_heartbeat->done.load(std::memory_order_acquire)) {
+		if (!d.lease_heartbeat->held && d.lease) {
+			log::println(
+				log::level::warning,
+				log::category::task,
+				"quiet lease: the shared lease file for {} is gone, so this editor no longer holds the lease and stands down",
+				d.lease->id
+			);
+			d.lease.reset();
+		}
+		d.lease_heartbeat.reset();
+	}
+
+	if (d.lease && !d.lease_heartbeat && now >= d.next_lease_write) {
+		d.next_lease_write = now + seconds(5.f);
+		d.lease_heartbeat = build_inbox::publish_lease({
+			.id = d.lease->id,
+			.agent = d.lease->agent,
+		});
+	}
+
+	build_runner::hold_analysis(build_runner::analysis_hold::quiet_lease, d.lease.has_value());
+}
+
+auto gse::ide::agent::poll_build_inbox(data& d, const channel_write<build_runner::build_request, build_runner::kill_games_request, build_inbox::format_batch_request> builds, const bool building, const bool game_attached, const std::uint32_t running_games) -> bool {
+	const time now = system_clock::now<time>();
+
+	if (d.build_dispatch.state() == build_dispatch_stage::formatting && now >= d.inbox_dispatch_deadline) {
+		log::println(
+			log::level::warning,
+			log::category::task,
+			"build_dispatch: formatting before {} did not answer in time, so it builds unformatted",
+			d.inbox_active.front().id
+		);
+		send_active_build(d, builds);
+	}
 
 	if (d.build_dispatch.state() == build_dispatch_stage::dispatched) {
 		if (building) {
 			d.build_dispatch.enter(build_dispatch_stage::building);
 		}
 		else if (now >= d.inbox_dispatch_deadline) {
-			log::println(log::level::info, log::category::task, "build_dispatch: the editor took a different build, so {} request(s) go back in the queue", d.inbox_active.size());
-			d.inbox_queue.insert(d.inbox_queue.begin(), std::make_move_iterator(d.inbox_active.begin()), std::make_move_iterator(d.inbox_active.end()));
+			log::println(
+				log::level::info,
+				log::category::task,
+				"build_dispatch: the editor took a different build, so {} request(s) go back in the queue",
+				d.inbox_active.size()
+			);
+			d.inbox_queue.insert(
+				d.inbox_queue.begin(),
+				std::make_move_iterator(d.inbox_active.begin()),
+				std::make_move_iterator(d.inbox_active.end())
+			);
 			retire_dispatch(d);
 		}
 	}
@@ -1360,26 +1929,52 @@ auto gse::ide::agent::poll_build_inbox(data& d, const channel_write<build_runner
 	}
 	d.next_inbox_poll = now + seconds(0.25f);
 
-	const bool hibernated = accept_hibernations(d);
-	const bool phases_recorded = accept_phase_reports(d);
-	const bool awaits_recorded = accept_awaits(d);
-	const bool woken = service_awaits(d);
-	const bool gaps_recorded = accept_gap_reports(d);
-	const bool asked = accept_questions(d);
+	std::optional<inbox_scan> landed = d.inbox_job.take();
+	inbox_scan scan;
+	if (landed) {
+		scan = std::move(*landed);
+		d.foreign_lease = std::move(scan.foreign_lease);
+		d.presence = std::move(scan.presence);
+		merge_build_times(d, scan.built);
+	}
+
+	const bool hibernated = accept_hibernations(d, scan.hibernations);
+	const bool phases_recorded = accept_phase_reports(d, scan.phase_reports);
+	const bool awaits_recorded = accept_awaits(d, scan.awaits);
+	const bool woken = service_awaits(d, scan.stamps);
+	const bool gaps_recorded = accept_gap_reports(d, scan.gaps);
+	const bool asked = accept_questions(d, scan.asks);
 	const bool answered = service_questions(d);
-	const bool drew = accept_draws(d);
-	const bool stepped = accept_step_reports(d);
+	const bool drew = accept_draws(d, scan.draws);
+	const bool stepped = accept_step_reports(d, scan.steps);
 	nudge_unclosed_phases(d);
 	const bool recorded = hibernated || phases_recorded || awaits_recorded || woken || gaps_recorded || asked || answered || drew || stepped;
-	d.presence = build_inbox::take_presence();
 
-	accept_requests(d);
+	accept_requests(d, scan.requests);
+
+	if (!d.inbox_job.active()) {
+		std::vector<std::filesystem::path> watched;
+		for (const session& s : d.sessions) {
+			if (s.goal && s.goal->waiting && s.goal->waiting->file) {
+				watched.push_back(s.goal->waiting->file->path);
+			}
+		}
+		d.inbox_job.start(
+			[watched = std::move(watched), project = d.project_identity] {
+				return scan_inbox(watched, project);
+			},
+			trace_id<"agent::inbox_scan">(),
+			task::lane::io
+		);
+	}
+
+	service_lease(d, builds, running_games);
 	if (d.inbox_queue.empty()) {
 		return recorded;
 	}
 
 	for (queued_build& queued : d.inbox_queue) {
-		const build_hold_state hold = hold_for(d, queued, building, game_attached);
+		const build_hold_state hold = hold_for(d, queued, building, game_attached, running_games);
 		report_hold(queued, hold, blocker_name(d, hold.blocker));
 	}
 
@@ -1397,32 +1992,31 @@ auto gse::ide::agent::poll_build_inbox(data& d, const channel_write<build_runner
 	const auto is_editor = [](const queued_build& queued) {
 		return queued.target == build_runner::build_target::editor;
 	};
-	const auto starving_editor = std::ranges::find_if(d.inbox_queue, [&is_editor, &ready, now](const queued_build& queued) {
-		return is_editor(queued) && ready(queued) && (queued.forced || now >= queued.requested + build_patience());
-	});
-	const auto project_first = std::ranges::find_if(d.inbox_queue, [&is_editor, &ready](const queued_build& queued) {
-		return !is_editor(queued) && ready(queued);
-	});
+	const auto starving_editor = std::ranges::find_if(
+		d.inbox_queue,
+		[&is_editor, &ready, now](const queued_build& queued) {
+			return is_editor(queued) && ready(queued) && (queued.forced || now >= queued.requested + build_patience());
+		}
+	);
+	const auto project_first = std::ranges::find_if(
+		d.inbox_queue,
+		[&is_editor, &ready](const queued_build& queued) {
+			return !is_editor(queued) && ready(queued);
+		}
+	);
 
-	const queued_build& head = starving_editor != d.inbox_queue.end() ? *starving_editor
-		: project_first != d.inbox_queue.end() ? *project_first
-		: *std::ranges::find_if(d.inbox_queue, ready);
+	const queued_build& head = starving_editor != d.inbox_queue.end() ? *starving_editor : project_first != d.inbox_queue.end() ? *project_first : *std::ranges::find_if(d.inbox_queue, ready);
 
 	const build_runner::build_target target = head.target;
-	const bool run = head.run;
-	const bool run_only = head.run_only;
-	const bool standalone = head.standalone;
+	const build_runner::job work = head.work;
 	const config::worktree* tree = head.tree;
 	const std::string profile = head.profile;
 	const std::string config = head.config;
-	const std::vector<std::string> settings = head.settings;
-	const std::string scenario = head.scenario;
-	const time exit_after = head.exit_after;
 
 	std::vector<queued_build> group;
 	std::vector<queued_build> deferred;
 	for (queued_build& queued : d.inbox_queue) {
-		if (queued.target == target && queued.run == run && queued.run_only == run_only && queued.standalone == standalone && queued.tree == tree && queued.profile == profile && queued.config == config && queued.settings == settings && queued.scenario == scenario && queued.exit_after == exit_after) {
+		if (queued.target == target && queued.work == work && queued.tree == tree && queued.profile == profile && queued.config == config) {
 			group.push_back(std::move(queued));
 		}
 		else {
@@ -1430,48 +2024,205 @@ auto gse::ide::agent::poll_build_inbox(data& d, const channel_write<build_runner
 		}
 	}
 
-	log::println(log::level::info, log::category::task, "build_dispatch: one {} build is answering {} queued request(s), {} deferred", target == build_runner::build_target::editor ? "editor" : "project", group.size(), deferred.size());
-
-	builds.push<build_runner::build_request>({
-		.target = target,
-		.run_after = run,
-		.skip_build = run_only,
-		.settings = settings,
-		.bounds = { .scenario = scenario, .exit_after = exit_after },
-		.session = { .attached = !standalone },
-		.config = config,
-		.profile = profile,
-		.tree = tree != nullptr ? tree->name : std::string{},
-		.inbox_id = group.front().id,
-	});
+	log::println(
+		log::level::info,
+		log::category::task,
+		"build_dispatch: one {} job is answering {} queued request(s), {} deferred",
+		target == build_runner::build_target::editor ? "editor" : "project",
+		group.size(),
+		deferred.size()
+	);
+	log::println(
+		log::level::info,
+		log::category::task,
+		"build_dispatch: {} from agent '{}' - {}, building {}, agent game attached {}",
+		group.front().id,
+		group.front().agent,
+		build_runner::job_label(target, work),
+		building,
+		game_attached
+	);
 
 	d.inbox_active = std::move(group);
-	d.inbox_dispatch_deadline = now + seconds(5.f);
-	d.build_dispatch.enter(build_dispatch_stage::dispatched);
 	d.inbox_queue = std::move(deferred);
+
+	std::vector<std::filesystem::path> files = format_targets(d);
+	if (files.empty()) {
+		send_active_build(d, builds);
+		return recorded;
+	}
+
+	log::println(
+		log::level::info,
+		log::category::task,
+		"build_dispatch: formatting {} file(s) before {}",
+		files.size(),
+		d.inbox_active.front().id
+	);
+	d.format_batch += 1;
+	builds.push<build_inbox::format_batch_request>({
+		.id = d.format_batch,
+		.files = std::move(files),
+	});
+	d.inbox_dispatch_deadline = now + seconds(5.f);
+	d.build_dispatch.enter(build_dispatch_stage::formatting);
 	return recorded;
 }
 
-auto gse::ide::agent::publish_inbox_result(data& d, const build_runner::build_finished& finished) -> void {
-	if (d.build_dispatch.state() == build_dispatch_stage::idle) {
+auto gse::ide::agent::format_targets(data& d) -> std::vector<std::filesystem::path> {
+	const queued_build& head = d.inbox_active.front();
+	if (!build_runner::compiles(head.work)) {
+		return {};
+	}
+
+	id key;
+	if (head.target == build_runner::build_target::editor) {
+		key = build_runner::build_key(config::primary(), config::editor_target);
+	}
+	else if (head.target == build_runner::build_target::game && head.tree) {
+		key = build_runner::build_key(*head.tree, head.tree->game_target);
+	}
+	else {
+		return {};
+	}
+
+	const auto formattable = [](const std::filesystem::path& file) {
+		const std::string extension = file.extension().string();
+		if (extension != ".cpp" && extension != ".cppm" && extension != ".h" && extension != ".hpp") {
+			return false;
+		}
+		const std::string generic = file.generic_string();
+		return !generic.contains("/Engine/External/") && !generic.contains("/TokenPlugin/");
+	};
+
+	std::vector<std::filesystem::path> out;
+	for (const queued_build& waiter : d.inbox_active) {
+		const auto requester = std::ranges::find_if(
+			d.sessions,
+			[&waiter](const session& s) {
+				return !waiter.agent.empty() && owns_transcript(s, waiter.agent);
+			}
+		);
+		if (requester == d.sessions.end()) {
+			continue;
+		}
+		for (const auto& [file_key, touch] : requester->touched) {
+			if (!touch.wrote || touch.file.empty() || !formattable(touch.file) || !std::ranges::contains(build_runner::build_keys_for(touch.file), key)) {
+				continue;
+			}
+			const bool shared = std::ranges::any_of(
+				d.sessions,
+				[&](const session& other) {
+					if (&other == &*requester) {
+						return false;
+					}
+					const auto theirs = other.touched.find(file_key);
+					return theirs != other.touched.end() && theirs->second.wrote;
+				}
+			);
+			if (!shared && !std::ranges::contains(out, touch.file)) {
+				out.push_back(touch.file);
+				d.formatted.push_back({ .path = touch.file, .agent = waiter.agent });
+			}
+		}
+	}
+	return out;
+}
+
+auto gse::ide::agent::send_active_build(data& d, const channel_write<build_runner::build_request> builds) -> void {
+	const queued_build& head = d.inbox_active.front();
+	builds.push<build_runner::build_request>({
+		.target = head.target,
+		.work = head.work,
+		.config = head.config,
+		.profile = head.profile,
+		.tree = head.tree != nullptr ? head.tree->name : std::string{},
+		.inbox_id = head.id,
+	});
+	d.inbox_dispatch_deadline = system_clock::now<time>() + seconds(5.f);
+	d.build_dispatch.enter(build_dispatch_stage::dispatched);
+}
+
+auto gse::ide::agent::finish_formatting(data& d, const build_inbox::format_batch_done& done, const channel_write<build_runner::build_request> builds) -> void {
+	if (d.build_dispatch.state() != build_dispatch_stage::formatting || done.id != d.format_batch) {
 		return;
 	}
 
-	std::vector<blame_match> owners;
-	owners.reserve(finished.errors.size());
-	for (const build_runner::build_error& error : finished.errors) {
-		owners.push_back(blame_owner(d, error));
+	for (const build_inbox::formatted_file& file : done.files) {
+		for (formatted_source& source : d.formatted) {
+			if (source.path == file.path) {
+				source.outcome = file.outcome;
+			}
+		}
+		if (file.outcome != build_inbox::format_outcome::formatted) {
+			continue;
+		}
+		const id file_key = config::path_id(file.path);
+		std::error_code ec;
+		const std::int64_t mtime = std::filesystem::last_write_time(file.path, ec).time_since_epoch().count();
+		for (session& s : d.sessions) {
+			if (const auto touch = s.touched.find(file_key); touch != s.touched.end() && touch->second.wrote) {
+				note_source_change(s, file.path, file_key, mtime);
+			}
+		}
+	}
+
+	send_active_build(d, builds);
+}
+
+auto gse::ide::agent::formatted_note(const data& d, const queued_build& waiter) -> std::vector<std::string> {
+	std::string formatted;
+	std::string skipped;
+	for (const formatted_source& file : d.formatted) {
+		if (file.agent != waiter.agent) {
+			continue;
+		}
+		const std::string name = file.path.generic_display_string();
+		if (file.outcome == build_inbox::format_outcome::formatted) {
+			formatted += formatted.empty() ? name : ", " + name;
+		}
+		else if (file.outcome == build_inbox::format_outcome::unsaved) {
+			skipped += skipped.empty() ? name : ", " + name;
+		}
+	}
+
+	std::vector<std::string> out;
+	if (!formatted.empty()) {
+		out.push_back(
+			std::format("formatted before compiling: {} - re-read them before editing", formatted)
+		);
+	}
+	if (!skipped.empty()) {
+		out.push_back(
+			std::format("not formatted, open in a code panel with unsaved changes: {}", skipped)
+		);
+	}
+	return out;
+}
+
+auto gse::ide::agent::publish_inbox_result(data& d, blame_pass& pass, const build_runner::build_finished& finished, const std::span<const blame_match> owners) -> void {
+	if (d.build_dispatch.state() == build_dispatch_stage::idle || d.build_dispatch.state() == build_dispatch_stage::formatting) {
+		return;
 	}
 
 	for (const queued_build& waiter : d.inbox_active) {
+		if (d.lease && d.lease->id == waiter.id) {
+			const time now = system_clock::now<time>();
+			d.lease->launched = true;
+			d.lease->pids = finished.pids;
+			d.lease->expires = now + quiet_lease_cap();
+			d.lease->settled = now + seconds(2.f);
+		}
 		build_inbox::result outcome{
 			.id = waiter.id,
 			.outcome = finished.succeeded ? build_inbox::status::ok : build_inbox::status::failed,
+			.lines = formatted_note(d, waiter),
 		};
 		if (finished.succeeded) {
 			for (const std::uint32_t pid : finished.pids) {
 				outcome.lines.push_back(std::format("pid {}", pid));
 			}
+			outcome.lines.append_range(finished.results);
 			build_inbox::publish(outcome);
 			continue;
 		}
@@ -1488,32 +2239,44 @@ auto gse::ide::agent::publish_inbox_result(data& d, const build_runner::build_fi
 			std::vector<std::string>& into = is_mine ? mine : owner ? theirs : unattributed;
 			owned += is_mine ? 1 : 0;
 
-			into.push_back(std::format("{}:{}: {}", error.file.generic_display_string(), error.line, error.message));
+			into.push_back(
+				std::format(
+					"{}:{}: {}",
+					error.file.generic_display_string(),
+					error.line,
+					error.message
+				)
+			);
 			for (const std::string& note : error.notes) {
 				into.push_back("  " + note);
 			}
 			for (const std::filesystem::path& related : error.related) {
-				const session* touching = touch_owner(d, std::span(&related, 1));
-				into.push_back(touching && touching->info.agent_id != waiter.agent
-					? std::format("  related {} - chat '{}' is editing it", related.generic_display_string(), touching->name)
-					: "  related " + related.generic_display_string());
+				const session* touching = touch_owner(d, pass, std::span(&related, 1));
+				into.push_back(
+					touching && touching->info.agent_id != waiter.agent ? std::format("  related {} - chat '{}' is editing it", related.generic_display_string(), touching->name) : "  related " + related.generic_display_string()
+				);
 			}
 			if (is_mine && !match.via.empty()) {
-				mine.push_back(std::format("  ^ nobody edited this file - it depends on {}, which you changed", match.via.generic_display_string()));
+				mine.push_back(
+					std::format(
+						"  ^ nobody edited this file - it depends on {}, which you changed",
+						match.via.generic_display_string()
+					)
+				);
 			}
 			if (owner && !is_mine) {
 				const std::string_view owner_name = owner->name.empty() ? "unnamed" : owner->name;
-				theirs.push_back(!match.via.empty()
-					? std::format("  ^ chat '{}' edited {}, which this file depends on", owner_name, match.via.generic_display_string())
-					: match.at_line
-					? std::format("  ^ chat '{}' wrote this line", owner_name)
-					: std::format("  ^ chat '{}' edited this file, but not this line", owner_name));
+				theirs.push_back(
+					!match.via.empty() ? std::format("  ^ chat '{}' edited {}, which this file depends on", owner_name, match.via.generic_display_string()) : match.at_line ? std::format("  ^ chat '{}' wrote this line", owner_name) : std::format("  ^ chat '{}' edited this file, but not this line", owner_name)
+				);
 			}
 		}
 
 		outcome.owned = owned;
 		if (mine.empty() && theirs.empty() && unattributed.empty()) {
-			outcome.lines.emplace_back("the build failed without a parseable diagnostic - the tail of the build output follows:");
+			outcome.lines.emplace_back(
+				finished.built ? "the build failed without a parseable diagnostic - the tail of the build output follows:" : "nothing was built - the request was refused before it started:"
+			);
 			for (const std::string& line : finished.output) {
 				outcome.lines.push_back("  " + line);
 			}
@@ -1523,15 +2286,15 @@ auto gse::ide::agent::publish_inbox_result(data& d, const build_runner::build_fi
 			outcome.lines.insert(outcome.lines.end(), mine.begin(), mine.end());
 		}
 		if (!theirs.empty()) {
-			outcome.lines.emplace_back(mine.empty()
-				? "none of these errors land on lines you wrote - your own work is not implicated, and fixing them is not your job:"
-				: "errors owned by other chats - do not act on these:");
+			outcome.lines.emplace_back(
+				mine.empty() ? "none of these errors land on lines you wrote - your own work is not implicated, and fixing them is not your job:" : "errors owned by other chats - do not act on these:"
+			);
 			outcome.lines.insert(outcome.lines.end(), theirs.begin(), theirs.end());
 		}
 		if (!unattributed.empty()) {
-			outcome.lines.emplace_back(mine.empty()
-				? "errors nobody in this editor edited - another editor instance or a hand edit owns them. Check whether they relate to your change before touching anything:"
-				: "errors nobody in this editor edited - likely another editor instance; do not assume they are yours:");
+			outcome.lines.emplace_back(
+				mine.empty() ? "errors nobody in this editor edited - another editor instance or a hand edit owns them. Check whether they relate to your change before touching anything:" : "errors nobody in this editor edited - likely another editor instance; do not assume they are yours:"
+			);
 			outcome.lines.insert(outcome.lines.end(), unattributed.begin(), unattributed.end());
 
 			const std::string elsewhere = active_elsewhere(d, waiter);
@@ -1551,16 +2314,21 @@ auto gse::ide::agent::dispatch_blame(data& d, const std::uint32_t session_id) ->
 	}
 
 	if (!found->link && !launch_session(*found)) {
-		append_row(*found, {
-			.kind = row_kind::failure,
-			.text = "failed to launch 'claude' - is it on PATH?",
-		});
+		append_row(
+			*found,
+			{ .kind = row_kind::failure, .text = "failed to launch 'claude' - is it on PATH?" }
+		);
 		return;
 	}
 
 	d.active = session_id;
 	d.overview_active = false;
-	send_to_session(*found, blame_prompt("The build failed on files this session edited:", found->blame), {}, true);
+	send_to_session(
+		*found,
+		blame_prompt("The build failed on files this session edited:", found->blame),
+		{},
+		true
+	);
 	found->blame.clear();
 	found->blame_build = {};
 }
@@ -1573,24 +2341,36 @@ auto gse::ide::agent::fix_unclaimed(data& d, const std::span<const std::string> 
 	const blamed_error& first = d.unclaimed.front();
 	const std::span<const config::worktree> trees = config::worktrees();
 	const auto tree = std::ranges::find(trees, d.unclaimed_tree, &config::worktree::name);
-	session& started = create_session(d, (tree != trees.end() ? *tree : config::primary()).project_root, chat_kind::build_error);
-	started.name = first.file.empty() ? std::string("fix build") : std::format("fix {}", first.file.filename().generic_display_string());
-	started.fix = build_fix{
-		.errors = d.unclaimed,
-		.denied = { denied.begin(), denied.end() },
-	};
+	session& started = create_session(
+		d,
+		(tree != trees.end() ? *tree : config::primary()).project_root,
+		chat_kind::build_error
+	);
+	if (first.file.empty()) {
+		started.name = std::string("fix build");
+	}
+	else {
+		started.name = std::format("fix {}", first.file.filename().generic_display_string());
+	}
+	started.fix = build_fix{ .errors = d.unclaimed, .denied = { denied.begin(), denied.end() } };
 
 	if (!launch_session(started)) {
-		append_row(started, {
-			.kind = row_kind::failure,
-			.text = "failed to launch 'claude' - is it on PATH?",
-		});
+		append_row(
+			started,
+			{ .kind = row_kind::failure, .text = "failed to launch 'claude' - is it on PATH?" }
+		);
 		return;
 	}
 
-	std::string prompt = blame_prompt("The build failed and no chat owns these edits:", d.unclaimed);
+	std::string prompt = blame_prompt(
+		"The build failed and no chat owns these edits:",
+		d.unclaimed
+	);
 	if (!denied.empty()) {
-		prompt += std::format("\nThese chats were asked and said their edits did not cause it: {}.", denied | std::views::join_with(std::string_view(", ")) | std::ranges::to<std::string>());
+		prompt += std::format(
+			"\nThese chats were asked and said their edits did not cause it: {}.",
+			denied | std::views::join_with(std::string_view(", ")) | std::ranges::to<std::string>()
+		);
 	}
 	send_to_session(started, prompt, {}, true);
 	d.unclaimed.clear();
@@ -1618,9 +2398,16 @@ auto gse::ide::agent::crash_prompt(const std::span<const pending_crash> reports)
 	);
 
 	if (reports.size() > 1) {
-		prompt += std::format("This is the newest of {} crash reports handed to you together, so it has happened more than once. The others are:\n", reports.size());
+		prompt += std::format(
+			"This is the newest of {} crash reports handed to you together, so it has happened more than once. The others are:\n",
+			reports.size()
+		);
 		for (const pending_crash& other : reports | std::views::drop(1)) {
-			prompt += std::format("  {} - {}\n", other.path.generic_display_string(), record_field(other.record, "reason"));
+			prompt += std::format(
+				"  {} - {}\n",
+				other.path.generic_display_string(),
+				record_field(other.record, "reason")
+			);
 		}
 		prompt += "They may be the same crash or different ones; read them before assuming either.\n\n";
 	}
@@ -1640,18 +2427,33 @@ auto gse::ide::agent::set_aside(const std::filesystem::path& report, const std::
 	std::error_code ec;
 	std::filesystem::rename(report, moved, ec);
 	if (ec) {
-		log::println(log::level::warning, log::category::task, "agent: crash report {} could not be renamed to {} ({})", report, moved, ec.message());
+		log::println(
+			log::level::warning,
+			log::category::task,
+			"agent: crash report {} could not be renamed to {} ({})",
+			report,
+			moved,
+			ec.message()
+		);
 		return {};
 	}
 	return moved;
 }
 
 auto gse::ide::agent::triage_crashes(data& d) -> void {
-	const auto in_flight = std::ranges::find_if(d.sessions, [](const session& s) {
-		return s.kind == chat_kind::crash && origin_cycle(s) && current_phase(s) != task_phase::settled;
-	});
+	const auto in_flight = std::ranges::find_if(
+		d.sessions,
+		[](const session& s) {
+			return s.kind == chat_kind::crash && origin_cycle(s) && current_phase(s) != task_phase::settled;
+		}
+	);
 	if (in_flight != d.sessions.end()) {
-		log::println(log::level::info, log::category::task, "agent: chat '{}' is still working on a crash, so new crash reports wait until it settles", in_flight->name);
+		log::println(
+			log::level::info,
+			log::category::task,
+			"agent: chat '{}' is still working on a crash, so new crash reports wait until it settles",
+			in_flight->name
+		);
 		return;
 	}
 
@@ -1659,7 +2461,7 @@ auto gse::ide::agent::triage_crashes(data& d) -> void {
 	const std::string prefix = std::format("{}.", gse::config::executable_stem());
 	std::vector<std::pair<std::filesystem::file_time_type, std::filesystem::path>> found;
 	for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(gse::config::crash_dir(), ec)) {
-		const std::string name = entry.path().filename().generic_string();
+		const std::string name = entry.path().filename().generic_display_string();
 		if (!name.starts_with(prefix) || !name.ends_with(crash_report_extension)) {
 			continue;
 		}
@@ -1687,24 +2489,38 @@ auto gse::ide::agent::triage_crashes(data& d) -> void {
 	}
 
 	if (stale > 0) {
-		log::println(log::level::info, log::category::task, "agent: set aside {} crash report(s) recorded against a binary that has since been rebuilt", stale);
+		log::println(
+			log::level::info,
+			log::category::task,
+			"agent: set aside {} crash report(s) recorded against a binary that has since been rebuilt",
+			stale
+		);
 	}
 	if (fresh.empty()) {
 		return;
 	}
 
 	session& started = create_session(d, config::primary().project_root, chat_kind::crash);
-	started.name = std::format("crash {}", std::filesystem::path(fresh.front().path).replace_extension().stem().generic_display_string());
+	started.name = std::format(
+		"crash {}",
+		std::filesystem::path(fresh.front().path).replace_extension().stem().generic_display_string()
+	);
 
 	if (!launch_session(started)) {
-		append_row(started, {
-			.kind = row_kind::failure,
-			.text = "failed to launch 'claude' - is it on PATH?",
-		});
+		append_row(
+			started,
+			{ .kind = row_kind::failure, .text = "failed to launch 'claude' - is it on PATH?" }
+		);
 		return;
 	}
 
-	log::println(log::level::info, log::category::task, "agent: chat '{}' is triaging {} crash report(s)", started.name, fresh.size());
+	log::println(
+		log::level::info,
+		log::category::task,
+		"agent: chat '{}' is triaging {} crash report(s)",
+		started.name,
+		fresh.size()
+	);
 	send_to_session(started, crash_prompt(fresh), {}, true);
 }
 
@@ -1714,12 +2530,11 @@ auto gse::ide::agent::blame_label(const session& s) -> std::string {
 	}
 
 	const blamed_error& first = s.blame.front();
-	const std::string head = first.file.empty()
-		? std::string("build failure")
-		: std::format("{}:{}", first.file.filename().generic_display_string(), first.line);
-	return s.blame.size() > 1
-		? std::format("{} +{}", head, s.blame.size() - 1)
-		: head;
+	const std::string head = first.file.empty() ? std::string("build failure") : std::format("{}:{}", first.file.filename().generic_display_string(), first.line);
+	if (s.blame.size() > 1) {
+		return std::format("{} +{}", head, s.blame.size() - 1);
+	}
+	return head;
 }
 
 auto gse::ide::agent::blame_prompt(const std::string_view lead, const std::span<const blamed_error> errors) -> std::string {
@@ -1740,12 +2555,20 @@ auto gse::ide::agent::describe_errors(const std::span<const blamed_error> errors
 			}
 			continue;
 		}
-		out += std::format("{}:{}: error: {}\n", error.file.generic_display_string(), error.line, error.message);
+		out += std::format(
+			"{}:{}: error: {}\n",
+			error.file.generic_display_string(),
+			error.line,
+			error.message
+		);
 		for (const std::string& note : error.notes) {
 			out += "  " + note + "\n";
 		}
 		if (!error.via.empty()) {
-			out += std::format("  nobody edited this file - it depends on {}, which you changed\n", error.via.generic_display_string());
+			out += std::format(
+				"  nobody edited this file - it depends on {}, which you changed\n",
+				error.via.generic_display_string()
+			);
 		}
 	}
 	return out;
@@ -1769,10 +2592,13 @@ auto gse::ide::agent::resume_waiting(data& d) -> void {
 			continue;
 		}
 
-		append_row(s, {
-			.kind = row_kind::note,
-			.text = std::format("continuing the interrupted turn (attempt {})", attempts + 1),
-		});
+		append_row(
+			s,
+			{
+				.kind = row_kind::note,
+				.text = std::format("continuing the interrupted turn (attempt {})", attempts + 1),
+			}
+		);
 		send_to_session(s, "continue", {}, editor_driven);
 	}
 }
@@ -1780,9 +2606,12 @@ auto gse::ide::agent::resume_waiting(data& d) -> void {
 auto gse::ide::agent::service_link(data& d) -> void {
 	constexpr std::uint32_t blind_retry_after = 6;
 
-	const bool waiting = std::ranges::any_of(d.sessions, [](const session& s) {
-		return held_of(s) != nullptr;
-	});
+	const bool waiting = std::ranges::any_of(
+		d.sessions,
+		[](const session& s) {
+			return held_of(s) != nullptr;
+		}
+	);
 
 	if (!waiting) {
 		net::cancel(d.link);
@@ -1825,9 +2654,13 @@ auto gse::ide::agent::link_label(const data& d, const session& s) -> std::string
 	}
 
 	if (const std::int64_t remaining = held->until - unix_now(); remaining > 0) {
-		return remaining >= 120
-			? std::format("usage limit reached - the held turn resumes in {}m", remaining / 60)
-			: std::format("usage limit reached - the held turn resumes in {}s", remaining);
+		if (remaining >= 120) {
+			return std::format(
+				"usage limit reached - the held turn resumes in {}m",
+				remaining / 60
+			);
+		}
+		return std::format("usage limit reached - the held turn resumes in {}s", remaining);
 	}
 
 	const std::string_view lead = d.link_misses > 0 ? "offline - " : "";
@@ -1837,5 +2670,10 @@ auto gse::ide::agent::link_label(const data& d, const session& s) -> std::string
 
 	const time waited = d.link_clock ? d.link_clock->elapsed() : time{};
 	const time remaining = std::max<time>(link_delay(d) - waited, time{});
-	return std::format("{}resending the held turn in {:.0f:s} (attempt {})", lead, remaining, held->attempts);
+	return std::format(
+		"{}resending the held turn in {:.0f:s} (attempt {})",
+		lead,
+		remaining,
+		held->attempts
+	);
 }

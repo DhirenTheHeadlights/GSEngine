@@ -50,6 +50,8 @@ export namespace gse {
 		std::string summary_out;
 		std::string state_dump_out;
 		bool update_baseline = false;
+		bool quiet = false;
+		bool record_audio = false;
 		scenario::pacing pacing = scenario::pacing::lockstep;
 		double regression_threshold = 1.10;
 		scenario::body_fn scenario_body = nullptr;
@@ -79,10 +81,12 @@ export namespace gse {
 		bool persist_settings = true;
 		bool author_baked_assets = true;
 		bool bake_assets = false;
+		std::string bake_climate;
+		std::size_t climate_years = 0;
+		bool climate_heating = false;
 		bool dump_settings = false;
 		bool trace = true;
-		bool restart_on_device_lost = false;
-		bool restart_on_crash = false;
+		bool supervised = false;
 		std::filesystem::path project_settings_path;
 		bool attached = false;
 		std::string ipc_pipe_name;
@@ -168,6 +172,8 @@ export namespace gse {
 
 		auto render() -> void;
 
+		auto finalize_reloads() -> void;
+
 		auto shutdown() -> void;
 
 		auto make_channel_writer() -> channel_writer;
@@ -185,8 +191,6 @@ export namespace gse {
 		auto tick_window() -> void;
 
 		auto apply_pending_resizes() -> void;
-
-		auto abandon_attach() -> void;
 
 		[[nodiscard]] auto shared_output() -> std::optional<gpu::shared_output_announcement>;
 
@@ -221,8 +225,7 @@ export namespace gse {
 		auto begin_app_setup() -> void;
 
 		auto reveal_window(
-			window::data& window_state,
-			const gpu::context::data& gpu_state
+			window::data& window_state
 		) -> void;
 
 		auto install_actions() -> void;
@@ -247,12 +250,17 @@ export namespace gse {
 		interval_timer<> m_persist_timer{ seconds(1.f) };
 		lifecycle<window_reveal_stage> m_window_reveal{ "window_reveal", log::category::runtime };
 		bool m_frame_presented = false;
-		vec2u m_attached_requested_extent{ 0, 0 };
 	};
 }
 
 namespace gse {
 	auto bake_game_assets() -> int;
+
+	auto bake_planet_climate(
+		std::string_view planet_tag,
+		std::size_t climate_years,
+		bool climate_heating
+	) -> int;
 }
 
 template <typename T>

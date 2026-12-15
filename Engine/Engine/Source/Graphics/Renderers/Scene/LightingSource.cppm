@@ -1,7 +1,5 @@
 export module gse.graphics:lighting_source;
 
-import std;
-
 import gse.concurrency;
 import gse.containers;
 import gse.core;
@@ -9,6 +7,7 @@ import gse.ecs;
 import gse.gpu;
 import gse.math;
 import gse.meta;
+import std;
 
 export namespace gse::lighting {
 	enum class technique : std::uint8_t {
@@ -16,15 +15,16 @@ export namespace gse::lighting {
 		raster,
 	};
 
-	struct [[= system_state<"Lighting">{}, = settings::category<"Graphics">{}]]
-	data {
+	struct [[= system_state<"Lighting">{}, = settings::category<"Graphics">{}]] data {
 		[[
-			= settings::describe<"How shadows, ambient occlusion, reflections and probe GI are computed. Ray traced "
-								 "queries the scene acceleration structure. Raster uses cascaded and local-light "
-								 "shadow maps, screen-space ambient occlusion and reflections, and rasterized probe "
-								 "captures, and builds no acceleration structure, so it runs on GPUs without ray "
-								 "queries. The unused technique's systems are never registered, so a change takes "
-								 "effect on the next launch.">{},
+			= settings::describe<
+				"How shadows, ambient occlusion, reflections and probe GI are computed. Ray traced "
+				"queries the scene acceleration structure. Raster uses cascaded and local-light "
+				"shadow maps, screen-space ambient occlusion and reflections, and rasterized probe "
+				"captures, and builds no acceleration structure, so it runs on GPUs without ray "
+				"queries. The unused technique's systems are never registered, so a change takes "
+				"effect on the next launch."
+			>{},
 			= settings::restart_required{},
 			= settings::fallback_unless<technique::raster, gpu::requires_capability<^^gpu::backend_capabilities::ray_queries>>{},
 			= settings::fallback_unless<technique::raster, gpu::requires_capability<^^gpu::backend_capabilities::mesh_shaders>>{},
@@ -35,8 +35,7 @@ export namespace gse::lighting {
 }
 
 export namespace gse::shaders::raster_shadow {
-	struct [[= shader_struct]]
-	shadow_tile {
+	struct [[= shader_struct]] shadow_tile {
 		view_projection_matrix view_projection;
 		vec3<position> origin;
 		length texel_size;

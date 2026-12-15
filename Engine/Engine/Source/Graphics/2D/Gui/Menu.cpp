@@ -72,11 +72,8 @@ auto gse::gui::begin_menu(viewport_state& vp, const std::string& name) -> bool {
 	menu new_menu(
 		name,
 		menu_data{
-			.rect = rectf({
-				.min = { 100.f, 100.f },
-				.max = { 400.f, 300.f }
-			}),
-			.parent_id = id()
+			.rect = rectf({ .min = { 100.f, 100.f }, .max = { 400.f, 300.f } }),
+			.parent_id = id(),
 		}
 	);
 
@@ -186,9 +183,7 @@ auto gse::gui::process_menu(context& run_ctx, data& d, viewport_state& vp, const
 	}
 
 	const auto it = std::ranges::find(current_menu.tab_contents, name);
-	const bool is_active_tab = (it != current_menu.tab_contents.end()) &&
-		(std::distance(current_menu.tab_contents.begin(), it) ==
-		 static_cast<std::ptrdiff_t>(current_menu.active_tab_index));
+	const bool is_active_tab = (it != current_menu.tab_contents.end()) && (std::distance(current_menu.tab_contents.begin(), it) == static_cast<std::ptrdiff_t>(current_menu.active_tab_index));
 
 	if (!is_active_tab) {
 		stamp_z();
@@ -201,15 +196,18 @@ auto gse::gui::process_menu(context& run_ctx, data& d, viewport_state& vp, const
 
 	vp.input_layers_data.register_hit_region(layer, menu_z, display_rect);
 
-	if (input_state.mouse_button_pressed(mouse_button::button_1) &&
-		display_rect.contains(input_state.mouse_position()) &&
-		vp.input_layers_data.input_available_at(layer, menu_z, input_state.mouse_position())) {
+	if (input_state.mouse_button_pressed(mouse_button::button_1) && display_rect.contains(input_state.mouse_position()) && vp.input_layers_data.input_available_at(layer, menu_z, input_state.mouse_position())) {
 		current_menu.z_order = vp.next_z_order++;
 	}
 
 	update_menu_zoom(vp, current_menu, input_state, display_rect, layer, menu_z);
 
-	const float top_inset = menu_chrome_height(d.fonts, current_menu, vp.fstate.sty, display_rect.width());
+	const float top_inset = menu_chrome_height(
+		d.fonts,
+		current_menu,
+		vp.fstate.sty,
+		display_rect.width()
+	);
 	const float body_height = std::max(0.f, display_rect.height() - top_inset);
 	const float accent_gutter = has_side_accent(current_menu) ? accent_bar_extent(sty) : 0.f;
 	const rectf body_rect = rectf::from_position_size(
@@ -227,7 +225,7 @@ auto gse::gui::process_menu(context& run_ctx, data& d, viewport_state& vp, const
 		.texture = d.blank_texture,
 		.layer = layer,
 		.corner_radius = docked_surface.radii,
-		.sample_scene_snapshot = true
+		.sample_scene_snapshot = true,
 	});
 
 	const style content_sty = scale_style(sty, current_menu.zoom);
@@ -236,12 +234,18 @@ auto gse::gui::process_menu(context& run_ctx, data& d, viewport_state& vp, const
 
 	ids::scope _(current_menu.id().number());
 
-	widget_context ctx{ widget_context_init(d, vp, layer, menu_z, {
-		.current_menu = current_menu,
-		.style = content_sty,
-		.layout_cursor = layout_cursor,
-		.clip = body_rect,
-	}), input_state };
+	widget_context ctx{ widget_context_init(
+		d,
+		vp,
+		layer,
+		menu_z,
+		{
+			.current_menu = current_menu,
+			.style = content_sty,
+			.layout_cursor = layout_cursor,
+			.clip = body_rect,
+		}
+	), input_state };
 
 	vp.hot_widget_id = {};
 	d.context = &ctx;
@@ -250,7 +254,7 @@ auto gse::gui::process_menu(context& run_ctx, data& d, viewport_state& vp, const
 		.ctx = ctx,
 		.hot_widget_id = vp.hot_widget_id,
 		.active_widget_id = vp.active_widget_id,
-		.focus_widget_id = vp.focus_widget_id
+		.focus_widget_id = vp.focus_widget_id,
 	};
 
 	build(b, run_ctx);

@@ -27,6 +27,12 @@ device_pattern = re.compile(
     r"mix p50 (?P<p50>[0-9.]+ \S+) p95 (?P<p95>[0-9.]+ \S+), block period (?P<period>[0-9.]+ \S+), "
     r"p95 over block (?P<ratio>[0-9.]+), peak (?P<peak>\d+) voices"
 )
+underrun_split_pattern = re.compile(
+    r"audio: device underruns: (?P<late>\d+) late blocks in (?P<episodes>\d+) episodes, (?P<slow>\d+) slow mixes, "
+    r"(?:largest (?P<slowest>[0-9.]+ \S+), )?"
+    r"largest lateness (?P<largest>-?[0-9.]+ \S+) past the buffer, (?P<reroutes>\d+) reroutes, (?P<stops>\d+) stops, "
+    r"(?P<interruptions>\d+) interruptions"
+)
 dropped_pattern = re.compile(r"audio: .* was dropped")
 measured_pattern =re.compile(r"bench: (\d+) frames measured")
 
@@ -208,6 +214,13 @@ def check_offline(logs: list[Path]) -> list[check]:
     return checks
 
 
+def slow_mix_text(split: re.Match[str] | None) -> str:
+    if not split:
+        return "slow mixes not reported"
+    slowest = f", largest {split['slowest']}" if split["slowest"] else ""
+    return f"{split['slow']} slow mixes{slowest}"
+
+
 def check_device(logs: list[Path], voices_needed: int) -> list[check]:
     checks: list[check] = []
     for path in logs:
@@ -226,8 +239,9 @@ def check_device(logs: list[Path], voices_needed: int) -> list[check]:
         checks.append(check(
             f"criterion 2: device {path.name}",
             passed,
-            f"{blocks} blocks, {underruns} underruns, {allocations} allocations, mix p50 {match['p50']} p95 {match['p95']}, "
-            f"block {match['period']}, p95/block {ratio:.4f} (budget {mix_budget}), peak {peak_voices} voices (need {voices_needed}), {dropped} dropped",
+            f"{blocks} blocks, {underruns} underruns (late past the buffer), {allocations} allocations, mix p50 {match['p50']} p95 {match['p95']}, "
+            f"block {match['period']}, p95/block {ratio:.4f} (budget {mix_budget}), peak {peak_voices} voices (need {voices_needed}), {dropped} dropped, "
+            f"{slow_mix_text(underrun_split_pattern.search(text))} (not gated)",
         ))
     return checks
 
@@ -2100,6 +2114,122 @@ def stage8_budget(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+soak_callback_frames = 128
+endpoint_pattern = re.compile(
+    r"audio: device endpoint at (?P<moment>start|stop): \"(?P<name>.*?)\", backend (?P<backend>.+?), "
+    r"native (?P<format>.+?) (?P<channels>\d+) channels (?P<rate>[0-9.]+ \S+), "
+    r"period (?P<period>\d+) frames x (?P<periods>\d+), buffer (?P<buffer>[0-9.]+ \S+), converter (?P<converter>\w+)"
+)
+callbacks_pattern = re.compile(
+    r"audio: device callbacks: (?P<distinct>\d+) sizes, (?P<sizes>[^;]*); gap p50 (?P<p50>[0-9.]+ \S+) p95 (?P<p95>[0-9.]+ \S+) "
+    r"max (?P<max>[0-9.]+ \S+), frames supplied over elapsed (?P<ratio>[0-9.]+)"
+)
+underrun_record_pattern = re.compile(r"audio: device underrun \d+ at .*")
+soak_scenario_pattern = re.compile(r"bench: .*?bench[\\/]+(?P<scenario>\w+)[\\/]+")
+soak_scene_pattern = re.compile(r"bench: requested scene '(?P<scene>[^']+)'")
+soak_stamp_pattern = re.compile(r"\d{8}_\d{6}")
+
+
+def soak_endpoint(match: re.Match[str]) -> str:
+    return (
+        f"\"{match['name']}\" {match['backend']} {match['format']} {match['channels']} ch {match['rate']}, "
+        f"period {match['period']} x {match['periods']}, buffer {match['buffer']}, {match['converter']}"
+    )
+
+
+def soak_sizes(callbacks: re.Match[str]) -> tuple[int, ...]:
+    listed = sorted(int(piece.split(" x ")[0]) for piece in callbacks["sizes"].split(", ") if piece)
+    return tuple(listed) + (0,) * (int(callbacks["distinct"]) - len(listed))
+
+
+def soak(args: argparse.Namespace) -> int:
+
+    exits: dict[str, int] = {}
+    for entry in args.exit:
+        stamp, _, code = entry.partition("=")
+        exits[stamp] = int(code, 0)
+
+    size_sets: dict[tuple[int, ...], int] = {}
+    for path in args.logs:
+        callbacks = callbacks_pattern.search(read_log(path))
+        if callbacks:
+            sizes = soak_sizes(callbacks)
+            size_sets[sizes] = size_sets.get(sizes, 0) + 1
+    usual_sizes = max(size_sets, key=size_sets.get) if size_sets else ()
+
+    flagged = 0
+    endpoints: dict[str, int] = {}
+    scenarios: dict[str, int] = {}
+    for path in args.logs:
+        text = read_log(path)
+        stamp_match = soak_stamp_pattern.search(path.name)
+        stamp = stamp_match.group(0) if stamp_match else path.name
+        scenario_match = soak_scenario_pattern.search(text)
+        scene_match = soak_scene_pattern.search(text)
+        if scenario_match:
+            scenario = scenario_match["scenario"]
+        elif scene_match:
+            scenario = f"scene {scene_match['scene']}"
+        else:
+            scenario = "unknown scenario"
+        scenarios[scenario] = scenarios.get(scenario, 0) + 1
+
+        reasons: list[str] = []
+        ends = {match["moment"]: match for match in endpoint_pattern.finditer(text)}
+        ran = device_pattern.search(text)
+        callbacks = callbacks_pattern.search(text)
+        split = underrun_split_pattern.search(text)
+
+        if "start" in ends:
+            started = soak_endpoint(ends["start"])
+            endpoints[started] = endpoints.get(started, 0) + 1
+        else:
+            started = "no endpoint line"
+            reasons.append("the device never reported an endpoint")
+        if "start" in ends and "stop" in ends and soak_endpoint(ends["stop"]) != started:
+            reasons.append(f"endpoint changed to {soak_endpoint(ends['stop'])}")
+
+        if ran and callbacks and split:
+            largest_share = callbacks["sizes"].split(" x ")[0]
+            if int(ran["underruns"]) > 0:
+                reasons.append(f"{ran['underruns']} underruns")
+            if int(ran["allocations"]) > 0:
+                reasons.append(f"{ran['allocations']} audio-thread allocations")
+            if largest_share != str(soak_callback_frames):
+                reasons.append(f"most callbacks are {largest_share or 'no'} frames, not {soak_callback_frames}")
+            if soak_sizes(callbacks) != usual_sizes:
+                reasons.append(f"callback sizes differ from the soak's usual {list(usual_sizes)}")
+            if int(split["reroutes"]) > 0 or int(split["stops"]) > 0 or int(split["interruptions"]) > 0:
+                reasons.append(f"{split['reroutes']} reroutes, {split['stops']} stops, {split['interruptions']} interruptions")
+            summary = (
+                f"{ran['blocks']} blocks, {ran['underruns']} underruns ({split['late']} late in {split['episodes']} episodes, "
+                f"largest {split['largest']} past the buffer), {slow_mix_text(split)}, {ran['allocations']} allocations, "
+                f"mix p95 {ran['p95']} ({float(ran['ratio']):.4f} of a {ran['period']} block), sizes [{callbacks['sizes']}], "
+                f"gap p50 {callbacks['p50']} p95 {callbacks['p95']} max {callbacks['max']}, clock {callbacks['ratio']}"
+            )
+        else:
+            reasons.append("no shutdown report")
+            summary = "the run did not reach audio shutdown"
+
+        if stamp in exits and exits[stamp] != 0:
+            reasons.append(f"exit {exits[stamp]:#x}")
+        exit_text = f"exit {exits[stamp]:#x}" if stamp in exits else "exit not given"
+
+        if reasons:
+            flagged += 1
+        print(f"{'FLAG' if reasons else 'ok  '}  {stamp} {scenario}: {summary}; {started}; {exit_text}")
+        for reason in reasons:
+            print(f"        flagged: {reason}")
+        if reasons:
+            for line in underrun_record_pattern.findall(text):
+                print(f"        {line}")
+
+    print(f"soak: {len(args.logs)} runs ({', '.join(f'{count} {name}' for name, count in sorted(scenarios.items()))}), {flagged} flagged")
+    for endpoint, count in sorted(endpoints.items()):
+        print(f"soak: {count} runs started on {endpoint}")
+    return 1 if flagged else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Checks the simulated-audio goal's criteria from scenario logs and WAV files.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -2160,6 +2290,11 @@ def main() -> int:
     reverberant = commands.add_parser("stage8-budget", help="criterion 2's budget with the reverb running under 64 ringing objects, from audio_reverb_stress_device logs")
     reverberant.add_argument("--device", type=Path, nargs="+", required=True, help="logs of audio_reverb_stress_device runs")
     reverberant.set_defaults(run=stage8_budget)
+
+    soaked = commands.add_parser("soak", help="every device run in a soak: blocks, underruns (blocks late past the device buffer), slow mixes, callback sizes, endpoint and exit, flagging any that underran, allocated, changed callback size or endpoint, or did not shut down cleanly; slow mixes are reported, not flagged")
+    soaked.add_argument("--logs", type=Path, nargs="+", required=True, help="logs of audio_stress_device, audio_reverb_stress_device and audio_device_boot runs")
+    soaked.add_argument("--exit", nargs="*", default=[], metavar="STAMP=CODE", help="exit codes gse_run reported, keyed by the run stamp in the log name")
+    soaked.set_defaults(run=soak)
 
     args = parser.parse_args()
     return args.run(args)

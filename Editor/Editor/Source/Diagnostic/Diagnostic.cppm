@@ -131,12 +131,15 @@ auto gse::ide::split_embedded_lines(std::vector<std::string>& lines, const std::
 
 auto gse::ide::fix_engine::apply(std::vector<std::string>& lines, const std::span<const text_edit> edits) -> std::size_t {
 	std::vector<text_edit> ordered(edits.begin(), edits.end());
-	std::ranges::sort(ordered, [](const text_edit& a, const text_edit& b) {
-		if (a.line != b.line) {
-			return a.line > b.line;
+	std::ranges::sort(
+		ordered,
+		[](const text_edit& a, const text_edit& b) {
+			if (a.line != b.line) {
+				return a.line > b.line;
+			}
+			return a.start_col > b.start_col;
 		}
-		return a.start_col > b.start_col;
-	});
+	);
 
 	const auto same_range = [](const text_edit& a, const text_edit& b) {
 		return a.line == b.line && a.end_line == b.end_line && a.start_col == b.start_col && a.end_col == b.end_col;

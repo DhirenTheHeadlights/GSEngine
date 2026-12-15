@@ -16,7 +16,11 @@ import :socket;
 
 export namespace gse::network {
 	template <typename T>
-	using replicated_access_t = std::conditional_t<meta::has_written_by(^^T), gse::read<T>, gse::write<T>>;
+	using replicated_access_t = std::conditional_t<
+		meta::has_written_by(^^T),
+		gse::read<T>,
+		gse::write<T>
+	>;
 
 	template <typename... C>
 	consteval auto owner_events_channel() -> std::meta::info;
@@ -86,17 +90,12 @@ auto gse::network::broadcast_component_deltas(auto& send_fn, const access<T, M>&
 
 	const auto upsert = [&](const id eid) {
 		if (const auto* c = components.find(eid)) {
-			broadcast(component_upsert<T>{
-				.owner_id = eid,
-				.data = extract_networked(*c)
-			});
+			broadcast(component_upsert<T>{ .owner_id = eid, .data = extract_networked(*c) });
 		}
 	};
 
 	const auto remove = [&](const id eid) {
-		broadcast(component_remove<T>{
-			.owner_id = eid
-		});
+		broadcast(component_remove<T>{ .owner_id = eid });
 	};
 
 	if constexpr (meta::has_written_by(^^T)) {
@@ -127,10 +126,7 @@ auto gse::network::snapshot_components_to(auto& send_fn, const access<T, M>& com
 	const auto ids = components.owner_ids();
 	for (std::size_t i = 0; i < components.size(); ++i) {
 		send_fn(
-			component_upsert<T>{
-				.owner_id = ids[i],
-				.data = extract_networked(components[i])
-			},
+			component_upsert<T>{ .owner_id = ids[i], .data = extract_networked(components[i]) },
 			addr
 		);
 	}
@@ -145,8 +141,7 @@ template <typename Pack>
 auto gse::network::match_and_apply_components(read_bitstream& s, const std::uint64_t id, auto&& on_upsert, auto&& on_remove) -> bool {
 	return [&]<typename... C>(type_pack<C...>) {
 		return (
-			(try_decode<component_upsert<C>>(s, id, on_upsert) ||
-			 try_decode<component_remove<C>>(s, id, on_remove)) ||
+			(try_decode<component_upsert<C>>(s, id, on_upsert) || try_decode<component_remove<C>>(s, id, on_remove)) ||
 			...
 		);
 	}(Pack{});

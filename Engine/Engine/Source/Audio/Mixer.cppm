@@ -1,10 +1,9 @@
 export module gse.audio:mixer;
 
-import std;
-
 import gse.concurrency;
 import gse.core;
 import gse.math;
+import std;
 
 import :reverb_network;
 
@@ -101,7 +100,17 @@ export namespace gse::audio {
 		std::uint32_t ramp_frames = 0;
 	};
 
-	using voice_command = std::variant<start_clip, start_tone, stop_voice, move_voice, start_ringing, strike_voice, start_rubbing, rub_voice, fade_rub>;
+	using voice_command = std::variant<
+		start_clip,
+		start_tone,
+		stop_voice,
+		move_voice,
+		start_ringing,
+		strike_voice,
+		start_rubbing,
+		rub_voice,
+		fade_rub
+	>;
 
 	class mixer {
 	public:

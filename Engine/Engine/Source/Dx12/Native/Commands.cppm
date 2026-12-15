@@ -6,6 +6,7 @@ import gse.assert;
 import gse.gpu_backend;
 import gse.math;
 import gse.directx;
+import gse.log;
 
 import :conversions;
 import :device;
@@ -322,6 +323,31 @@ export namespace gse::dx12 {
 	};
 }
 
+namespace gse::dx12 {
+	auto warn_unimplemented(
+		std::once_flag& flag,
+		std::string_view name
+	) -> void;
+
+	auto note_no_op(
+		std::once_flag& flag,
+		std::string_view name,
+		std::string_view reason
+	) -> void;
+}
+
+auto gse::dx12::warn_unimplemented(std::once_flag& flag, const std::string_view name) -> void {
+	std::call_once(flag, [name] {
+		log::println(log::level::warning, log::category::dx12, "dx12: {} is not implemented; the call is ignored", name);
+	});
+}
+
+auto gse::dx12::note_no_op(std::once_flag& flag, const std::string_view name, const std::string_view reason) -> void {
+	std::call_once(flag, [name, reason] {
+		log::println(log::level::debug, log::category::dx12, "dx12: {} is a no-op; {}", name, reason);
+	});
+}
+
 gse::dx12::commands::commands(const gpu::command_buffer_handle cmd) : m_cmd(cmd) {}
 
 auto gse::dx12::commands::native() const -> gpu::command_buffer_handle {
@@ -360,7 +386,10 @@ auto gse::dx12::commands::pipeline_barrier(const gpu::dependency_info& dep) cons
 	}
 }
 
-auto gse::dx12::commands::reset_query_pool(gpu::handle<gpu::query_pool>, std::uint32_t, std::uint32_t) const -> void {}
+auto gse::dx12::commands::reset_query_pool(gpu::handle<gpu::query_pool>, std::uint32_t, std::uint32_t) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "reset_query_pool", "D3D12 query heaps need no reset");
+}
 
 auto gse::dx12::commands::write_timestamp(gpu::pipeline_stage_flags, const gpu::handle<gpu::query_pool> pool, const std::uint32_t index) const -> void {
 	if (active_device) {
@@ -368,9 +397,15 @@ auto gse::dx12::commands::write_timestamp(gpu::pipeline_stage_flags, const gpu::
 	}
 }
 
-auto gse::dx12::commands::begin_query(gpu::handle<gpu::query_pool>, std::uint32_t) const -> void {}
+auto gse::dx12::commands::begin_query(gpu::handle<gpu::query_pool>, std::uint32_t) const -> void {
+	static std::once_flag flag;
+	warn_unimplemented(flag, "begin_query");
+}
 
-auto gse::dx12::commands::end_query(gpu::handle<gpu::query_pool>, std::uint32_t) const -> void {}
+auto gse::dx12::commands::end_query(gpu::handle<gpu::query_pool>, std::uint32_t) const -> void {
+	static std::once_flag flag;
+	warn_unimplemented(flag, "end_query");
+}
 
 auto gse::dx12::commands::resolve_query_pool(const gpu::handle<gpu::query_pool> pool, const std::uint32_t first_query, const std::uint32_t query_count) const -> void {
 	if (active_device) {
@@ -401,7 +436,10 @@ auto gse::dx12::commands::bind_shaders(const std::span<const gpu::stage_flag> st
 	}
 }
 
-auto gse::dx12::commands::unbind_shaders(std::span<const gpu::stage_flag>) const -> void {}
+auto gse::dx12::commands::unbind_shaders(std::span<const gpu::stage_flag>) const -> void {
+	static std::once_flag flag;
+	warn_unimplemented(flag, "unbind_shaders");
+}
 
 auto gse::dx12::commands::bind_resource_heap(gpu::device_address, gpu::device_size, gpu::device_size, gpu::device_size) const -> void {
 	auto* list = std::bit_cast<directx::ID3D12GraphicsCommandList*>(m_cmd);
@@ -412,7 +450,10 @@ auto gse::dx12::commands::bind_resource_heap(gpu::device_address, gpu::device_si
 	list->SetDescriptorHeaps(2, heaps);
 }
 
-auto gse::dx12::commands::bind_sampler_heap(gpu::device_address, gpu::device_size, gpu::device_size, gpu::device_size) const -> void {}
+auto gse::dx12::commands::bind_sampler_heap(gpu::device_address, gpu::device_size, gpu::device_size, gpu::device_size) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "bind_sampler_heap", "bind_resource_heap sets the sampler heap");
+}
 
 auto gse::dx12::commands::push_data(const std::uint32_t offset, const std::span<const std::byte> data) const -> void {
 	auto* list = std::bit_cast<directx::ID3D12GraphicsCommandList*>(m_cmd);
@@ -422,6 +463,7 @@ auto gse::dx12::commands::push_data(const std::uint32_t offset, const std::span<
 	if (!active_device) {
 		return;
 	}
+	assert(data.size() % 4 == 0 && offset % 4 == 0, "dx12: push_data offset {} and size {} must be multiples of 4 bytes", offset, data.size());
 	const auto num_values = static_cast<std::uint32_t>(data.size() / 4);
 	const auto push_size = active_device->list_push_size(m_cmd);
 	if (offset >= push_size && active_device->push_spilled_bindings(m_cmd, offset - push_size, data)) {
@@ -429,7 +471,7 @@ auto gse::dx12::commands::push_data(const std::uint32_t offset, const std::span<
 	}
 	const bool compute_bound = active_device->compute_pso_bound(m_cmd);
 	const bool graphics_bound = !directx::is_compute_command_list(list) && active_device->graphics_pso_bound(m_cmd);
-	const std::uint32_t parameter = offset < push_size ? 1 : 0;
+	const std::uint32_t parameter = offset < push_size ? directx::bindless_push_root_parameter : directx::bindless_binding_root_parameter;
 	const auto dest_offset = (offset < push_size ? offset : offset - push_size) / 4;
 	if (compute_bound) {
 		list->SetComputeRoot32BitConstants(parameter, num_values, data.data(), dest_offset);
@@ -439,7 +481,10 @@ auto gse::dx12::commands::push_data(const std::uint32_t offset, const std::span<
 	}
 }
 
-auto gse::dx12::commands::push_constants(gpu::handle<gpu::pipeline_layout>, gpu::stage_flags, std::uint32_t, std::uint32_t, const void*) const -> void {}
+auto gse::dx12::commands::push_constants(gpu::handle<gpu::pipeline_layout>, gpu::stage_flags, std::uint32_t, std::uint32_t, const void*) const -> void {
+	static std::once_flag flag;
+	warn_unimplemented(flag, "push_constants");
+}
 
 auto gse::dx12::commands::bind_index_buffer_2(const gpu::handle<gpu::buffer> buffer, const gpu::device_size offset, const gpu::device_size size, const gpu::index_type type) const -> void {
 	if (active_device) {
@@ -488,55 +533,130 @@ auto gse::dx12::commands::set_scissor(const rect_t<vec2i>& scissor) const -> voi
 	}
 }
 
-auto gse::dx12::commands::set_vertex_input_none() const -> void {}
+auto gse::dx12::commands::set_vertex_input_none() const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_vertex_input_none", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_topology(gpu::topology) const -> void {}
+auto gse::dx12::commands::set_topology(gpu::topology) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_topology", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_polygon_mode(gpu::polygon_mode) const -> void {}
+auto gse::dx12::commands::set_polygon_mode(gpu::polygon_mode) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_polygon_mode", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_cull_mode(gpu::cull_mode) const -> void {}
+auto gse::dx12::commands::set_cull_mode(gpu::cull_mode) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_cull_mode", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_front_face(gpu::front_face) const -> void {}
+auto gse::dx12::commands::set_front_face(gpu::front_face) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_front_face", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_depth_test_enable(bool) const -> void {}
+auto gse::dx12::commands::set_depth_test_enable(bool) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_depth_test_enable", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_depth_write_enable(bool) const -> void {}
+auto gse::dx12::commands::set_depth_write_enable(bool) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_depth_write_enable", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_depth_compare_op(gpu::compare_op) const -> void {}
+auto gse::dx12::commands::set_depth_compare_op(gpu::compare_op) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_depth_compare_op", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_depth_bias_enable(bool) const -> void {}
+auto gse::dx12::commands::set_depth_bias_enable(bool) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_depth_bias_enable", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_depth_bias(float, float, float) const -> void {}
+auto gse::dx12::commands::set_depth_bias(float, float, float) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_depth_bias", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_depth_clamp_enable(bool) const -> void {}
+auto gse::dx12::commands::set_depth_clamp_enable(bool) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_depth_clamp_enable", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_depth_bounds_test_enable(bool) const -> void {}
+auto gse::dx12::commands::set_depth_bounds_test_enable(bool) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_depth_bounds_test_enable", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_stencil_test_enable(bool) const -> void {}
+auto gse::dx12::commands::set_stencil_test_enable(bool) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_stencil_test_enable", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_line_width(float) const -> void {}
+auto gse::dx12::commands::set_line_width(float) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_line_width", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_rasterizer_discard_enable(bool) const -> void {}
+auto gse::dx12::commands::set_rasterizer_discard_enable(bool) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_rasterizer_discard_enable", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_primitive_restart_enable(bool) const -> void {}
+auto gse::dx12::commands::set_primitive_restart_enable(bool) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_primitive_restart_enable", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_rasterization_samples(gpu::sample_count) const -> void {}
+auto gse::dx12::commands::set_rasterization_samples(gpu::sample_count) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_rasterization_samples", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_sample_mask(gpu::sample_count, std::uint32_t) const -> void {}
+auto gse::dx12::commands::set_sample_mask(gpu::sample_count, std::uint32_t) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_sample_mask", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_alpha_to_coverage_enable(bool) const -> void {}
+auto gse::dx12::commands::set_alpha_to_coverage_enable(bool) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_alpha_to_coverage_enable", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_alpha_to_one_enable(bool) const -> void {}
+auto gse::dx12::commands::set_alpha_to_one_enable(bool) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_alpha_to_one_enable", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_logic_op_enable(bool) const -> void {}
+auto gse::dx12::commands::set_logic_op_enable(bool) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_logic_op_enable", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_color_blend_enable(std::uint32_t, std::span<const std::uint8_t>) const -> void {}
+auto gse::dx12::commands::set_color_blend_enable(std::uint32_t, std::span<const std::uint8_t>) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_color_blend_enable", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_color_blend_equation(std::uint32_t, std::span<const gpu::color_blend_equation>) const -> void {}
+auto gse::dx12::commands::set_color_blend_equation(std::uint32_t, std::span<const gpu::color_blend_equation>) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_color_blend_equation", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_color_write_mask(std::uint32_t, std::span<const gpu::color_component_flags>) const -> void {}
+auto gse::dx12::commands::set_color_write_mask(std::uint32_t, std::span<const gpu::color_component_flags>) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_color_write_mask", "the bound PSO's state applies");
+}
 
-auto gse::dx12::commands::set_blend_constants(std::array<float, 4>) const -> void {}
+auto gse::dx12::commands::set_blend_constants(std::array<float, 4>) const -> void {
+	static std::once_flag flag;
+	note_no_op(flag, "set_blend_constants", "the bound PSO's state applies");
+}
 
 auto gse::dx12::commands::copy_buffer(const gpu::handle<gpu::buffer> src, const gpu::handle<gpu::buffer> dst, const gpu::buffer_copy_region& region) const -> void {
 	auto* list = std::bit_cast<directx::ID3D12GraphicsCommandList*>(m_cmd);
@@ -773,11 +893,11 @@ auto gse::dx12::commands::build_acceleration_structures(const gpu::acceleration_
 	const auto scratch = geometry_info.scratch_address;
 	if (geometry_info.type == gpu::acceleration_structure_type::bottom_level) {
 		const directx::blas_triangles triangles{
-			.vertex_format = directx::format_r32g32b32_float,
+			.vertex_format = blas_vertex_format_of(geometry.triangles.vertex_format),
 			.vertex_address = geometry.triangles.vertex_data,
 			.vertex_stride = geometry.triangles.vertex_stride,
 			.vertex_count = geometry.triangles.max_vertex + 1,
-			.index_format = directx::format_r32_uint,
+			.index_format = index_format_of(geometry.triangles.index_type),
 			.index_address = geometry.triangles.index_data,
 			.prim_count = range_infos[0]->primitive_count,
 		};

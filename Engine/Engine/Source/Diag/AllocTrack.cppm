@@ -1,8 +1,7 @@
 export module gse.diag:alloc_track;
 
-import std;
-
 import gse.math;
+import std;
 
 export namespace gse::alloc {
 	struct site {

@@ -78,31 +78,55 @@ auto gse::gpu::device::create(const std::optional<shared_view<window::data>> win
 		auto dev = [&] -> expected<std::unique_ptr<device>> {
 			switch (kind) {
 				case backend_kind::vulkan:
-					return create_vulkan_device_backend(win, validation_layers_enabled, device_cfg).transform([&](auto&& created) {
-						return from_backend<vulkan_device_backend>(std::move(created), device_cfg.pass_checkpoints);
-					});
+					return create_vulkan_device_backend(win, validation_layers_enabled, device_cfg).transform(
+						[&](auto&& created) {
+							return from_backend<vulkan_device_backend>(
+								std::move(created),
+								device_cfg.pass_checkpoints
+							);
+						}
+					);
 				case backend_kind::dx12:
-					return create_dx12_device_backend(win, validation_layers_enabled, device_cfg).transform([&](auto&& created) {
-						return from_backend<dx12_device_backend>(std::move(created), device_cfg.pass_checkpoints);
-					});
+					return create_dx12_device_backend(win, validation_layers_enabled, device_cfg).transform(
+						[&](auto&& created) {
+							return from_backend<dx12_device_backend>(
+								std::move(created),
+								device_cfg.pass_checkpoints
+							);
+						}
+					);
 				case backend_kind::webgpu:
-					return create_webgpu_device_backend(win).transform([](auto&& created) {
-						return from_backend<webgpu_device_backend>(std::move(created), false);
-					});
+					return create_webgpu_device_backend(win).transform(
+						[](auto&& created) {
+							return from_backend<webgpu_device_backend>(std::move(created), false);
+						}
+					);
 			}
 			std::unreachable();
 		}();
 
 		if (dev) {
 			if (kind != backend) {
-				log::println(log::level::warning, log::category::render, "{} backend unavailable; running on {}", backend, kind);
+				log::println(
+					log::level::warning,
+					log::category::render,
+					"{} backend unavailable; running on {}",
+					backend,
+					kind
+				);
 			}
 			backend = kind;
 			active_backend = kind;
 			return std::move(*dev);
 		}
 
-		log::println(log::level::warning, log::category::render, "{} backend unavailable ({})", kind, dev.error());
+		log::println(
+			log::level::warning,
+			log::category::render,
+			"{} backend unavailable ({})",
+			kind,
+			dev.error()
+		);
 		log::flush();
 		failures += std::format(" {}: {};", kind, dev.error());
 	}

@@ -44,7 +44,15 @@ export namespace gse::physics {
 	struct impulse_request {
 		id target;
 		vec3<impulse> impulse;
+		vec3<angular_impulse> angular_impulse;
+		std::optional<vec3<velocity>> resumed_at;
 	};
+
+	auto impulse_velocity_lag(
+		const vec3<impulse>& held,
+		mass body_mass,
+		int substeps
+	) -> vec3<velocity>;
 
 	auto is_dynamic(
 		const motion_component& mc
@@ -89,6 +97,10 @@ export namespace gse::physics {
 		const vec3<displacement>& com_local,
 		time_t<float, seconds> lag
 	) -> transform_component;
+}
+
+auto gse::physics::impulse_velocity_lag(const vec3<impulse>& held, const mass body_mass, const int substeps) -> vec3<velocity> {
+	return held / body_mass * (static_cast<float>(substeps - 1) / static_cast<float>(2 * substeps));
 }
 
 auto gse::physics::is_dynamic(const motion_component& mc) -> bool {

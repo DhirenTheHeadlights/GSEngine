@@ -5,6 +5,7 @@ import gse;
 
 import :audio_fixtures;
 import :characters;
+import :fluid_worlds;
 import :lights;
 import :spawn_params;
 import :stacks;
@@ -91,6 +92,16 @@ export namespace sandbox::dev_spawn {
 		]]
 		light_field_params lights;
 
+		[[
+			= gse::settings::describe<"Particle scale, size and solver steps of the fluid built on entering the Fluid "
+									  "Sweep scene or one of the Fluid Game scenes. The fluid_sweep_tank and fluid_game "
+									  "scenarios pin them, and --engine-setting sweeps them to find the cheapest steps "
+									  "that hold each scene at each particle size. The game dam, crate and exchange "
+									  "scenes take only the spacing and the steps; their size is the lab scene's, "
+									  "scaled by the spacing.">{}
+		]]
+		fluid_sweep_params fluid_sweep;
+
 		[[= gse::actions::bind<"Spawn Stress Test", gse::key::f5>{}]]
 		[[= gse::actions::hidden{}]]
 		gse::actions::handle spawn_stress;
@@ -140,6 +151,19 @@ export namespace sandbox::dev_spawn {
 namespace sandbox::dev_spawn {
 	constexpr std::size_t audio_stress_tones = 96;
 	constexpr std::size_t audio_stress_clips = 32;
+
+	struct fluid_scene_spawn {
+		std::string_view scene;
+		void (*spawn)(gse::scene&, const fluid_sweep_params&);
+	};
+
+	constexpr std::array fluid_scene_spawns{
+		fluid_scene_spawn{ .scene = "FluidSweep", .spawn = &spawn_fluid_sweep },
+		fluid_scene_spawn{ .scene = "FluidGameDam", .spawn = &spawn_fluid_game_dam },
+		fluid_scene_spawn{ .scene = "FluidGameCrate", .spawn = &spawn_fluid_game_crate },
+		fluid_scene_spawn{ .scene = "FluidGameExchange", .spawn = &spawn_fluid_game_exchange },
+		fluid_scene_spawn{ .scene = "FluidGameCost", .spawn = &spawn_fluid_game_cost },
+	};
 
 	auto audio_stress_clip(
 		gse::shared_view<gse::asset::data> assets_d
@@ -271,6 +295,14 @@ auto sandbox::dev_spawn::run(gse::context& ctx, data& state, const gse::channel_
 	}
 	if (scene != nullptr && (!spawn_in.of<spawn_lights_request>().empty() || entered_light_hall_scene)) {
 		spawn_light_field(*scene, state.lights);
+	}
+	if (scene != nullptr && entered_scene) {
+		const auto entered = std::ranges::find_if(fluid_scene_spawns, [&](const fluid_scene_spawn& entry) {
+			return active_scene_id == gse::find_or_generate_id(entry.scene);
+		});
+		if (entered != fluid_scene_spawns.end()) {
+			entered->spawn(*scene, state.fluid_sweep);
+		}
 	}
 	if (state.in_light_hall) {
 		sun_out.push<gse::renderer::atmosphere::sun_request>({

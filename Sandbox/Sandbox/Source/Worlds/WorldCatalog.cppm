@@ -1,10 +1,12 @@
 export module sandbox:world_catalog;
 
-import std;
 import gse;
+import std;
 
 import :audio_fixtures;
+import :fluid_worlds;
 import :parity_fixtures;
+import :weather_worlds;
 import :world_diagrams;
 import :worlds;
 
@@ -14,15 +16,9 @@ export namespace sandbox {
 	};
 
 	enum class world_group : std::uint8_t {
-		world [[= world_group_info{
-			.heading = "Worlds",
-		}]],
-		parity [[= world_group_info{
-			.heading = "Parity fixtures",
-		}]],
-		probe [[= world_group_info{
-			.heading = "Probes",
-		}]]
+		world [[= world_group_info{ .heading = "Worlds" }]],
+		parity [[= world_group_info{ .heading = "Parity fixtures" }]],
+		probe [[= world_group_info{ .heading = "Probes" }]],
 	};
 
 	struct world_entry {
@@ -38,7 +34,7 @@ export namespace sandbox {
 }
 
 auto sandbox::world_catalog() -> std::span<const world_entry> {
-	static const std::array<world_entry, 36> entries{
+	static const std::array entries{
 		world_entry{
 			.name = "Sandbox",
 			.label = "Sandbox",
@@ -340,6 +336,462 @@ auto sandbox::world_catalog() -> std::span<const world_entry> {
 			.label = "Audio Yard Solo Pillar",
 			.blurb = "The Audio Yard's emitter behind the pillar alone, with a listener one metre in front of it",
 			.setup = &audio_yard_solo_pillar_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "WeatherEarth",
+			.label = "Weather Earth",
+			.blurb = "Earth with twelve weather stations, seen from London under the sun its orbit and spin give it",
+			.setup = &weather_earth_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "WeatherTwin",
+			.label = "Weather Twin",
+			.blurb = "A test planet circling two stars, with one station, for the star system measurements",
+			.setup = &weather_twin_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "WeatherSea",
+			.label = "Weather Sea",
+			.blurb = "Earth with two test columns over the sea, one on the equator and one in a sea that freezes in winter",
+			.setup = sea_world({
+				.prefix = "WeatherSea",
+				.planet = "Earth",
+				.description = "Planets/earth",
+			}),
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "WeatherAqua",
+			.label = "Weather Aqua",
+			.blurb = "An all-ocean planet with Earth's values, with two sea columns, for the global model's aquaplanet runs",
+			.setup = sea_world({
+				.prefix = "WeatherAqua",
+				.planet = "Aquaplanet",
+				.description = "Planets/aquaplanet",
+			}),
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "WeatherAquaClimate",
+			.label = "Weather Aqua Climate",
+			.blurb = "The aquaplanet continuing from its baked climate, for judging the settled global model",
+			.setup = sea_world({
+				.prefix = "WeatherAquaClimate",
+				.planet = "Aquaplanet",
+				.description = "Planets/aquaplanet",
+				.continues_climate = true,
+			}),
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "WeatherApe",
+			.label = "Weather APE",
+			.blurb = "An all-ocean planet at perpetual equinox with the Aqua-Planet Experiment's sunlight, for the fixed-sea CONTROL diagnostic",
+			.setup = sea_world({
+				.prefix = "WeatherApe",
+				.planet = "Equinox Aquaplanet",
+				.description = "Planets/ape_control",
+			}),
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "WeatherAquaUntilted",
+			.label = "Weather Aqua Untilted",
+			.blurb = "The all-ocean planet with no tilt, for the aquaplanet with no seasons",
+			.setup = sea_world({
+				.prefix = "WeatherAquaUntilted",
+				.planet = "Untilted Aquaplanet",
+				.description = "Planets/aquaplanet_untilted",
+			}),
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "WeatherApeTilted",
+			.label = "Weather APE Tilted",
+			.blurb = "The Aqua-Planet Experiment's fixed sea under Earth's tilt, for the seasons with no heat-storing sea",
+			.setup = sea_world({
+				.prefix = "WeatherApeTilted",
+				.planet = "Tilted Aquaplanet",
+				.description = "Planets/ape_tilted",
+			}),
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "WeatherAquaUntiltedClimate",
+			.label = "Weather Aqua Untilted Climate",
+			.blurb = "The untilted aquaplanet continuing from its baked climate, for criterion 4's experiment with no tilt",
+			.setup = sea_world({
+				.prefix = "WeatherAquaUntiltedClimate",
+				.planet = "Untilted Aquaplanet",
+				.description = "Planets/aquaplanet_untilted",
+				.continues_climate = true,
+			}),
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "WeatherAquaQuarterSpin",
+			.label = "Weather Aqua Quarter Spin",
+			.blurb = "The all-ocean planet turning at a quarter of its rate, from the bake's start, for running the slow rotator's first year",
+			.setup = sea_world({
+				.prefix = "WeatherAquaQuarterSpin",
+				.planet = "Quarter Spin Aquaplanet",
+				.description = "Planets/aquaplanet_quarter_spin",
+			}),
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "WeatherAquaQuarterSpinClimate",
+			.label = "Weather Aqua Quarter Spin Climate",
+			.blurb = "The aquaplanet turning at a quarter of its rate, continuing from its baked climate, for criterion 4's slow rotation experiment",
+			.setup = sea_world({
+				.prefix = "WeatherAquaQuarterSpinClimate",
+				.planet = "Quarter Spin Aquaplanet",
+				.description = "Planets/aquaplanet_quarter_spin",
+				.continues_climate = true,
+			}),
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "WeatherAquaWeakGreenhouseClimate",
+			.label = "Weather Aqua Weak Greenhouse Climate",
+			.blurb = "The aquaplanet with 0.8 of its greenhouse, continuing from its baked climate, for criterion 4's greenhouse series",
+			.setup = sea_world({
+				.prefix = "WeatherAquaWeakGreenhouseClimate",
+				.planet = "Weak Greenhouse Aquaplanet",
+				.description = "Planets/aquaplanet_weak_greenhouse",
+				.continues_climate = true,
+			}),
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "WeatherAquaStrongGreenhouseClimate",
+			.label = "Weather Aqua Strong Greenhouse Climate",
+			.blurb = "The aquaplanet with 1.2 of its greenhouse, continuing from its baked climate, for criterion 4's greenhouse series",
+			.setup = sea_world({
+				.prefix = "WeatherAquaStrongGreenhouseClimate",
+				.planet = "Strong Greenhouse Aquaplanet",
+				.description = "Planets/aquaplanet_strong_greenhouse",
+				.continues_climate = true,
+			}),
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "WeatherAquaNearClimate",
+			.label = "Weather Aqua Near Climate",
+			.blurb = "The aquaplanet on an orbit 0.98 times as wide, continuing from its baked climate, for criterion 4's distance series",
+			.setup = sea_world({
+				.prefix = "WeatherAquaNearClimate",
+				.planet = "Near Aquaplanet",
+				.description = "Planets/aquaplanet_near",
+				.continues_climate = true,
+			}),
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "WeatherAquaFarClimate",
+			.label = "Weather Aqua Far Climate",
+			.blurb = "The aquaplanet on an orbit 1.02 times as wide, continuing from its baked climate, for criterion 4's distance series",
+			.setup = sea_world({
+				.prefix = "WeatherAquaFarClimate",
+				.planet = "Far Aquaplanet",
+				.description = "Planets/aquaplanet_far",
+				.continues_climate = true,
+			}),
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "WeatherEarthClimate",
+			.label = "Weather Earth Climate",
+			.blurb = "Earth continuing from its baked climate, for reading the settled land's water and convection",
+			.setup = sea_world({
+				.prefix = "WeatherEarthClimate",
+				.planet = "Earth",
+				.description = "Planets/earth",
+				.continues_climate = true,
+			}),
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidSeam",
+			.label = "Fluid Seam",
+			.blurb = "A bare ground with one water spring and one drain, for the fluid book under pinned weather",
+			.setup = &fluid_seam_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidTank",
+			.label = "Fluid Tank",
+			.blurb = "A closed tank of water left to settle, for the particle fluid at rest",
+			.setup = &fluid_tank_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidDam",
+			.label = "Fluid Dam",
+			.blurb = "A water column twice as tall as it is wide released along a slab channel, Koshizuka and Oka's dam break",
+			.setup = &fluid_dam_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidViscousDam",
+			.label = "Fluid Viscous Dam",
+			.blurb = "A glycerol column released along a slab channel, Huppert's viscous gravity current",
+			.setup = &fluid_viscous_dam_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidObstacle",
+			.label = "Fluid Obstacle",
+			.blurb = "A water column released down a tilted ramp into an upright block, for the particle fluid against static geometry",
+			.setup = &fluid_obstacle_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidCrateWater",
+			.label = "Fluid Crate Water",
+			.blurb = "A held tank of water walled for a crate; its scenarios release the water and drop a crate in",
+			.setup = &fluid_crate_water_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidCrateL900",
+			.label = "Fluid Crate 900 Liquid",
+			.blurb = "A held tank of a 900 kg/m^3 test liquid walled for a crate; its scenarios release it and drop a crate in",
+			.setup = &fluid_crate_l900_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidWake",
+			.label = "Fluid Wake",
+			.blurb = "A held tank of water with a crate-sized hole, where its scenario tows a half-submerged crate at 0.1 m/s",
+			.setup = &fluid_wake_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidBump",
+			.label = "Fluid Bump",
+			.blurb = "A 25 m shallow-water channel over a parabolic bump, fed 4.42 m^2/s and held at 2 m downstream",
+			.setup = &fluid_bump_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidSpill",
+			.label = "Fluid Spill",
+			.blurb = "A dry pool behind a 0.3 m rim, fed by a spring until it spills onto an apron and out",
+			.setup = &fluid_spill_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidCeiling",
+			.label = "Fluid Ceiling",
+			.blurb = "A walled 0.4 m column 21.4 m deep, fed by a spring and rain until its cells reach the depth store's limit",
+			.setup = &fluid_ceiling_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidMissingLiquid",
+			.label = "Fluid Missing Liquid",
+			.blurb = "A dry basin fed by a spring of a liquid no asset defines, so the fluid never loads and says so",
+			.setup = &fluid_missing_liquid_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidSlosh",
+			.label = "Fluid Slosh",
+			.blurb = "A closed shallow basin over a shoal, set sloshing by an initial flow",
+			.setup = &fluid_slosh_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidRest",
+			.label = "Fluid Rest",
+			.blurb = "A still shallow basin around an emergent shoal, which must stay still",
+			.setup = &fluid_rest_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidExchange",
+			.label = "Fluid Exchange",
+			.blurb = "A still 5 cm pool with a particle region at its centre, which a dropped crate opens and the settled fluid closes",
+			.setup = &fluid_exchange_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidTwoLiquids",
+			.label = "Fluid Two Liquids",
+			.blurb = "Water and a 900 kg/m3 test liquid spring from opposite ends of a dry basin and meet at a particle region a dropped crate opens",
+			.setup = &fluid_two_liquids_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidTwoLiquidsRain",
+			.label = "Fluid Two Liquids Rain",
+			.blurb = "The two-liquid basin made weathered, so pinned rain falls on water, on the 900 kg/m3 test liquid and on the open particle region between them",
+			.setup = &fluid_two_liquids_rain_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidRenderTwoLiquids",
+			.label = "Fluid Render Two Liquids",
+			.blurb = "Water and an amber synthetic test liquid spring from opposite ends of a dry basin, for the liquid renderer's stills",
+			.setup = &fluid_render_two_liquids_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidShoreWater",
+			.label = "Fluid Shore Water",
+			.blurb = "A 3 m wide water basin shelving from a dry shore to 2.15 m deep, for wading and swimming",
+			.setup = &fluid_shore_water_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidShoreGlycerol",
+			.label = "Fluid Shore Glycerol",
+			.blurb = "The shore basin filled with glycerol instead of water",
+			.setup = &fluid_shore_glycerol_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidPool",
+			.label = "Fluid Pool",
+			.blurb = "A flat 4 x 4 m water pool 1 m deep, for measuring the volume a body displaces",
+			.setup = &fluid_pool_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidRainBasin",
+			.label = "Fluid Rain Basin",
+			.blurb = "The shore basin left dry and open to the weather, with a roof over part of the ramp",
+			.setup = &fluid_rain_basin_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidColdGlycerol",
+			.label = "Fluid Cold Glycerol",
+			.blurb = "The glycerol shore basin open to the weather, for freezing below glycerol's melting point",
+			.setup = &fluid_cold_glycerol_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidShelter",
+			.label = "Fluid Shelter",
+			.blurb = "A 4 x 4 m roof on posts over open ground, for checking that precipitation stays out from under cover",
+			.setup = &fluid_shelter_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidCost",
+			.label = "Fluid Cost",
+			.blurb = "A 512 x 512 cell weathered water basin 5 cm deep with a 0.4 m particle region a dropped crate opens, for the fluid cost budget",
+			.setup = &fluid_cost_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidSweep",
+			.label = "Fluid Sweep",
+			.blurb = "A closed tank of still water whose particle size, particle count and solver steps come from the Dev Spawn fluid sweep settings",
+			.setup = &fluid_sweep_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidGameDam",
+			.label = "Fluid Game Dam",
+			.blurb = "The dam break's water column and channel, scaled to the particle spacing of the Dev Spawn fluid sweep settings",
+			.setup = &fluid_game_dam_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidGameCrate",
+			.label = "Fluid Game Crate",
+			.blurb = "The crate tank of water and its walls, scaled to the particle spacing of the Dev Spawn fluid sweep settings",
+			.setup = &fluid_game_crate_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidGameExchange",
+			.label = "Fluid Game Exchange",
+			.blurb = "The exchange pool and its particle region, scaled to the particle spacing of the Dev Spawn fluid sweep settings",
+			.setup = &fluid_game_exchange_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidGameRain",
+			.label = "Fluid Game Rain",
+			.blurb = "The exchange pool made weathered at the game particle level with an exchanging border, for pinned rain and snow over an open particle region",
+			.setup = &fluid_game_rain_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidGameCost",
+			.label = "Fluid Game Cost",
+			.blurb = "A 512 x 512 cell weathered water basin whose depth, particle region and particle spacing come from the Dev Spawn fluid sweep settings, for the game-scale fluid cost",
+			.setup = &fluid_game_cost_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidShowcase",
+			.label = "Fluid Showcase",
+			.blurb = "A weathered shore lane beside a terrace whose spring-fed pond spills over a weir, with a particle region in the pond and a pit of tinted liquid, for rain, snow, floating crates and a swimmer together",
+			.setup = &fluid_showcase_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidPlayerSplash",
+			.label = "Fluid Player Splash",
+			.blurb = "A dry shore ramping into a 0.32 m deep water pool with an exchanging particle region at the game level on the player's path, for splashes as the player runs through",
+			.setup = &fluid_player_splash_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidPlayerDrop",
+			.label = "Fluid Player Drop",
+			.blurb = "A shore ending in a 0.85 m ledge over a 0.32 m deep water pool with an exchanging particle region where a player running off the ledge lands, for the splash of a fall",
+			.setup = &fluid_player_drop_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidDeepBorder",
+			.label = "Fluid Deep Border",
+			.blurb = "A 6 m deep water pool over a plinth whose top stands 0.24 m under the surface, with an exchanging 4 cm particle region on it, for border level sums deeper than 32 bits hold",
+			.setup = &fluid_deep_border_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidExchangeCeiling",
+			.label = "Fluid Exchange Ceiling",
+			.blurb = "A 21.4 m deep pool fed by a spring to the depth store's limit, around an exchanging region whose lid stands under the surface, so spill reaches full cells",
+			.setup = &fluid_exchange_ceiling_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidAbsorbCeiling",
+			.label = "Fluid Absorb Ceiling",
+			.blurb = "A 6 cm deep water pool of 1 cm cells around a walled 0.2 m particle region of 19,200 particles at 5 mm, whose close the scenario poisons whole so the centre cell takes back more than the depth store's limit",
+			.setup = &fluid_absorb_ceiling_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidDryRegion",
+			.label = "Fluid Dry Region",
+			.blurb = "A 0.2 m deep water pool around a plinth standing 0.1 m clear of it, with a walled particle region over the dry plinth top, for an immersed crate landing where there is no liquid to emit",
+			.setup = &fluid_dry_region_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidFlood",
+			.label = "Fluid Flood",
+			.blurb = "A 0.7 m water column released down a walled 4 m channel past three pillars and up a ramp, carrying floating crates, for a showcase recording",
+			.setup = &fluid_flood_scene_setup,
+			.group = world_group::probe,
+		},
+		world_entry{
+			.name = "FluidGoldberg",
+			.label = "Fluid Goldberg",
+			.blurb = "A chain reaction in one walled water strip: a reservoir fills a hinged tray that tips and starts a domino row, a toppled pillar overflows a tank and floats a block into a hinged lever, and a ball rolls down two ramps to knock a crate into a pool",
+			.setup = &fluid_goldberg_scene_setup,
 			.group = world_group::probe,
 		},
 	};

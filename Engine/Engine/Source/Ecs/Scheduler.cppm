@@ -23,7 +23,7 @@ namespace gse {
 	enum class wait_phase : std::uint8_t {
 		init,
 		update,
-		frame
+		frame,
 	};
 }
 
@@ -31,7 +31,7 @@ export namespace gse {
 	enum class scheduler_phase : std::uint8_t {
 		boot,
 		running,
-		shutdown
+		shutdown,
 	};
 
 	class scheduler {

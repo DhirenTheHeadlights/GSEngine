@@ -1,10 +1,9 @@
 export module sandbox:grass_renderer;
 
-import std;
-
 import gse;
 import gse.gpu;
 import gse.gpu_record;
+import std;
 
 import :grass_field;
 import :grass_system;
@@ -104,7 +103,8 @@ export namespace sandbox::grass::render {
 		std::optional<spatial_matrix> previous_model;
 	};
 
-	struct [[= system_state<"GrassRenderer">{}, = gpu::requires_capability<^^gpu::backend_capabilities::shader_int64>{}, = gpu::requires_capability<^^gpu::backend_capabilities::shader_target>{}]] data {
+	struct [[= system_state<"GrassRenderer">{}, = gpu::requires_capability<^^gpu::backend_capabilities::shader_int64>{}, = gpu::requires_capability<^^gpu::backend_capabilities::shader_target>{}]]
+	data {
 		gpu::shader_program cull_pipeline;
 		gpu::shader_program depth_pipeline;
 		gpu::shader_program shadow_pipeline;

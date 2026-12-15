@@ -6,10 +6,7 @@ import :simd;
 
 export namespace gse::internal {
 	template <typename T>
-	concept is_arithmetic_wrapper = !std::is_arithmetic_v<T> && requires { typename T::value_type; } &&
-		std::is_arithmetic_v<typename T::value_type> && std::is_trivially_copyable_v<T> &&
-		sizeof(T) == sizeof(typename T::value_type) && std::is_standard_layout_v<T> &&
-		alignof(T) == alignof(typename T::value_type);
+	concept is_arithmetic_wrapper = !std::is_arithmetic_v<T> && requires { typename T::value_type; } && std::is_arithmetic_v<typename T::value_type> && std::is_trivially_copyable_v<T> && sizeof(T) == sizeof(typename T::value_type) && std::is_standard_layout_v<T> && alignof(T) == alignof(typename T::value_type);
 
 	template <typename T>
 	concept is_vec_element = std::is_arithmetic_v<T> || is_arithmetic_wrapper<T>;
@@ -83,11 +80,15 @@ export namespace gse::internal {
 	};
 
 	template <typename T, std::size_t N, typename Arg>
-	using vec_arg_traits = vec_arg_traits_impl<T, N, Arg, is_vec_like<std::remove_reference_t<Arg>>>;
+	using vec_arg_traits = vec_arg_traits_impl<
+		T,
+		N,
+		Arg,
+		is_vec_like<std::remove_reference_t<Arg>>
+	>;
 
 	template <typename T, std::size_t N, typename... Args>
-	concept vec_ctor_compatible = (sizeof...(Args) > 0) && (vec_arg_traits<T, N, Args>::valid && ...) &&
-		((vec_arg_traits<T, N, Args>::count + ...) == N);
+	concept vec_ctor_compatible = (sizeof...(Args) > 0) && (vec_arg_traits<T, N, Args>::valid && ...) && ((vec_arg_traits<T, N, Args>::count + ...) == N);
 
 	template <typename T, typename Storage, typename U>
 	constexpr auto vec_append_arg(Storage& data, std::size_t& idx, U&& arg) -> void {
@@ -296,29 +297,25 @@ export namespace gse {
 		constexpr auto operator+=(
 			this Self& self,
 			const vec<T2, M>& rhs
-		) -> Self&
-		requires(N == M && internal::are_addable<T, T2> && std::same_as<internal::add_exposed_t<T, T2>, T>);
+		) -> Self& requires(N == M && internal::are_addable<T, T2> && std::same_as<internal::add_exposed_t<T, T2>, T>);
 
 		template <typename Self, internal::is_vec_element T2, std::size_t M>
 		constexpr auto operator-=(
 			this Self& self,
 			const vec<T2, M>& rhs
-		) -> Self&
-		requires(N == M && internal::are_subtractable<T, T2> && std::same_as<internal::sub_exposed_t<T, T2>, T>);
+		) -> Self& requires(N == M && internal::are_subtractable<T, T2> && std::same_as<internal::sub_exposed_t<T, T2>, T>);
 
 		template <typename Self, internal::is_vec_element T2, std::size_t M>
 		constexpr auto operator*=(
 			this Self& self,
 			const vec<T2, M>& rhs
-		) -> Self&
-		requires(N == M && internal::are_multipliable<T, T2> && std::same_as<internal::mul_exposed_t<T, T2>, T>);
+		) -> Self& requires(N == M && internal::are_multipliable<T, T2> && std::same_as<internal::mul_exposed_t<T, T2>, T>);
 
 		template <typename Self, internal::is_vec_element T2, std::size_t M>
 		constexpr auto operator/=(
 			this Self& self,
 			const vec<T2, M>& rhs
-		) -> Self&
-		requires(N == M && internal::are_divisible<T, T2> && std::same_as<internal::div_exposed_t<T, T2>, T>);
+		) -> Self& requires(N == M && internal::are_divisible<T, T2> && std::same_as<internal::div_exposed_t<T, T2>, T>);
 
 		template <typename Self, internal::is_vec_element S>
 		constexpr auto operator*(
@@ -338,15 +335,13 @@ export namespace gse {
 		constexpr auto operator*=(
 			this Self& self,
 			const S& rhs
-		) -> Self&
-		requires(internal::are_multipliable<T, S> && std::same_as<internal::mul_exposed_t<T, S>, T>);
+		) -> Self& requires(internal::are_multipliable<T, S> && std::same_as<internal::mul_exposed_t<T, S>, T>);
 
 		template <typename Self, internal::is_vec_element S>
 		constexpr auto operator/=(
 			this Self& self,
 			const S& rhs
-		) -> Self&
-		requires(internal::are_divisible<T, S> && std::same_as<internal::div_exposed_t<T, S>, T>);
+		) -> Self& requires(internal::are_divisible<T, S> && std::same_as<internal::div_exposed_t<T, S>, T>);
 
 		template <typename Self>
 		constexpr auto operator+(
@@ -382,12 +377,11 @@ constexpr gse::vec<T, N>::vec(const T* values) {
 }
 
 template <gse::internal::is_vec_element T, std::size_t N>
-constexpr gse::vec<T, N>::vec(const internal::vec_storage<T, N>& data) : internal::vec_storage<T, N>(data) {
-}
+constexpr gse::vec<T, N>::vec(const internal::vec_storage<T, N>& data)
+	: internal::vec_storage<T, N>(data) {}
 
 template <gse::internal::is_vec_element T, std::size_t N>
-constexpr gse::vec<T, N>::vec(const std::array<T, N>& data) : internal::vec_storage<T, N>{ data } {
-}
+constexpr gse::vec<T, N>::vec(const std::array<T, N>& data) : internal::vec_storage<T, N>{ data } {}
 
 template <gse::internal::is_vec_element T, std::size_t N>
 template <typename V>
@@ -410,8 +404,7 @@ constexpr gse::vec<T, N>::vec(const std::array<V, N>& data) {
 template <gse::internal::is_vec_element T, std::size_t N>
 template <typename... Args>
 constexpr gse::vec<T, N>::vec(Args&&... args)
-requires internal::vec_ctor_compatible<T, N, Args...>
-{
+requires internal::vec_ctor_compatible<T, N, Args...> {
 	std::size_t idx = 0;
 	(internal::vec_append_arg<T>(this->data, idx, std::forward<Args>(args)), ...);
 }
@@ -419,8 +412,7 @@ requires internal::vec_ctor_compatible<T, N, Args...>
 template <gse::internal::is_vec_element T, std::size_t N>
 template <std::size_t M>
 constexpr gse::vec<T, N>::vec(const vec<T, M>& other)
-requires(M <= N)
-{
+requires(M <= N) {
 	for (std::size_t i = 0; i < M; ++i) {
 		this->data[i] = other.data[i];
 	}
@@ -432,8 +424,7 @@ requires(M <= N)
 template <gse::internal::is_vec_element T, std::size_t N>
 template <std::size_t M>
 constexpr gse::vec<T, N>::vec(const vec<T, M>& other)
-requires(M > N)
-{
+requires(M > N) {
 	for (std::size_t i = 0; i < N; ++i) {
 		this->data[i] = other.data[i];
 	}
@@ -467,57 +458,49 @@ constexpr decltype(auto) gse::vec<T, N>::operator[](this auto& self, E index) {
 
 template <gse::internal::is_vec_element T, std::size_t N>
 constexpr decltype(auto) gse::vec<T, N>::x(this auto&& self)
-requires(N > 0)
-{
+requires(N > 0) {
 	return self.at(0);
 }
 
 template <gse::internal::is_vec_element T, std::size_t N>
 constexpr decltype(auto) gse::vec<T, N>::y(this auto&& self)
-requires(N > 1)
-{
+requires(N > 1) {
 	return self.at(1);
 }
 
 template <gse::internal::is_vec_element T, std::size_t N>
 constexpr decltype(auto) gse::vec<T, N>::z(this auto&& self)
-requires(N > 2)
-{
+requires(N > 2) {
 	return self.at(2);
 }
 
 template <gse::internal::is_vec_element T, std::size_t N>
 constexpr decltype(auto) gse::vec<T, N>::w(this auto&& self)
-requires(N > 3)
-{
+requires(N > 3) {
 	return self.at(3);
 }
 
 template <gse::internal::is_vec_element T, std::size_t N>
 constexpr decltype(auto) gse::vec<T, N>::r(this auto&& self)
-requires(N > 0)
-{
+requires(N > 0) {
 	return self.at(0);
 }
 
 template <gse::internal::is_vec_element T, std::size_t N>
 constexpr decltype(auto) gse::vec<T, N>::g(this auto&& self)
-requires(N > 1)
-{
+requires(N > 1) {
 	return self.at(1);
 }
 
 template <gse::internal::is_vec_element T, std::size_t N>
 constexpr decltype(auto) gse::vec<T, N>::b(this auto&& self)
-requires(N > 2)
-{
+requires(N > 2) {
 	return self.at(2);
 }
 
 template <gse::internal::is_vec_element T, std::size_t N>
 constexpr decltype(auto) gse::vec<T, N>::a(this auto&& self)
-requires(N > 3)
-{
+requires(N > 3) {
 	return self.at(3);
 }
 
@@ -533,15 +516,21 @@ constexpr auto gse::vec<T, N>::end(this auto&& self) {
 
 template <gse::internal::is_vec_element T, std::size_t N>
 auto gse::vec<T, N>::as_storage_span(this auto&& self) {
-	using qualified_storage = std::conditional_t<std::is_const_v<std::remove_reference_t<decltype(self)>>, const storage_type, storage_type>;
-	return std::span<qualified_storage, N>(reinterpret_cast<qualified_storage*>(self.data.data()), N);
+	using qualified_storage = std::conditional_t<
+		std::is_const_v<std::remove_reference_t<decltype(self)>>,
+		const storage_type,
+		storage_type
+	>;
+	return std::span<qualified_storage, N>(
+		reinterpret_cast<qualified_storage*>(self.data.data()),
+		N
+	);
 }
 
 template <gse::internal::is_vec_element T, std::size_t N>
 template <typename Self, gse::internal::is_vec_element T2, std::size_t M>
 constexpr auto gse::vec<T, N>::operator+(this const Self& self, const vec<T2, M>& rhs)
-requires(N == M && internal::are_addable<T, T2>)
-{
+requires(N == M && internal::are_addable<T, T2>) {
 	using R = internal::add_exposed_t<T, T2>;
 	std::conditional_t<std::same_as<R, T>, Self, vec<R, N>> out{};
 	simd::add(self.as_storage_span(), rhs.as_storage_span(), out.as_storage_span());
@@ -551,8 +540,7 @@ requires(N == M && internal::are_addable<T, T2>)
 template <gse::internal::is_vec_element T, std::size_t N>
 template <typename Self, gse::internal::is_vec_element T2, std::size_t M>
 constexpr auto gse::vec<T, N>::operator-(this const Self& self, const vec<T2, M>& rhs)
-requires(N == M && internal::are_subtractable<T, T2>)
-{
+requires(N == M && internal::are_subtractable<T, T2>) {
 	using R = internal::sub_exposed_t<T, T2>;
 	std::conditional_t<std::same_as<R, T>, Self, vec<R, N>> out{};
 	simd::sub(self.as_storage_span(), rhs.as_storage_span(), out.as_storage_span());
@@ -562,8 +550,7 @@ requires(N == M && internal::are_subtractable<T, T2>)
 template <gse::internal::is_vec_element T, std::size_t N>
 template <typename Self, gse::internal::is_vec_element T2, std::size_t M>
 constexpr auto gse::vec<T, N>::operator*(this const Self& self, const vec<T2, M>& rhs)
-requires(N == M && internal::are_multipliable<T, T2>)
-{
+requires(N == M && internal::are_multipliable<T, T2>) {
 	using R = internal::mul_exposed_t<T, T2>;
 	constexpr float scale = internal::vec_mul_scale_v<T, T2, R>;
 	std::conditional_t<std::same_as<R, T>, Self, vec<R, N>> out{};
@@ -577,8 +564,7 @@ requires(N == M && internal::are_multipliable<T, T2>)
 template <gse::internal::is_vec_element T, std::size_t N>
 template <typename Self, gse::internal::is_vec_element T2, std::size_t M>
 constexpr auto gse::vec<T, N>::operator/(this const Self& self, const vec<T2, M>& rhs)
-requires(N == M && internal::are_divisible<T, T2>)
-{
+requires(N == M && internal::are_divisible<T, T2>) {
 	using R = internal::div_exposed_t<T, T2>;
 	constexpr float scale = internal::vec_div_scale_v<T, T2, R>;
 	std::conditional_t<std::same_as<R, T>, Self, vec<R, N>> out{};
@@ -592,8 +578,7 @@ requires(N == M && internal::are_divisible<T, T2>)
 template <gse::internal::is_vec_element T, std::size_t N>
 template <typename Self, gse::internal::is_vec_element T2, std::size_t M>
 constexpr auto gse::vec<T, N>::operator+=(this Self& self, const vec<T2, M>& rhs) -> Self&
-requires(N == M && internal::are_addable<T, T2> && std::same_as<internal::add_exposed_t<T, T2>, T>)
-{
+requires(N == M && internal::are_addable<T, T2> && std::same_as<internal::add_exposed_t<T, T2>, T>) {
 	simd::add(self.as_storage_span(), rhs.as_storage_span(), self.as_storage_span());
 	return self;
 }
@@ -601,8 +586,7 @@ requires(N == M && internal::are_addable<T, T2> && std::same_as<internal::add_ex
 template <gse::internal::is_vec_element T, std::size_t N>
 template <typename Self, gse::internal::is_vec_element T2, std::size_t M>
 constexpr auto gse::vec<T, N>::operator-=(this Self& self, const vec<T2, M>& rhs) -> Self&
-requires(N == M && internal::are_subtractable<T, T2> && std::same_as<internal::sub_exposed_t<T, T2>, T>)
-{
+requires(N == M && internal::are_subtractable<T, T2> && std::same_as<internal::sub_exposed_t<T, T2>, T>) {
 	simd::sub(self.as_storage_span(), rhs.as_storage_span(), self.as_storage_span());
 	return self;
 }
@@ -610,8 +594,7 @@ requires(N == M && internal::are_subtractable<T, T2> && std::same_as<internal::s
 template <gse::internal::is_vec_element T, std::size_t N>
 template <typename Self, gse::internal::is_vec_element T2, std::size_t M>
 constexpr auto gse::vec<T, N>::operator*=(this Self& self, const vec<T2, M>& rhs) -> Self&
-requires(N == M && internal::are_multipliable<T, T2> && std::same_as<internal::mul_exposed_t<T, T2>, T>)
-{
+requires(N == M && internal::are_multipliable<T, T2> && std::same_as<internal::mul_exposed_t<T, T2>, T>) {
 	simd::mul(self.as_storage_span(), rhs.as_storage_span(), self.as_storage_span());
 	return self;
 }
@@ -619,8 +602,7 @@ requires(N == M && internal::are_multipliable<T, T2> && std::same_as<internal::m
 template <gse::internal::is_vec_element T, std::size_t N>
 template <typename Self, gse::internal::is_vec_element T2, std::size_t M>
 constexpr auto gse::vec<T, N>::operator/=(this Self& self, const vec<T2, M>& rhs) -> Self&
-requires(N == M && internal::are_divisible<T, T2> && std::same_as<internal::div_exposed_t<T, T2>, T>)
-{
+requires(N == M && internal::are_divisible<T, T2> && std::same_as<internal::div_exposed_t<T, T2>, T>) {
 	simd::div(self.as_storage_span(), rhs.as_storage_span(), self.as_storage_span());
 	return self;
 }
@@ -628,8 +610,7 @@ requires(N == M && internal::are_divisible<T, T2> && std::same_as<internal::div_
 template <gse::internal::is_vec_element T, std::size_t N>
 template <typename Self, gse::internal::is_vec_element S>
 constexpr auto gse::vec<T, N>::operator*(this const Self& self, const S& rhs)
-requires internal::are_multipliable<T, S>
-{
+requires internal::are_multipliable<T, S> {
 	using R = internal::mul_exposed_t<T, S>;
 	constexpr float scale = internal::vec_mul_scale_v<T, S, R>;
 	std::conditional_t<std::same_as<R, T>, Self, vec<R, N>> out{};
@@ -641,8 +622,7 @@ requires internal::are_multipliable<T, S>
 template <gse::internal::is_vec_element T, std::size_t N>
 template <typename Self, gse::internal::is_vec_element S>
 constexpr auto gse::vec<T, N>::operator/(this const Self& self, const S& rhs)
-requires internal::are_divisible<T, S>
-{
+requires internal::are_divisible<T, S> {
 	using R = internal::div_exposed_t<T, S>;
 	constexpr float scale = internal::vec_div_scale_v<T, S, R>;
 	std::conditional_t<std::same_as<R, T>, Self, vec<R, N>> out{};
@@ -654,18 +634,24 @@ requires internal::are_divisible<T, S>
 template <gse::internal::is_vec_element T, std::size_t N>
 template <typename Self, gse::internal::is_vec_element S>
 constexpr auto gse::vec<T, N>::operator*=(this Self& self, const S& rhs) -> Self&
-requires(internal::are_multipliable<T, S> && std::same_as<internal::mul_exposed_t<T, S>, T>)
-{
-	simd::mul_s(self.as_storage_span(), static_cast<storage_type>(internal::to_storage(rhs)), self.as_storage_span());
+requires(internal::are_multipliable<T, S> && std::same_as<internal::mul_exposed_t<T, S>, T>) {
+	simd::mul_s(
+		self.as_storage_span(),
+		static_cast<storage_type>(internal::to_storage(rhs)),
+		self.as_storage_span()
+	);
 	return self;
 }
 
 template <gse::internal::is_vec_element T, std::size_t N>
 template <typename Self, gse::internal::is_vec_element S>
 constexpr auto gse::vec<T, N>::operator/=(this Self& self, const S& rhs) -> Self&
-requires(internal::are_divisible<T, S> && std::same_as<internal::div_exposed_t<T, S>, T>)
-{
-	simd::div_s(self.as_storage_span(), static_cast<storage_type>(internal::to_storage(rhs)), self.as_storage_span());
+requires(internal::are_divisible<T, S> && std::same_as<internal::div_exposed_t<T, S>, T>) {
+	simd::div_s(
+		self.as_storage_span(),
+		static_cast<storage_type>(internal::to_storage(rhs)),
+		self.as_storage_span()
+	);
 	return self;
 }
 
@@ -722,7 +708,7 @@ export namespace gse {
 		x = 0,
 		y = 1,
 		z = 2,
-		w = 3
+		w = 3,
 	};
 
 	template <typename T>

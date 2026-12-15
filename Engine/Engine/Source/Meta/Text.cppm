@@ -20,7 +20,10 @@ auto gse::next_line(const std::string_view text, std::size_t& position) -> std::
 		return std::nullopt;
 	}
 	const std::size_t eol = text.find('\n', position);
-	std::string_view line = text.substr(position, (eol == std::string_view::npos ? text.size() : eol) - position);
+	std::string_view line = text.substr(
+		position,
+		(eol == std::string_view::npos ? text.size() : eol) - position
+	);
 	position = eol == std::string_view::npos ? text.size() : eol + 1;
 	if (!line.empty() && line.back() == '\r') {
 		line.remove_suffix(1);

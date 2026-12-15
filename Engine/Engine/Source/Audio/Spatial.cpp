@@ -1,10 +1,9 @@
 module gse.audio:spatial_impl;
 
-import std;
-
 import gse.core;
 import gse.math;
 import gse.physics;
+import std;
 
 import :mixer;
 import :spatial;
@@ -44,14 +43,25 @@ auto gse::audio::place(const physics::transform_component& listener, const emiss
 	const float room_send = source.room_radius > length{} ? source.room_radius / std::max(distance, source.room_radius) * occlusion_gain(source.occluded) : 0.f;
 	const time travel = distance / (speed_of_sound() + std::max(receding, closing_limit));
 	const frequency shadow_corner = speed_of_sound() / (head_radius() * std::numbers::pi_v<float>);
-	const frequency air_cutoff = absorption_reference_cutoff * std::sqrt(absorption_reference / heard);
-	const frequency absorption_cutoff = air_cutoff * std::pow(std::min(1.f, blocked_cutoff / air_cutoff), source.occluded);
+	const frequency air_cutoff = absorption_reference_cutoff * std::sqrt(
+		absorption_reference / heard
+	);
+	const frequency absorption_cutoff = air_cutoff * std::pow(
+		std::min(1.f, blocked_cutoff / air_cutoff),
+		source.occluded
+	);
 
 	if (listening == listening_mode::speakers) {
 		const angle pan = degrees(45.f) * (side + 1.f);
 		return {
-			.left = { .delay = travel, .gain = percentage<float>::fraction(cos(pan) * attenuation) },
-			.right = { .delay = travel, .gain = percentage<float>::fraction(sin(pan) * attenuation) },
+			.left = {
+				.delay = travel,
+				.gain = percentage<float>::fraction(cos(pan) * attenuation),
+			},
+			.right = {
+				.delay = travel,
+				.gain = percentage<float>::fraction(sin(pan) * attenuation),
+			},
 			.shadow_corner = shadow_corner,
 			.absorption_cutoff = absorption_cutoff,
 			.send = room_send,

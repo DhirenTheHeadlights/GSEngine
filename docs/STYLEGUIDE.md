@@ -1,6 +1,6 @@
 # GSE Style Guide
 
-Layout conventions in this codebase: tabs, brace style, pointer alignment, how to indent continuations, where blank lines go inside namespaces, no vertical alignment, always-braces on `if`/`for`/`while`, "fully wrapped or fully inline" arg lists, designated initializers always one per line. There is no line-length-based wrapping, so *where* a statement breaks is author-driven; argument lists stay all-or-nothing (never bin-packed). Beyond layout, this document covers the semantic conventions — naming, API shape, and patterns specific to the engine.
+Layout conventions in this codebase: tabs, brace style, pointer alignment, how to indent continuations, where blank lines go inside namespaces, no vertical alignment, always-braces on `if`/`for`/`while`, "fully wrapped or fully inline" arg lists (never bin-packed). The formatter enforces the layout against a 100-column limit; see [Formatting](#formatting) for every rule it applies. Beyond layout, this document covers the semantic conventions — naming, API shape, and patterns specific to the engine.
 
 ## Naming
 - STL style (snake_case for everything).
@@ -34,12 +34,11 @@ Empty bodies stay collapsed (`{}`, `= default`).
 
 ## Annotations
 
-An annotation goes on its own line, above the entity it applies to. This holds for types and for enumerators alike — never trail an annotation and its entity on one line, and never pad with spaces to align entities past their annotations:
+A class head keeps its annotations on the head line when the whole head fits in 100 columns, and otherwise breaks after the last annotation, with the name, bases and `{` on the next line. An enumerator's annotation trails it. Never pad with spaces to align entities past their annotations:
 
 ```cpp
 // correct
-struct [[= system_state<"Agent">{}]]
-data {
+struct [[= system_state<"Agent">{}]] data {
 	...
 };
 
@@ -53,9 +52,6 @@ enum class agent_state : std::uint8_t {
 		.color = &gui::style::color_accent,
 	}]],
 };
-
-// wrong — entity sharing the annotation's line
-struct [[= system_state<"Agent">{}]] data {
 
 // wrong — alignment padding after the annotation
 enum class cull : std::uint8_t {
@@ -621,3 +617,32 @@ auto gse::foo::add(const key default_key) -> handle {
     ...
 }
 ```
+
+---
+
+## Formatting
+
+The code panel's Format, format-on-save and `gse_format` produce this layout. It changes only whitespace and line breaks, plus three approved token moves: import order, trailing commas, and splitting a long statement ternary into if/else. Formatting a formatted file changes nothing. The limit is 100 display columns, with tabs counted to the next stop.
+
+- **Annotation blocks**: if a `[[…]]` block has more than one item, each item goes on its own line. A block with one item stays inline. `[[` / `= a{},` / `= b,` / `]]`
+- **Designated initializers**: inline when the list fits and has no multi-line nesting. Otherwise one member per line, with a trailing comma. `{ .x = 1, .y = 2 }`
+- **Declarations with parameters**: one parameter per line, with `)` at the opener's indent. Definitions and in-class `{` definitions stay on one line, however long.
+- **Call arguments**: a call that is wrapped, or that runs past the limit, takes one argument per line and puts `)` alone on the last line. When an expression ends in a call, only that call wraps: `x = a + f(` / `b,` / `c` / `);`. A call is never split if its only argument is one token, or if all its arguments are single tokens and the whole call fits in 16 columns.
+- **Lambda arguments**: a multi-line lambda argument wraps the call. `[caps](params) {` sits on its own argument line, with `}` aligned under it.
+- **Templates / requires**: `template <…>` goes on its own line, with a space before `<`. A leading or trailing `requires` also goes on its own line, at the declaration's indent. If a `template <…>` head or a `using x = T<…>;` alias runs past the limit, its parameters wrap one per line, with `>` or `>;` at the opener's indent. A long alias with no `<…>` to wrap stays on one line. A concept body stays on one line.
+- **switch**: `case` sits one level in and its body one level deeper. `case x: return y;` is split onto two lines, and stacked labels and `case x: {` are kept.
+- **else**: `}` / `else …` on its own line (Allman).
+- **Enums**: one enumerator per line, with a trailing comma.
+- **Imports**: module imports first, sorted A–Z, then a blank line, then `:partition` imports, sorted A–Z.
+- **Braces**: a namespace, record or function body opens its `{` on the head line (K&R), and every brace adds one indent level. An empty body collapses to `{}`. A class head with attributes or `alignas` stays on one line if it fits, and otherwise breaks after the last attribute.
+- **Blank lines**: no blank line right after `{`, right before `}`, or right after an access specifier, and never two blank lines in a row. The formatter never adds a blank line.
+- **Joins**: ternaries, `&&`/`||` chains, arithmetic, bitwise and comparison operators, `=` continuations, and `::` splits all stay on one line, however long. A multi-line braced value or call stays attached to its `=`, `?` or `:` line, with its contents one level deeper. A long `return c ? a : b;` or `x = c ? a : b;` becomes an if/else.
+- **Chains / pipelines**: each `.`/`->` link goes on its own line, operator first, one indent deeper. A pipeline continuation line starts with `|`.
+- **Member-initializer lists**: `\t: a(x), b(y) {` stays on one line if it fits. Otherwise each initializer gets its own line with a leading comma.
+- **Control headers** (`if`/`for`/`while`/`switch`): always on one line.
+- **Statements**: one statement per line. A one-line `{ a; b; }` body is expanded.
+- **Spacing**: write `if (`, `template <`, a space on each side of binary and assignment operators, `, `, no space after a unary operator, and `{ a, b }`. Anything else is left as written, including spacing between a name and `(`, and `<`, `>`, `>>` and `?:`.
+- **Pointers/references**: `T& x`, `T* x`, `T&& x`.
+- **Declarations**: one variable per declaration.
+- **File hygiene**: tabs, no trailing whitespace, and exactly one final newline in the file's own line ending.
+- **Left as written**: string-literal pieces, `<<` chains, comments, and preprocessor directives, which stay at column 0 while code is indented by scope.

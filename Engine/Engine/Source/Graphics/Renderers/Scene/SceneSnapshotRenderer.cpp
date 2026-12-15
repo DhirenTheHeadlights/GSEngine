@@ -1,22 +1,20 @@
 module gse.graphics:scene_snapshot_renderer_impl;
 
-import std;
-
-import :scene_snapshot_renderer;
-import :forward_renderer;
-import :physics_debug_renderer;
-import :sdf_grid_renderer;
-import :tonemap_renderer;
-import :world_text_renderer;
-import :shared_shaders;
-
-
+import gse.concurrency;
+import gse.core;
 import gse.gpu;
 import gse.gpu_record;
-import gse.core;
-import gse.concurrency;
 import gse.math;
 import gse.meta;
+import std;
+
+import :forward_renderer;
+import :physics_debug_renderer;
+import :scene_snapshot_renderer;
+import :sdf_grid_renderer;
+import :shared_shaders;
+import :tonemap_renderer;
+import :world_text_renderer;
 
 namespace gse::renderer::scene_snapshot {
 	auto recreate_resources(const shared_view<gpu::context::data> gpu_s, data& d, const gpu::image_ref& target) -> void {
@@ -71,8 +69,7 @@ auto gse::renderer::scene_snapshot::frame(const context& ctx, shared_view<gpu::c
 
 	const auto frame_index = gpu_s.render_graph->current_frame();
 
-	auto rec =
-		co_await gpu::pass<^^frame>(pass_out)
+	auto rec = co_await gpu::pass<^^frame>(pass_out)
 		.after<^^forward::frame, ^^physics_debug::frame, ^^sdf_grid::frame, ^^world_text::frame, ^^tonemap::frame>();
 
 	rec.blit_target_to_image(target, d.snapshots[frame_index], target.extent);

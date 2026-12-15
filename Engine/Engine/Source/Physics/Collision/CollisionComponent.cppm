@@ -1,13 +1,12 @@
 export module gse.physics:collision_component;
 
+import gse.core;
+import gse.ecs;
+import gse.math;
 import std;
 
 import :bounding_box;
 import :convex_hull;
-
-import gse.core;
-import gse.ecs;
-import gse.math;
 
 export namespace gse::physics {
 	struct collision_filter {
@@ -56,19 +55,27 @@ auto gse::physics::can_collide(const collision_filter& a, const collision_filter
 auto gse::physics::world_aabb_of(const transform_component& tc, const collision_component& cc, const convex_hull* hull) -> aabb {
 	aabb result;
 	match(cc.shape)
-		.if_is([&](const box_shape& s) {
-			result = bounding_box(tc, s).aabb();
-		})
-		.else_if_is([&](const sphere_shape& s) {
-			result = bounding_box(tc, s).aabb();
-		})
-		.else_if_is([&](const capsule_shape& s) {
-			result = bounding_box(tc, s).aabb();
-		})
-		.else_if_is([&](const hull_shape&) {
-			if (hull != nullptr && hull->valid()) {
-				result = bounding_box(tc, *hull).aabb();
+		.if_is(
+			[&](const box_shape& s) {
+				result = bounding_box(tc, s).aabb();
 			}
-		});
+		)
+		.else_if_is(
+			[&](const sphere_shape& s) {
+				result = bounding_box(tc, s).aabb();
+			}
+		)
+		.else_if_is(
+			[&](const capsule_shape& s) {
+				result = bounding_box(tc, s).aabb();
+			}
+		)
+		.else_if_is(
+			[&](const hull_shape&) {
+				if (hull != nullptr && hull->valid()) {
+					result = bounding_box(tc, *hull).aabb();
+				}
+			}
+		);
 	return result;
 }

@@ -30,37 +30,37 @@ namespace gse::ide::agent {
 	) -> std::string;
 
 	auto string_at(
-		const analysis::json::value& parent,
+		const json::value& parent,
 		std::string_view key
 	) -> std::string_view;
 
 	auto int_at(
-		const analysis::json::value& parent,
+		const json::value& parent,
 		std::string_view key
 	) -> std::int64_t;
 
 	auto record_usage(
-		const analysis::json::value& message,
+		const json::value& message,
 		session_info& info
 	) -> void;
 
 	auto record_tool_output(
-		const analysis::json::value& message,
+		const json::value& message,
 		session_info& info
 	) -> void;
 
 	auto remember_tool_name(
-		const analysis::json::value& block,
+		const json::value& block,
 		session_info& info
 	) -> void;
 
 	auto summarize(
-		const analysis::json::value& event,
+		const json::value& event,
 		session_info& info
 	) -> std::vector<transcript_row>;
 
 	auto collect_denials(
-		const analysis::json::value& event,
+		const json::value& event,
 		std::vector<transcript_row>& out
 	) -> void;
 
@@ -78,7 +78,7 @@ namespace gse::ide::agent {
 	) -> std::optional<std::uint32_t>;
 
 	auto tool_row(
-		const analysis::json::value& block
+		const json::value& block
 	) -> transcript_row;
 
 	auto jump_line_for(
@@ -86,19 +86,19 @@ namespace gse::ide::agent {
 	) -> std::uint32_t;
 
 	auto turn_failed(
-		const analysis::json::value& event
+		const json::value& event
 	) -> bool;
 
 	auto retryable_failure(
-		const analysis::json::value& event
+		const json::value& event
 	) -> bool;
 
 	auto limit_reset_at(
-		const analysis::json::value& event
+		const json::value& event
 	) -> std::int64_t;
 
 	auto usage_limited(
-		const analysis::json::value& event
+		const json::value& event
 	) -> bool;
 
 	auto parse_timestamp(
@@ -106,11 +106,11 @@ namespace gse::ide::agent {
 	) -> std::int64_t;
 
 	auto anchorable(
-		const analysis::json::value& event
+		const json::value& event
 	) -> bool;
 
 	auto user_rows(
-		const analysis::json::value& event
+		const json::value& event
 	) -> std::vector<transcript_row>;
 
 	auto tool_subject(

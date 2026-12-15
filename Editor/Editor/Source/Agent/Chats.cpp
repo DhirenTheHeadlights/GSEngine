@@ -90,7 +90,7 @@ auto gse::ide::agent::chat_summary(const std::filesystem::path& file) -> std::st
 		if (line.find(R"("type":"user")") == std::string::npos) {
 			continue;
 		}
-		const std::optional<analysis::json::value> event = analysis::json::parse(line);
+		const std::expected<json::value, json::parse_error> event = json::parse(line);
 		if (!event || string_at(*event, "type") != "user") {
 			continue;
 		}
@@ -187,12 +187,15 @@ auto gse::ide::agent::restore_history(const std::vector<std::string>& agent_ids,
 }
 
 auto gse::ide::agent::start_history(session& s) -> void {
-	s.history_at = static_cast<std::uint32_t>(s.rows.size());
-	s.history_runs = static_cast<std::uint32_t>(s.runs.size());
-	s.history_gate = s.gate;
-	s.history.start([ids = transcript_ids(s), info = s.info] {
+	loading_history loading{
+		.rows = static_cast<std::uint32_t>(s.rows.size()),
+		.runs = static_cast<std::uint32_t>(s.runs.size()),
+		.gate = s.gate,
+	};
+	loading.pending.start([ids = transcript_ids(s), info = s.info] {
 		return restore_history(ids, info);
-	}, trace_id<"agent::history">(), task::lane::background);
+	}, trace_id<"agent::history">(), task::lane::io);
+	s.history = std::move(loading);
 }
 
 auto gse::ide::agent::restore_transcript(const std::string& agent_id, session_info& info, std::vector<transcript_row>& out) -> bool {
@@ -210,7 +213,7 @@ auto gse::ide::agent::restore_transcript(const std::string& agent_id, session_in
 		if (line.empty()) {
 			continue;
 		}
-		const std::optional<analysis::json::value> event = analysis::json::parse(line);
+		const std::expected<json::value, json::parse_error> event = json::parse(line);
 		if (!event) {
 			continue;
 		}
@@ -273,11 +276,11 @@ auto gse::ide::agent::recover_met_goal(session& s) -> void {
 }
 
 auto gse::ide::agent::hydrate_session(session& s) -> void {
-	if (s.hydrated) {
+	if (!std::holds_alternative<cold_history>(s.history)) {
 		return;
 	}
 
-	s.hydrated = true;
+	s.history = loaded_history{};
 	if (s.info.agent_id.empty() || !s.rows.empty()) {
 		recover_met_goal(s);
 		return;
@@ -323,12 +326,16 @@ auto gse::ide::agent::hydrate_session(session& s) -> void {
 }
 
 auto gse::ide::agent::finish_hydration(session& s) -> void {
-	std::optional<restored_history> restored = s.history.take();
+	loading_history* loading = std::get_if<loading_history>(&s.history);
+	if (!loading) {
+		return;
+	}
+	std::optional<restored_history> restored = loading->pending.take();
 	if (!restored) {
 		return;
 	}
 
-	const std::uint32_t at = std::min(s.history_at, static_cast<std::uint32_t>(s.rows.size()));
+	const std::uint32_t at = std::min(loading->rows, static_cast<std::uint32_t>(s.rows.size()));
 	const auto live = static_cast<std::uint32_t>(s.rows.size());
 	const auto count = static_cast<std::uint32_t>(restored->rows.size());
 
@@ -362,17 +369,17 @@ auto gse::ide::agent::finish_hydration(session& s) -> void {
 			row = moved_to[row];
 		}
 	};
-	for (phase_run& run : s.runs | std::views::drop(s.history_runs)) {
+	for (phase_run& run : s.runs | std::views::drop(loading->runs)) {
 		shifted(run.first_row);
 	}
-	const bool gate_persisted = s.gate && s.history_gate
-		&& s.gate->from == s.history_gate->from
-		&& s.gate->summary == s.history_gate->summary
-		&& s.gate->first_row == s.history_gate->first_row;
+	const bool gate_persisted = s.gate && loading->gate
+		&& s.gate->from == loading->gate->from
+		&& s.gate->summary == loading->gate->summary
+		&& s.gate->first_row == loading->gate->first_row;
 	if (s.gate && !gate_persisted) {
 		shifted(s.gate->first_row);
 	}
-	s.history_gate.reset();
+	s.history = loaded_history{};
 	for (std::uint32_t& group : s.expanded_groups) {
 		shifted(group);
 	}
@@ -427,7 +434,7 @@ auto gse::ide::agent::restore_chat(data& d, const past_chat& chat) -> void {
 		session revived = std::move(*closed);
 		d.closed.erase(closed);
 		revived.id = ++d.next_id;
-		revived.hydrated = false;
+		revived.history = cold_history{};
 		d.sessions.push_back(std::move(revived));
 		attach_runtime(d.sessions.back());
 		d.active = d.sessions.back().id;
@@ -441,7 +448,6 @@ auto gse::ide::agent::restore_chat(data& d, const past_chat& chat) -> void {
 		? named->second
 		: chat_title(chat.summary);
 	restored.info.agent_id = chat.agent_id;
-	restored.hydrated = true;
 	start_history(restored);
 }
 
@@ -603,7 +609,7 @@ auto gse::ide::agent::rewind_anchor(const session& s, const std::uint32_t row) -
 }
 
 auto gse::ide::agent::rewind_session(session& s, const std::uint32_t row) -> bool {
-	if (s.history.active() || row >= s.rows.size() || s.rows[row].kind != row_kind::user) {
+	if (std::holds_alternative<loading_history>(s.history) || row >= s.rows.size() || s.rows[row].kind != row_kind::user) {
 		return false;
 	}
 
@@ -654,7 +660,7 @@ auto gse::ide::agent::rewind_session(session& s, const std::uint32_t row) -> boo
 	}
 
 	s.info.agent_id = forked;
-	s.info.failure.clear();
+	s.info.failure.reset();
 
 	for (transcript_row& row : s.rows) {
 		row.agent = forked;

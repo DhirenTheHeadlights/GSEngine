@@ -47,6 +47,7 @@ export namespace gse::ide {
 
 export namespace gse::ide::panel_query_system {
 	struct [[= system_state<"Panel Query">{}]] data {
+		task::pending<std::vector<build_inbox::panel_query>> scan;
 		interval_timer<> poll{ milliseconds(100.f) };
 	};
 

@@ -1,13 +1,12 @@
 export module gse.gpu_record:acceleration_structure;
 
+import gse.concurrency;
+import gse.core;
+import gse.gpu;
+import gse.gpu_backend;
 import std;
 
-import gse.gpu;
 import :recording_context;
-
-import gse.gpu_backend;
-import gse.core;
-import gse.concurrency;
 
 export namespace gse::gpu {
 	struct blas_geometry_desc {

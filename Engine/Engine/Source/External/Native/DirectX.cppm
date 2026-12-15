@@ -30,6 +30,10 @@ __CRT_UUID_DECL(ID3D12QueryHeap, 0x0d9658ae, 0xed45, 0x469e, 0xa6, 0x1d, 0x97, 0
 __CRT_UUID_DECL(ID3D12DeviceRemovedExtendedDataSettings, 0x82bc481c, 0x6b9b, 0x4030, 0xae, 0xdb, 0x7e, 0xe3, 0xd1, 0xdf, 0x1e, 0x63)
 __CRT_UUID_DECL(ID3D12DeviceRemovedExtendedData, 0x98931d33, 0x5ae8, 0x4791, 0xaa, 0x3c, 0x1a, 0x73, 0xa2, 0x93, 0x4e, 0x71)
 __CRT_UUID_DECL(ID3D12VideoDevice, 0x1f052807, 0x0b46, 0x4acc, 0x8a, 0x89, 0x36, 0x4f, 0x79, 0x37, 0x18, 0xa4)
+__CRT_UUID_DECL(ID3D12VideoDevice3, 0x4243adb4, 0x3a32, 0x4666, 0x97, 0x3c, 0x0c, 0xcc, 0x56, 0x25, 0xdc, 0x44)
+__CRT_UUID_DECL(ID3D12VideoEncoder, 0x2e0d212d, 0x8df9, 0x44a6, 0xa7, 0x70, 0xbb, 0x28, 0x9b, 0x18, 0x27, 0x37)
+__CRT_UUID_DECL(ID3D12VideoEncoderHeap, 0x22b35d96, 0x876a, 0x44c0, 0xb2, 0x5e, 0xfb, 0x8c, 0x9c, 0x7f, 0x1c, 0x4a)
+__CRT_UUID_DECL(ID3D12VideoEncodeCommandList3, 0x7f027b22, 0x1515, 0x4e85, 0xaa, 0x0d, 0x02, 0x64, 0x86, 0x58, 0x05, 0x76)
 
 export module gse.directx;
 
@@ -90,7 +94,9 @@ export namespace gse::directx {
 	constexpr DXGI_FORMAT format_r8g8_snorm = DXGI_FORMAT_R8G8_SNORM;
 	constexpr DXGI_FORMAT format_r8_unorm = DXGI_FORMAT_R8_UNORM;
 	constexpr DXGI_FORMAT format_r32g32b32_float = DXGI_FORMAT_R32G32B32_FLOAT;
+	constexpr DXGI_FORMAT format_r32g32_float = DXGI_FORMAT_R32G32_FLOAT;
 	constexpr DXGI_FORMAT format_r32_uint = DXGI_FORMAT_R32_UINT;
+	constexpr DXGI_FORMAT format_r16_uint = DXGI_FORMAT_R16_UINT;
 
 	constexpr std::uint32_t as_build_allow_update = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_ALLOW_UPDATE;
 	constexpr std::uint32_t as_build_allow_compaction = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_ALLOW_COMPACTION;
@@ -416,6 +422,33 @@ export namespace gse::directx {
 		IDXGISwapChain3* swapchain
 	) -> present_statistics;
 
+	enum class present_outcome : std::uint8_t {
+		presented,
+		device_lost,
+		failed,
+	};
+
+	struct present_status {
+		present_outcome outcome = present_outcome::presented;
+		std::uint32_t code = 0;
+	};
+
+	[[nodiscard]] auto present_swapchain(
+		IDXGISwapChain3* swapchain,
+		std::uint32_t sync_interval,
+		std::uint32_t flags
+	) -> present_status;
+
+	struct resource_allocation {
+		std::uint64_t size = 0;
+		std::uint64_t alignment = 0;
+	};
+
+	[[nodiscard]] auto allocation_info(
+		ID3D12Device* device,
+		ID3D12Resource* resource
+	) -> resource_allocation;
+
 	auto create_render_target_view(
 		ID3D12Device* device,
 		ID3D12Resource* resource,
@@ -501,6 +534,14 @@ export namespace gse::directx {
 	) -> std::uint64_t;
 
 	[[nodiscard]] auto allows_simultaneous_access(
+		ID3D12Resource* resource
+	) -> bool;
+
+	[[nodiscard]] auto allows_render_target(
+		ID3D12Resource* resource
+	) -> bool;
+
+	[[nodiscard]] auto allows_depth_stencil(
 		ID3D12Resource* resource
 	) -> bool;
 
@@ -731,6 +772,12 @@ export namespace gse::directx {
 		D3D12_CPU_DESCRIPTOR_HANDLE handle
 	) -> void;
 
+	constexpr std::uint32_t bindless_binding_root_parameter = 0;
+	constexpr std::uint32_t bindless_push_root_parameter = 1;
+	constexpr std::uint32_t bindless_binding_register = 0;
+	constexpr std::uint32_t bindless_push_register = 1;
+	constexpr std::uint32_t bindless_root_constant_budget = 64;
+
 	[[nodiscard]] auto create_bindless_root_signature(
 		ID3D12Device* device,
 		std::uint32_t push_constants,
@@ -778,6 +825,224 @@ export namespace gse::directx {
 	[[nodiscard]] auto query_video_support(
 		ID3D12Device* device
 	) -> video_support;
+
+	enum class video_encode_codec : std::uint8_t {
+		av1,
+		hevc,
+	};
+
+	enum class video_rate_mode : std::uint8_t {
+		cqp,
+		cbr,
+		vbr,
+	};
+
+	struct video_rate_config {
+		video_rate_mode mode = video_rate_mode::cqp;
+		std::uint64_t average_bits_per_second = 0;
+		std::uint64_t peak_bits_per_second = 0;
+		std::uint32_t intra_quantizer = 0;
+		std::uint32_t inter_quantizer = 0;
+		std::uint32_t frame_rate_numerator = 60;
+		std::uint32_t frame_rate_denominator = 1;
+	};
+
+	struct video_encode_request {
+		video_encode_codec codec = video_encode_codec::av1;
+		std::uint32_t width = 0;
+		std::uint32_t height = 0;
+		std::uint32_t gop_length = 60;
+		video_rate_config rate;
+	};
+
+	struct hevc_encode_layout {
+		std::uint32_t level_idc = 0;
+		bool high_tier = false;
+		std::uint32_t log2_min_coding_block = 3;
+		std::uint32_t log2_max_coding_block = 5;
+		std::uint32_t log2_min_transform_block = 2;
+		std::uint32_t log2_max_transform_block = 5;
+		std::uint32_t transform_depth_inter = 0;
+		std::uint32_t transform_depth_intra = 0;
+		bool asymmetric_motion_partitions = false;
+		bool sample_adaptive_offset = false;
+		bool transform_skip = false;
+		bool constrained_intra_prediction = false;
+		bool loop_filter_across_slices = true;
+		std::uint32_t log2_max_pic_order_cnt_lsb = 8;
+		std::uint32_t coded_width = 0;
+		std::uint32_t coded_height = 0;
+	};
+
+	struct av1_encode_layout {
+		std::uint32_t seq_level_idx = 0;
+		bool high_tier = false;
+		bool use_128x128_superblock = false;
+		bool enable_filter_intra = false;
+		bool enable_intra_edge_filter = false;
+		bool enable_interintra_compound = false;
+		bool enable_masked_compound = false;
+		bool enable_warped_motion = false;
+		bool enable_dual_filter = false;
+		bool enable_order_hint = false;
+		bool enable_jnt_comp = false;
+		bool enable_ref_frame_mvs = false;
+		bool screen_content_tools = false;
+		bool enable_superres = false;
+		bool enable_cdef = false;
+		bool enable_restoration = false;
+		std::uint32_t order_hint_bits = 8;
+		std::uint32_t interpolation_filter = 0;
+		bool tx_mode_select_key = true;
+		bool tx_mode_select_inter = true;
+	};
+
+	using ::ID3D12VideoDevice3;
+	using ::ID3D12VideoEncoder;
+	using ::ID3D12VideoEncoderHeap;
+	using ::ID3D12VideoEncodeCommandList3;
+	using ::D3D12_VIDEO_ENCODER_AV1_POST_ENCODE_VALUES;
+	using ::D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_SUBREGIONS_LAYOUT_DATA_TILES;
+
+	struct video_encode_session {
+		com_ptr<ID3D12VideoDevice3> video_device;
+		com_ptr<ID3D12VideoEncoder> encoder;
+		com_ptr<ID3D12VideoEncoderHeap> heap;
+		com_ptr<ID3D12Resource> reconstructed[2];
+		bool reconstructed_array = false;
+		video_encode_request request;
+		hevc_encode_layout hevc;
+		av1_encode_layout av1;
+		bool rate_reconfiguration = false;
+		std::uint64_t bitstream_size = 0;
+		std::uint64_t hardware_metadata_size = 0;
+		std::uint64_t resolved_metadata_size = 0;
+		std::uint32_t max_subregions = 1;
+		std::uint32_t subregion_block_pixels = 1;
+		D3D12_VIDEO_ENCODER_PROFILE_HEVC hevc_profile = D3D12_VIDEO_ENCODER_PROFILE_HEVC_MAIN;
+		D3D12_VIDEO_ENCODER_AV1_PROFILE av1_profile = D3D12_VIDEO_ENCODER_AV1_PROFILE_MAIN;
+		D3D12_VIDEO_ENCODER_LEVEL_TIER_CONSTRAINTS_HEVC hevc_level = {};
+		D3D12_VIDEO_ENCODER_AV1_LEVEL_TIER_CONSTRAINTS av1_level = {};
+		D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC hevc_config = {};
+		D3D12_VIDEO_ENCODER_AV1_CODEC_CONFIGURATION av1_config = {};
+		D3D12_VIDEO_ENCODER_SEQUENCE_GOP_STRUCTURE_HEVC hevc_gop = {};
+		D3D12_VIDEO_ENCODER_AV1_SEQUENCE_STRUCTURE av1_gop = {};
+		D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE subregion_mode = D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE_FULL_FRAME;
+		D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_SUBREGIONS_LAYOUT_DATA_TILES av1_tiles = {};
+		D3D12_VIDEO_ENCODER_AV1_TX_MODE av1_tx_key = D3D12_VIDEO_ENCODER_AV1_TX_MODE_SELECT;
+		D3D12_VIDEO_ENCODER_AV1_TX_MODE av1_tx_inter = D3D12_VIDEO_ENCODER_AV1_TX_MODE_SELECT;
+		D3D12_VIDEO_ENCODER_RATE_CONTROL_CQP cqp = {};
+		D3D12_VIDEO_ENCODER_RATE_CONTROL_CBR cbr = {};
+		D3D12_VIDEO_ENCODER_RATE_CONTROL_VBR vbr = {};
+	};
+
+	struct video_encode_frame {
+		com_ptr<ID3D12CommandAllocator> allocator;
+		com_ptr<ID3D12VideoEncodeCommandList3> list;
+		com_ptr<ID3D12CommandAllocator> acquire_allocator;
+		com_ptr<ID3D12GraphicsCommandList> acquire_list;
+		com_ptr<ID3D12CommandAllocator> release_allocator;
+		com_ptr<ID3D12GraphicsCommandList> release_list;
+		com_ptr<ID3D12Resource> source;
+		com_ptr<ID3D12Resource> bitstream;
+		com_ptr<ID3D12Resource> hardware_metadata;
+		com_ptr<ID3D12Resource> resolved_metadata;
+		com_ptr<ID3D12QueryHeap> timestamps;
+		com_ptr<ID3D12Resource> timestamp_results;
+		const unsigned char* bitstream_data = nullptr;
+		const unsigned char* resolved_data = nullptr;
+		const std::uint64_t* timestamp_data = nullptr;
+	};
+
+	struct video_encode_picture {
+		bool keyframe = true;
+		std::uint32_t picture_index = 0;
+		std::uint32_t order_hint = 0;
+		std::uint32_t target_slot = 0;
+		bool use_reference = false;
+		std::uint32_t reference_slot = 1;
+		std::uint32_t reference_picture_index = 0;
+		std::uint32_t reference_order_hint = 0;
+		bool reference_keyframe = true;
+		bool rate_changed = false;
+	};
+
+	constexpr std::uint64_t video_encode_metadata_overflow = std::uint64_t{ 1 } << 63;
+
+	struct video_encode_region {
+		std::uint64_t offset = 0;
+		std::uint64_t size = 0;
+	};
+
+	struct video_encode_result {
+		std::uint64_t error_flags = 0;
+		std::uint64_t written_bytes = 0;
+		std::uint64_t region_count = 0;
+		D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_SUBREGIONS_LAYOUT_DATA_TILES av1_tiles = {};
+		D3D12_VIDEO_ENCODER_AV1_POST_ENCODE_VALUES av1_values = {};
+	};
+
+	[[nodiscard]] auto create_video_encode_queue(
+		ID3D12Device* device
+	) -> com_ptr<ID3D12CommandQueue>;
+
+	[[nodiscard]] auto nv12_storage_supported(
+		ID3D12Device* device
+	) -> bool;
+
+	[[nodiscard]] auto create_video_encode_session(
+		ID3D12Device* device,
+		const video_encode_request& request,
+		video_encode_session& session
+	) -> const char*;
+
+	[[nodiscard]] auto create_video_encode_frame(
+		ID3D12Device* device,
+		const video_encode_session& session,
+		bool storage_source,
+		video_encode_frame& frame
+	) -> const char*;
+
+	auto create_texture_plane_uav(
+		ID3D12Device* device,
+		ID3D12Resource* resource,
+		DXGI_FORMAT format,
+		std::uint32_t plane,
+		D3D12_CPU_DESCRIPTOR_HANDLE handle
+	) -> void;
+
+	[[nodiscard]] auto record_source_acquire(
+		video_encode_frame& frame
+	) -> bool;
+
+	[[nodiscard]] auto record_source_release(
+		video_encode_frame& frame,
+		ID3D12Resource* luma_copy_source,
+		ID3D12Resource* chroma_copy_source
+	) -> bool;
+
+	[[nodiscard]] auto record_video_encode(
+		video_encode_session& session,
+		video_encode_frame& frame,
+		const video_encode_picture& picture
+	) -> bool;
+
+	[[nodiscard]] auto read_video_encode_result(
+		const video_encode_session& session,
+		const video_encode_frame& frame,
+		video_encode_region* regions,
+		std::uint64_t region_capacity
+	) -> video_encode_result;
+
+	auto execute_command_list(
+		ID3D12CommandQueue* queue,
+		ID3D12CommandList* list
+	) -> void;
+
+	auto set_video_rate(
+		video_encode_session& session,
+		const video_rate_config& rate
+	) -> void;
 
 	[[nodiscard]] auto create_timestamp_query_heap(
 		ID3D12Device* device,
@@ -986,6 +1251,86 @@ export namespace gse::directx {
 		ID3D12Resource* argument_buffer,
 		std::uint64_t argument_offset
 	) -> void;
+}
+
+namespace gse::directx {
+	[[nodiscard]] auto video_codec_of(
+		const video_encode_session& session
+	) -> D3D12_VIDEO_ENCODER_CODEC;
+
+	[[nodiscard]] auto video_profile_of(
+		video_encode_session& session
+	) -> D3D12_VIDEO_ENCODER_PROFILE_DESC;
+
+	[[nodiscard]] auto video_level_of(
+		video_encode_session& session
+	) -> D3D12_VIDEO_ENCODER_LEVEL_SETTING;
+
+	[[nodiscard]] auto video_configuration_of(
+		video_encode_session& session
+	) -> D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION;
+
+	[[nodiscard]] auto video_gop_of(
+		video_encode_session& session
+	) -> D3D12_VIDEO_ENCODER_SEQUENCE_GOP_STRUCTURE;
+
+	[[nodiscard]] auto video_rate_of(
+		video_encode_session& session
+	) -> D3D12_VIDEO_ENCODER_RATE_CONTROL;
+
+	[[nodiscard]] auto video_subregions_of(
+		video_encode_session& session
+	) -> D3D12_VIDEO_ENCODER_PICTURE_CONTROL_SUBREGIONS_LAYOUT_DATA;
+
+	[[nodiscard]] auto video_resolution_of(
+		const video_encode_session& session
+	) -> D3D12_VIDEO_ENCODER_PICTURE_RESOLUTION_DESC;
+
+	auto fill_video_rate(
+		video_encode_session& session
+	) -> void;
+
+	[[nodiscard]] auto negotiate_hevc(
+		video_encode_session& session
+	) -> const char*;
+
+	[[nodiscard]] auto negotiate_av1(
+		video_encode_session& session
+	) -> const char*;
+
+	[[nodiscard]] auto uniform_tiles_for(
+		const video_encode_session& session
+	) -> D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_SUBREGIONS_LAYOUT_DATA_TILES;
+
+	[[nodiscard]] auto query_video_encoder_support(
+		video_encode_session& session
+	) -> const char*;
+
+	[[nodiscard]] auto create_nv12_texture(
+		ID3D12Device* device,
+		std::uint32_t width,
+		std::uint32_t height,
+		std::uint32_t array_size,
+		D3D12_RESOURCE_FLAGS flags
+	) -> com_ptr<ID3D12Resource>;
+
+	[[nodiscard]] auto create_host_visible_buffer(
+		ID3D12Device* device,
+		std::uint64_t size
+	) -> com_ptr<ID3D12Resource>;
+
+	[[nodiscard]] auto video_texture_barrier(
+		ID3D12Resource* resource,
+		std::uint32_t array_slice,
+		bool whole_resource,
+		D3D12_BARRIER_SYNC sync_before,
+		D3D12_BARRIER_ACCESS access_before,
+		D3D12_BARRIER_LAYOUT layout_before,
+		D3D12_BARRIER_SYNC sync_after,
+		D3D12_BARRIER_ACCESS access_after,
+		D3D12_BARRIER_LAYOUT layout_after
+	) -> D3D12_TEXTURE_BARRIER;
+
 }
 
 template <typename T>
@@ -1499,6 +1844,29 @@ auto gse::directx::swapchain_buffer(IDXGISwapChain3* swapchain, const std::uint3
 	return buffer;
 }
 
+auto gse::directx::present_swapchain(IDXGISwapChain3* swapchain, const std::uint32_t sync_interval, const std::uint32_t flags) -> present_status {
+	const HRESULT hr = swapchain->Present(sync_interval, flags);
+	const auto code = static_cast<std::uint32_t>(hr);
+	if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET) {
+		return { .outcome = present_outcome::device_lost, .code = code };
+	}
+	if (FAILED(hr)) {
+		return { .outcome = present_outcome::failed, .code = code };
+	}
+	return { .outcome = present_outcome::presented, .code = code };
+}
+
+auto gse::directx::allocation_info(ID3D12Device* device, ID3D12Resource* resource) -> resource_allocation {
+	D3D12_RESOURCE_DESC desc{};
+	resource->GetDesc(&desc);
+	D3D12_RESOURCE_ALLOCATION_INFO info{};
+	device->GetResourceAllocationInfo(&info, 0, 1, &desc);
+	return {
+		.size = info.SizeInBytes,
+		.alignment = info.Alignment,
+	};
+}
+
 auto gse::directx::frame_statistics(IDXGISwapChain3* swapchain) -> present_statistics {
 	if (!swapchain) {
 		return {};
@@ -1692,6 +2060,18 @@ auto gse::directx::allows_simultaneous_access(ID3D12Resource* resource) -> bool 
 	D3D12_RESOURCE_DESC desc;
 	resource->GetDesc(&desc);
 	return (static_cast<int>(desc.Flags) & static_cast<int>(D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS)) != 0;
+}
+
+auto gse::directx::allows_render_target(ID3D12Resource* resource) -> bool {
+	D3D12_RESOURCE_DESC desc;
+	resource->GetDesc(&desc);
+	return (static_cast<int>(desc.Flags) & static_cast<int>(D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET)) != 0;
+}
+
+auto gse::directx::allows_depth_stencil(ID3D12Resource* resource) -> bool {
+	D3D12_RESOURCE_DESC desc;
+	resource->GetDesc(&desc);
+	return (static_cast<int>(desc.Flags) & static_cast<int>(D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL)) != 0;
 }
 
 auto gse::directx::subresource_footprint(ID3D12Device* device, const DXGI_FORMAT format, const std::uint32_t width, const std::uint32_t height) -> texture_footprint {
@@ -2243,7 +2623,7 @@ auto gse::directx::create_bindless_root_signature(ID3D12Device* device, const st
 		? D3D12_ROOT_PARAMETER{
 			.ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV,
 			.Descriptor = {
-				.ShaderRegister = 0,
+				.ShaderRegister = bindless_binding_register,
 				.RegisterSpace = 0,
 			},
 			.ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL,
@@ -2251,7 +2631,7 @@ auto gse::directx::create_bindless_root_signature(ID3D12Device* device, const st
 		: D3D12_ROOT_PARAMETER{
 			.ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS,
 			.Constants = {
-				.ShaderRegister = 0,
+				.ShaderRegister = bindless_binding_register,
 				.RegisterSpace = 0,
 				.Num32BitValues = binding_constants,
 			},
@@ -2262,7 +2642,7 @@ auto gse::directx::create_bindless_root_signature(ID3D12Device* device, const st
 		{
 			.ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS,
 			.Constants = {
-				.ShaderRegister = 1,
+				.ShaderRegister = bindless_push_register,
 				.RegisterSpace = 0,
 				.Num32BitValues = push_constants,
 			},
@@ -2421,6 +2801,927 @@ auto gse::directx::query_video_support(ID3D12Device* device) -> video_support {
 	fill(decode_profile_hevc_main, D3D12_VIDEO_ENCODER_CODEC_HEVC, out.h265);
 
 	return out;
+}
+
+auto gse::directx::video_codec_of(const video_encode_session& session) -> D3D12_VIDEO_ENCODER_CODEC {
+	return session.request.codec == video_encode_codec::av1 ? D3D12_VIDEO_ENCODER_CODEC_AV1 : D3D12_VIDEO_ENCODER_CODEC_HEVC;
+}
+
+auto gse::directx::video_profile_of(video_encode_session& session) -> D3D12_VIDEO_ENCODER_PROFILE_DESC {
+	D3D12_VIDEO_ENCODER_PROFILE_DESC desc = {};
+	if (session.request.codec == video_encode_codec::av1) {
+		desc.DataSize = sizeof(session.av1_profile);
+		desc.pAV1Profile = &session.av1_profile;
+	}
+	else {
+		desc.DataSize = sizeof(session.hevc_profile);
+		desc.pHEVCProfile = &session.hevc_profile;
+	}
+	return desc;
+}
+
+auto gse::directx::video_level_of(video_encode_session& session) -> D3D12_VIDEO_ENCODER_LEVEL_SETTING {
+	D3D12_VIDEO_ENCODER_LEVEL_SETTING desc = {};
+	if (session.request.codec == video_encode_codec::av1) {
+		desc.DataSize = sizeof(session.av1_level);
+		desc.pAV1LevelSetting = &session.av1_level;
+	}
+	else {
+		desc.DataSize = sizeof(session.hevc_level);
+		desc.pHEVCLevelSetting = &session.hevc_level;
+	}
+	return desc;
+}
+
+auto gse::directx::video_configuration_of(video_encode_session& session) -> D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION {
+	D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION desc = {};
+	if (session.request.codec == video_encode_codec::av1) {
+		desc.DataSize = sizeof(session.av1_config);
+		desc.pAV1Config = &session.av1_config;
+	}
+	else {
+		desc.DataSize = sizeof(session.hevc_config);
+		desc.pHEVCConfig = &session.hevc_config;
+	}
+	return desc;
+}
+
+auto gse::directx::video_gop_of(video_encode_session& session) -> D3D12_VIDEO_ENCODER_SEQUENCE_GOP_STRUCTURE {
+	D3D12_VIDEO_ENCODER_SEQUENCE_GOP_STRUCTURE desc = {};
+	if (session.request.codec == video_encode_codec::av1) {
+		desc.DataSize = sizeof(session.av1_gop);
+		desc.pAV1SequenceStructure = &session.av1_gop;
+	}
+	else {
+		desc.DataSize = sizeof(session.hevc_gop);
+		desc.pHEVCGroupOfPictures = &session.hevc_gop;
+	}
+	return desc;
+}
+
+auto gse::directx::video_rate_of(video_encode_session& session) -> D3D12_VIDEO_ENCODER_RATE_CONTROL {
+	D3D12_VIDEO_ENCODER_RATE_CONTROL rate = {
+		.Mode = D3D12_VIDEO_ENCODER_RATE_CONTROL_MODE_CQP,
+		.Flags = D3D12_VIDEO_ENCODER_RATE_CONTROL_FLAG_NONE,
+		.ConfigParams = {},
+		.TargetFrameRate = {
+			.Numerator = session.request.rate.frame_rate_numerator,
+			.Denominator = session.request.rate.frame_rate_denominator,
+		},
+	};
+	switch (session.request.rate.mode) {
+		case video_rate_mode::cqp:
+			rate.ConfigParams.DataSize = sizeof(session.cqp);
+			rate.ConfigParams.pConfiguration_CQP = &session.cqp;
+			break;
+		case video_rate_mode::cbr:
+			rate.Mode = D3D12_VIDEO_ENCODER_RATE_CONTROL_MODE_CBR;
+			rate.ConfigParams.DataSize = sizeof(session.cbr);
+			rate.ConfigParams.pConfiguration_CBR = &session.cbr;
+			break;
+		case video_rate_mode::vbr:
+			rate.Mode = D3D12_VIDEO_ENCODER_RATE_CONTROL_MODE_VBR;
+			rate.ConfigParams.DataSize = sizeof(session.vbr);
+			rate.ConfigParams.pConfiguration_VBR = &session.vbr;
+			break;
+	}
+	return rate;
+}
+
+auto gse::directx::video_subregions_of(video_encode_session& session) -> D3D12_VIDEO_ENCODER_PICTURE_CONTROL_SUBREGIONS_LAYOUT_DATA {
+	D3D12_VIDEO_ENCODER_PICTURE_CONTROL_SUBREGIONS_LAYOUT_DATA desc = {};
+	if (session.subregion_mode != D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE_FULL_FRAME) {
+		desc.DataSize = sizeof(session.av1_tiles);
+		desc.pTilesPartition_AV1 = &session.av1_tiles;
+	}
+	return desc;
+}
+
+auto gse::directx::video_resolution_of(const video_encode_session& session) -> D3D12_VIDEO_ENCODER_PICTURE_RESOLUTION_DESC {
+	return {
+		.Width = session.request.width,
+		.Height = session.request.height,
+	};
+}
+
+auto gse::directx::fill_video_rate(video_encode_session& session) -> void {
+	const auto& rate = session.request.rate;
+	session.cqp = {
+		.ConstantQP_FullIntracodedFrame = rate.intra_quantizer,
+		.ConstantQP_InterPredictedFrame_PrevRefOnly = rate.inter_quantizer,
+		.ConstantQP_InterPredictedFrame_BiDirectionalRef = rate.inter_quantizer,
+	};
+	session.cbr = {
+		.TargetBitRate = rate.average_bits_per_second,
+	};
+	session.vbr = {
+		.TargetAvgBitRate = rate.average_bits_per_second,
+		.PeakBitRate = rate.peak_bits_per_second,
+	};
+}
+
+auto gse::directx::negotiate_hevc(video_encode_session& session) -> const char* {
+	D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC caps = {};
+	D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT query = {
+		.NodeIndex = 0,
+		.Codec = D3D12_VIDEO_ENCODER_CODEC_HEVC,
+		.Profile = video_profile_of(session),
+	};
+	query.CodecSupportLimits.DataSize = sizeof(caps);
+	query.CodecSupportLimits.pHEVCSupport = &caps;
+	if (const auto hr = session.video_device->CheckFeatureSupport(D3D12_FEATURE_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT, &query, sizeof(query)); FAILED(hr) || !query.IsSupported) {
+		return "HEVC Main codec configuration is unsupported";
+	}
+
+	const auto range_extension_required =
+		D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG_TRANSFORM_SKIP_ROTATION_ENABLED_REQUIRED |
+		D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG_TRANSFORM_SKIP_CONTEXT_ENABLED_REQUIRED |
+		D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG_IMPLICIT_RDPCM_ENABLED_REQUIRED |
+		D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG_EXPLICIT_RDPCM_ENABLED_REQUIRED |
+		D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG_EXTENDED_PRECISION_PROCESSING_REQUIRED |
+		D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG_INTRA_SMOOTHING_DISABLED_REQUIRED |
+		D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG_HIGH_PRECISION_OFFSETS_ENABLED_REQUIRED |
+		D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG_PERSISTENT_RICE_ADAPTATION_ENABLED_REQUIRED |
+		D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG_CABAC_BYPASS_ALIGNMENT_ENABLED_REQUIRED |
+		D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG_CROSS_COMPONENT_PREDICTION_ENABLED_FLAG_REQUIRED |
+		D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG_CHROMA_QP_OFFSET_LIST_ENABLED_FLAG_REQUIRED;
+	if ((caps.SupportFlags & range_extension_required) != 0) {
+		return "driver requires HEVC range-extension tools";
+	}
+
+	auto flags = D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC_FLAG_NONE;
+	if ((caps.SupportFlags & D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG_ASYMETRIC_MOTION_PARTITION_REQUIRED) != 0) {
+		flags |= D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC_FLAG_USE_ASYMETRIC_MOTION_PARTITION;
+	}
+	if ((caps.SupportFlags & D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG_SAO_FILTER_SUPPORT) != 0) {
+		flags |= D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC_FLAG_ENABLE_SAO_FILTER;
+	}
+
+	session.hevc_config = {
+		.ConfigurationFlags = flags,
+		.MinLumaCodingUnitSize = caps.MinLumaCodingUnitSize,
+		.MaxLumaCodingUnitSize = caps.MaxLumaCodingUnitSize,
+		.MinLumaTransformUnitSize = caps.MinLumaTransformUnitSize,
+		.MaxLumaTransformUnitSize = caps.MaxLumaTransformUnitSize,
+		.max_transform_hierarchy_depth_inter = caps.max_transform_hierarchy_depth_inter,
+		.max_transform_hierarchy_depth_intra = caps.max_transform_hierarchy_depth_intra,
+	};
+
+	constexpr std::uint32_t log2_max_pic_order_cnt_lsb = 8;
+	session.hevc_gop = {
+		.GOPLength = session.request.gop_length,
+		.PPicturePeriod = 1,
+		.log2_max_pic_order_cnt_lsb_minus4 = static_cast<UCHAR>(log2_max_pic_order_cnt_lsb - 4),
+	};
+
+	D3D12_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT_HEVC picture = {};
+	D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT picture_query = {
+		.NodeIndex = 0,
+		.Codec = D3D12_VIDEO_ENCODER_CODEC_HEVC,
+		.Profile = video_profile_of(session),
+	};
+	picture_query.PictureSupport.DataSize = sizeof(picture);
+	picture_query.PictureSupport.pHEVCSupport = &picture;
+	if (const auto hr = session.video_device->CheckFeatureSupport(D3D12_FEATURE_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT, &picture_query, sizeof(picture_query)); FAILED(hr) || !picture_query.IsSupported || picture.MaxL0ReferencesForP == 0 || picture.MaxDPBCapacity == 0) {
+		return "HEVC P frames with one reference are unsupported";
+	}
+
+	session.hevc = {
+		.log2_min_coding_block = 3 + static_cast<std::uint32_t>(caps.MinLumaCodingUnitSize),
+		.log2_max_coding_block = 3 + static_cast<std::uint32_t>(caps.MaxLumaCodingUnitSize),
+		.log2_min_transform_block = 2 + static_cast<std::uint32_t>(caps.MinLumaTransformUnitSize),
+		.log2_max_transform_block = 2 + static_cast<std::uint32_t>(caps.MaxLumaTransformUnitSize),
+		.transform_depth_inter = caps.max_transform_hierarchy_depth_inter,
+		.transform_depth_intra = caps.max_transform_hierarchy_depth_intra,
+		.asymmetric_motion_partitions = (flags & D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC_FLAG_USE_ASYMETRIC_MOTION_PARTITION) != 0,
+		.sample_adaptive_offset = (flags & D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC_FLAG_ENABLE_SAO_FILTER) != 0,
+		.log2_max_pic_order_cnt_lsb = log2_max_pic_order_cnt_lsb,
+	};
+	return nullptr;
+}
+
+auto gse::directx::negotiate_av1(video_encode_session& session) -> const char* {
+	D3D12_VIDEO_ENCODER_AV1_CODEC_CONFIGURATION_SUPPORT caps = {};
+	D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT query = {
+		.NodeIndex = 0,
+		.Codec = D3D12_VIDEO_ENCODER_CODEC_AV1,
+		.Profile = video_profile_of(session),
+	};
+	query.CodecSupportLimits.DataSize = sizeof(caps);
+	query.CodecSupportLimits.pAV1Support = &caps;
+	if (const auto hr = session.video_device->CheckFeatureSupport(D3D12_FEATURE_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT, &query, sizeof(query)); FAILED(hr) || !query.IsSupported) {
+		return "AV1 Main codec configuration is unsupported";
+	}
+
+	const auto wanted = D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_ORDER_HINT_TOOLS | D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_CDEF_FILTERING | D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_INTRA_EDGE_FILTER;
+	const auto features = caps.RequiredFeatureFlags | (caps.SupportedFeatureFlags & wanted);
+	constexpr std::uint32_t order_hint_bits = 8;
+	session.av1_config = {
+		.FeatureFlags = features,
+		.OrderHintBitsMinus1 = order_hint_bits - 1,
+	};
+	session.av1_gop = {
+		.IntraDistance = session.request.gop_length,
+		.InterFramePeriod = 1,
+	};
+
+	const auto pick_tx_mode = [](const D3D12_VIDEO_ENCODER_AV1_TX_MODE_FLAGS supported) {
+		return (supported & D3D12_VIDEO_ENCODER_AV1_TX_MODE_FLAG_SELECT) != 0 ? D3D12_VIDEO_ENCODER_AV1_TX_MODE_SELECT : D3D12_VIDEO_ENCODER_AV1_TX_MODE_LARGEST;
+	};
+	const auto lossy_tx_modes = D3D12_VIDEO_ENCODER_AV1_TX_MODE_FLAG_SELECT | D3D12_VIDEO_ENCODER_AV1_TX_MODE_FLAG_LARGEST;
+	const auto key_supported = caps.SupportedTxModes[D3D12_VIDEO_ENCODER_AV1_FRAME_TYPE_KEY_FRAME];
+	const auto inter_supported = caps.SupportedTxModes[D3D12_VIDEO_ENCODER_AV1_FRAME_TYPE_INTER_FRAME];
+	if ((key_supported & lossy_tx_modes) == 0 || (inter_supported & lossy_tx_modes) == 0) {
+		return "AV1 encoder supports only 4x4 transforms, which a lossy stream cannot signal";
+	}
+	const auto key_tx = pick_tx_mode(key_supported);
+	const auto inter_tx = pick_tx_mode(inter_supported);
+	session.av1_tx_key = key_tx;
+	session.av1_tx_inter = inter_tx;
+
+	std::uint32_t interpolation_filter = D3D12_VIDEO_ENCODER_AV1_INTERPOLATION_FILTERS_EIGHTTAP;
+	while (interpolation_filter <= D3D12_VIDEO_ENCODER_AV1_INTERPOLATION_FILTERS_SWITCHABLE && (static_cast<std::uint32_t>(caps.SupportedInterpolationFilters) & (1u << interpolation_filter)) == 0) {
+		++interpolation_filter;
+	}
+	if (interpolation_filter > D3D12_VIDEO_ENCODER_AV1_INTERPOLATION_FILTERS_SWITCHABLE) {
+		return "AV1 encoder reports no interpolation filter";
+	}
+
+	D3D12_VIDEO_ENCODER_CODEC_AV1_PICTURE_CONTROL_SUPPORT picture = {};
+	D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT picture_query = {
+		.NodeIndex = 0,
+		.Codec = D3D12_VIDEO_ENCODER_CODEC_AV1,
+		.Profile = video_profile_of(session),
+	};
+	picture_query.PictureSupport.DataSize = sizeof(picture);
+	picture_query.PictureSupport.pAV1Support = &picture;
+	const auto needed_frame_types = D3D12_VIDEO_ENCODER_AV1_FRAME_TYPE_FLAG_KEY_FRAME | D3D12_VIDEO_ENCODER_AV1_FRAME_TYPE_FLAG_INTER_FRAME;
+	if (const auto hr = session.video_device->CheckFeatureSupport(D3D12_FEATURE_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT, &picture_query, sizeof(picture_query)); FAILED(hr) || !picture_query.IsSupported || picture.MaxUniqueReferencesPerFrame == 0 || (picture.SupportedFrameTypes & needed_frame_types) != needed_frame_types) {
+		return "AV1 key plus single-reference inter frames are unsupported";
+	}
+
+	const auto has = [features](const D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAGS flag) {
+		return (features & flag) != 0;
+	};
+	session.av1 = {
+		.use_128x128_superblock = has(D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_128x128_SUPERBLOCK),
+		.enable_filter_intra = has(D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_FILTER_INTRA),
+		.enable_intra_edge_filter = has(D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_INTRA_EDGE_FILTER),
+		.enable_interintra_compound = has(D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_INTERINTRA_COMPOUND),
+		.enable_masked_compound = has(D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_MASKED_COMPOUND),
+		.enable_warped_motion = has(D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_WARPED_MOTION),
+		.enable_dual_filter = has(D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_DUAL_FILTER),
+		.enable_order_hint = has(D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_ORDER_HINT_TOOLS),
+		.enable_jnt_comp = has(D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_JNT_COMP),
+		.enable_ref_frame_mvs = has(D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_FRAME_REFERENCE_MOTION_VECTORS),
+		.screen_content_tools = has(D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_PALETTE_ENCODING) || has(D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_INTRA_BLOCK_COPY),
+		.enable_superres = has(D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_SUPER_RESOLUTION),
+		.enable_cdef = has(D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_CDEF_FILTERING),
+		.enable_restoration = has(D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_LOOP_RESTORATION_FILTER),
+		.order_hint_bits = order_hint_bits,
+		.interpolation_filter = interpolation_filter,
+		.tx_mode_select_key = key_tx == D3D12_VIDEO_ENCODER_AV1_TX_MODE_SELECT,
+		.tx_mode_select_inter = inter_tx == D3D12_VIDEO_ENCODER_AV1_TX_MODE_SELECT,
+	};
+	return nullptr;
+}
+
+auto gse::directx::uniform_tiles_for(const video_encode_session& session) -> D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_SUBREGIONS_LAYOUT_DATA_TILES {
+	const auto tile_log2 = [](const std::uint32_t block, const std::uint32_t target) {
+		std::uint32_t k = 0;
+		while ((block << k) < target) {
+			++k;
+		}
+		return k;
+	};
+
+	const std::uint32_t superblock_log2 = session.av1.use_128x128_superblock ? 7 : 6;
+	const std::uint32_t superblock = 1u << superblock_log2;
+	const auto columns_sb = (session.request.width + superblock - 1) >> superblock_log2;
+	const auto rows_sb = (session.request.height + superblock - 1) >> superblock_log2;
+	constexpr std::uint32_t max_tile_width = 4096;
+	constexpr std::uint32_t max_tile_area = 4096 * 2304;
+	const auto max_tile_width_sb = max_tile_width >> superblock_log2;
+	const auto max_tile_area_sb = max_tile_area >> (2 * superblock_log2);
+	const auto columns_log2 = tile_log2(max_tile_width_sb, columns_sb);
+	const auto area_log2 = tile_log2(max_tile_area_sb, rows_sb * columns_sb);
+	const auto min_tiles_log2 = columns_log2 > area_log2 ? columns_log2 : area_log2;
+	const auto rows_log2 = min_tiles_log2 > columns_log2 ? min_tiles_log2 - columns_log2 : 0;
+
+	D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_SUBREGIONS_LAYOUT_DATA_TILES tiles = {};
+	const auto split = [](const std::uint32_t total, const std::uint32_t count_log2, UINT64* sizes) -> UINT64 {
+		const auto size = (total + (1u << count_log2) - 1) >> count_log2;
+		UINT64 count = 0;
+		for (std::uint32_t start = 0; start < total; start += size) {
+			sizes[count++] = size < total - start ? size : total - start;
+		}
+		return count;
+	};
+	tiles.ColCount = split(columns_sb, columns_log2, tiles.ColWidths);
+	tiles.RowCount = split(rows_sb, rows_log2, tiles.RowHeights);
+	return tiles;
+}
+
+auto gse::directx::query_video_encoder_support(video_encode_session& session) -> const char* {
+	const auto resolution = video_resolution_of(session);
+	D3D12_VIDEO_ENCODER_PROFILE_HEVC suggested_hevc_profile = {};
+	D3D12_VIDEO_ENCODER_AV1_PROFILE suggested_av1_profile = {};
+	D3D12_VIDEO_ENCODER_LEVEL_TIER_CONSTRAINTS_HEVC suggested_hevc_level = {};
+	D3D12_VIDEO_ENCODER_AV1_LEVEL_TIER_CONSTRAINTS suggested_av1_level = {};
+	D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS limits = {};
+
+	D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1 support = {
+		.NodeIndex = 0,
+		.Codec = video_codec_of(session),
+		.InputFormat = DXGI_FORMAT_NV12,
+		.CodecConfiguration = video_configuration_of(session),
+		.CodecGopSequence = video_gop_of(session),
+		.RateControl = video_rate_of(session),
+		.IntraRefresh = D3D12_VIDEO_ENCODER_INTRA_REFRESH_MODE_NONE,
+		.SubregionFrameEncoding = session.subregion_mode,
+		.ResolutionsListCount = 1,
+		.pResolutionList = &resolution,
+		.pResolutionDependentSupport = &limits,
+		.SubregionFrameEncodingData = video_subregions_of(session),
+	};
+	if (session.request.codec == video_encode_codec::av1) {
+		support.SuggestedProfile.DataSize = sizeof(suggested_av1_profile);
+		support.SuggestedProfile.pAV1Profile = &suggested_av1_profile;
+		support.SuggestedLevel.DataSize = sizeof(suggested_av1_level);
+		support.SuggestedLevel.pAV1LevelSetting = &suggested_av1_level;
+	}
+	else {
+		support.SuggestedProfile.DataSize = sizeof(suggested_hevc_profile);
+		support.SuggestedProfile.pHEVCProfile = &suggested_hevc_profile;
+		support.SuggestedLevel.DataSize = sizeof(suggested_hevc_level);
+		support.SuggestedLevel.pHEVCLevelSetting = &suggested_hevc_level;
+	}
+
+	if (const auto hr = session.video_device->CheckFeatureSupport(D3D12_FEATURE_VIDEO_ENCODER_SUPPORT1, &support, sizeof(support)); FAILED(hr)) {
+		return "D3D12_FEATURE_VIDEO_ENCODER_SUPPORT1 failed";
+	}
+	if ((support.SupportFlags & D3D12_VIDEO_ENCODER_SUPPORT_FLAG_GENERAL_SUPPORT_OK) == 0) {
+		return "encoder configuration rejected by D3D12_FEATURE_VIDEO_ENCODER_SUPPORT1";
+	}
+
+	session.hevc_level = suggested_hevc_level;
+	session.av1_level = suggested_av1_level;
+	session.rate_reconfiguration = (support.SupportFlags & D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RATE_CONTROL_RECONFIGURATION_AVAILABLE) != 0;
+	session.reconstructed_array = (support.SupportFlags & D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RECONSTRUCTED_FRAMES_REQUIRE_TEXTURE_ARRAYS) != 0;
+	session.max_subregions = limits.MaxSubregionsNumber == 0 ? 1 : limits.MaxSubregionsNumber;
+	session.subregion_block_pixels = limits.SubregionBlockPixelsSize == 0 ? 1 : limits.SubregionBlockPixelsSize;
+	return nullptr;
+}
+
+auto gse::directx::create_nv12_texture(ID3D12Device* device, const std::uint32_t width, const std::uint32_t height, const std::uint32_t array_size, const D3D12_RESOURCE_FLAGS flags) -> com_ptr<ID3D12Resource> {
+	const D3D12_HEAP_PROPERTIES heap = {
+		.Type = D3D12_HEAP_TYPE_DEFAULT,
+	};
+	const D3D12_RESOURCE_DESC1 desc = {
+		.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
+		.Width = width,
+		.Height = height,
+		.DepthOrArraySize = static_cast<std::uint16_t>(array_size),
+		.MipLevels = 1,
+		.Format = DXGI_FORMAT_NV12,
+		.SampleDesc = {
+			.Count = 1,
+		},
+		.Flags = flags,
+	};
+
+	com_ptr<ID3D12Device10> device10;
+	device->QueryInterface(IID_PPV_ARGS(device10.put()));
+	com_ptr<ID3D12Resource> resource;
+	if (device10) {
+		device10->CreateCommittedResource3(&heap, D3D12_HEAP_FLAG_NONE, &desc, D3D12_BARRIER_LAYOUT_COMMON, nullptr, nullptr, 0, nullptr, IID_PPV_ARGS(resource.put()));
+	}
+	return resource;
+}
+
+auto gse::directx::create_host_visible_buffer(ID3D12Device* device, const std::uint64_t size) -> com_ptr<ID3D12Resource> {
+	const D3D12_HEAP_PROPERTIES heap = {
+		.Type = D3D12_HEAP_TYPE_CUSTOM,
+		.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_WRITE_BACK,
+		.MemoryPoolPreference = D3D12_MEMORY_POOL_L0,
+	};
+	return create_buffer_resource(device, heap, size, D3D12_RESOURCE_FLAG_NONE);
+}
+
+auto gse::directx::video_texture_barrier(ID3D12Resource* resource, const std::uint32_t array_slice, const bool whole_resource, const D3D12_BARRIER_SYNC sync_before, const D3D12_BARRIER_ACCESS access_before, const D3D12_BARRIER_LAYOUT layout_before, const D3D12_BARRIER_SYNC sync_after, const D3D12_BARRIER_ACCESS access_after, const D3D12_BARRIER_LAYOUT layout_after) -> D3D12_TEXTURE_BARRIER {
+	D3D12_TEXTURE_BARRIER barrier = {
+		.SyncBefore = sync_before,
+		.SyncAfter = sync_after,
+		.AccessBefore = access_before,
+		.AccessAfter = access_after,
+		.LayoutBefore = layout_before,
+		.LayoutAfter = layout_after,
+		.pResource = resource,
+		.Subresources = {
+			.IndexOrFirstMipLevel = 0xffffffff,
+		},
+		.Flags = D3D12_TEXTURE_BARRIER_FLAG_NONE,
+	};
+	if (!whole_resource) {
+		barrier.Subresources = {
+			.IndexOrFirstMipLevel = 0,
+			.NumMipLevels = 1,
+			.FirstArraySlice = array_slice,
+			.NumArraySlices = 1,
+			.FirstPlane = 0,
+			.NumPlanes = 2,
+		};
+	}
+	return barrier;
+}
+
+auto gse::directx::create_video_encode_queue(ID3D12Device* device) -> com_ptr<ID3D12CommandQueue> {
+	const D3D12_COMMAND_QUEUE_DESC desc = {
+		.Type = D3D12_COMMAND_LIST_TYPE_VIDEO_ENCODE,
+	};
+	com_ptr<ID3D12CommandQueue> queue;
+	device->CreateCommandQueue(&desc, IID_PPV_ARGS(queue.put()));
+	return queue;
+}
+
+auto gse::directx::nv12_storage_supported(ID3D12Device* device) -> bool {
+	D3D12_FEATURE_DATA_FORMAT_SUPPORT support = {
+		.Format = DXGI_FORMAT_NV12,
+	};
+	if (FAILED(device->CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT, &support, sizeof(support)))) {
+		return false;
+	}
+	return (support.Support1 & D3D12_FORMAT_SUPPORT1_TYPED_UNORDERED_ACCESS_VIEW) != 0 && (support.Support2 & D3D12_FORMAT_SUPPORT2_UAV_TYPED_STORE) != 0;
+}
+
+auto gse::directx::create_video_encode_session(ID3D12Device* device, const video_encode_request& request, video_encode_session& session) -> const char* {
+	session.request = request;
+	device->QueryInterface(IID_PPV_ARGS(session.video_device.put()));
+	if (!session.video_device) {
+		return "ID3D12VideoDevice3 is unavailable";
+	}
+	fill_video_rate(session);
+
+	const bool av1 = request.codec == video_encode_codec::av1;
+	if (const auto* rejection = av1 ? negotiate_av1(session) : negotiate_hevc(session)) {
+		return rejection;
+	}
+
+	D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION output = {
+		.NodeIndex = 0,
+		.Codec = video_codec_of(session),
+		.ResolutionRatiosCount = 0,
+	};
+	if (const auto hr = session.video_device->CheckFeatureSupport(D3D12_FEATURE_VIDEO_ENCODER_OUTPUT_RESOLUTION, &output, sizeof(output)); FAILED(hr) || !output.IsSupported) {
+		return "output resolution limits are unavailable";
+	}
+	if (request.width < output.MinResolutionSupported.Width || request.height < output.MinResolutionSupported.Height || request.width > output.MaxResolutionSupported.Width || request.height > output.MaxResolutionSupported.Height) {
+		return "requested extent is outside the encoder resolution limits";
+	}
+
+	if (av1) {
+		const char* rejection = nullptr;
+		bool supported = false;
+		const D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE modes[] = { D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE_FULL_FRAME, D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE_UNIFORM_GRID_PARTITION };
+		for (const auto mode : modes) {
+			session.subregion_mode = mode;
+			session.av1_tiles = mode == D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE_FULL_FRAME ? D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_SUBREGIONS_LAYOUT_DATA_TILES{} : uniform_tiles_for(session);
+			rejection = query_video_encoder_support(session);
+			if (!rejection) {
+				supported = true;
+				break;
+			}
+		}
+		if (!supported) {
+			return rejection;
+		}
+		session.av1.seq_level_idx = static_cast<std::uint32_t>(session.av1_level.Level);
+		session.av1.high_tier = session.av1_level.Tier == D3D12_VIDEO_ENCODER_AV1_TIER_HIGH;
+	}
+	else {
+		if (const auto* rejection = query_video_encoder_support(session)) {
+			return rejection;
+		}
+		constexpr std::uint32_t level_idc[] = { 30, 60, 63, 90, 93, 120, 123, 150, 153, 156, 180, 183, 186 };
+		session.hevc.level_idc = level_idc[static_cast<std::uint32_t>(session.hevc_level.Level)];
+		session.hevc.high_tier = session.hevc_level.Tier == D3D12_VIDEO_ENCODER_TIER_HEVC_HIGH;
+		const auto align_up = [](const std::uint32_t value, const std::uint32_t multiple) {
+			return (value + multiple - 1) / multiple * multiple;
+		};
+		const auto min_coding_block = 1u << session.hevc.log2_min_coding_block;
+		const auto dimension_multiple = min_coding_block > session.subregion_block_pixels ? min_coding_block : session.subregion_block_pixels;
+		session.hevc.coded_width = align_up(request.width, dimension_multiple);
+		session.hevc.coded_height = align_up(request.height, dimension_multiple);
+	}
+
+	const auto resolution = video_resolution_of(session);
+	D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS requirements = {
+		.NodeIndex = 0,
+		.Codec = video_codec_of(session),
+		.Profile = video_profile_of(session),
+		.InputFormat = DXGI_FORMAT_NV12,
+		.PictureTargetResolution = resolution,
+	};
+	if (const auto hr = session.video_device->CheckFeatureSupport(D3D12_FEATURE_VIDEO_ENCODER_RESOURCE_REQUIREMENTS, &requirements, sizeof(requirements)); FAILED(hr) || !requirements.IsSupported) {
+		return "encoder resource requirements are unavailable";
+	}
+	constexpr std::uint64_t minimum_bitstream_size = 4 * 1024 * 1024;
+	const auto raw_frame_size = static_cast<std::uint64_t>(request.width) * request.height * 3 / 2;
+	const std::uint64_t bitstream_alignment = requirements.CompressedBitstreamBufferAccessAlignment == 0 ? 1 : requirements.CompressedBitstreamBufferAccessAlignment;
+	session.bitstream_size = ((raw_frame_size > minimum_bitstream_size ? raw_frame_size : minimum_bitstream_size) + bitstream_alignment - 1) / bitstream_alignment * bitstream_alignment;
+	session.hardware_metadata_size = requirements.MaxEncoderOutputMetadataBufferSize == 0 ? 1 : requirements.MaxEncoderOutputMetadataBufferSize;
+	session.resolved_metadata_size = sizeof(D3D12_VIDEO_ENCODER_OUTPUT_METADATA) + session.max_subregions * sizeof(D3D12_VIDEO_ENCODER_FRAME_SUBREGION_METADATA);
+	if (av1) {
+		session.resolved_metadata_size += sizeof(D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_SUBREGIONS_LAYOUT_DATA_TILES) + sizeof(D3D12_VIDEO_ENCODER_AV1_POST_ENCODE_VALUES);
+	}
+
+	const D3D12_VIDEO_ENCODER_DESC encoder_desc = {
+		.NodeMask = 0,
+		.Flags = D3D12_VIDEO_ENCODER_FLAG_NONE,
+		.EncodeCodec = video_codec_of(session),
+		.EncodeProfile = video_profile_of(session),
+		.InputFormat = DXGI_FORMAT_NV12,
+		.CodecConfiguration = video_configuration_of(session),
+		.MaxMotionEstimationPrecision = D3D12_VIDEO_ENCODER_MOTION_ESTIMATION_PRECISION_MODE_MAXIMUM,
+	};
+	if (const auto hr = session.video_device->CreateVideoEncoder(&encoder_desc, IID_PPV_ARGS(session.encoder.put())); FAILED(hr)) {
+		return "CreateVideoEncoder failed";
+	}
+
+	const D3D12_VIDEO_ENCODER_HEAP_DESC heap_desc = {
+		.NodeMask = 0,
+		.Flags = D3D12_VIDEO_ENCODER_HEAP_FLAG_NONE,
+		.EncodeCodec = video_codec_of(session),
+		.EncodeProfile = video_profile_of(session),
+		.EncodeLevel = video_level_of(session),
+		.ResolutionsListCount = 1,
+		.pResolutionList = &resolution,
+	};
+	if (const auto hr = session.video_device->CreateVideoEncoderHeap(&heap_desc, IID_PPV_ARGS(session.heap.put())); FAILED(hr)) {
+		return "CreateVideoEncoderHeap failed";
+	}
+
+	const auto reference_flags = D3D12_RESOURCE_FLAG_VIDEO_ENCODE_REFERENCE_ONLY | D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE;
+	if (session.reconstructed_array) {
+		session.reconstructed[0] = create_nv12_texture(device, request.width, request.height, 2, reference_flags);
+		if (!session.reconstructed[0]) {
+			return "reconstructed picture array creation failed";
+		}
+	}
+	else {
+		for (auto& texture : session.reconstructed) {
+			texture = create_nv12_texture(device, request.width, request.height, 1, reference_flags);
+			if (!texture) {
+				return "reconstructed picture creation failed";
+			}
+		}
+	}
+
+	return nullptr;
+}
+
+auto gse::directx::create_video_encode_frame(ID3D12Device* device, const video_encode_session& session, const bool storage_source, video_encode_frame& frame) -> const char* {
+	if (const auto hr = device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_VIDEO_ENCODE, IID_PPV_ARGS(frame.allocator.put())); FAILED(hr)) {
+		return "video encode CreateCommandAllocator failed";
+	}
+	if (const auto hr = device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_VIDEO_ENCODE, frame.allocator.get(), nullptr, IID_PPV_ARGS(frame.list.put())); FAILED(hr)) {
+		return "ID3D12VideoEncodeCommandList3 creation failed";
+	}
+	frame.list->Close();
+
+	frame.acquire_allocator = create_command_allocator(device);
+	frame.release_allocator = create_command_allocator(device);
+	if (!frame.acquire_allocator || !frame.release_allocator) {
+		return "handoff command allocator creation failed";
+	}
+	frame.acquire_list = create_command_list(device, frame.acquire_allocator.get());
+	frame.release_list = create_command_list(device, frame.release_allocator.get());
+	if (!frame.acquire_list || !frame.release_list) {
+		return "handoff command list creation failed";
+	}
+
+	frame.source = create_nv12_texture(device, session.request.width, session.request.height, 1, storage_source ? D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS : D3D12_RESOURCE_FLAG_NONE);
+	if (!frame.source) {
+		return "NV12 source texture creation failed";
+	}
+
+	const D3D12_HEAP_PROPERTIES device_heap = {
+		.Type = D3D12_HEAP_TYPE_DEFAULT,
+	};
+	frame.bitstream = create_host_visible_buffer(device, session.bitstream_size);
+	frame.hardware_metadata = create_buffer_resource(device, device_heap, session.hardware_metadata_size, D3D12_RESOURCE_FLAG_NONE);
+	frame.resolved_metadata = create_host_visible_buffer(device, session.resolved_metadata_size);
+	frame.timestamps = create_timestamp_query_heap(device, 2);
+	frame.timestamp_results = create_host_visible_buffer(device, 2 * sizeof(std::uint64_t));
+	if (!frame.bitstream || !frame.hardware_metadata || !frame.resolved_metadata || !frame.timestamps || !frame.timestamp_results) {
+		return "encode output buffer creation failed (CPU-visible custom heap rejected?)";
+	}
+
+	frame.bitstream_data = static_cast<const unsigned char*>(map_buffer(frame.bitstream.get()));
+	frame.resolved_data = static_cast<const unsigned char*>(map_buffer(frame.resolved_metadata.get()));
+	frame.timestamp_data = static_cast<const std::uint64_t*>(map_buffer(frame.timestamp_results.get()));
+	if (!frame.bitstream_data || !frame.resolved_data || !frame.timestamp_data) {
+		return "encode output buffers could not be mapped";
+	}
+	return nullptr;
+}
+
+auto gse::directx::create_texture_plane_uav(ID3D12Device* device, ID3D12Resource* resource, const DXGI_FORMAT format, const std::uint32_t plane, const D3D12_CPU_DESCRIPTOR_HANDLE handle) -> void {
+	D3D12_UNORDERED_ACCESS_VIEW_DESC desc = {
+		.Format = format,
+		.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2D,
+	};
+	desc.Texture2D.MipSlice = 0;
+	desc.Texture2D.PlaneSlice = plane;
+	device->CreateUnorderedAccessView(resource, nullptr, &desc, handle);
+}
+
+auto gse::directx::record_source_acquire(video_encode_frame& frame) -> bool {
+	if (FAILED(frame.acquire_allocator->Reset()) || FAILED(frame.acquire_list->Reset(frame.acquire_allocator.get(), nullptr))) {
+		return false;
+	}
+	const auto to_shader = video_texture_barrier(frame.source.get(), 0, true, D3D12_BARRIER_SYNC_NONE, D3D12_BARRIER_ACCESS_NO_ACCESS, D3D12_BARRIER_LAYOUT_COMMON, D3D12_BARRIER_SYNC_NONE, D3D12_BARRIER_ACCESS_NO_ACCESS, D3D12_BARRIER_LAYOUT_DIRECT_QUEUE_COMMON);
+	barrier(frame.acquire_list.get(), nullptr, 0, &to_shader, 1);
+	return SUCCEEDED(frame.acquire_list->Close());
+}
+
+auto gse::directx::record_source_release(video_encode_frame& frame, ID3D12Resource* luma_copy_source, ID3D12Resource* chroma_copy_source) -> bool {
+	if (FAILED(frame.release_allocator->Reset()) || FAILED(frame.release_list->Reset(frame.release_allocator.get(), nullptr))) {
+		return false;
+	}
+	auto* list = frame.release_list.get();
+	auto* source = frame.source.get();
+	if (luma_copy_source) {
+		const auto to_copy = video_texture_barrier(source, 0, true, D3D12_BARRIER_SYNC_NONE, D3D12_BARRIER_ACCESS_NO_ACCESS, D3D12_BARRIER_LAYOUT_COMMON, D3D12_BARRIER_SYNC_COPY, D3D12_BARRIER_ACCESS_COPY_DEST, D3D12_BARRIER_LAYOUT_COPY_DEST);
+		barrier(list, nullptr, 0, &to_copy, 1);
+
+		const auto copy_plane = [&](ID3D12Resource* from, const std::uint32_t plane) {
+			D3D12_TEXTURE_COPY_LOCATION destination = {
+				.pResource = source,
+				.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
+			};
+			destination.SubresourceIndex = plane;
+			D3D12_TEXTURE_COPY_LOCATION origin = {
+				.pResource = from,
+				.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
+			};
+			origin.SubresourceIndex = 0;
+			list->CopyTextureRegion(&destination, 0, 0, 0, &origin, nullptr);
+		};
+		copy_plane(luma_copy_source, 0);
+		copy_plane(chroma_copy_source, 1);
+
+		const auto to_common = video_texture_barrier(source, 0, true, D3D12_BARRIER_SYNC_COPY, D3D12_BARRIER_ACCESS_COPY_DEST, D3D12_BARRIER_LAYOUT_COPY_DEST, D3D12_BARRIER_SYNC_NONE, D3D12_BARRIER_ACCESS_NO_ACCESS, D3D12_BARRIER_LAYOUT_COMMON);
+		barrier(list, nullptr, 0, &to_common, 1);
+	}
+	else {
+		const auto to_common = video_texture_barrier(source, 0, true, D3D12_BARRIER_SYNC_NONE, D3D12_BARRIER_ACCESS_NO_ACCESS, D3D12_BARRIER_LAYOUT_DIRECT_QUEUE_COMMON, D3D12_BARRIER_SYNC_NONE, D3D12_BARRIER_ACCESS_NO_ACCESS, D3D12_BARRIER_LAYOUT_COMMON);
+		barrier(list, nullptr, 0, &to_common, 1);
+	}
+	return SUCCEEDED(list->Close());
+}
+
+auto gse::directx::record_video_encode(video_encode_session& session, video_encode_frame& frame, const video_encode_picture& picture) -> bool {
+	if (FAILED(frame.allocator->Reset()) || FAILED(frame.list->Reset(frame.allocator.get()))) {
+		return false;
+	}
+	auto* list = frame.list.get();
+	list->EndQuery(frame.timestamps.get(), D3D12_QUERY_TYPE_TIMESTAMP, 0);
+
+	const bool array = session.reconstructed_array;
+	auto* target = array ? session.reconstructed[0].get() : session.reconstructed[picture.target_slot].get();
+	auto* reference = array ? session.reconstructed[0].get() : session.reconstructed[picture.reference_slot].get();
+	const std::uint32_t target_subresource = array ? picture.target_slot : 0;
+	UINT reference_subresource = array ? picture.reference_slot : 0;
+
+	const auto submit_textures = [list](const D3D12_TEXTURE_BARRIER* barriers, const std::uint32_t count) {
+		D3D12_BARRIER_GROUP group = {
+			.Type = D3D12_BARRIER_TYPE_TEXTURE,
+			.NumBarriers = count,
+		};
+		group.pTextureBarriers = barriers;
+		list->Barrier(1, &group);
+	};
+
+	const auto transition_buffers = [list](ID3D12Resource* first, ID3D12Resource* second, ID3D12Resource* third, const D3D12_RESOURCE_STATES before, const D3D12_RESOURCE_STATES after) {
+		ID3D12Resource* buffers[] = { first, second, third };
+		D3D12_RESOURCE_BARRIER barriers[3] = {};
+		UINT count = 0;
+		for (auto* buffer : buffers) {
+			if (!buffer) {
+				continue;
+			}
+			barriers[count].Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+			barriers[count].Transition.pResource = buffer;
+			barriers[count].Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+			barriers[count].Transition.StateBefore = before;
+			barriers[count].Transition.StateAfter = after;
+			++count;
+		}
+		list->ResourceBarrier(count, barriers);
+	};
+
+	D3D12_TEXTURE_BARRIER to_encode[3] = {};
+	std::uint32_t to_encode_count = 0;
+	to_encode[to_encode_count++] = (video_texture_barrier(frame.source.get(), 0, true, D3D12_BARRIER_SYNC_NONE, D3D12_BARRIER_ACCESS_NO_ACCESS, D3D12_BARRIER_LAYOUT_COMMON, D3D12_BARRIER_SYNC_VIDEO_ENCODE, D3D12_BARRIER_ACCESS_VIDEO_ENCODE_READ, D3D12_BARRIER_LAYOUT_VIDEO_ENCODE_READ));
+	to_encode[to_encode_count++] = (video_texture_barrier(target, target_subresource, !array, D3D12_BARRIER_SYNC_NONE, D3D12_BARRIER_ACCESS_NO_ACCESS, D3D12_BARRIER_LAYOUT_COMMON, D3D12_BARRIER_SYNC_VIDEO_ENCODE, D3D12_BARRIER_ACCESS_VIDEO_ENCODE_WRITE, D3D12_BARRIER_LAYOUT_VIDEO_ENCODE_WRITE));
+	if (picture.use_reference) {
+		to_encode[to_encode_count++] = (video_texture_barrier(reference, reference_subresource, !array, D3D12_BARRIER_SYNC_NONE, D3D12_BARRIER_ACCESS_NO_ACCESS, D3D12_BARRIER_LAYOUT_COMMON, D3D12_BARRIER_SYNC_VIDEO_ENCODE, D3D12_BARRIER_ACCESS_VIDEO_ENCODE_READ, D3D12_BARRIER_LAYOUT_VIDEO_ENCODE_READ));
+	}
+	submit_textures(to_encode, to_encode_count);
+	transition_buffers(frame.bitstream.get(), frame.hardware_metadata.get(), frame.resolved_metadata.get(), D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_VIDEO_ENCODE_WRITE);
+
+	ID3D12Resource* reference_textures[] = { reference };
+	D3D12_VIDEO_ENCODE_REFERENCE_FRAMES references = {
+		.NumTexture2Ds = picture.use_reference ? 1u : 0u,
+		.ppTexture2Ds = picture.use_reference ? reference_textures : nullptr,
+		.pSubresources = picture.use_reference && array ? &reference_subresource : nullptr,
+	};
+
+	D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC picture_control = {
+		.IntraRefreshFrameIndex = 0,
+		.Flags = D3D12_VIDEO_ENCODER_PICTURE_CONTROL_FLAG_USED_AS_REFERENCE_PICTURE,
+		.PictureControlCodecData = {},
+		.ReferenceFrames = references,
+	};
+
+	UINT hevc_list0[] = { 0 };
+	D3D12_VIDEO_ENCODER_REFERENCE_PICTURE_DESCRIPTOR_HEVC hevc_reference = {
+		.ReconstructedPictureResourceIndex = 0,
+		.IsRefUsedByCurrentPic = TRUE,
+		.IsLongTermReference = FALSE,
+		.PictureOrderCountNumber = picture.reference_picture_index,
+		.TemporalLayerIndex = 0,
+	};
+	D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC hevc = {
+		.Flags = D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC_FLAG_NONE,
+		.FrameType = picture.keyframe ? D3D12_VIDEO_ENCODER_FRAME_TYPE_HEVC_IDR_FRAME : D3D12_VIDEO_ENCODER_FRAME_TYPE_HEVC_P_FRAME,
+		.slice_pic_parameter_set_id = 0,
+		.PictureOrderCountNumber = picture.picture_index,
+		.TemporalLayerIndex = 0,
+		.List0ReferenceFramesCount = picture.use_reference ? 1u : 0u,
+		.pList0ReferenceFrames = picture.use_reference ? hevc_list0 : nullptr,
+		.List1ReferenceFramesCount = 0,
+		.pList1ReferenceFrames = nullptr,
+		.ReferenceFramesReconPictureDescriptorsCount = picture.use_reference ? 1u : 0u,
+		.pReferenceFramesReconPictureDescriptors = picture.use_reference ? &hevc_reference : nullptr,
+	};
+
+	D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_CODEC_DATA av1 = {};
+	if (session.request.codec == video_encode_codec::av1) {
+		av1.Flags = D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_FLAG_NONE;
+		av1.FrameType = picture.keyframe ? D3D12_VIDEO_ENCODER_AV1_FRAME_TYPE_KEY_FRAME : D3D12_VIDEO_ENCODER_AV1_FRAME_TYPE_INTER_FRAME;
+		av1.CompoundPredictionType = D3D12_VIDEO_ENCODER_AV1_COMP_PREDICTION_TYPE_SINGLE_REFERENCE;
+		av1.InterpolationFilter = static_cast<D3D12_VIDEO_ENCODER_AV1_INTERPOLATION_FILTERS>(session.av1.interpolation_filter);
+		av1.TxMode = picture.keyframe ? session.av1_tx_key : session.av1_tx_inter;
+		av1.SuperResDenominator = D3D12_VIDEO_ENCODER_AV1_SUPERRES_NUM;
+		av1.OrderHint = picture.order_hint;
+		av1.PictureIndex = picture.picture_index;
+		av1.TemporalLayerIndexPlus1 = 1;
+		av1.SpatialLayerIndexPlus1 = 1;
+		for (auto& descriptor : av1.ReferenceFramesReconPictureDescriptors) {
+			descriptor.ReconstructedPictureResourceIndex = D3D12_VIDEO_ENCODER_AV1_INVALID_DPB_RESOURCE_INDEX;
+			if (!picture.use_reference) {
+				continue;
+			}
+			descriptor = {
+				.ReconstructedPictureResourceIndex = 0,
+				.TemporalLayerIndexPlus1 = 1,
+				.SpatialLayerIndexPlus1 = 1,
+				.FrameType = picture.reference_keyframe ? D3D12_VIDEO_ENCODER_AV1_FRAME_TYPE_KEY_FRAME : D3D12_VIDEO_ENCODER_AV1_FRAME_TYPE_INTER_FRAME,
+				.WarpedMotionInfo = {
+					.TransformationType = D3D12_VIDEO_ENCODER_AV1_REFERENCE_WARPED_MOTION_TRANSFORMATION_IDENTITY,
+				},
+				.OrderHint = picture.reference_order_hint,
+				.PictureIndex = picture.reference_picture_index,
+			};
+		}
+		constexpr UINT primary_ref_none = 7;
+		av1.PrimaryRefFrame = picture.keyframe ? primary_ref_none : 0;
+		av1.RefreshFrameFlags = 0xFF;
+		if (session.request.rate.mode == video_rate_mode::cqp) {
+			av1.Quantization.BaseQIndex = picture.keyframe ? session.request.rate.intra_quantizer : session.request.rate.inter_quantizer;
+		}
+		picture_control.PictureControlCodecData.DataSize = sizeof(av1);
+		picture_control.PictureControlCodecData.pAV1PicData = &av1;
+	}
+	else {
+		picture_control.PictureControlCodecData.DataSize = sizeof(hevc);
+		picture_control.PictureControlCodecData.pHEVCPicData = &hevc;
+	}
+
+	const D3D12_VIDEO_ENCODER_ENCODEFRAME_INPUT_ARGUMENTS input = {
+		.SequenceControlDesc = {
+			.Flags = picture.rate_changed ? D3D12_VIDEO_ENCODER_SEQUENCE_CONTROL_FLAG_RATE_CONTROL_CHANGE : D3D12_VIDEO_ENCODER_SEQUENCE_CONTROL_FLAG_NONE,
+			.IntraRefreshConfig = {
+				.Mode = D3D12_VIDEO_ENCODER_INTRA_REFRESH_MODE_NONE,
+				.IntraRefreshDuration = 0,
+			},
+			.RateControl = video_rate_of(session),
+			.PictureTargetResolution = video_resolution_of(session),
+			.SelectedLayoutMode = session.subregion_mode,
+			.FrameSubregionsLayoutData = video_subregions_of(session),
+			.CodecGopSequence = video_gop_of(session),
+		},
+		.PictureControlDesc = picture_control,
+		.pInputFrame = frame.source.get(),
+		.InputFrameSubresource = 0,
+		.CurrentFrameBitstreamMetadataSize = 0,
+	};
+	const D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS output = {
+		.Bitstream = {
+			.pBuffer = frame.bitstream.get(),
+			.FrameStartOffset = 0,
+		},
+		.ReconstructedPicture = {
+			.pReconstructedPicture = target,
+			.ReconstructedPictureSubresource = target_subresource,
+		},
+		.EncoderOutputMetadata = {
+			.pBuffer = frame.hardware_metadata.get(),
+			.Offset = 0,
+		},
+	};
+	list->EncodeFrame(session.encoder.get(), session.heap.get(), &input, &output);
+
+	transition_buffers(frame.hardware_metadata.get(), nullptr, nullptr, D3D12_RESOURCE_STATE_VIDEO_ENCODE_WRITE, D3D12_RESOURCE_STATE_VIDEO_ENCODE_READ);
+
+	const D3D12_VIDEO_ENCODER_RESOLVE_METADATA_INPUT_ARGUMENTS resolve_input = {
+		.EncoderCodec = video_codec_of(session),
+		.EncoderProfile = video_profile_of(session),
+		.EncoderInputFormat = DXGI_FORMAT_NV12,
+		.EncodedPictureEffectiveResolution = video_resolution_of(session),
+		.HWLayoutMetadata = {
+			.pBuffer = frame.hardware_metadata.get(),
+			.Offset = 0,
+		},
+	};
+	const D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS resolve_output = {
+		.ResolvedLayoutMetadata = {
+			.pBuffer = frame.resolved_metadata.get(),
+			.Offset = 0,
+		},
+	};
+	list->ResolveEncoderOutputMetadata(&resolve_input, &resolve_output);
+	transition_buffers(frame.hardware_metadata.get(), nullptr, nullptr, D3D12_RESOURCE_STATE_VIDEO_ENCODE_READ, D3D12_RESOURCE_STATE_COMMON);
+	transition_buffers(frame.bitstream.get(), frame.resolved_metadata.get(), nullptr, D3D12_RESOURCE_STATE_VIDEO_ENCODE_WRITE, D3D12_RESOURCE_STATE_COMMON);
+
+	D3D12_TEXTURE_BARRIER to_common[3] = {};
+	std::uint32_t to_common_count = 0;
+	to_common[to_common_count++] = (video_texture_barrier(frame.source.get(), 0, true, D3D12_BARRIER_SYNC_VIDEO_ENCODE, D3D12_BARRIER_ACCESS_VIDEO_ENCODE_READ, D3D12_BARRIER_LAYOUT_VIDEO_ENCODE_READ, D3D12_BARRIER_SYNC_NONE, D3D12_BARRIER_ACCESS_NO_ACCESS, D3D12_BARRIER_LAYOUT_COMMON));
+	to_common[to_common_count++] = (video_texture_barrier(target, target_subresource, !array, D3D12_BARRIER_SYNC_VIDEO_ENCODE, D3D12_BARRIER_ACCESS_VIDEO_ENCODE_WRITE, D3D12_BARRIER_LAYOUT_VIDEO_ENCODE_WRITE, D3D12_BARRIER_SYNC_NONE, D3D12_BARRIER_ACCESS_NO_ACCESS, D3D12_BARRIER_LAYOUT_COMMON));
+	if (picture.use_reference) {
+		to_common[to_common_count++] = (video_texture_barrier(reference, reference_subresource, !array, D3D12_BARRIER_SYNC_VIDEO_ENCODE, D3D12_BARRIER_ACCESS_VIDEO_ENCODE_READ, D3D12_BARRIER_LAYOUT_VIDEO_ENCODE_READ, D3D12_BARRIER_SYNC_NONE, D3D12_BARRIER_ACCESS_NO_ACCESS, D3D12_BARRIER_LAYOUT_COMMON));
+	}
+	submit_textures(to_common, to_common_count);
+
+	list->EndQuery(frame.timestamps.get(), D3D12_QUERY_TYPE_TIMESTAMP, 1);
+	list->ResolveQueryData(frame.timestamps.get(), D3D12_QUERY_TYPE_TIMESTAMP, 0, 2, frame.timestamp_results.get(), 0);
+	return SUCCEEDED(list->Close());
+}
+
+auto gse::directx::read_video_encode_result(const video_encode_session& session, const video_encode_frame& frame, video_encode_region* regions, const std::uint64_t region_capacity) -> video_encode_result {
+	video_encode_result result;
+	const auto* cursor = frame.resolved_data;
+	D3D12_VIDEO_ENCODER_OUTPUT_METADATA metadata = {};
+	std::memcpy(&metadata, cursor, sizeof(metadata));
+	cursor += sizeof(metadata);
+	result.error_flags = metadata.EncodeErrorFlags;
+	result.written_bytes = metadata.EncodedBitstreamWrittenBytesCount;
+	if (metadata.WrittenSubregionsCount > session.max_subregions || metadata.WrittenSubregionsCount > region_capacity) {
+		result.error_flags |= video_encode_metadata_overflow;
+		return result;
+	}
+
+	std::uint64_t subregion_start = 0;
+	for (std::uint64_t i = 0; i < metadata.WrittenSubregionsCount; ++i) {
+		D3D12_VIDEO_ENCODER_FRAME_SUBREGION_METADATA region = {};
+		std::memcpy(&region, cursor, sizeof(region));
+		cursor += sizeof(region);
+		regions[i] = {
+			.offset = subregion_start + region.bStartOffset,
+			.size = region.bSize - region.bStartOffset,
+		};
+		subregion_start += region.bSize;
+	}
+	result.region_count = metadata.WrittenSubregionsCount;
+
+	if (session.request.codec == video_encode_codec::av1) {
+		std::memcpy(&result.av1_tiles, cursor, sizeof(result.av1_tiles));
+		cursor += sizeof(result.av1_tiles);
+		std::memcpy(&result.av1_values, cursor, sizeof(result.av1_values));
+	}
+	return result;
+}
+
+auto gse::directx::execute_command_list(ID3D12CommandQueue* queue, ID3D12CommandList* list) -> void {
+	ID3D12CommandList* lists[] = { list };
+	queue->ExecuteCommandLists(1, lists);
+}
+
+auto gse::directx::set_video_rate(video_encode_session& session, const video_rate_config& rate) -> void {
+	session.request.rate = rate;
+	fill_video_rate(session);
 }
 
 auto gse::directx::create_gpu_upload_buffer(ID3D12Device* device, const std::uint64_t size) -> com_ptr<ID3D12Resource> {

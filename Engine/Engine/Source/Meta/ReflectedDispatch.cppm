@@ -73,7 +73,12 @@ export namespace gse::meta {
 		std::span<const std::string_view> exclude
 	) -> std::vector<std::meta::info>;
 
-	template <typename Table, typename Contract, typename Recv, const auto& Exclude = dispatch_no_exclude>
+	template <
+		typename Table,
+		typename Contract,
+		typename Recv,
+		const auto& Exclude = dispatch_no_exclude
+	>
 	consteval auto build_dispatch() -> Table;
 }
 
@@ -110,11 +115,7 @@ auto gse::meta::value_receiver<B, Handle>::obj(Handle handle) -> B {
 consteval auto gse::meta::dispatch_ops(std::meta::info contract, std::span<const std::string_view> exclude) -> std::vector<std::meta::info> {
 	std::vector<std::meta::info> ops;
 	for (auto m : std::meta::members_of(contract, std::meta::access_context::unchecked())) {
-		if (std::meta::is_function(m)
-			&& !std::meta::is_static_member(m)
-			&& !std::meta::is_special_member_function(m)
-			&& std::meta::has_identifier(m)
-			&& std::ranges::find(exclude, std::meta::identifier_of(m)) == exclude.end()) {
+		if (std::meta::is_function(m) && !std::meta::is_static_member(m) && !std::meta::is_special_member_function(m) && std::meta::has_identifier(m) && std::ranges::find(exclude, std::meta::identifier_of(m)) == exclude.end()) {
 			ops.push_back(m);
 		}
 	}
@@ -123,11 +124,7 @@ consteval auto gse::meta::dispatch_ops(std::meta::info contract, std::span<const
 
 consteval auto gse::meta::dispatch_fn_member(std::meta::info type, std::string_view name) -> std::meta::info {
 	for (auto m : std::meta::members_of(type, std::meta::access_context::unchecked())) {
-		if (std::meta::is_function(m)
-			&& !std::meta::is_static_member(m)
-			&& !std::meta::is_special_member_function(m)
-			&& std::meta::has_identifier(m)
-			&& std::meta::identifier_of(m) == name) {
+		if (std::meta::is_function(m) && !std::meta::is_static_member(m) && !std::meta::is_special_member_function(m) && std::meta::has_identifier(m) && std::meta::identifier_of(m) == name) {
 			return m;
 		}
 	}

@@ -35,7 +35,9 @@ export namespace gse::vulkan {
 
 		auto operator=(
 			video_encoder&&
-		) noexcept -> video_encoder& = default;
+		) -> video_encoder& = delete;
+
+		~video_encoder();
 
 		static auto probe(
 			device& dev,
@@ -77,9 +79,9 @@ export namespace gse::vulkan {
 			vk::raii::QueryPool query_pool = nullptr;
 			vk::raii::QueryPool timestamp_pool = nullptr;
 			gpu::buffer bitstream;
-			vk::Image nv12_image = nullptr;
+			vk::raii::DeviceMemory nv12_memory = nullptr;
+			vk::raii::Image nv12_image = nullptr;
 			vk::raii::ImageView nv12_view = nullptr;
-			vk::DeviceMemory nv12_memory = nullptr;
 			gpu::image y_staging;
 			gpu::image uv_staging;
 			gpu::bindless_handle y_plane_slot;
@@ -96,9 +98,9 @@ export namespace gse::vulkan {
 		};
 
 		struct dpb_slot {
-			vk::Image image = nullptr;
+			vk::raii::DeviceMemory memory = nullptr;
+			vk::raii::Image image = nullptr;
 			vk::raii::ImageView view = nullptr;
-			vk::DeviceMemory memory = nullptr;
 			bool active = false;
 			vk::video::AV1FrameType av1_frame_type = vk::video::AV1FrameType::eKey;
 			std::uint8_t av1_order_hint = 0;
@@ -127,9 +129,9 @@ export namespace gse::vulkan {
 
 		auto prime_source_layouts() -> void;
 
+		std::vector<vk::raii::DeviceMemory> m_session_memory;
 		vk::raii::VideoSessionKHR m_session = nullptr;
 		vk::raii::VideoSessionParametersKHR m_params = nullptr;
-		std::vector<vk::DeviceMemory> m_session_memory;
 		std::array<per_frame, source_ring_size> m_slots;
 		per_frame_resource<dpb_slot> m_dpb{ dpb_slot{}, dpb_slot{} };
 		std::vector<std::byte> m_stream_header;
@@ -201,7 +203,7 @@ namespace gse::vulkan {
 		vk::ImageUsageFlags usage,
 		const vk::VideoProfileListInfoKHR& profile_list,
 		std::span<const std::uint32_t> shared_families = {}
-	) -> std::tuple<vk::Image, vk::raii::ImageView, vk::DeviceMemory>;
+	) -> std::tuple<vk::raii::Image, vk::raii::ImageView, vk::raii::DeviceMemory>;
 
 	auto plane_writes_supported(
 		const physical_device& physical_device,
@@ -400,7 +402,7 @@ auto gse::vulkan::video_encoder::create(device& dev, queue& q, const gpu::encode
 				req.memoryRequirements.memoryTypeBits,
 				vk::MemoryPropertyFlagBits::eDeviceLocal
 			);
-		auto [mem_result, mem] = (*vk_dev).allocateMemory({
+		auto [mem_result, mem] = vk_dev.allocateMemory({
 			.allocationSize = req.memoryRequirements.size,
 			.memoryTypeIndex = mem_type
 		});
@@ -409,12 +411,12 @@ auto gse::vulkan::video_encoder::create(device& dev, queue& q, const gpu::encode
 		enc.m_session.bindMemory(
 			vk::BindVideoSessionMemoryInfoKHR{
 				.memoryBindIndex = req.memoryBindIndex,
-				.memory = mem,
+				.memory = *mem,
 				.memoryOffset = 0,
 				.memorySize = req.memoryRequirements.size
 			}
 		);
-		enc.m_session_memory.push_back(mem);
+		enc.m_session_memory.push_back(std::move(mem));
 	}
 
 	if (probe_caps.codec == gpu::video_codec::h265) {
@@ -539,9 +541,9 @@ auto gse::vulkan::video_encoder::create(device& dev, queue& q, const gpu::encode
 				vk::ImageUsageFlagBits::eVideoEncodeDpbKHR,
 				profile_list
 			);
-		entry.image = img;
+		entry.memory = std::move(mem);
+		entry.image = std::move(img);
 		entry.view = std::move(v);
-		entry.memory = mem;
 	}
 
 	const auto feedback_flags = vk::VideoEncodeFeedbackFlagBitsKHR::eBitstreamBufferOffset |
@@ -607,13 +609,13 @@ auto gse::vulkan::video_encoder::create(device& dev, queue& q, const gpu::encode
 			profile_list,
 			enc.m_direct_plane_writes ? std::span<const std::uint32_t>(shared_families) : std::span<const std::uint32_t>{}
 		);
-		slot.nv12_image = img;
+		slot.nv12_memory = std::move(mem);
+		slot.nv12_image = std::move(img);
 		slot.nv12_view = std::move(v);
-		slot.nv12_memory = mem;
 
 		if (enc.m_direct_plane_writes) {
 			const gpu::image y_plane(
-				std::bit_cast<gpu::handle<gpu::image>>(img),
+				std::bit_cast<gpu::handle<gpu::image>>(*slot.nv12_image),
 				{},
 				gpu::image_format::r8_unorm,
 				vec3u{ extent.x(), extent.y(), 1 },
@@ -624,7 +626,7 @@ auto gse::vulkan::video_encoder::create(device& dev, queue& q, const gpu::encode
 				}
 			);
 			const gpu::image uv_plane(
-				std::bit_cast<gpu::handle<gpu::image>>(img),
+				std::bit_cast<gpu::handle<gpu::image>>(*slot.nv12_image),
 				{},
 				gpu::image_format::r8g8_unorm,
 				vec3u{ extent.x() / 2, extent.y() / 2, 1 },
@@ -674,6 +676,13 @@ auto gse::vulkan::video_encoder::create(device& dev, queue& q, const gpu::encode
 	);
 
 	return enc;
+}
+
+gse::vulkan::video_encoder::~video_encoder() {
+	if (!*m_session) {
+		return;
+	}
+	m_device->wait_idle(*m_queue);
 }
 
 auto gse::vulkan::video_encoder::set_bitrate(const bitrate rate) -> void {
@@ -767,7 +776,7 @@ auto gse::vulkan::video_encoder::prime_source_layouts() -> void {
 			.dstAccessMask = vk::AccessFlagBits2::eNone,
 			.oldLayout = vk::ImageLayout::eUndefined,
 			.newLayout = vk::ImageLayout::eGeneral,
-			.image = slot.nv12_image,
+			.image = *slot.nv12_image,
 			.subresourceRange = color_subresource_range
 		});
 		if (m_direct_plane_writes) {
@@ -912,7 +921,7 @@ auto gse::vulkan::video_encoder::encode_capture(per_frame& slot) -> void {
 			.dstAccessMask = vk::AccessFlagBits2::eVideoEncodeReadKHR,
 			.oldLayout = vk::ImageLayout::eGeneral,
 			.newLayout = vk::ImageLayout::eVideoEncodeSrcKHR,
-			.image = slot.nv12_image,
+			.image = *slot.nv12_image,
 			.subresourceRange = color_subresource_range
 		};
 		slot.cmd.pipelineBarrier2({
@@ -931,7 +940,7 @@ auto gse::vulkan::video_encoder::encode_capture(per_frame& slot) -> void {
 			.dstAccessMask = vk::AccessFlagBits2::eTransferWrite,
 			.oldLayout = vk::ImageLayout::eUndefined,
 			.newLayout = vk::ImageLayout::eTransferDstOptimal,
-			.image = slot.nv12_image,
+			.image = *slot.nv12_image,
 			.subresourceRange = color_subresource_range
 										  },
 			vk::ImageMemoryBarrier2{
@@ -962,7 +971,7 @@ auto gse::vulkan::video_encoder::encode_capture(per_frame& slot) -> void {
 		slot.cmd.copyImage(
 			y_source,
 			vk::ImageLayout::eTransferSrcOptimal,
-			slot.nv12_image,
+			*slot.nv12_image,
 			vk::ImageLayout::eTransferDstOptimal,
 			vk::ImageCopy{
 				.srcSubresource = src_subresource,
@@ -974,7 +983,7 @@ auto gse::vulkan::video_encoder::encode_capture(per_frame& slot) -> void {
 		slot.cmd.copyImage(
 			uv_source,
 			vk::ImageLayout::eTransferSrcOptimal,
-			slot.nv12_image,
+			*slot.nv12_image,
 			vk::ImageLayout::eTransferDstOptimal,
 			vk::ImageCopy{
 				.srcSubresource = src_subresource,
@@ -990,7 +999,7 @@ auto gse::vulkan::video_encoder::encode_capture(per_frame& slot) -> void {
 			.dstAccessMask = vk::AccessFlagBits2::eVideoEncodeReadKHR,
 			.oldLayout = vk::ImageLayout::eTransferDstOptimal,
 			.newLayout = vk::ImageLayout::eVideoEncodeSrcKHR,
-			.image = slot.nv12_image,
+			.image = *slot.nv12_image,
 			.subresourceRange = color_subresource_range
 												},
 			vk::ImageMemoryBarrier2{
@@ -1260,7 +1269,7 @@ auto gse::vulkan::video_encoder::encode_capture(per_frame& slot) -> void {
 			.dstAccessMask = vk::AccessFlagBits2::eNone,
 			.oldLayout = vk::ImageLayout::eVideoEncodeSrcKHR,
 			.newLayout = vk::ImageLayout::eGeneral,
-			.image = slot.nv12_image,
+			.image = *slot.nv12_image,
 			.subresourceRange = color_subresource_range
 		};
 		slot.cmd.pipelineBarrier2({
@@ -1484,7 +1493,7 @@ auto gse::vulkan::plane_writes_supported(const physical_device& physical_device,
 	return result == vk::Result::eSuccess && props.imageFormatProperties.maxExtent.width > 0;
 }
 
-auto gse::vulkan::create_nv12_image(const vk::raii::Device& device, const physical_device& physical_device, vec2u extent, vk::ImageUsageFlags usage, const vk::VideoProfileListInfoKHR& profile_list, const std::span<const std::uint32_t> shared_families) -> std::tuple<vk::Image, vk::raii::ImageView, vk::DeviceMemory> {
+auto gse::vulkan::create_nv12_image(const vk::raii::Device& device, const physical_device& physical_device, vec2u extent, vk::ImageUsageFlags usage, const vk::VideoProfileListInfoKHR& profile_list, const std::span<const std::uint32_t> shared_families) -> std::tuple<vk::raii::Image, vk::raii::ImageView, vk::raii::DeviceMemory> {
 	const bool writable = static_cast<bool>(usage & vk::ImageUsageFlagBits::eStorage);
 	const std::array view_formats = { nv12_format, y_plane_format, uv_plane_format };
 	const vk::ImageFormatListCreateInfo format_list{
@@ -1494,7 +1503,7 @@ auto gse::vulkan::create_nv12_image(const vk::raii::Device& device, const physic
 	};
 
 	const bool concurrent = shared_families.size() > 1;
-	auto [image_result, image] = (*device).createImage({
+	auto [image_result, image] = device.createImage({
 		.pNext = writable ? static_cast<const void*>(&format_list) : static_cast<const void*>(&profile_list),
 		.flags = writable
 			? vk::ImageCreateFlags{ vk::ImageCreateFlagBits::eMutableFormat | vk::ImageCreateFlagBits::eExtendedUsage }
@@ -1513,7 +1522,7 @@ auto gse::vulkan::create_nv12_image(const vk::raii::Device& device, const physic
 	});
 	assert(image_result == vk::Result::eSuccess, "failed to create nv12 image: {}", vk::to_string(image_result));
 
-	const auto mem_reqs = (*device).getImageMemoryRequirements(image);
+	const auto mem_reqs = image.getMemoryRequirements();
 	const auto mem_props = physical_device.memory_properties();
 
 	std::uint32_t mem_type = 0;
@@ -1524,24 +1533,24 @@ auto gse::vulkan::create_nv12_image(const vk::raii::Device& device, const physic
 		}
 	}
 
-	auto [memory_result, memory] = (*device).allocateMemory({
+	auto [memory_result, memory] = device.allocateMemory({
 		.allocationSize = mem_reqs.size,
 		.memoryTypeIndex = mem_type
 	});
 	assert(memory_result == vk::Result::eSuccess, "failed to allocate nv12 memory: {}", vk::to_string(memory_result));
 
-	const auto bind_result = (*device).bindImageMemory(image, memory, 0);
+	const auto bind_result = (*device).bindImageMemory(*image, *memory, 0);
 	assert(bind_result == vk::Result::eSuccess, "failed to bind nv12 image memory: {}", vk::to_string(bind_result));
 
 	auto [view_result, view] = device.createImageView({
-		.image = image,
+		.image = *image,
 		.viewType = vk::ImageViewType::e2D,
 		.format = nv12_format,
 		.subresourceRange = color_subresource_range
 	});
 	assert(view_result == vk::Result::eSuccess, "failed to create nv12 image view: {}", vk::to_string(view_result));
 
-	return { image, std::move(view), memory };
+	return { std::move(image), std::move(view), std::move(memory) };
 }
 
 auto gse::vulkan::find_memory_type(const physical_device& physical_device, std::uint32_t type_bits, vk::MemoryPropertyFlags properties) -> std::uint32_t {

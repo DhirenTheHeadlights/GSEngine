@@ -1,13 +1,12 @@
 export module gse.complete.view;
 
-import std;
-
 import gse.analysis;
 import gse.complete;
 import gse.complete.widgets;
 import gse.graphics;
 import gse.math;
 import gse.time;
+import std;
 
 export namespace gse::complete {
 	using token_color = vec4f (*)(const analysis::highlight_token& token);
@@ -93,17 +92,11 @@ auto gse::complete::accent_of(const std::uint32_t rgb) -> vec4f {
 }
 
 auto gse::complete::buffer_point(const position at) -> gui::buffer_position {
-	return {
-		.line = at.line,
-		.column = at.column,
-	};
+	return { .line = at.line, .column = at.column };
 }
 
 auto gse::complete::caret_of(const gui::text_area_state& area) -> position {
-	return {
-		.line = area.caret.line,
-		.column = area.caret.column,
-	};
+	return { .line = area.caret.line, .column = area.caret.column };
 }
 
 auto gse::complete::draw_popup(gui::builder& ui, view_state& view, const view_params& p) -> bool {
@@ -136,7 +129,11 @@ auto gse::complete::draw_popup(gui::builder& ui, view_state& view, const view_pa
 	const gui::completion_result picked = ui.draw<gui::completion_popup>({
 		.items = items,
 		.state = view.popup,
-		.anchor = gui::text_area_point_of(ui.ctx, p.geometry, buffer_point(s.current.where.replace_from)),
+		.anchor = gui::text_area_point_of(
+			ui.ctx,
+			p.geometry,
+			buffer_point(s.current.where.replace_from)
+		),
 		.line_height = gui::text_area_line_height(ui.ctx, p.geometry.font),
 		.bounds = p.bounds,
 		.font = p.geometry.font,
@@ -152,7 +149,13 @@ auto gse::complete::draw_popup(gui::builder& ui, view_state& view, const view_pa
 	if (!edit) {
 		return false;
 	}
-	gui::text_area_replace(p.buffer, p.area, buffer_point(edit->from), buffer_point(edit->to), edit->text);
+	gui::text_area_replace(
+		p.buffer,
+		p.area,
+		buffer_point(edit->from),
+		buffer_point(edit->to),
+		edit->text
+	);
 	return true;
 }
 
@@ -199,14 +202,16 @@ auto gse::complete::forget(hover_view& hover) -> void {
 
 auto gse::complete::spans_of(const std::string_view text, const token_color color) -> std::vector<gui::text_span> {
 	return analysis::highlight(text, nullptr)
-		| std::views::transform([color](const analysis::highlight_token& t) {
-			return gui::text_span{
-				.line = t.line,
-				.start_col = t.start,
-				.end_col = t.end,
-				.color = color(t),
-			};
-		})
+		| std::views::transform(
+			[color](const analysis::highlight_token& t) {
+				return gui::text_span{
+					.line = t.line,
+					.start_col = t.start,
+					.end_col = t.end,
+					.color = color(t),
+				};
+			}
+		)
 		| std::ranges::to<std::vector>();
 }
 
@@ -220,10 +225,7 @@ auto gse::complete::draw_hover(gui::builder& ui, view_state& view, const view_pa
 
 	const vec2f mouse = ctx.mouse_position();
 	const gui::buffer_position picked = gui::text_area_position_at(ctx, p.geometry, mouse);
-	const position at{
-		.line = picked.line,
-		.column = picked.column,
-	};
+	const position at{ .line = picked.line, .column = picked.column };
 	if (h.at != at || h.generation != view.state.generation) {
 		std::optional<hover_info> info = describe_at(in.from, at);
 		const bool same = info && h.info && info->from == h.info->from && info->title == h.info->title;

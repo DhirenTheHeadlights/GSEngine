@@ -30,11 +30,11 @@ export namespace gse::renderer::capture {
 		std::filesystem::path path;
 	};
 	struct save_clip_request {};
-	struct toggle_recording_request {};
 
 	struct start_recording_request {
 		std::filesystem::path path;
 		std::optional<time> duration;
+		std::optional<std::uint32_t> frame_limit;
 	};
 
 	struct stop_recording_request {};
@@ -49,42 +49,52 @@ export namespace gse::renderer::capture {
 		std::atomic<std::uint32_t> finished{ 0 };
 		std::filesystem::path path;
 		std::optional<time> stop_at;
+		std::optional<std::uint32_t> frame_limit;
+		std::uint32_t frames = 0;
 		std::uint32_t dropped_frames = 0;
-		std::chrono::steady_clock::time_point last_toggle{};
+		std::optional<time> last_toggle;
 	};
 
 	struct [[= system_state<"Capture">{}, = settings::category<"Graphics">{}]] data {
 		[[
-			= settings::describe<"Keep the instant-replay encoder running. It costs the video engine every "
-									  "capture interval whether or not a clip is ever saved; off frees that cost but "
-									  "the replay ring is empty, so save-clip has nothing to write until re-enabled. "
-									  "Screenshots are unaffected.">{},
+			= settings::describe<
+				"Keep the instant-replay encoder running. It costs the video engine every "
+				"capture interval whether or not a clip is ever saved; off frees that cost but "
+				"the replay ring is empty, so save-clip has nothing to write until re-enabled. "
+				"Screenshots are unaffected."
+			>{},
 			= settings::hot_reloadable
 		]]
 		bool encode_enabled = true;
 
 		[[
-			= settings::describe<"Length of the rolling capture ring buffer. Saving a clip writes the most "
-									  "recent N seconds of frames.">{},
+			= settings::describe<
+				"Length of the rolling capture ring buffer. Saving a clip writes the most "
+				"recent N seconds of frames."
+			>{},
 			= settings::range<5.f, 120.f>{}
 		]]
 		time ring_budget = seconds(30.f);
 
 		[[
-			= settings::describe<"Shortest gap between encoded capture frames. Raising it encodes fewer "
-									  "frames per second, which cuts video-engine cost and stretches the ring "
-									  "buffer over more wall time for the same memory.">{},
+			= settings::describe<
+				"Shortest gap between encoded capture frames. Raising it encodes fewer "
+				"frames per second, which cuts video-engine cost and stretches the ring "
+				"buffer over more wall time for the same memory."
+			>{},
 			= settings::range<0.004f, 0.2f>{}
 		]]
 		time capture_interval = seconds(1.f / 60.f);
 
 		[[
-			= settings::describe<"Target encode bitrate. Without one the driver picks its own budget, which "
-									  "lands near 6 Mb/s at 1080p and goes soft the moment the scene moves. Raise "
-									  "it for sharper high-motion clips at the cost of file size, which is just "
-									  "bitrate times duration: a 16 s clip runs 30 MB at 15 Mb/s, and only 4.5 Mb/s "
-									  "keeps it under GitHub's 10 MB attachment cap. Ignored if the driver exposes "
-									  "no rate control mode.">{},
+			= settings::describe<
+				"Target encode bitrate. Without one the driver picks its own budget, which "
+				"lands near 6 Mb/s at 1080p and goes soft the moment the scene moves. Raise "
+				"it for sharper high-motion clips at the cost of file size, which is just "
+				"bitrate times duration: a 16 s clip runs 30 MB at 15 Mb/s, and only 4.5 Mb/s "
+				"keeps it under GitHub's 10 MB attachment cap. Ignored if the driver exposes "
+				"no rate control mode."
+			>{},
 			= settings::range<1.f, 60.f>{},
 			= settings::hot_reloadable
 		]]
@@ -135,7 +145,7 @@ export namespace gse::renderer::capture {
 		shared_view<asset::data> assets_s,
 		shared_view<actions::data> sys,
 		data& d,
-		channel_write<save_clip_request, toggle_recording_request> capture_out,
+		channel_write<save_clip_request, start_recording_request, stop_recording_request> capture_out,
 		channel_read<screenshot_request> screenshot_in
 	) -> async::task<>;
 
@@ -145,7 +155,7 @@ export namespace gse::renderer::capture {
 		shared_view<gpu::context::data> gpu_s,
 		data& d,
 		channel_write<gpu::render_pass_request> pass_out,
-		channel_read<toggle_recording_request, start_recording_request, stop_recording_request, save_clip_request> capture_in
+		channel_read<start_recording_request, stop_recording_request, save_clip_request> capture_in
 	) -> async::task<>;
 
 	[[= system_shutdown{}]]
@@ -174,6 +184,17 @@ namespace gse::renderer::capture {
 	) -> void;
 
 	auto end_recording(
+		data& d
+	) -> void;
+
+	auto build_encoder(
+		shared_view<gpu::context::data> gpu_s,
+		data& d,
+		vec2u extent
+	) -> bool;
+
+	auto rebuild_on_resize(
+		shared_view<gpu::context::data> gpu_s,
 		data& d
 	) -> void;
 }

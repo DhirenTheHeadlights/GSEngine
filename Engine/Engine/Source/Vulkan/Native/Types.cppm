@@ -1,18 +1,15 @@
 export module gse.vulkan:types;
 
+import gse.assert;
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.diag;
+import gse.gpu_backend;
+import gse.math;
+import gse.time;
 import std;
 import vulkan;
-
-import gse.gpu_backend;
-
-import gse.assert;
-import gse.core;
-import gse.containers;
-import gse.time;
-import gse.concurrency;
-import gse.diag;
-import gse.math;
-
 
 export namespace gse::vulkan {
 	auto to_vk(
@@ -665,8 +662,7 @@ auto gse::vulkan::to_vk(const gpu::buffer_usage fls) -> vk::BufferUsageFlags {
 			vk::BufferUsageFlagBits::eAccelerationStructureStorageKHR | vk::BufferUsageFlagBits::eShaderDeviceAddress;
 	}
 	if (fls.test(gpu::buffer_flag::acceleration_structure_build_input)) {
-		result |= vk::BufferUsageFlagBits::eAccelerationStructureBuildInputReadOnlyKHR |
-			vk::BufferUsageFlagBits::eShaderDeviceAddress;
+		result |= vk::BufferUsageFlagBits::eAccelerationStructureBuildInputReadOnlyKHR | vk::BufferUsageFlagBits::eShaderDeviceAddress;
 	}
 	if (fls.test(gpu::buffer_flag::acceleration_structure_scratch)) {
 		result |= vk::BufferUsageFlagBits::eStorageBuffer | vk::BufferUsageFlagBits::eShaderDeviceAddress;
@@ -963,10 +959,7 @@ auto gse::vulkan::to_vk(const gpu::image_create_flags fls) -> vk::ImageCreateFla
 }
 
 auto gse::vulkan::to_vk(const gpu::surface_format& sf) -> vk::SurfaceFormatKHR {
-	return {
-		.format = to_vk(sf.format),
-		.colorSpace = to_vk(sf.color_space),
-	};
+	return { .format = to_vk(sf.format), .colorSpace = to_vk(sf.color_space) };
 }
 
 auto gse::vulkan::to_vk(const gpu::viewport& v) -> vk::Viewport {
@@ -981,19 +974,11 @@ auto gse::vulkan::to_vk(const gpu::viewport& v) -> vk::Viewport {
 }
 
 auto gse::vulkan::to_vk(const gpu::push_constant_range& pcr) -> vk::PushConstantRange {
-	return {
-		.stageFlags = to_vk(pcr.stages),
-		.offset = pcr.offset,
-		.size = pcr.size,
-	};
+	return { .stageFlags = to_vk(pcr.stages), .offset = pcr.offset, .size = pcr.size };
 }
 
 auto gse::vulkan::to_vk(const gpu::buffer_copy_region& r) -> vk::BufferCopy {
-	return {
-		.srcOffset = r.src_offset,
-		.dstOffset = r.dst_offset,
-		.size = r.size,
-	};
+	return { .srcOffset = r.src_offset, .dstOffset = r.dst_offset, .size = r.size };
 }
 
 auto gse::vulkan::to_vk(const gpu::image_subresource_layers& s) -> vk::ImageSubresourceLayers {
@@ -1157,10 +1142,7 @@ auto gse::vulkan::from_vk(const vk::Format f) -> gpu::image_format {
 }
 
 auto gse::vulkan::from_vk(const vk::SurfaceFormatKHR& sf) -> gpu::surface_format {
-	return {
-		.format = from_vk(sf.format),
-		.color_space = from_vk(sf.colorSpace),
-	};
+	return { .format = from_vk(sf.format), .color_space = from_vk(sf.colorSpace) };
 }
 
 auto gse::vulkan::from_vk(const vk::SurfaceCapabilitiesKHR& caps) -> gpu::surface_capabilities {

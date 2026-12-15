@@ -31,8 +31,8 @@ export namespace gse::async {
 }
 
 template <typename T>
-gse::async::resume_slot<T>::resume_slot(const std::coroutine_handle<> h, T*& slot) : m_handle(track_frame(h)), m_slot(&slot) {
-}
+gse::async::resume_slot<T>::resume_slot(const std::coroutine_handle<> h, T*& slot)
+	: m_handle(track_frame(h)), m_slot(&slot) {}
 
 template <typename T>
 auto gse::async::resume_slot<T>::resume_with(T& value) const -> void {

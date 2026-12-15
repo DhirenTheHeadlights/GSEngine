@@ -1,12 +1,11 @@
 export module gse.graphics:layout_ops;
 
+import gse.core;
+import gse.math;
 import std;
 
-import gse.math;
-import gse.core;
-
-import :types;
 import :styles;
+import :types;
 import :widget_skin;
 
 export namespace gse::gui::layout {
@@ -291,14 +290,26 @@ auto gse::gui::layout::resolve_split(const split_params& params) -> split_result
 	if (params.axis == split_axis::columns) {
 		const float boundary = c.left() + first_len;
 		r.first = rectf::from_position_size({ c.left(), c.top() }, { first_len, c.height() });
-		r.second = rectf::from_position_size({ boundary, c.top() }, { std::max(0.f, extent - first_len), c.height() });
-		r.divider = rectf::from_position_size({ boundary - half - bias, c.top() }, { params.divider_thickness, c.height() });
+		r.second = rectf::from_position_size(
+			{ boundary, c.top() },
+			{ std::max(0.f, extent - first_len), c.height() }
+		);
+		r.divider = rectf::from_position_size(
+			{ boundary - half - bias, c.top() },
+			{ params.divider_thickness, c.height() }
+		);
 	}
 	else {
 		const float boundary = c.top() - first_len;
 		r.first = rectf::from_position_size({ c.left(), c.top() }, { c.width(), first_len });
-		r.second = rectf::from_position_size({ c.left(), boundary }, { c.width(), std::max(0.f, extent - first_len) });
-		r.divider = rectf::from_position_size({ c.left(), boundary + half + bias }, { c.width(), params.divider_thickness });
+		r.second = rectf::from_position_size(
+			{ c.left(), boundary },
+			{ c.width(), std::max(0.f, extent - first_len) }
+		);
+		r.divider = rectf::from_position_size(
+			{ c.left(), boundary + half + bias },
+			{ c.width(), params.divider_thickness }
+		);
 	}
 
 	return r;
@@ -367,7 +378,7 @@ auto gse::gui::layout::align_in(const rectf& parent, const vec2f child_size, con
 auto gse::gui::layout::inset_per_side(const rectf& parent, const float top, const float right, const float bottom, const float left) -> rectf {
 	return rectf({
 		.min = { parent.left() + left, parent.bottom() + bottom },
-		.max = { parent.right() - right, parent.top() - top }
+		.max = { parent.right() - right, parent.top() - top },
 	});
 }
 
@@ -409,7 +420,9 @@ auto gse::gui::layout::reserve_row(const draw_context& ctx, const float height, 
 }
 
 gse::gui::layout::within_scope::within_scope(draw_context& ctx, const rectf& sub_rect)
-	: m_ctx(&ctx), m_saved_rect(ctx.current_menu ? ctx.current_menu->rect : rectf{}), m_saved_cursor(ctx.layout_cursor) {
+	: m_ctx(&ctx)
+	, m_saved_rect(ctx.current_menu ? ctx.current_menu->rect : rectf{})
+	, m_saved_cursor(ctx.layout_cursor) {
 	if (ctx.current_menu) {
 		ctx.current_menu->rect = sub_rect;
 	}

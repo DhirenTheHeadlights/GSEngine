@@ -122,7 +122,7 @@ export namespace gse {
 		right_control = 345,
 		right_alt = 346,
 		right_super = 347,
-		menu = 348
+		menu = 348,
 	};
 
 	enum struct mouse_button : int {
@@ -134,6 +134,6 @@ export namespace gse {
 		button_6 = 5,
 		button_7 = 6,
 		button_8 = 7,
-		last = 7
+		last = 7,
 	};
 }

@@ -132,7 +132,10 @@ auto gse::gui::thumbnail_width(const float extent, const vec2u size, const float
 
 auto gse::gui::thumbnail_rect(const rectf& area, const float left, const vec2u size, const float pad, const float max_scale) -> rectf {
 	const float extent = thumbnail_extent(area, pad);
-	return rectf::from_position_size({ left, area.top() - pad }, { thumbnail_width(extent, size, max_scale), extent });
+	return rectf::from_position_size(
+		{ left, area.top() - pad },
+		{ thumbnail_width(extent, size, max_scale), extent }
+	);
 }
 
 auto gse::gui::thumbnail_row_width(const float extent, const image_attachments& images, const float pad, const float max_scale) -> float {
@@ -177,7 +180,10 @@ auto gse::gui::fitted_rect(const rectf& area, const vec2u size) -> rectf {
 	const float width = std::min(area.width(), area.height() * aspect);
 	const float height = width / aspect;
 	const vec2f center = area.center();
-	return rectf::from_position_size({ center.x() - width * 0.5f, center.y() + height * 0.5f }, { width, height });
+	return rectf::from_position_size(
+		{ center.x() - width * 0.5f, center.y() + height * 0.5f },
+		{ width, height }
+	);
 }
 
 auto gse::gui::draw_image_attachments(const draw_context& ctx, id& hot_widget_id, id& active_widget_id, const image_strip_params& strip, const id widget_id) -> void {
@@ -187,7 +193,12 @@ auto gse::gui::draw_image_attachments(const draw_context& ctx, id& hot_widget_id
 	const float pad = sty.padding;
 	const auto text_view = ctx.fonts.text.resolve();
 
-	assert(!images.viewing || *images.viewing < images.items.size(), "image_attachments::viewing is {} with {} items", images.viewing.value_or(0), images.items.size());
+	assert(
+		!images.viewing || *images.viewing < images.items.size(),
+		"image_attachments::viewing is {} with {} items",
+		images.viewing.value_or(0),
+		images.items.size()
+	);
 
 	if (images.items.empty()) {
 		return;
@@ -216,15 +227,25 @@ auto gse::gui::draw_image_attachments(const draw_context& ctx, id& hot_widget_id
 		const id close_id = ids::make_from_key(hash_of(thumb_id.number(), "close"));
 		const rectf close = close_button_rect(frame, sty);
 
-		const interaction::press discard = interaction::press_in_rect(ctx, hot_widget_id, active_widget_id, close_id, { .rect = close });
-		const interaction::press open = interaction::press_in_rect(ctx, hot_widget_id, active_widget_id, thumb_id, { .rect = frame });
+		const interaction::press discard = interaction::press_in_rect(
+			ctx,
+			hot_widget_id,
+			active_widget_id,
+			close_id,
+			{ .rect = close }
+		);
+		const interaction::press open = interaction::press_in_rect(
+			ctx,
+			hot_widget_id,
+			active_widget_id,
+			thumb_id,
+			{ .rect = frame }
+		);
 
 		surface thumb_surface = open.select(sty.icon_button.surfaces);
 		thumb_surface.radii = uniform_radii(sty.corner_radius);
 
-		draw::fill_surface(ctx, frame, thumb_surface, {
-			.clip_rect = area,
-		});
+		draw::fill_surface(ctx, frame, thumb_surface, { .clip_rect = area });
 
 		ctx.queue_sprite({
 			.rect = fitted_rect(frame, images.items[i].size),
@@ -233,13 +254,17 @@ auto gse::gui::draw_image_attachments(const draw_context& ctx, id& hot_widget_id
 			.corner_radius = sty.corner_radius,
 		});
 
-		draw_icon_button(ctx, sty.icon_button_danger, {
-			.rect = close,
-			.glyph = symbol::close(),
-			.state = discard,
-			.anim = close_id,
-			.clip_rect = area,
-		});
+		draw_icon_button(
+			ctx,
+			sty.icon_button_danger,
+			{
+				.rect = close,
+				.glyph = symbol::close(),
+				.state = discard,
+				.anim = close_id,
+				.clip_rect = area,
+			}
+		);
 
 		if (discard.activated) {
 			removed = i;
@@ -276,10 +301,7 @@ auto gse::gui::draw_image_viewer(const draw_context& ctx, id& hot_widget_id, id&
 		{ std::max(0.f, body.width() - pad * 2.f), std::max(0.f, body.height() - header - pad) }
 	);
 
-	const auto _ = draw_modal_surface(ctx, {
-		.host = host,
-		.panel = body,
-	});
+	const auto _ = draw_modal_surface(ctx, { .host = host, .panel = body });
 	ctx.queue_sprite({
 		.rect = fitted_rect(content, shown.size),
 		.texture = shown.preview,
@@ -287,7 +309,9 @@ auto gse::gui::draw_image_viewer(const draw_context& ctx, id& hot_widget_id, id&
 	});
 	ctx.queue_text({
 		.font = ctx.fonts.text,
-		.text = ctx.intern(std::format("{}  {}", shown.path.filename().display_string(), shown.size)),
+		.text = ctx.intern(
+			std::format("{}  {}", shown.path.filename().display_string(), shown.size)
+		),
 		.position = { body.left() + pad, body.top() - header * 0.5f + text_view->vertical_center_offset(sty.font_size) },
 		.scale = sty.font_size,
 		.color = sty.color_text_secondary,
@@ -307,24 +331,44 @@ auto gse::gui::draw_image_viewer(const draw_context& ctx, id& hot_widget_id, id&
 	const id close_id = ids::make_from_key(hash_of(widget_id.number(), "viewer_close"));
 	const id discard_id = ids::make_from_key(hash_of(widget_id.number(), "viewer_discard"));
 
-	const interaction::press close_press = interaction::press_in_rect(ctx, hot_widget_id, active_widget_id, close_id, { .rect = close });
-	const interaction::press discard_press = interaction::press_in_rect(ctx, hot_widget_id, active_widget_id, discard_id, { .rect = discard });
+	const interaction::press close_press = interaction::press_in_rect(
+		ctx,
+		hot_widget_id,
+		active_widget_id,
+		close_id,
+		{ .rect = close }
+	);
+	const interaction::press discard_press = interaction::press_in_rect(
+		ctx,
+		hot_widget_id,
+		active_widget_id,
+		discard_id,
+		{ .rect = discard }
+	);
 
-	draw_icon_button(ctx, sty.icon_button, {
-		.rect = close,
-		.glyph = symbol::close(),
-		.state = close_press,
-		.anim = close_id,
-		.clip_rect = body,
-	});
+	draw_icon_button(
+		ctx,
+		sty.icon_button,
+		{
+			.rect = close,
+			.glyph = symbol::close(),
+			.state = close_press,
+			.anim = close_id,
+			.clip_rect = body,
+		}
+	);
 
-	draw_icon_button(ctx, sty.icon_button_danger, {
-		.rect = discard,
-		.glyph = symbol::trash(),
-		.state = discard_press,
-		.anim = discard_id,
-		.clip_rect = body,
-	});
+	draw_icon_button(
+		ctx,
+		sty.icon_button_danger,
+		{
+			.rect = discard,
+			.glyph = symbol::trash(),
+			.state = discard_press,
+			.anim = discard_id,
+			.clip_rect = body,
+		}
+	);
 
 	const bool dismissed = interaction::dismissed_by_outside_press(ctx, { .body = body });
 	const bool escaped = ctx.key_pressed_for(key::escape);
@@ -338,9 +382,13 @@ auto gse::gui::draw_image_viewer(const draw_context& ctx, id& hot_widget_id, id&
 
 auto gse::gui::encoding_for(const std::filesystem::path& path) -> std::optional<image_encoding> {
 	std::string extension = path.extension().native_encoded_string();
-	std::ranges::transform(extension, extension.begin(), [](const unsigned char c) {
-		return static_cast<char>(std::tolower(c));
-	});
+	std::ranges::transform(
+		extension,
+		extension.begin(),
+		[](const unsigned char c) {
+			return static_cast<char>(std::tolower(c));
+		}
+	);
 	if (extension == ".png") {
 		return image_encoding::png;
 	}

@@ -86,7 +86,11 @@ auto gse::task_graph::clear() -> void {
 
 auto gse::task_graph::slot_of(const id state_type) const -> state_slot& {
 	const auto it = m_states.find(state_type);
-	assert(it != m_states.end(), "task_graph has no slot for state {}; slots are added when a system node is registered", state_type);
+	assert(
+		it != m_states.end(),
+		"task_graph has no slot for state {}; slots are added when a system node is registered",
+		state_type
+	);
 	return *it->second;
 }
 
@@ -127,9 +131,7 @@ auto gse::task_graph::is_state_ready(const id state_type) const -> bool {
 }
 
 auto gse::task_graph::wait_state_ready(const id state_type) -> ready_awaiter {
-	return {
-		.slot = &slot_of(state_type),
-	};
+	return { .slot = &slot_of(state_type) };
 }
 
 auto gse::task_graph::ready_awaiter::await_ready() const noexcept -> bool {

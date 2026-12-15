@@ -1,7 +1,5 @@
 export module gse.runtime:world_system;
 
-import std;
-
 import gse.assert;
 import gse.concurrency;
 import gse.core;
@@ -11,6 +9,7 @@ import gse.log;
 import gse.network;
 import gse.os;
 import gse.physics;
+import std;
 
 import :scene;
 
@@ -51,7 +50,8 @@ export namespace gse::world_system {
 		std::uint32_t generation = 0;
 	};
 
-	struct [[= system_state<"World">{}, = requires_setting<^^launch::data::simulate_world, true>{}]] data {
+	struct [[= system_state<"World">{}, = requires_setting<^^launch::data::simulate_world, true>{}]]
+	data {
 		std::unordered_map<id, std::unique_ptr<scene>> scenes;
 		[[= shared]] std::vector<id> scene_ids;
 		[[= shared]] std::vector<trigger> triggers;
@@ -154,8 +154,7 @@ namespace gse {
 	) -> void;
 }
 
-gse::director::director(world_system::data* state) : m_state(state) {
-}
+gse::director::director(world_system::data* state) : m_state(state) {}
 
 auto gse::director::when(const trigger& trigger) -> director& {
 	m_state->triggers.push_back(trigger);
@@ -193,7 +192,12 @@ auto gse::activate_scene(world_system::data& d, const id& scene_id) -> void {
 
 	auto* new_scene = find_scene(d, scene_id);
 	if (new_scene == nullptr) {
-		log::println(log::level::warning, log::category::runtime, "world: activate scene {} requested but no scene with that id is registered", scene_id);
+		log::println(
+			log::level::warning,
+			log::category::runtime,
+			"world: activate scene {} requested but no scene with that id is registered",
+			scene_id
+		);
 		return;
 	}
 
@@ -202,7 +206,15 @@ auto gse::activate_scene(world_system::data& d, const id& scene_id) -> void {
 	new_scene->set_active(true);
 	d.active_scene = new_scene->id();
 	++d.scene_generation;
-	log::println(log::category::runtime, "world: activated scene {} generation {} with {} entities (networked {}, authoritative {})", scene_id, d.scene_generation, new_scene->entities().size(), d.networked, d.authoritative);
+	log::println(
+		log::category::runtime,
+		"world: activated scene {} generation {} with {} entities (networked {}, authoritative {})",
+		scene_id,
+		d.scene_generation,
+		new_scene->entities().size(),
+		d.networked,
+		d.authoritative
+	);
 }
 
 auto gse::deactivate_active_scene(world_system::data& d) -> void {
@@ -230,9 +242,7 @@ auto gse::update_player_controllers(world_system::data& d, write<player_controll
 	const auto spawn = [&] {
 		const auto player_id = generate_id(std::format("Player_{}", d.next_player++));
 		ents.ensure_active(player_id);
-		player_out.push<world_system::spawn_player_request>({
-			.entity = player_id,
-		});
+		player_out.push<world_system::spawn_player_request>({ .entity = player_id });
 		return player_id;
 	};
 
@@ -278,10 +288,13 @@ auto gse::update_player_controllers(world_system::data& d, write<player_controll
 
 	if (target.exists() && !d.local_controlled_entity.exists() && ents.exists(target)) {
 		d.local_controlled_entity = target;
-		log::println(log::category::network, "world: possessing {} through controller {}", target.number(), d.local_controller_id.number());
-		player_out.push<world_system::possess_player_request>({
-			.entity = target,
-		});
+		log::println(
+			log::category::network,
+			"world: possessing {} through controller {}",
+			target.number(),
+			d.local_controller_id.number()
+		);
+		player_out.push<world_system::possess_player_request>({ .entity = target });
 	}
 }
 
@@ -313,7 +326,12 @@ auto gse::world_system::run(context& ctx, data& d, const channel_read<set_networ
 			target->set_setup(r.setup);
 		}
 		else {
-			log::println(log::level::warning, log::category::runtime, "world: setup for scene {} requested but no scene with that id is registered", r.scene_id);
+			log::println(
+				log::level::warning,
+				log::category::runtime,
+				"world: setup for scene {} requested but no scene with that id is registered",
+				r.scene_id
+			);
 		}
 	}
 	if (!requests_in.of<deactivate_active_scene_request>().empty()) {
@@ -336,10 +354,7 @@ auto gse::world_system::run(context& ctx, data& d, const channel_read<set_networ
 		const auto& s = actions::current_state(actions_d);
 
 		for (const auto& [scene_id, condition] : d.triggers) {
-			const evaluation_context ec{
-				.client_id = d.client_id,
-				.input = std::addressof(s),
-			};
+			const evaluation_context ec{ .client_id = d.client_id, .input = std::addressof(s) };
 
 			if (condition(ec) && scene_id != d.active_scene) {
 				activate_scene(d, scene_id);
@@ -352,19 +367,11 @@ auto gse::world_system::run(context& ctx, data& d, const channel_read<set_networ
 
 	d.active_scene_ptr = current_scene(d);
 
-	player_out.push<camera::world_visibility_update>({
-		.visible = d.active_scene_ptr != nullptr,
-	});
+	player_out.push<camera::world_visibility_update>({ .visible = d.active_scene_ptr != nullptr });
 
-	const std::optional<id> active_scene_id = d.active_scene_ptr != nullptr
-		? std::optional(d.active_scene_ptr->id())
-		: std::nullopt;
+	const std::optional<id> active_scene_id = d.active_scene_ptr != nullptr ? std::optional(d.active_scene_ptr->id()) : std::nullopt;
 
-	if (!d.catalog_published
-		|| d.published_scene_count != d.scene_ids.size()
-		|| d.published_trigger_count != d.triggers.size()
-		|| d.published_active_scene != active_scene_id
-		|| d.published_generation != d.scene_generation) {
+	if (!d.catalog_published || d.published_scene_count != d.scene_ids.size() || d.published_trigger_count != d.triggers.size() || d.published_active_scene != active_scene_id || d.published_generation != d.scene_generation) {
 		d.catalog_published = true;
 		d.published_scene_count = d.scene_ids.size();
 		d.published_trigger_count = d.triggers.size();

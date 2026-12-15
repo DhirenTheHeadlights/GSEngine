@@ -1,18 +1,17 @@
 export module gse.physics:vbd_gpu_solver;
 
-import std;
-
 import gse.assert;
-import gse.core;
-import gse.containers;
-import gse.time;
+import gse.assets;
 import gse.concurrency;
+import gse.containers;
+import gse.core;
 import gse.diag;
 import gse.ecs;
-import gse.os;
-import gse.assets;
 import gse.gpu;
 import gse.gpu_record;
+import gse.os;
+import gse.time;
+import std;
 
 import :vbd_constraints;
 import :vbd_solver;
@@ -24,7 +23,24 @@ export namespace gse::vbd {
 		std::uint32_t z;
 	};
 
-	using shader_types = type_pack<vbd_limits, muscle_curves, joint_type, vbd_capacities, solver_config, body_state, contact_constraint, velocity_motor_constraint, joint_constraint, joint_drive_input, muscle_constraint, muscle_path_point, impulse_constraint, frozen_jacobian, dispatch_args, body_collision_filter>;
+	using shader_types = type_pack<
+		vbd_limits,
+		muscle_curves,
+		joint_type,
+		vbd_capacities,
+		solver_config,
+		body_state,
+		contact_constraint,
+		velocity_motor_constraint,
+		joint_constraint,
+		joint_drive_input,
+		muscle_constraint,
+		muscle_path_point,
+		impulse_constraint,
+		frozen_jacobian,
+		dispatch_args,
+		body_collision_filter
+	>;
 
 	struct vbd_solve_chain {};
 

@@ -1,24 +1,23 @@
 module gse.graphics:sky_renderer_impl;
 
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.math;
+import gse.meta;
 import std;
 
-import :sky_renderer;
 import :atmosphere_renderer;
 import :camera_latch_renderer;
 import :camera_system;
-import :shared_shaders;
 import :cloud_renderer;
 import :forward_renderer;
 import :render_targets;
-
-import gse.gpu;
-import gse.gpu_record;
-import gse.core;
-import gse.containers;
-import gse.concurrency;
-import gse.ecs;
-import gse.math;
-import gse.meta;
+import :shared_shaders;
+import :sky_renderer;
 
 namespace gse::renderer::sky {
 	struct sky_bindings {
@@ -27,8 +26,7 @@ namespace gse::renderer::sky {
 		shaders::texture2d<vec4f> cloud_layer_in;
 	};
 
-	struct [[= shaders::shader_struct]]
-	push_constants {
+	struct [[= shaders::shader_struct]] push_constants {
 		vec3f sun_direction;
 		atmosphere::atmosphere_length camera_altitude;
 		vec3<irradiance> sun_irradiance;

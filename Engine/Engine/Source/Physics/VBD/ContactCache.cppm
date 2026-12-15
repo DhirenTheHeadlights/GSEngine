@@ -1,10 +1,10 @@
 export module gse.physics:vbd_contact_cache;
 
-import std;
-
 import gse.core;
 import gse.math;
 import gse.meta;
+import std;
+
 import :contact_manifold;
 
 export namespace gse::vbd {
@@ -49,7 +49,9 @@ export namespace gse::vbd {
 			Fn&& fn
 		) -> std::size_t;
 
-		template <std::invocable<std::uint64_t, std::uint64_t, std::uint64_t, std::uint32_t, const cached_lambda&> Fn>
+		template <
+			std::invocable<std::uint64_t, std::uint64_t, std::uint64_t, std::uint32_t, const cached_lambda&> Fn
+		>
 		auto for_each_entry(
 			Fn&& fn
 		) const -> void;
@@ -123,7 +125,7 @@ auto gse::vbd::swapped_sides(const feature_id& fid) -> feature_id {
 		.side_a0 = fid.side_b0,
 		.side_a1 = fid.side_b1,
 		.side_b0 = fid.side_a0,
-		.side_b1 = fid.side_a1
+		.side_b1 = fid.side_a1,
 	};
 }
 
@@ -193,7 +195,7 @@ auto gse::vbd::contact_cache::store(const id body_a, const id body_b, const feat
 				.key_lo = key_lo,
 				.key_hi = key_hi,
 				.feature = feature,
-				.last_seen = m_stamp
+				.last_seen = m_stamp,
 			});
 			m_payloads.push_back(forward ? data : swapped_payload(data));
 			m_stored_since_advance = true;
@@ -231,9 +233,13 @@ auto gse::vbd::contact_cache::prepare_pair_queries() -> void {
 	for (std::size_t handle = m_sorted_count; handle < m_keys.size(); ++handle) {
 		m_tail_by_pair.push_back(static_cast<std::uint32_t>(handle));
 	}
-	std::ranges::stable_sort(m_tail_by_pair, std::ranges::less{}, [this](const std::uint32_t handle) {
-		return std::pair(m_keys[handle].key_lo, m_keys[handle].key_hi);
-	});
+	std::ranges::stable_sort(
+		m_tail_by_pair,
+		std::ranges::less{},
+		[this](const std::uint32_t handle) {
+			return std::pair(m_keys[handle].key_lo, m_keys[handle].key_hi);
+		}
+	);
 }
 
 auto gse::vbd::contact_cache::advance() -> void {
@@ -282,17 +288,20 @@ auto gse::vbd::contact_cache::rebuild(const std::size_t index_capacity) -> void 
 			order.push_back(handle);
 		}
 	}
-	std::ranges::sort(order, [this](const std::uint32_t a, const std::uint32_t b) {
-		const slot_key& ka = m_keys[a];
-		const slot_key& kb = m_keys[b];
-		if (ka.key_lo != kb.key_lo) {
-			return ka.key_lo < kb.key_lo;
+	std::ranges::sort(
+		order,
+		[this](const std::uint32_t a, const std::uint32_t b) {
+			const slot_key& ka = m_keys[a];
+			const slot_key& kb = m_keys[b];
+			if (ka.key_lo != kb.key_lo) {
+				return ka.key_lo < kb.key_lo;
+			}
+			if (ka.key_hi != kb.key_hi) {
+				return ka.key_hi < kb.key_hi;
+			}
+			return ka.feature < kb.feature;
 		}
-		if (ka.key_hi != kb.key_hi) {
-			return ka.key_hi < kb.key_hi;
-		}
-		return ka.feature < kb.feature;
-	});
+	);
 
 	std::vector<slot_key> new_keys;
 	std::vector<cached_lambda> new_payloads;
@@ -340,16 +349,27 @@ auto gse::vbd::contact_cache::for_each_pair(const id body_a, const id body_b, Fn
 
 	const auto sorted_begin = m_keys.begin();
 	const auto sorted_end = sorted_begin + static_cast<std::ptrdiff_t>(m_sorted_count);
-	auto it = std::ranges::lower_bound(sorted_begin, sorted_end, std::pair(key_lo, key_hi), std::ranges::less{}, [](const slot_key& k) {
-		return std::pair(k.key_lo, k.key_hi);
-	});
+	auto it = std::ranges::lower_bound(
+		sorted_begin,
+		sorted_end,
+		std::pair(key_lo, key_hi),
+		std::ranges::less{},
+		[](const slot_key& k) {
+			return std::pair(k.key_lo, k.key_hi);
+		}
+	);
 	for (; it != sorted_end && it->key_lo == key_lo && it->key_hi == key_hi; ++it) {
 		emit(static_cast<std::uint32_t>(it - m_keys.begin()));
 	}
 
-	const auto tail = std::ranges::equal_range(m_tail_by_pair, std::pair(key_lo, key_hi), std::ranges::less{}, [this](const std::uint32_t handle) {
-		return std::pair(m_keys[handle].key_lo, m_keys[handle].key_hi);
-	});
+	const auto tail = std::ranges::equal_range(
+		m_tail_by_pair,
+		std::pair(key_lo, key_hi),
+		std::ranges::less{},
+		[this](const std::uint32_t handle) {
+			return std::pair(m_keys[handle].key_lo, m_keys[handle].key_hi);
+		}
+	);
 	for (const auto handle : tail) {
 		emit(handle);
 	}
@@ -357,7 +377,9 @@ auto gse::vbd::contact_cache::for_each_pair(const id body_a, const id body_b, Fn
 	return emitted;
 }
 
-template <std::invocable<std::uint64_t, std::uint64_t, std::uint64_t, std::uint32_t, const gse::vbd::cached_lambda&> Fn>
+template <
+	std::invocable<std::uint64_t, std::uint64_t, std::uint64_t, std::uint32_t, const gse::vbd::cached_lambda&> Fn
+>
 auto gse::vbd::contact_cache::for_each_entry(Fn&& fn) const -> void {
 	for (std::size_t handle = 0; handle < m_keys.size(); ++handle) {
 		const slot_key& k = m_keys[handle];

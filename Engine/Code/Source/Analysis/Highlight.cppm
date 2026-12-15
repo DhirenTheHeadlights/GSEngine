@@ -1,10 +1,9 @@
 export module gse.analysis:highlight;
 
-import std;
-
 import gse.log;
 import gse.meta;
 import gse.syntax;
+import std;
 
 import :semantic;
 
@@ -160,10 +159,7 @@ auto gse::analysis::index_semantic(const semantic_source& source) -> semantic_in
 			continue;
 		}
 
-		const position at = {
-			.line = t.line - 1,
-			.column = t.column - 1,
-		};
+		const position at = { .line = t.line - 1, .column = t.column - 1 };
 		const bool member_access = follows_member_access(row, at.column);
 		if (const auto it = index.at.find(at); it == index.at.end() || semantic_precedence(t.kind, member_access) >= semantic_precedence(it->second, member_access)) {
 			index.at[at] = t.kind;
@@ -193,12 +189,7 @@ auto gse::analysis::highlight(const std::string_view source, const semantic_inde
 
 	for (const syntax::token& t : lex.tokens) {
 		if (const std::optional<syntax::kind> k = syntax::classify_token(t)) {
-			out.push_back({
-				.line = t.line,
-				.start = t.start,
-				.end = t.end,
-				.k = *k,
-			});
+			out.push_back({ .line = t.line, .start = t.start, .end = t.end, .k = *k });
 			continue;
 		}
 
@@ -206,12 +197,7 @@ auto gse::analysis::highlight(const std::string_view source, const semantic_inde
 			.line = t.line,
 			.column = t.start,
 		}) : nullptr) {
-			out.push_back({
-				.line = t.line,
-				.start = t.start,
-				.end = t.end,
-				.k = *sk,
-			});
+			out.push_back({ .line = t.line, .start = t.start, .end = t.end, .k = *sk });
 		}
 	}
 

@@ -1,17 +1,16 @@
 module gse.physics:vbd_contact_trace_impl;
 
-import std;
-
-import gse.core;
-import gse.math;
 import gse.concurrency;
+import gse.core;
 import gse.ecs;
 import gse.log;
+import gse.math;
+import std;
 
 import :system;
 import :vbd_constraints;
-import :vbd_gpu_solver;
 import :vbd_contact_trace;
+import :vbd_gpu_solver;
 
 auto gse::physics::contact_trace::run(data& d, const shared_view<physics::data> phys) -> async::task<> {
 	if (phys.trace.body == 0 || !gpu_solver_active(phys)) {
@@ -119,9 +118,12 @@ auto gse::physics::contact_trace::run(data& d, const shared_view<physics::data> 
 			for (std::size_t k = 0; k < v.size(); ++k) {
 				v[k] = std::bit_cast<float>(state[base + k]);
 			}
-			const bool empty_slot = std::ranges::all_of(v, [](const float x) {
-				return x == 0.f;
-			});
+			const bool empty_slot = std::ranges::all_of(
+				v,
+				[](const float x) {
+					return x == 0.f;
+				}
+			);
 			if (empty_slot) {
 				break;
 			}
@@ -154,7 +156,24 @@ auto gse::physics::contact_trace::run(data& d, const shared_view<physics::data> 
 				line += std::format(" {:08x}", hashes[s * n + k]);
 			}
 		}
-		line += std::format(" pregrid {:08x} regrid {:08x} entry {:08x} warm0 {:08x} warm1 {:08x} adj {:08x} readj {:08x} colors {:08x} recolors {:08x} colors2 {:08x} reentry {:08x} srcbody {:08x} dstbody {:08x} entryalt {:08x} bodyentry {:08x}", hashes[2 * n], hashes[2 * n + 1], hashes[2 * n + 2], hashes[2 * n + 3], hashes[2 * n + 4], hashes[2 * n + 5], hashes[2 * n + 6], hashes[2 * n + 7], hashes[2 * n + 8], hashes[2 * n + 9], hashes[2 * n + 10], hashes[2 * n + 11], hashes[2 * n + 12], hashes[2 * n + 13], hashes[2 * n + 14]);
+		line += std::format(
+			" pregrid {:08x} regrid {:08x} entry {:08x} warm0 {:08x} warm1 {:08x} adj {:08x} readj {:08x} colors {:08x} recolors {:08x} colors2 {:08x} reentry {:08x} srcbody {:08x} dstbody {:08x} entryalt {:08x} bodyentry {:08x}",
+			hashes[2 * n],
+			hashes[2 * n + 1],
+			hashes[2 * n + 2],
+			hashes[2 * n + 3],
+			hashes[2 * n + 4],
+			hashes[2 * n + 5],
+			hashes[2 * n + 6],
+			hashes[2 * n + 7],
+			hashes[2 * n + 8],
+			hashes[2 * n + 9],
+			hashes[2 * n + 10],
+			hashes[2 * n + 11],
+			hashes[2 * n + 12],
+			hashes[2 * n + 13],
+			hashes[2 * n + 14]
+		);
 		log::println(
 			log::category::physics,
 			"contact trace gen {} pass hashes: {}",

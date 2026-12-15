@@ -255,6 +255,15 @@ export namespace gse::gpu {
 			gpu::handle<query_pool> pool
 		) -> void;
 
+		auto retire_buffer(
+			gpu::handle<buffer> buffer
+		) -> void;
+
+		auto retire_image(
+			gpu::handle<image> image,
+			gpu::handle<image_view> view
+		) -> void;
+
 		[[nodiscard]] auto semaphore_counter_value(
 			gpu::handle<semaphore> semaphore
 		) const -> std::uint64_t;

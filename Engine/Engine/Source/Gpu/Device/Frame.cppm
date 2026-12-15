@@ -148,5 +148,10 @@ export namespace gse::gpu {
 		bool m_frame_in_progress = false;
 		device* m_device;
 		present_pacer m_primary_pacer;
+		std::uint32_t m_present_total = 0;
+		std::uint32_t m_present_queue_full = 0;
+		std::uint32_t m_pacing_transitions = 0;
+		bool m_pacing_health_reported = false;
+		bool m_pacing_last_healthy = true;
 	};
 }

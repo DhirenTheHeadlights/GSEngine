@@ -1,9 +1,8 @@
-import std;
-
 import gse;
 import gse.test;
 import gse.tests;
 import sandbox;
+import std;
 
 auto main(int argc, char** argv) -> int {
 	auto [cfg, passed_flags] = gse::parse_args<sandbox::startup::config>(argc, argv);
@@ -23,7 +22,11 @@ auto main(int argc, char** argv) -> int {
 
 	if (!cfg.compare_states_a.empty() || !cfg.compare_states_b.empty()) {
 		if (cfg.compare_states_a.empty() || cfg.compare_states_b.empty()) {
-			gse::log::println(gse::log::level::error, gse::log::category::general, "--compare-states-a and --compare-states-b must both be given");
+			gse::log::println(
+				gse::log::level::error,
+				gse::log::category::general,
+				"--compare-states-a and --compare-states-b must both be given"
+			);
 			return 1;
 		}
 		return sandbox::startup::run_compare_states(cfg);
@@ -31,7 +34,11 @@ auto main(int argc, char** argv) -> int {
 
 	if (!cfg.engine.bench.scenario.empty()) {
 		if (cfg.physics_parity) {
-			gse::log::println(gse::log::level::error, gse::log::category::general, "--engine-bench-scenario and --physics-parity select different run modes; pick one");
+			gse::log::println(
+				gse::log::level::error,
+				gse::log::category::general,
+				"--engine-bench-scenario and --physics-parity select different run modes; pick one"
+			);
 			return 1;
 		}
 		if (!sandbox::startup::apply_scenario(cfg, passed_flags)) {

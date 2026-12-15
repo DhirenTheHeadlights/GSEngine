@@ -3,11 +3,11 @@ export module gse.math:quat_math;
 import std;
 
 import :libm;
+import :matrix;
+import :quat;
 import :units;
 import :vector;
 import :vector_math;
-import :quat;
-import :matrix;
 
 export namespace gse {
 	template <typename T>
@@ -341,8 +341,8 @@ constexpr auto gse::mat3_cast(const quat_t<T>& q) -> mat3<T> {
 	const T wy = w * y2;
 	const T wz = w * z2;
 	return mat3<T>{ vec3<T>{ T(1) - (yy + zz), xy + wz, xz - wy },
-					vec3<T>{ xy - wz, T(1) - (xx + zz), yz + wx },
-					vec3<T>{ xz + wy, yz - wx, T(1) - (xx + yy) } };
+		vec3<T>{ xy - wz, T(1) - (xx + zz), yz + wx },
+		vec3<T>{ xz + wy, yz - wx, T(1) - (xx + yy) } };
 }
 
 template <typename T>

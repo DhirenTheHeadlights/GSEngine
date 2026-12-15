@@ -1,10 +1,9 @@
 export module gse.physics:vbd_cpu_contact_trace;
 
-import std;
-
-import gse.core;
 import gse.concurrency;
+import gse.core;
 import gse.ecs;
+import std;
 
 import :system;
 

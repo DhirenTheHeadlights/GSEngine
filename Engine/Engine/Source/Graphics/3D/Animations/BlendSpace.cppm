@@ -1,13 +1,12 @@
 export module gse.graphics:blend_space;
 
+import gse.assets;
+import gse.core;
+import gse.math;
 import std;
 
 import :animation_components;
 import :clip;
-
-import gse.core;
-import gse.math;
-import gse.assets;
 
 export namespace gse::animation {
 	enum class locomotion_direction : std::uint8_t {
@@ -69,10 +68,7 @@ auto gse::animation::blend_weights(const locomotion_blend& layout, const vec2f i
 		if (!clip.valid() || weight <= 0.0001f || count >= out.size()) {
 			return;
 		}
-		out[count] = {
-			.clip = clip,
-			.weight = weight,
-		};
+		out[count] = { .clip = clip, .weight = weight };
 		++count;
 	};
 

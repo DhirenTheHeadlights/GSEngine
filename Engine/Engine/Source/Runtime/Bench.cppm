@@ -1,13 +1,13 @@
 module gse.runtime:bench;
 
-import std;
-
+import gse.concurrency;
 import gse.core;
 import gse.diag;
 import gse.ecs;
-import gse.concurrency;
 import gse.log;
 import gse.scenario;
+import gse.time;
+import std;
 
 import :engine;
 
@@ -31,6 +31,7 @@ namespace gse {
 	struct bench_state {
 		lifecycle<bench_phase> phase{ "bench", log::category::general };
 		int frames_in_phase = 0;
+		std::optional<clock> held;
 		scenario::wait_gate gate;
 		std::optional<scenario::context> scenario_ctx;
 		async::task<> scenario_task;
@@ -41,6 +42,10 @@ namespace gse {
 	auto world_populated(
 		registry& reg
 	) -> bool;
+
+	auto content_holds(
+		registry& reg
+	) -> std::vector<std::string>;
 
 	auto world_state_hash(
 		registry& reg

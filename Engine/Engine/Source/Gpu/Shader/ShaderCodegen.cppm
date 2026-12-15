@@ -1,13 +1,13 @@
 export module gse.gpu:shader_codegen;
 
+import gse.assert;
+import gse.containers;
+import gse.gpu_backend;
+import gse.math;
+import gse.meta;
 import std;
 
 import :backend_state;
-import gse.assert;
-import gse.math;
-import gse.meta;
-import gse.containers;
-import gse.gpu_backend;
 
 export namespace gse::gpu {
 	struct acceleration_structure_arg {
@@ -130,15 +130,18 @@ export namespace gse::shaders {
 
 		slot_binding(
 			const gpu::buffer& source
-		) requires is_buffer_form<Form>;
+		)
+		requires is_buffer_form<Form>;
 
 		slot_binding(
 			const gpu::image& source
-		) requires is_sampled_image_form<Form>;
+		)
+		requires is_sampled_image_form<Form>;
 
 		slot_binding(
 			const gpu::image& source
-		) requires is_storage_image_form<Form>;
+		)
+		requires is_storage_image_form<Form>;
 	};
 
 	template <typename T>
@@ -219,7 +222,7 @@ export namespace gse::shaders {
 
 	template <typename T>
 	concept has_slang_type = requires {
-		{ slang_type<T>::name } -> std::convertible_to<std::string_view>; 
+		{ slang_type<T>::name } -> std::convertible_to<std::string_view>;
 	};
 
 	template <typename T>
@@ -314,21 +317,27 @@ constexpr auto gse::gpu::make_acceleration_structure_arg(const device_address ad
 }
 
 template <gse::shaders::binding_form Form>
-constexpr gse::shaders::slot_binding<Form>::slot_binding(const gpu::bindless_slot slot) : gpu::bindless_slot(slot) {}
+constexpr gse::shaders::slot_binding<Form>::slot_binding(const gpu::bindless_slot slot)
+	: gpu::bindless_slot(slot) {}
 
 template <gse::shaders::binding_form Form>
-gse::shaders::slot_binding<Form>::slot_binding(const gpu::bindless_handle& handle) : gpu::bindless_slot(handle.slot()) {}
+gse::shaders::slot_binding<Form>::slot_binding(const gpu::bindless_handle& handle)
+	: gpu::bindless_slot(handle.slot()) {}
 
 template <gse::shaders::binding_form Form>
-gse::shaders::slot_binding<Form>::slot_binding(const gpu::buffer& source) requires is_buffer_form<Form> : gpu::bindless_slot(source.slot()) {}
+gse::shaders::slot_binding<Form>::slot_binding(const gpu::buffer& source)
+requires is_buffer_form<Form> : gpu::bindless_slot(source.slot()) {}
 
 template <gse::shaders::binding_form Form>
-gse::shaders::slot_binding<Form>::slot_binding(const gpu::image& source) requires is_sampled_image_form<Form> : gpu::bindless_slot(source.sampled_slot()) {}
+gse::shaders::slot_binding<Form>::slot_binding(const gpu::image& source)
+requires is_sampled_image_form<Form> : gpu::bindless_slot(source.sampled_slot()) {}
 
 template <gse::shaders::binding_form Form>
-gse::shaders::slot_binding<Form>::slot_binding(const gpu::image& source) requires is_storage_image_form<Form> : gpu::bindless_slot(source.storage_slot()) {}
+gse::shaders::slot_binding<Form>::slot_binding(const gpu::image& source)
+requires is_storage_image_form<Form> : gpu::bindless_slot(source.storage_slot()) {}
 
-constexpr gse::shaders::tlas::tlas(const gpu::acceleration_structure_arg arg) : gpu::acceleration_structure_arg(arg) {}
+constexpr gse::shaders::tlas::tlas(const gpu::acceleration_structure_arg arg)
+	: gpu::acceleration_structure_arg(arg) {}
 
 template <>
 struct gse::shaders::slang_type<bool> {
@@ -525,7 +534,10 @@ consteval auto gse::shaders::wgsl_layout_of() -> wgsl_type_layout {
 	if constexpr (std::is_array_v<T>) {
 		constexpr auto element = wgsl_layout_of<std::remove_extent_t<T>>();
 		return {
-			.size = static_cast<std::uint32_t>(std::extent_v<T>) * wgsl_round_up(element.size, element.align),
+			.size = static_cast<std::uint32_t>(std::extent_v<T>) * wgsl_round_up(
+				element.size,
+				element.align
+			),
 			.align = element.align,
 		};
 	}
@@ -534,7 +546,10 @@ consteval auto gse::shaders::wgsl_layout_of() -> wgsl_type_layout {
 		return { .size = plan.size, .align = plan.align };
 	}
 	else if constexpr (wgsl_shape<T>::components == 0) {
-		return { .size = static_cast<std::uint32_t>(sizeof(T)), .align = static_cast<std::uint32_t>(sizeof(T)) };
+		return {
+			.size = static_cast<std::uint32_t>(sizeof(T)),
+			.align = static_cast<std::uint32_t>(sizeof(T)),
+		};
 	}
 	else {
 		using shape = wgsl_shape<T>;
@@ -577,7 +592,9 @@ consteval auto gse::shaders::wgsl_plan_pass(const bool force) -> wgsl_struct_pla
 		if (split) {
 			using scalar_t = typename wgsl_shape<member_t>::scalar;
 			plan.align = std::max(plan.align, static_cast<std::uint32_t>(sizeof(scalar_t)));
-			cursor = offset + wgsl_shape<member_t>::components * static_cast<std::uint32_t>(sizeof(scalar_t));
+			cursor = offset + wgsl_shape<member_t>::components * static_cast<std::uint32_t>(
+				sizeof(scalar_t)
+			);
 		}
 		else {
 			plan.align = std::max(plan.align, layout.align);
@@ -628,18 +645,33 @@ auto gse::shaders::emit_wgsl_split_member(std::string& out, const std::string_vi
 		constexpr auto columns = shape::components / shape::rows;
 		for (std::uint32_t r = 0; r < shape::rows; ++r) {
 			for (std::uint32_t c = 0; c < columns; ++c) {
-				get += std::format("{}{}_{}", r == 0 && c == 0 ? "" : ", ", name, c * shape::rows + r);
+				get += std::format(
+					"{}{}_{}",
+					r == 0 && c == 0 ? "" : ", ",
+					name,
+					c * shape::rows + r
+				);
 				set += std::format("{}_{} = newValue[{}][{}]; ", name, c * shape::rows + r, r, c);
 			}
 		}
 	}
-	out += std::format("    public property {0} {1} {{ get {{ return {0}({2}); }} set {{ {3}}} }}\n", type_name, name, get, set);
+	out += std::format(
+		"    public property {0} {1} {{ get {{ return {0}({2}); }} set {{ {3}}} }}\n",
+		type_name,
+		name,
+		get,
+		set
+	);
 }
 
 template <typename T>
 auto gse::shaders::emit_wgsl_struct(const std::string_view name) -> std::string {
 	constexpr auto plan = wgsl_plan<T>();
-	assert(plan.ok, "{}: no WGSL layout matches the C++ layout of this shader struct (a member that is not a vec, quat or square matrix sits where WGSL alignment cannot place it)", name);
+	assert(
+		plan.ok,
+		"{}: no WGSL layout matches the C++ layout of this shader struct (a member that is not a vec, quat or square matrix sits where WGSL alignment cannot place it)",
+		name
+	);
 	std::string out = std::format("public struct {} {{\n", name);
 	std::uint32_t pad = 0;
 	std::size_t index = 0;
@@ -662,7 +694,11 @@ auto gse::shaders::emit_wgsl_struct(const std::string_view name) -> std::string 
 			);
 		}
 		else {
-			out += std::format("    public {} {};\n", slang_type<member_t>::name, std::meta::identifier_of(m));
+			out += std::format(
+				"    public {} {};\n",
+				slang_type<member_t>::name,
+				std::meta::identifier_of(m)
+			);
 		}
 		++index;
 	}
@@ -676,7 +712,10 @@ auto gse::shaders::emit_wgsl_struct(const std::string_view name) -> std::string 
 template <typename T>
 auto gse::shaders::wgsl_struct_layout(const std::string_view name) -> struct_layout {
 	constexpr auto plan = wgsl_plan<T>();
-	struct_layout layout{ .name = std::string(name), .size = static_cast<std::uint32_t>(sizeof(T)) };
+	struct_layout layout{
+		.name = std::string(name),
+		.size = static_cast<std::uint32_t>(sizeof(T)),
+	};
 	std::uint32_t pad = 0;
 	std::uint32_t cursor = 0;
 	std::size_t index = 0;
@@ -684,25 +723,39 @@ auto gse::shaders::wgsl_struct_layout(const std::string_view name) -> struct_lay
 		using member_t = [:std::meta::type_of(m):];
 		const auto offset = static_cast<std::uint32_t>(std::meta::offset_of(m).bytes);
 		for (std::uint32_t p = 0; p < plan.pad_before[index]; ++p) {
-			layout.fields.push_back({ .name = std::format("_wgsl_pad{}", pad++), .offset = cursor + p * 4 });
+			layout.fields.push_back({
+				.name = std::format("_wgsl_pad{}", pad++),
+				.offset = cursor + p * 4,
+			});
 		}
 		if (plan.split[index]) {
 			if constexpr (wgsl_shape<member_t>::components != 0) {
-				constexpr auto scalar_size = static_cast<std::uint32_t>(sizeof(typename wgsl_shape<member_t>::scalar));
+				constexpr auto scalar_size = static_cast<std::uint32_t>(
+					sizeof(typename wgsl_shape<member_t>::scalar)
+				);
 				for (std::uint32_t k = 0; k < wgsl_shape<member_t>::components; ++k) {
-					layout.fields.push_back({ .name = std::format("{}_{}", std::meta::identifier_of(m), k), .offset = offset + k * scalar_size });
+					layout.fields.push_back({
+						.name = std::format("{}_{}", std::meta::identifier_of(m), k),
+						.offset = offset + k * scalar_size,
+					});
 				}
 				cursor = offset + wgsl_shape<member_t>::components * scalar_size;
 			}
 		}
 		else {
-			layout.fields.push_back({ .name = std::string(std::meta::identifier_of(m)), .offset = offset });
+			layout.fields.push_back({
+				.name = std::string(std::meta::identifier_of(m)),
+				.offset = offset,
+			});
 			cursor = offset + static_cast<std::uint32_t>(sizeof(member_t));
 		}
 		++index;
 	}
 	for (std::uint32_t p = 0; p < plan.tail_pad; ++p) {
-		layout.fields.push_back({ .name = std::format("_wgsl_pad{}", pad++), .offset = cursor + p * 4 });
+		layout.fields.push_back({
+			.name = std::format("_wgsl_pad{}", pad++),
+			.offset = cursor + p * 4,
+		});
 	}
 	return layout;
 }
@@ -726,7 +779,11 @@ auto gse::shaders::emit_slang_struct() -> std::string {
 			);
 		}
 		else {
-			out += std::format("    public {} {};\n", slang_type<member_t>::name, std::meta::identifier_of(m));
+			out += std::format(
+				"    public {} {};\n",
+				slang_type<member_t>::name,
+				std::meta::identifier_of(m)
+			);
 		}
 	}
 	out += "};\n";
@@ -738,7 +795,8 @@ auto gse::shaders::emit_slang_enum() -> std::string {
 	std::string out = std::format("public enum class {} {{\n", std::meta::identifier_of(^^E));
 	template for (constexpr auto e : std::define_static_array(std::meta::enumerators_of(^^E))) {
 		out += std::format(
-			"    {} = {},\n", std::meta::identifier_of(e),
+			"    {} = {},\n",
+			std::meta::identifier_of(e),
 			static_cast<std::underlying_type_t<E>>([:e:])
 		);
 	}
@@ -797,9 +855,7 @@ auto gse::shaders::emit_slang_constants(const T& values) -> std::string {
 template <gse::shaders::is_shader_binding T>
 auto gse::shaders::emit_slang_binding(const std::string_view name) -> std::string {
 	constexpr const auto& info = binding_info_v<T>;
-	const auto index = info.read_view && gpu::active_backend == gpu::backend_kind::dx12
-		? std::format("({}_idx + {})", name, gpu::dx12_buffer_read_view_offset)
-		: std::format("{}_idx", name);
+	const auto index = info.read_view && gpu::active_backend == gpu::backend_kind::dx12 ? std::format("({}_idx + {})", name, gpu::dx12_buffer_read_view_offset) : std::format("{}_idx", name);
 	if constexpr (T::form == binding_form::tlas) {
 		if (gpu::active_backend == gpu::backend_kind::vulkan) {
 			return std::format(
@@ -841,7 +897,11 @@ template <gse::shaders::is_shader_binding T>
 auto gse::shaders::binding_handle_type() -> std::string {
 	constexpr const auto& info = binding_info_v<T>;
 	if constexpr (requires { typename T::element; }) {
-		return std::format("{}<{}>", std::string_view(info.slang_handle), slang_type<typename T::element>::name);
+		return std::format(
+			"{}<{}>",
+			std::string_view(info.slang_handle),
+			slang_type<typename T::element>::name
+		);
 	}
 	else {
 		return std::string(info.slang_handle);
@@ -855,14 +915,22 @@ consteval auto gse::shaders::storage_format_of() -> gpu::image_format {
 
 auto gse::shaders::slang_storage_format_name(const gpu::image_format format) -> std::string_view {
 	switch (format) {
-		case gpu::image_format::r16g16b16a16_sfloat: return "rgba16f";
-		case gpu::image_format::r16g16_sfloat: return "rg16f";
-		case gpu::image_format::r8g8b8a8_unorm: return "rgba8";
-		case gpu::image_format::r8g8_unorm: return "rg8";
-		case gpu::image_format::r8_unorm: return "r8";
-		case gpu::image_format::b10g11r11_ufloat: return "r11f_g11f_b10f";
-		case gpu::image_format::b8g8r8a8_unorm: return "bgra8";
-		default: return {};
+		case gpu::image_format::r16g16b16a16_sfloat:
+			return "rgba16f";
+		case gpu::image_format::r16g16_sfloat:
+			return "rg16f";
+		case gpu::image_format::r8g8b8a8_unorm:
+			return "rgba8";
+		case gpu::image_format::r8g8_unorm:
+			return "rg8";
+		case gpu::image_format::r8_unorm:
+			return "r8";
+		case gpu::image_format::b10g11r11_ufloat:
+			return "r11f_g11f_b10f";
+		case gpu::image_format::b8g8r8a8_unorm:
+			return "bgra8";
+		default:
+			return {};
 	}
 }
 
@@ -872,7 +940,11 @@ auto gse::shaders::emit_wgsl_binding(const std::string_view name, const std::uin
 		constexpr bool volume = T::form == binding_form::storage_image_3d;
 		constexpr auto format = storage_format_of<T>();
 		const auto format_name = slang_storage_format_name(format);
-		assert(!format_name.empty(), "{}: storage image element type has no WGSL texel format", name);
+		assert(
+			!format_name.empty(),
+			"{}: storage image element type has no WGSL texel format",
+			name
+		);
 		return std::format(
 			"[[vk::binding({0}, 0)]] [format(\"{1}\")] public {2}<{3}> {4}_storage;\n"
 			"public struct {4}_view {{ public __subscript({5} i) -> {3} {{ set {{ {4}_storage.Store(i, newValue); }} }} public void GetDimensions({6}) {{ {4}_storage.GetDimensions({7}); }} }}\n"
@@ -902,7 +974,12 @@ auto gse::shaders::emit_wgsl_binding(const std::string_view name, const std::uin
 		return {};
 	}
 	else {
-		return std::format("[[vk::binding({0}, 0)]] public {1} {2};\n", binding, binding_handle_type<T>(), name);
+		return std::format(
+			"[[vk::binding({0}, 0)]] public {1} {2};\n",
+			binding,
+			binding_handle_type<T>(),
+			name
+		);
 	}
 }
 
@@ -1015,6 +1092,9 @@ auto gse::shaders::emit_bindings() -> std::string {
 }
 
 auto gse::shaders::emit_bindless_texture_table() -> std::string {
-	assert(gpu::active_backend != gpu::backend_kind::webgpu, "the bindless texture table has no WGSL form; systems that sample it are unregistered on webgpu");
+	assert(
+		gpu::active_backend != gpu::backend_kind::webgpu,
+		"the bindless texture table has no WGSL form; systems that sample it are unregistered on webgpu"
+	);
 	return "public struct textures_table { public __subscript(uint i) -> Texture2D<float4> { get { return (Texture2D<float4>.Handle)i; } } }\npublic textures_table textures;\n";
 }

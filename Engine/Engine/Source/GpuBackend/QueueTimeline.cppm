@@ -1,10 +1,9 @@
 export module gse.gpu_backend:queue_timeline;
 
+import gse.core;
 import std;
 
 import :core;
-
-import gse.core;
 
 export namespace gse::gpu {
 	template <typename T>

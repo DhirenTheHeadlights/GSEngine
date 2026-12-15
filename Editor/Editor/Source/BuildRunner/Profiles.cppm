@@ -10,7 +10,27 @@ export namespace gse::ide::build_runner {
 	enum class build_target : std::uint8_t {
 		game,
 		editor,
+		installer,
+		setup,
+		launcher,
+		packer,
 	};
+
+	auto is_tool(
+		build_target target
+	) -> bool;
+
+	auto cmake_target(
+		build_target target
+	) -> std::string_view;
+
+	auto target_name(
+		build_target target
+	) -> std::string_view;
+
+	auto target_named(
+		std::string_view name
+	) -> std::optional<build_target>;
 
 	struct play_session {
 		std::uint8_t clients = 1;
@@ -23,6 +43,122 @@ export namespace gse::ide::build_runner {
 			const play_session& other
 		) const -> bool = default;
 	};
+
+	struct free_run {
+		auto operator==(
+			const free_run& other
+		) const -> bool = default;
+	};
+
+	struct timed_run {
+		time exit_after{};
+
+		auto operator==(
+			const timed_run& other
+		) const -> bool = default;
+	};
+
+	struct scenario_run {
+		std::string name;
+		bool quiet = false;
+
+		auto operator==(
+			const scenario_run& other
+		) const -> bool = default;
+	};
+
+	struct test_run {
+		std::string filter;
+		std::string tags;
+		int repeat = 1;
+
+		auto operator==(
+			const test_run& other
+		) const -> bool = default;
+	};
+
+	using run_kind = std::variant<free_run, timed_run, scenario_run, test_run>;
+
+	struct launch_spec {
+		run_kind run;
+		play_session session;
+		std::vector<std::string> settings;
+		std::string snapshot;
+
+		auto operator==(
+			const launch_spec& other
+		) const -> bool = default;
+	};
+
+	struct build_only {
+		auto operator==(
+			const build_only& other
+		) const -> bool = default;
+	};
+
+	struct build_and_run {
+		launch_spec launch;
+
+		auto operator==(
+			const build_and_run& other
+		) const -> bool = default;
+	};
+
+	struct run_only {
+		launch_spec launch;
+
+		auto operator==(
+			const run_only& other
+		) const -> bool = default;
+	};
+
+	struct take_snapshot {
+		std::string name;
+		std::string from;
+
+		auto operator==(
+			const take_snapshot& other
+		) const -> bool = default;
+	};
+
+	struct drop_snapshot {
+		std::string name;
+
+		auto operator==(
+			const drop_snapshot& other
+		) const -> bool = default;
+	};
+
+	using job = std::variant<build_only, build_and_run, run_only, take_snapshot, drop_snapshot>;
+
+	auto launch_of(
+		const job& work
+	) -> const launch_spec*;
+
+	auto launch_of(
+		job& work
+	) -> launch_spec*;
+
+	auto compiles(
+		const job& work
+	) -> bool;
+
+	auto takes_viewport(
+		const launch_spec& launch
+	) -> bool;
+
+	auto runs_alone(
+		const launch_spec& launch
+	) -> bool;
+
+	auto wants_quiet(
+		const job& work
+	) -> bool;
+
+	auto job_label(
+		build_target target,
+		const job& work
+	) -> std::string;
 
 	struct build_profile {
 		std::string name;
@@ -85,6 +221,109 @@ auto gse::ide::build_runner::profiles_path() -> std::filesystem::path {
 
 auto gse::ide::build_runner::effective_clients(const play_session& session) -> std::uint8_t {
 	return session.dedicated_server ? session.clients : std::uint8_t{ 1 };
+}
+
+auto gse::ide::build_runner::launch_of(const job& work) -> const launch_spec* {
+	if (const build_and_run* built = std::get_if<build_and_run>(&work)) {
+		return &built->launch;
+	}
+	if (const run_only* run = std::get_if<run_only>(&work)) {
+		return &run->launch;
+	}
+	return nullptr;
+}
+
+auto gse::ide::build_runner::launch_of(job& work) -> launch_spec* {
+	return const_cast<launch_spec*>(launch_of(std::as_const(work)));
+}
+
+auto gse::ide::build_runner::compiles(const job& work) -> bool {
+	return std::holds_alternative<build_only>(work) || std::holds_alternative<build_and_run>(work);
+}
+
+auto gse::ide::build_runner::takes_viewport(const launch_spec& launch) -> bool {
+	return launch.session.attached && !std::holds_alternative<test_run>(launch.run);
+}
+
+auto gse::ide::build_runner::runs_alone(const launch_spec& launch) -> bool {
+	return std::holds_alternative<scenario_run>(launch.run) || std::holds_alternative<test_run>(launch.run);
+}
+
+auto gse::ide::build_runner::wants_quiet(const job& work) -> bool {
+	const launch_spec* launch = launch_of(work);
+	const scenario_run* scripted = launch ? std::get_if<scenario_run>(&launch->run) : nullptr;
+	return scripted && scripted->quiet;
+}
+
+auto gse::ide::build_runner::is_tool(const build_target target) -> bool {
+	return target != build_target::game && target != build_target::editor;
+}
+
+auto gse::ide::build_runner::cmake_target(const build_target target) -> std::string_view {
+	switch (target) {
+		case build_target::editor:
+			return config::editor_target;
+		case build_target::installer:
+			return "Installer";
+		case build_target::setup:
+			return "Setup";
+		case build_target::launcher:
+			return "Launcher";
+		case build_target::packer:
+			return "Packer";
+		case build_target::game:
+			break;
+	}
+	return config::game_target();
+}
+
+auto gse::ide::build_runner::target_name(const build_target target) -> std::string_view {
+	switch (target) {
+		case build_target::editor:
+			return "editor";
+		case build_target::installer:
+			return "installer";
+		case build_target::setup:
+			return "setup";
+		case build_target::launcher:
+			return "launcher";
+		case build_target::packer:
+			return "packer";
+		case build_target::game:
+			break;
+	}
+	return "game";
+}
+
+auto gse::ide::build_runner::target_named(const std::string_view name) -> std::optional<build_target> {
+	for (const build_target target : { build_target::game, build_target::editor, build_target::installer, build_target::setup, build_target::launcher, build_target::packer }) {
+		if (target_name(target) == name) {
+			return target;
+		}
+	}
+	return std::nullopt;
+}
+
+auto gse::ide::build_runner::job_label(const build_target target, const job& work) -> std::string {
+	if (target == build_target::editor) {
+		return "Rebuild Editor";
+	}
+	if (is_tool(target)) {
+		return "Build " + std::string(cmake_target(target));
+	}
+	if (const take_snapshot* taken = std::get_if<take_snapshot>(&work)) {
+		return "Snapshot " + taken->name;
+	}
+	if (const drop_snapshot* dropped = std::get_if<drop_snapshot>(&work)) {
+		return "Drop Snapshot " + dropped->name;
+	}
+	if (std::holds_alternative<build_only>(work)) {
+		return "Build Game";
+	}
+	if (std::holds_alternative<build_and_run>(work)) {
+		return "Build & Run";
+	}
+	return std::holds_alternative<test_run>(launch_of(work)->run) ? "Run Tests" : "Run Game";
 }
 
 auto gse::ide::build_runner::default_profiles() -> std::vector<build_profile> {

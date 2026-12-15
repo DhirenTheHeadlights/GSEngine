@@ -1,7 +1,7 @@
 export module sandbox:joints;
 
-import std;
 import gse;
+import std;
 
 import :archetypes;
 
@@ -30,7 +30,10 @@ export namespace sandbox {
 
 auto sandbox::spawn_fixed_joint(gse::scene& s, const gse::vec3<gse::position>& origin) -> void {
 	const auto anchor_pos = origin + gse::meters(0.f, 5.f, 0.f);
-	const auto anchor_id = s.spawn("Fixed Anchor", static_box(anchor_pos, gse::vec3<gse::length>(gse::meters(1.f))));
+	const auto anchor_id = s.spawn(
+		"Fixed Anchor",
+		static_box(anchor_pos, gse::vec3<gse::length>(gse::meters(1.f)))
+	);
 
 	const auto hanging_id = s.spawn(
 		"Fixed Hanging Box",
@@ -54,7 +57,10 @@ auto sandbox::spawn_fixed_joint(gse::scene& s, const gse::vec3<gse::position>& o
 
 auto sandbox::spawn_distance_pendulum(gse::scene& s, const gse::vec3<gse::position>& origin) -> void {
 	const auto pivot_pos = origin + gse::meters(0.f, 8.f, 0.f);
-	const auto pivot_id = s.spawn("Distance Pivot", static_box(pivot_pos, gse::meters(0.5f, 0.5f, 0.5f)));
+	const auto pivot_id = s.spawn(
+		"Distance Pivot",
+		static_box(pivot_pos, gse::meters(0.5f, 0.5f, 0.5f))
+	);
 
 	const auto bob_id = s.spawn(
 		"Distance Bob",
@@ -69,9 +75,7 @@ auto sandbox::spawn_distance_pendulum(gse::scene& s, const gse::vec3<gse::positi
 		.with<gse::physics::joint_spec>({
 			.entity_a = pivot_id,
 			.entity_b = bob_id,
-			.config = gse::physics::distance_joint{
-				.target = gse::meters(4.f),
-			},
+			.config = gse::physics::distance_joint{ .target = gse::meters(4.f) },
 		});
 }
 
@@ -80,7 +84,10 @@ auto sandbox::spawn_pendulum_chain(gse::scene& s, const int index, const gse::ve
 	constexpr float link_spacing = 1.5f;
 
 	const auto ceiling_pos = origin + gse::meters(0.f, 12.f, 0.f);
-	const auto ceiling_id = s.spawn(std::format("Chain {} Ceiling", index), static_box(ceiling_pos, gse::meters(1.f, 0.5f, 1.f)));
+	const auto ceiling_id = s.spawn(
+		std::format("Chain {} Ceiling", index),
+		static_box(ceiling_pos, gse::meters(1.f, 0.5f, 1.f))
+	);
 
 	std::vector<gse::id> link_ids;
 	link_ids.push_back(ceiling_id);
@@ -105,9 +112,7 @@ auto sandbox::spawn_pendulum_chain(gse::scene& s, const int index, const gse::ve
 			.with<gse::physics::joint_spec>({
 				.entity_a = link_ids[i],
 				.entity_b = link_ids[i + 1],
-				.config = gse::physics::distance_joint{
-					.target = gse::meters(link_spacing),
-				},
+				.config = gse::physics::distance_joint{ .target = gse::meters(link_spacing) },
 			});
 	}
 }
@@ -150,15 +155,18 @@ auto sandbox::spawn_spring_tests(gse::scene& s, const gse::vec3<gse::position>& 
 	}
 
 	const auto chain_anchor_pos = origin + gse::meters(18.f, 12.f, 0.f);
-	const auto chain_anchor =
-		s.spawn(
-			"Spring Chain Anchor",
-			static_box(chain_anchor_pos, gse::meters(0.5f, 0.5f, 0.5f))
+	const auto chain_anchor = s.spawn(
+		"Spring Chain Anchor",
+		static_box(chain_anchor_pos, gse::meters(0.5f, 0.5f, 0.5f))
 		);
 
 	auto prev_id = chain_anchor;
 	for (int i = 0; i < 5; ++i) {
-		const auto link_pos = chain_anchor_pos + gse::meters(0.f, -static_cast<float>(i + 1) * 2.f, 0.f);
+		const auto link_pos = chain_anchor_pos + gse::meters(
+			0.f,
+			-static_cast<float>(i + 1) * 2.f,
+			0.f
+		);
 		const auto link_id = s.spawn(
 			std::format("Spring Chain Link {}", i),
 			sphere(link_pos, gse::meters(0.4f), gse::sphere_lod::lo)

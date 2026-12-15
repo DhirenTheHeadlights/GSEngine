@@ -1,12 +1,11 @@
 export module gse.gpu:graph_channel;
 
+import gse.assert;
+import gse.gpu_backend;
 import std;
 
 import :device;
 import :frame;
-
-import gse.gpu_backend;
-import gse.assert;
 
 export namespace gse::gpu {
 	struct readback_view {
@@ -16,7 +15,7 @@ export namespace gse::gpu {
 
 	enum class readback_gate : std::uint8_t {
 		frames_in_flight,
-		queue_fence
+		queue_fence,
 	};
 
 	class readback_channel {
@@ -93,13 +92,14 @@ export namespace gse::gpu {
 	};
 }
 
-gse::gpu::readback_channel::readback_channel(device& dev, const frame& frame, const std::size_t size, const std::string_view tag, const readback_gate gate, const queue_type queue) : m_frame(&frame), m_gate(gate), m_queue(queue) {
+gse::gpu::readback_channel::readback_channel(device& dev, const frame& frame, const std::size_t size, const std::string_view tag, const readback_gate gate, const queue_type queue)
+	: m_frame(&frame), m_gate(gate), m_queue(queue) {
 	for (auto& v : m_versions) {
 		v.staging = dev.create_buffer(
 			{
 				.size = size,
 				.usage = { buffer_flag::storage, buffer_flag::transfer_dst },
-				.readback = true
+				.readback = true,
 			},
 			tag
 		);
@@ -111,7 +111,12 @@ gse::gpu::readback_channel::readback_channel(device& dev, const frame& frame, co
 auto gse::gpu::readback_channel::publish_target(const std::uint64_t generation, const std::size_t bytes) -> const buffer& {
 	assert(generation > 0, "readback channel generations start at 1");
 	auto& v = m_versions[m_cursor];
-	assert(bytes <= v.staging.size(), "readback publish of {} bytes exceeds channel capacity {}", bytes, v.staging.size());
+	assert(
+		bytes <= v.staging.size(),
+		"readback publish of {} bytes exceeds channel capacity {}",
+		bytes,
+		v.staging.size()
+	);
 	m_cursor = (m_cursor + 1) % version_count;
 	v.generation = generation;
 	v.recorded_frame = m_frame->frame_count();
@@ -151,7 +156,8 @@ auto gse::gpu::readback_channel::latest() const -> readback_view {
 	};
 }
 
-gse::gpu::upload_channel::upload_channel(device& dev, const frame& frame, const buffer_desc& desc, const std::string_view tag) : m_frame(&frame) {
+gse::gpu::upload_channel::upload_channel(device& dev, const frame& frame, const buffer_desc& desc, const std::string_view tag)
+	: m_frame(&frame) {
 	for (auto& v : m_versions) {
 		v.staging = dev.create_buffer(desc, tag);
 		v.staging.host_zero();

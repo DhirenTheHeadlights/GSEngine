@@ -1,7 +1,5 @@
 module gse.ide.project;
 
-import std;
-
 import gse.config;
 import gse.fs;
 import gse.log;
@@ -9,6 +7,7 @@ import gse.math;
 import gse.os;
 import gse.sdk;
 import gse.win32;
+import std;
 
 namespace gse::ide::project {
 	constexpr std::string_view manifest_extension = ".gseproj";
@@ -108,7 +107,12 @@ auto gse::ide::project::resolve_accent(const std::string_view text, const std::s
 		int channels[3]{};
 		bool parsed = true;
 		for (const auto& [index, channel] : std::views::enumerate(channels)) {
-			const auto result = std::from_chars(text.data() + 1 + index * 2, text.data() + 3 + index * 2, channel, 16);
+			const auto result = std::from_chars(
+				text.data() + 1 + index * 2,
+				text.data() + 3 + index * 2,
+				channel,
+				16
+			);
 			parsed = parsed && result.ec == std::errc{};
 		}
 		if (parsed) {
@@ -199,7 +203,11 @@ auto gse::ide::project::validate_new(const std::string_view name, const std::fil
 	const std::filesystem::path destination = parent / name;
 
 	if (destination.generic_display_string().size() > max_project_path) {
-		return std::format("Path is too long ({} chars); keep it under {}.", destination.generic_display_string().size(), max_project_path);
+		return std::format(
+			"Path is too long ({} chars); keep it under {}.",
+			destination.generic_display_string().size(),
+			max_project_path
+		);
 	}
 
 	std::error_code ec;
@@ -222,7 +230,9 @@ auto gse::ide::project::create(const std::string_view name, const std::filesyste
 	std::filesystem::create_directories(destination / "Assets", ec);
 	std::filesystem::create_directories(destination / "Art", ec);
 	if (ec) {
-		return std::unexpected(std::format("Could not create {}", destination.generic_display_string()));
+		return std::unexpected(
+			std::format("Could not create {}", destination.generic_display_string())
+		);
 	}
 
 	const std::string cmake = std::format(R"(cmake_minimum_required(VERSION 4.2)
@@ -310,9 +320,7 @@ gse_copy_runtime_deps({0})
 )", project);
 
 	const std::string engine_name = ensure_engine_registered(config::root_dir());
-	const std::string engine_block = engine_name.empty()
-		? std::format("source = {}\n", config::root_dir().generic_display_string())
-		: std::format("name = {}\nsource = {}\n", engine_name, config::root_dir().generic_display_string());
+	const std::string engine_block = engine_name.empty() ? std::format("source = {}\n", config::root_dir().generic_display_string()) : std::format("name = {}\nsource = {}\n", engine_name, config::root_dir().generic_display_string());
 
 	const std::string manifest_text = std::format(R"([project]
 name = {0}
@@ -411,16 +419,22 @@ file left in there is scanned, fails its version check, and reports nothing.
     Art/  ->  Tools/RigDerive  ->  Assets/
 )";
 
-	if (!write_file(destination / "CMakeLists.txt", cmake)
-		|| !write_file(manifest, manifest_text)
-		|| !write_file(destination / "Source" / "Main.cpp", main_text)
-		|| !write_file(destination / "Art" / "README.md", art_readme)
-		|| !write_file(destination / ".gitignore", ".gse/\n")) {
-		return std::unexpected(std::format("Could not write project files under {}", destination.generic_display_string()));
+	if (!write_file(destination / "CMakeLists.txt", cmake) || !write_file(manifest, manifest_text) || !write_file(destination / "Source" / "Main.cpp", main_text) || !write_file(destination / "Art" / "README.md", art_readme) || !write_file(destination / ".gitignore", ".gse/\n")) {
+		return std::unexpected(
+			std::format(
+				"Could not write project files under {}",
+				destination.generic_display_string()
+			)
+		);
 	}
 
 	if (!app_module.empty() && !write_file(destination / "Source" / "App.cppm", app_module)) {
-		return std::unexpected(std::format("Could not write project files under {}", destination.generic_display_string()));
+		return std::unexpected(
+			std::format(
+				"Could not write project files under {}",
+				destination.generic_display_string()
+			)
+		);
 	}
 
 	return config::generic(manifest);
@@ -506,7 +520,11 @@ auto gse::ide::project::bind_engine(const std::filesystem::path& manifest_file, 
 	layout_store::submit(
 		manifest_file,
 		{ .names = { "engine" } },
-		std::format("[engine]\nname = {}\nsource = {}\n", engine.name, engine.path.generic_native_encoded_string())
+		std::format(
+			"[engine]\nname = {}\nsource = {}\n",
+			engine.name,
+			engine.path.generic_native_encoded_string()
+		)
 	);
 	layout_store::flush();
 }
@@ -546,7 +564,11 @@ auto gse::ide::project::pin_engine_commit(const std::string_view commit) -> void
 	if (!active.engine_name.empty()) {
 		block += std::format("name = {}\n", active.engine_name);
 	}
-	block += std::format("source = {}\ncommit = {}\n", active.engine.generic_native_encoded_string(), commit);
+	block += std::format(
+		"source = {}\ncommit = {}\n",
+		active.engine.generic_native_encoded_string(),
+		commit
+	);
 	layout_store::submit(active.file, { .names = { "engine" } }, std::move(block));
 }
 
@@ -624,9 +646,12 @@ auto gse::ide::project::known() -> std::vector<std::filesystem::path> {
 	}
 
 	std::error_code ec;
-	std::erase_if(entries, [&ec](const std::filesystem::path& entry) {
-		return !std::filesystem::exists(entry, ec);
-	});
+	std::erase_if(
+		entries,
+		[&ec](const std::filesystem::path& entry) {
+			return !std::filesystem::exists(entry, ec);
+		}
+	);
 	return entries;
 }
 
@@ -648,7 +673,7 @@ auto gse::ide::project::load(const std::filesystem::path& file) -> manifest {
 	manifest out = {
 		.valid = true,
 		.file = config::generic(file),
-		.root = config::generic(file.parent_path())
+		.root = config::generic(file.parent_path()),
 	};
 
 	std::string source_leaf = "Source";
@@ -705,7 +730,9 @@ auto gse::ide::project::load(const std::filesystem::path& file) -> manifest {
 	}
 	if (!out.engine.empty()) {
 		std::error_code engine_ec;
-		candidates.push_back(config::generic(std::filesystem::weakly_canonical(out.engine, engine_ec)));
+		candidates.push_back(
+			config::generic(std::filesystem::weakly_canonical(out.engine, engine_ec))
+		);
 	}
 
 	out.engine.clear();
@@ -720,10 +747,19 @@ auto gse::ide::project::load(const std::filesystem::path& file) -> manifest {
 		const std::filesystem::path registered = sdk_for_version(out.sdk_version);
 		const std::filesystem::path image = registered.empty() ? registered : registered / config::build_root().filename();
 		if (registered.empty()) {
-			out.engine_problem = std::format("engine SDK '{}' is not registered on this machine; package it from an engine tree first", out.sdk_version);
+			out.engine_problem = std::format(
+				"engine SDK '{}' is not registered on this machine; package it from an engine tree first",
+				out.sdk_version
+			);
 		}
 		else if (!is_sdk_image(image)) {
-			out.engine_problem = std::format("engine SDK '{}' has no {} image at {} ({} missing); package that configuration first", out.sdk_version, config::build_root().filename().generic_display_string(), image.generic_display_string(), sdk::image_marker);
+			out.engine_problem = std::format(
+				"engine SDK '{}' has no {} image at {} ({} missing); package that configuration first",
+				out.sdk_version,
+				config::build_root().filename().generic_display_string(),
+				image.generic_display_string(),
+				sdk::image_marker
+			);
 		}
 		else {
 			out.sdk = image;
@@ -732,10 +768,17 @@ auto gse::ide::project::load(const std::filesystem::path& file) -> manifest {
 	}
 	else if (out.engine.empty()) {
 		if (!candidates.empty()) {
-			out.engine_problem = std::format("no engine tree at {} ({} missing)", candidates.front().generic_display_string(), engine_marker);
+			out.engine_problem = std::format(
+				"no engine tree at {} ({} missing)",
+				candidates.front().generic_display_string(),
+				engine_marker
+			);
 		}
 		else if (!out.engine_name.empty()) {
-			out.engine_problem = std::format("engine '{}' is not registered on this machine", out.engine_name);
+			out.engine_problem = std::format(
+				"engine '{}' is not registered on this machine",
+				out.engine_name
+			);
 		}
 	}
 
@@ -767,20 +810,41 @@ auto gse::ide::project::resolve() -> manifest {
 			if (found.requested) {
 				process_hold = acquire_hold(found.file, relaunch_wait_ms);
 				if (!process_hold) {
-					log::println(log::level::warning, log::category::general, "[project] '{}' is already open in another editor; skipping it", found.name);
+					log::println(
+						log::level::warning,
+						log::category::general,
+						"[project] '{}' is already open in another editor; skipping it",
+						found.name
+					);
 					continue;
 				}
+				app::pin_relaunch_argument(L"\"" + found.file.wstring() + L"\"");
+				log::println(
+					log::level::info,
+					log::category::general,
+					"[project] opened '{}' at {}",
+					found.name,
+					found.root.generic_display_string()
+				);
 			}
-			app::pin_relaunch_argument(L"\"" + found.file.wstring() + L"\"");
-			log::println(log::level::info, log::category::general, "[project] opened '{}' at {}", found.name, found.root.generic_display_string());
 			if (!found.engine_problem.empty()) {
-				log::println(log::level::error, log::category::general, "[project] engine binding failed: {} - falling back to the editor's own engine; fix the [engine] section of {}", found.engine_problem, found.file.generic_display_string());
+				log::println(
+					log::level::error,
+					log::category::general,
+					"[project] engine binding failed: {} - falling back to the editor's own engine; fix the [engine] section of {}",
+					found.engine_problem,
+					found.file.generic_display_string()
+				);
 			}
 			return found;
 		}
 	}
 
-	log::println(log::level::warning, log::category::general, "[project] no .gseproj resolved; falling back to repository roots");
+	log::println(
+		log::level::warning,
+		log::category::general,
+		"[project] no .gseproj resolved; falling back to repository roots"
+	);
 	return {};
 }
 

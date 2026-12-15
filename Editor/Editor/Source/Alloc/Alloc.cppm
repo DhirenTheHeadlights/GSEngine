@@ -69,7 +69,9 @@ auto gse::ide::draw_action(gui::draw_context& ctx, const rectf& rect, const std:
 
 	ctx.queue_sprite({
 		.rect = rect,
-		.color = gui::interaction::press{ .hovered = hovered }.select(sty.button_standard.surfaces).fill,
+		.color = gui::interaction::press{
+			.hovered = hovered,
+		}.select(sty.button_standard.surfaces).fill,
 		.texture = ctx.blank_texture,
 		.corner_radius = sty.corner_radius,
 	});
@@ -225,13 +227,16 @@ auto gse::ide::draw_alloc_panel(gui::builder& ui, const rectf& rect, alloc_view_
 		return;
 	}
 
-	ui.row_list({
-		.id = "##alloc_site_list",
-		.bounds = list_rect,
-		.row_height = row_h,
-		.row_count = std::min(state.sites.size(), static_cast<std::size_t>(state.top_rows)),
-	}, [&](gui::builder& b, const gui::row& r) {
-		const alloc::site& entry = state.sites[r.index];
-		draw_alloc_row(b.ctx, r.rect, entry, state.labels.at(entry.pc));
-	});
+	ui.row_list(
+		{
+			.id = "##alloc_site_list",
+			.bounds = list_rect,
+			.row_height = row_h,
+			.row_count = std::min(state.sites.size(), static_cast<std::size_t>(state.top_rows)),
+		},
+		[&](gui::builder& b, const gui::row& r) {
+			const alloc::site& entry = state.sites[r.index];
+			draw_alloc_row(b.ctx, r.rect, entry, state.labels.at(entry.pc));
+		}
+	);
 }

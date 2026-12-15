@@ -1,26 +1,24 @@
 module gse.graphics:sdf_grid_renderer_impl;
 
-import std;
-
-import :sdf_grid_renderer;
-import :depth_prepass_renderer;
-import :forward_renderer;
-import :camera_latch_renderer;
-import :render_targets;
-import :sky_renderer;
-
-
-import gse.os;
 import gse.assets;
-import gse.gpu;
-import gse.gpu_record;
-import gse.core;
-import gse.containers;
 import gse.concurrency;
+import gse.containers;
+import gse.core;
 import gse.diag;
 import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
 import gse.math;
 import gse.meta;
+import gse.os;
+import std;
+
+import :camera_latch_renderer;
+import :depth_prepass_renderer;
+import :forward_renderer;
+import :render_targets;
+import :sdf_grid_renderer;
+import :sky_renderer;
 
 namespace gse::renderer::sdf_grid {
 	struct [[= shaders::shader_struct]] push_constants {
@@ -85,9 +83,7 @@ auto gse::renderer::sdf_grid::frame(const context& ctx, shared_view<gpu::context
 			.minor_thickness = d.minor_thickness,
 			.major_thickness = d.major_thickness,
 		},
-		{
-			.camera_ubo = latch_s.camera_buffers[frame_index],
-		}
+		{ .camera_ubo = latch_s.camera_buffers[frame_index] }
 	);
 	rec.draw(3);
 }

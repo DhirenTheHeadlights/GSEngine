@@ -2,9 +2,9 @@ export module gse.math:quat;
 
 import std;
 
-import :vector;
-import :units;
 import :quant;
+import :units;
+import :vector;
 
 namespace gse {
 	template <internal::is_arithmetic T>
@@ -96,26 +96,22 @@ struct std::formatter<gse::quaternion<T>, CharT> {
 };
 
 template <gse::internal::is_arithmetic T>
-constexpr gse::quaternion<T>::quaternion() : vec<T, 4>{ T(1), T(0), T(0), T(0) } {
-}
+constexpr gse::quaternion<T>::quaternion() : vec<T, 4>{ T(1), T(0), T(0), T(0) } {}
 
 template <gse::internal::is_arithmetic T>
-constexpr gse::quaternion<T>::quaternion(const vec<T, 4>& v4) : vec<T, 4>{ v4.at(0), v4.at(1), v4.at(2), v4.at(3) } {
-}
+constexpr gse::quaternion<T>::quaternion(const vec<T, 4>& v4)
+	: vec<T, 4>{ v4.at(0), v4.at(1), v4.at(2), v4.at(3) } {}
 
 template <gse::internal::is_arithmetic T>
 constexpr gse::quaternion<T>::quaternion(const vec<T, 3>& v3, const T scalar)
-	: vec<T, 4>{ scalar, v3.at(0), v3.at(1), v3.at(2) } {
-}
+	: vec<T, 4>{ scalar, v3.at(0), v3.at(1), v3.at(2) } {}
 
 template <gse::internal::is_arithmetic T>
 constexpr gse::quaternion<T>::quaternion(const T scalar, const vec<T, 3>& v3)
-	: vec<T, 4>{ scalar, v3.at(0), v3.at(1), v3.at(2) } {
-}
+	: vec<T, 4>{ scalar, v3.at(0), v3.at(1), v3.at(2) } {}
 
 template <gse::internal::is_arithmetic T>
-constexpr gse::quaternion<T>::quaternion(T s, T x, T y, T z) : vec<T, 4>{ s, x, y, z } {
-}
+constexpr gse::quaternion<T>::quaternion(T s, T x, T y, T z) : vec<T, 4>{ s, x, y, z } {}
 
 template <gse::internal::is_arithmetic T>
 constexpr gse::quaternion<T>::quaternion(const vec<T, 3>& axis, angle_t<T> angle) {
@@ -125,8 +121,8 @@ constexpr gse::quaternion<T>::quaternion(const vec<T, 3>& axis, angle_t<T> angle
 }
 
 template <gse::internal::is_arithmetic T>
-constexpr gse::quaternion<T>::quaternion(angle_t<T> angle, const vec<T, 3>& axis) : quaternion(axis, angle) {
-}
+constexpr gse::quaternion<T>::quaternion(angle_t<T> angle, const vec<T, 3>& axis)
+	: quaternion(axis, angle) {}
 
 template <gse::internal::is_arithmetic T>
 constexpr decltype(auto) gse::quaternion<T>::operator[](this auto&& self, std::size_t index) {

@@ -1,8 +1,7 @@
 export module gse.gpu_profile:backend;
 
-import std;
-
 import gse.math;
+import std;
 
 import :session;
 

@@ -1,8 +1,7 @@
 export module gse.graphics:text_buffer;
 
-import std;
-
 import gse.math;
+import std;
 
 import :font;
 
@@ -11,7 +10,10 @@ export namespace gse::gui {
 		std::uint32_t line = 0;
 		std::uint32_t column = 0;
 
-		friend auto operator<=>(const buffer_position&, const buffer_position&) = default;
+		friend auto operator<=>(
+			const buffer_position&,
+			const buffer_position&
+		) = default;
 	};
 
 	enum class text_face : std::uint8_t {
@@ -243,9 +245,7 @@ auto gse::gui::text_buffer::clamp(buffer_position pos) const -> buffer_position 
 }
 
 auto gse::gui::append_wrapped(text_buffer& buffer, std::vector<text_span>& spans, const styled_line& line, const wrap_layout& layout) -> std::size_t {
-	const std::vector<std::string_view> wrapped = layout.wrap
-		? layout.face.wrap(line.text, layout.width, layout.size * line.scale)
-		: std::vector<std::string_view>{ line.text };
+	const std::vector<std::string_view> wrapped = layout.wrap ? layout.face.wrap(line.text, layout.width, layout.size * line.scale) : std::vector<std::string_view>{ line.text };
 
 	for (const auto [row, piece] : std::views::enumerate(wrapped)) {
 		std::string_view segment = piece;

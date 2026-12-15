@@ -1,17 +1,16 @@
 export module gse.gpu_record:pipeline_builder;
 
-import std;
-import gse.meta;
 import gse.assert;
-import gse.log;
-import gse.core;
-import gse.config;
 import gse.concurrency;
-
-import gse.gpu_backend;
-import gse.gpu;
-import gse.math;
+import gse.config;
 import gse.containers;
+import gse.core;
+import gse.gpu;
+import gse.gpu_backend;
+import gse.log;
+import gse.math;
+import gse.meta;
+import std;
 
 export namespace gse::gpu {
 	template <typename T>
@@ -30,9 +29,7 @@ export namespace gse::gpu {
 				for (const auto m : std::meta::nonstatic_data_members_of(set, std::meta::access_context::unchecked())) {
 					members.push_back(std::meta::data_member_spec(
 						std::meta::type_of(m),
-						{
-							.name = std::meta::identifier_of(m),
-						}
+						{ .name = std::meta::identifier_of(m) }
 					));
 				}
 			}
@@ -288,16 +285,13 @@ export namespace gse::gpu {
 	using fullscreen_pass = specs<
 		helpers<"Screen/screen_pass">,
 		vertex_stage<>,
-		fragment_stage<>,
-		rasterization<polygon_mode::fill, cull_mode::none>,
-		depth<false, false>
+	fragment_stage<>,
+	rasterization<polygon_mode::fill, cull_mode::none>,
+	depth<false, false>
 	>;
 
 	template <typename Spec>
-	concept is_stage_spec = specializes(^^Spec, ^^vertex_stage)
-		|| specializes(^^Spec, ^^fragment_stage)
-		|| specializes(^^Spec, ^^amplification_stage)
-		|| specializes(^^Spec, ^^mesh_stage);
+	concept is_stage_spec = specializes(^^Spec, ^^vertex_stage) || specializes(^^Spec, ^^fragment_stage) || specializes(^^Spec, ^^amplification_stage) || specializes(^^Spec, ^^mesh_stage);
 
 	template <typename Spec, typename Pod>
 	consteval auto apply_entry_spec(
@@ -474,17 +468,15 @@ auto gse::gpu::binding_layout_of() -> std::vector<binding_layout_entry> {
 		constexpr auto kind = shaders::binding_info_v<member_t>.kind;
 		auto offset = static_cast<std::uint32_t>(std::meta::offset_of(m).bytes);
 		if constexpr (kind == binding_kind::acceleration_structure) {
-			offset += static_cast<std::uint32_t>(std::meta::offset_of(^^acceleration_structure_arg::slot).bytes);
+			offset += static_cast<std::uint32_t>(
+				std::meta::offset_of(^^acceleration_structure_arg::slot).bytes
+			);
 		}
 		auto storage_format = image_format::undefined;
 		if constexpr (kind == binding_kind::storage_texture_2d || kind == binding_kind::storage_texture_3d) {
 			storage_format = shaders::storage_format_of<member_t>();
 		}
-		out.push_back({
-			.kind = kind,
-			.args_offset = offset,
-			.storage_format = storage_format,
-		});
+		out.push_back({ .kind = kind, .args_offset = offset, .storage_format = storage_format });
 	}
 	return out;
 }

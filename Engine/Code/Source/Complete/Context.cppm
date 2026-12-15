@@ -1,8 +1,7 @@
 export module gse.complete:context;
 
-import std;
-
 import gse.syntax;
+import std;
 
 import :model;
 
@@ -11,19 +10,19 @@ export namespace gse::complete {
 		none,
 		identifier,
 		member,
-		scope
+		scope,
 	};
 
 	enum class access_op : std::uint8_t {
 		none,
 		dot,
 		arrow,
-		scope
+		scope,
 	};
 
 	enum class postfix : std::uint8_t {
 		call,
-		subscript
+		subscript,
 	};
 
 	struct link {
@@ -62,7 +61,7 @@ namespace gse::complete {
 		identifier,
 		number,
 		text,
-		op
+		op,
 	};
 
 	struct item {
@@ -116,13 +115,25 @@ auto gse::complete::items_of(const std::span<const syntax::token> tokens) -> std
 	for (const syntax::token& t : tokens) {
 		switch (t.type) {
 			case syntax::token_type::identifier:
-				out.push_back({ .type = item_type::identifier, .text = t.text, .from = { .line = t.line, .column = t.start } });
+				out.push_back({
+					.type = item_type::identifier,
+					.text = t.text,
+					.from = { .line = t.line, .column = t.start },
+				});
 				break;
 			case syntax::token_type::number:
-				out.push_back({ .type = item_type::number, .text = t.text, .from = { .line = t.line, .column = t.start } });
+				out.push_back({
+					.type = item_type::number,
+					.text = t.text,
+					.from = { .line = t.line, .column = t.start },
+				});
 				break;
 			case syntax::token_type::string:
-				out.push_back({ .type = item_type::text, .text = t.text, .from = { .line = t.line, .column = t.start } });
+				out.push_back({
+					.type = item_type::text,
+					.text = t.text,
+					.from = { .line = t.line, .column = t.start },
+				});
 				break;
 			case syntax::token_type::punctuation: {
 				std::size_t i = 0;
@@ -132,7 +143,10 @@ auto gse::complete::items_of(const std::span<const syntax::token> tokens) -> std
 					out.push_back({
 						.type = item_type::op,
 						.text = rest.substr(0, length),
-						.from = { .line = t.line, .column = t.start + static_cast<std::uint32_t>(i) },
+						.from = {
+							.line = t.line,
+							.column = t.start + static_cast<std::uint32_t>(i),
+						},
 					});
 					i += length;
 				}
@@ -200,10 +214,7 @@ auto gse::complete::parse_chain_back(const std::span<const item> items, std::siz
 			return out;
 		}
 
-		link current{
-			.name = std::string(items[at].text),
-			.postfixes = std::move(postfixes),
-		};
+		link current{ .name = std::string(items[at].text), .postfixes = std::move(postfixes) };
 
 		if (at == 0) {
 			out.links.insert(out.links.begin(), std::move(current));
@@ -292,16 +303,16 @@ auto gse::complete::inside_literal(const std::span<const syntax::token> tokens, 
 }
 
 auto gse::complete::context_at(const std::span<const std::string_view> lines, const position caret) -> context {
-	context out{
-		.replace_from = caret,
-		.replace_to = caret,
-	};
+	context out{ .replace_from = caret, .replace_to = caret };
 	if (caret.line >= lines.size()) {
 		return out;
 	}
 
 	const std::string_view caret_line = lines[caret.line];
-	const std::uint32_t column = std::min<std::uint32_t>(caret.column, static_cast<std::uint32_t>(caret_line.size()));
+	const std::uint32_t column = std::min<std::uint32_t>(
+		caret.column,
+		static_cast<std::uint32_t>(caret_line.size())
+	);
 
 	std::vector<std::string_view> window(lines.begin(), lines.begin() + caret.line + 1);
 	window.back() = caret_line.substr(0, column);
@@ -310,9 +321,12 @@ auto gse::complete::context_at(const std::span<const std::string_view> lines, co
 	if (inside_literal(lexed.tokens, { .line = caret.line, .column = column })) {
 		return out;
 	}
-	const auto first = std::ranges::find_if(lexed.tokens, [&](const syntax::token& t) {
-		return t.line == caret.line;
-	});
+	const auto first = std::ranges::find_if(
+		lexed.tokens,
+		[&](const syntax::token& t) {
+			return t.line == caret.line;
+		}
+	);
 	if (first != lexed.tokens.end() && first->type == syntax::token_type::preprocessor && (first->text.contains("include") || first->text.contains("import"))) {
 		return out;
 	}

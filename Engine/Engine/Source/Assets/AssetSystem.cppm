@@ -123,14 +123,18 @@ auto gse::asset::bake_to_disk(const std::filesystem::path& src, const std::files
 		return std::unexpected(asset_error{
 			.code = asset_error_code::load_failure,
 			.path = src,
-			.detail = "Asset compiler rejected the source file"
+			.detail = "Asset compiler rejected the source file",
 		});
 	}
 	auto written = write_baked(dst, b);
 	if (!written) {
 		return written;
 	}
-	log::println(log::category::assets, "Asset compiled: {}", dst.filename().generic_display_string());
+	log::println(
+		log::category::assets,
+		"Asset compiled: {}",
+		dst.filename().generic_display_string()
+	);
 	return {};
 }
 
@@ -140,7 +144,7 @@ auto gse::asset::needs_recompile(const std::filesystem::path& src, const std::fi
 		return std::unexpected(asset_error{
 			.code = asset_error_code::io_failure,
 			.path = path,
-			.detail = ec.message()
+			.detail = ec.message(),
 		});
 	};
 
@@ -196,13 +200,21 @@ auto gse::asset::bake_missing_built_ins() -> void {
 		constexpr auto fmt = format_of<typename T::baked>();
 		for (const std::string_view file : fmt.built_ins) {
 			const std::filesystem::path source_file(file);
-			const auto baked = config::baked_resource_path() / fmt.baked_dir / (source_file.stem().native_encoded_string() + std::string(fmt.baked_ext));
+			const auto baked = config::baked_resource_path() / fmt.baked_dir / (source_file.stem().native_encoded_string() + std::string(
+				fmt.baked_ext
+			));
 			const auto source = config::resource_path() / fmt.source_dir / source_file;
 			if (std::filesystem::exists(baked) || !std::filesystem::exists(source)) {
 				continue;
 			}
 			if (const auto baked_now = bake_to_disk<T>(source, baked); !baked_now) {
-				log::println(log::level::error, log::category::assets, "Built-in {} failed to bake: {}", source_file.generic_display_string(), baked_now.error().detail);
+				log::println(
+					log::level::error,
+					log::category::assets,
+					"Built-in {} failed to bake: {}",
+					source_file.generic_display_string(),
+					baked_now.error().detail
+				);
 			}
 		}
 	}
@@ -221,7 +233,9 @@ auto gse::asset::collect_missing_built_ins(std::vector<missing_built_in>& out) -
 		for (const std::string_view file : fmt.built_ins) {
 			const std::filesystem::path source_file(file);
 			const auto stem = source_file.stem().native_encoded_string();
-			const auto baked = config::baked_resource_path() / fmt.baked_dir / (stem + std::string(fmt.baked_ext));
+			const auto baked = config::baked_resource_path() / fmt.baked_dir / (stem + std::string(
+				fmt.baked_ext
+			));
 			const auto source = config::resource_path() / fmt.source_dir / source_file;
 			const auto& resolved = installed ? baked : source;
 
@@ -231,7 +245,7 @@ auto gse::asset::collect_missing_built_ins(std::vector<missing_built_in>& out) -
 
 			out.push_back({
 				.tag = std::string(config::engine_asset_prefix) + std::string(fmt.baked_dir) + "/" + stem,
-				.resolved = resolved
+				.resolved = resolved,
 			});
 		}
 	}
@@ -395,7 +409,10 @@ auto gse::asset::setup_hot_reload_for(data& d) -> void {
 				source_root,
 				[&d, source_base = root.source, baked_base = root.baked](const std::filesystem::path& changed_file) {
 					constexpr auto fmt = format_of<typename T::baked>();
-					auto rel = std::filesystem::relative(changed_file, source_base / fmt.source_dir);
+					auto rel = std::filesystem::relative(
+						changed_file,
+						source_base / fmt.source_dir
+					);
 					rel.replace_extension(std::string(fmt.baked_ext));
 					const auto dst = baked_base / fmt.baked_dir / rel;
 					auto record = record_for<T>(dst);
@@ -441,9 +458,12 @@ template <typename... Ts>
 auto gse::asset::system<Ts...>::install_recompile_fns() -> void {
 	auto try_install = [this]<typename T>() {
 		if constexpr (loadable<T>) {
-			set_pre_load_fn<T>(*m_data, [](const std::filesystem::path& baked_path) -> asset_result {
-				return recompile_if_stale<T>(baked_path);
-			});
+			set_pre_load_fn<T>(
+				*m_data,
+				[](const std::filesystem::path& baked_path) -> asset_result {
+					return recompile_if_stale<T>(baked_path);
+				}
+			);
 		}
 	};
 	(try_install.template operator()<Ts>(), ...);
@@ -453,9 +473,12 @@ template <typename... Ts>
 auto gse::asset::system<Ts...>::install_stale_checks() -> void {
 	auto try_install = [this]<typename T>() {
 		if constexpr (loadable<T>) {
-			set_pre_load_fn<T>(*m_data, [](const std::filesystem::path& baked_path) -> asset_result {
-				return fail_if_stale<T>(baked_path);
-			});
+			set_pre_load_fn<T>(
+				*m_data,
+				[](const std::filesystem::path& baked_path) -> asset_result {
+					return fail_if_stale<T>(baked_path);
+				}
+			);
 		}
 	};
 	(try_install.template operator()<Ts>(), ...);

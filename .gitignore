@@ -1,5 +1,5 @@
 # Generated trees: builds, dist stages, msys64, gcc and wasm workspaces (Tools/repo_paths.py)
-/.generated/
+.generated/
 /.gcc-build/
 /out
 bin/

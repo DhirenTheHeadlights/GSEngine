@@ -3,6 +3,8 @@ export module gse.ide.agent:phase;
 import std;
 import gse;
 
+import gse.ide.build;
+
 import :model;
 
 namespace gse::ide::agent {
@@ -152,6 +154,24 @@ namespace gse::ide::agent {
 		const session& s
 	) -> std::filesystem::path;
 
+	auto step_gate_path(
+		const session& s
+	) -> std::filesystem::path;
+
+	auto bases_dir(
+		const session& s
+	) -> std::filesystem::path;
+
+	auto base_path(
+		const session& s,
+		const std::filesystem::path& file
+	) -> std::filesystem::path;
+
+	auto capture_base(
+		const session& s,
+		const std::filesystem::path& file
+	) -> void;
+
 	auto task_artifacts(
 		const session& s
 	) -> std::array<std::filesystem::path, 5>;
@@ -231,7 +251,8 @@ namespace gse::ide::agent {
 	) -> bool;
 
 	auto accept_phase_reports(
-		data& d
+		data& d,
+		std::vector<build_inbox::phase_report>& reports
 	) -> bool;
 
 	constexpr time longest_await = hours(48.f);
@@ -253,11 +274,13 @@ namespace gse::ide::agent {
 	) -> std::string;
 
 	auto fired_condition(
-		await_condition& waiting
+		await_condition& waiting,
+		const file_stamp* observed
 	) -> std::optional<std::string>;
 
 	auto accept_awaits(
-		data& d
+		data& d,
+		std::vector<build_inbox::await_request>& awaits
 	) -> bool;
 
 	auto wake_goal(
@@ -266,30 +289,31 @@ namespace gse::ide::agent {
 	) -> void;
 
 	auto service_awaits(
-		data& d
+		data& d,
+		std::span<const std::pair<std::filesystem::path, file_stamp>> stamps
 	) -> bool;
 
 	auto pause_goal(
 		session& s
 	) -> void;
 	auto accept_gap_reports(
-		data& d
+		data& d,
+		std::vector<build_inbox::gap_report>& gaps
 	) -> bool;
 
 	auto accept_questions(
-		data& d
+		data& d,
+		std::vector<build_inbox::ask_request>& asks
 	) -> bool;
 
 	auto accept_draws(
-		data& d
+		data& d,
+		std::vector<build_inbox::draw_request>& draws
 	) -> bool;
 
 	auto accept_step_reports(
-		data& d
-	) -> bool;
-
-	auto awaiting_answer(
-		const session& s
+		data& d,
+		std::vector<build_inbox::step_request>& reports
 	) -> bool;
 
 	auto answer_question(

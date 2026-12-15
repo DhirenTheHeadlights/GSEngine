@@ -46,6 +46,7 @@ namespace gse {
 
 	std::optional<std::vector<monitor_record>> monitor_cache;
 	std::wstring exclusive_device;
+	DEVMODEW exclusive_restore_mode{};
 	std::atomic<DWORD> main_thread_id = 0;
 	cursor_shape current_cursor_shape = cursor_shape::arrow;
 	std::array<HCURSOR, enum_values<cursor_shape>().size()> cursor_cache{};
@@ -149,18 +150,11 @@ namespace gse {
 		int monitor_index
 	) -> std::optional<resolution_info>;
 
-	auto desired_present_mode(
-		const window::data& d
-	) -> gpu::present_mode;
-
 	auto apply_cursor_mode(
 		window::data& d
 	) -> void;
 
-	auto set_cursor_capture(
-		window::window_surface& s,
-		bool capture
-	) -> void;
+	auto register_window_class() -> void;
 
 	auto cursor_for_shape(
 		cursor_shape shape
@@ -208,6 +202,15 @@ namespace gse {
 		HWND handle
 	) -> void;
 
+	auto apply_shell_identity(
+		const window::data& d,
+		HWND handle
+	) -> void;
+
+	auto destroy_surface_handle(
+		window::window_surface& surface
+	) -> void;
+
 	auto reanchor_saved_geometry(
 		window::data& d,
 		int monitor_index
@@ -239,10 +242,6 @@ namespace gse {
 	auto probe_composition(
 		const window::data& d
 	) -> window::composition_probe;
-
-	auto cloak_window(
-		native_window_handle handle
-	) -> void;
 
 	auto plausible_restore_geometry(
 		const window::geometry& g
@@ -374,10 +373,6 @@ namespace gse::window {
 		const window_surface& s,
 		const window_open_file_request& request
 	) -> std::filesystem::path;
-
-	[[nodiscard]] auto enumerate_resolutions(
-		int monitor_index
-	) -> std::vector<resolution_info>;
 }
 
 auto gse::to_hwnd(const native_window_handle handle) -> HWND {
@@ -1103,21 +1098,16 @@ auto gse::selected_resolution(const window::data& d, const int monitor_index) ->
 	return it == resolutions.end() ? std::nullopt : std::optional(*it);
 }
 
-auto gse::desired_present_mode(const window::data& d) -> gpu::present_mode {
-	return d.attached ? gpu::present_mode::mailbox : d.present_mode;
-}
-
 auto gse::apply_cursor_mode(window::data& d) -> void {
 	const bool want_capture = d.primary.focused
 		&& window_visible(d.primary.handle)
-		&& !d.cursor_suppressed
 		&& (d.primary.cursor_captured || !d.mouse_visible);
 
-	set_cursor_capture(d.primary, want_capture);
+	window::set_cursor_capture(d.primary, want_capture);
 	d.current_cursor_captured = want_capture;
 }
 
-auto gse::set_cursor_capture(window::window_surface& s, const bool capture) -> void {
+auto gse::window::set_cursor_capture(window_surface& s, const bool capture) -> void {
 	const HWND handle = to_hwnd(s.handle);
 
 	if (s.cursor_capture_active != capture) {
@@ -1181,6 +1171,30 @@ auto gse::apply_frame_appearance(const HWND handle) -> void {
 
 	const DWORD corners = dwmwcp_round;
 	(void)DwmSetWindowAttribute(handle, dwmwa_window_corner_preference, &corners, static_cast<DWORD>(sizeof(corners)));
+}
+
+auto gse::apply_shell_identity(const window::data& d, const HWND handle) -> void {
+	if (d.app_id.empty() || d.relaunch_executable.empty()) {
+		return;
+	}
+	const std::wstring executable = d.relaunch_executable.wstring();
+	const std::wstring app_id = widen(d.app_id);
+	const std::wstring command = std::format(L"\"{}\"", executable);
+	const std::wstring display_name = widen(d.title);
+	const std::wstring icon = std::format(L"\"{}\",0", executable);
+	if (!set_window_app_identity(handle, app_id.c_str(), command.c_str(), display_name.c_str(), icon.c_str())) {
+		log::println(log::level::warning, log::category::general, "[window] could not set the taskbar identity of '{}'", d.title);
+	}
+}
+
+auto gse::destroy_surface_handle(window::window_surface& surface) -> void {
+	if (!surface.handle) {
+		return;
+	}
+	const HWND handle = to_hwnd(surface.handle);
+	clear_window_app_identity(handle);
+	DestroyWindow(handle);
+	surface.handle = {};
 }
 
 auto gse::center_window_in_work_area(const window::data& d, const rect_t<vec2i>& work_area) -> void {
@@ -1325,11 +1339,6 @@ auto gse::os_restore_geometry(const window::data& d) -> std::optional<window::ge
 	};
 }
 
-auto gse::cloak_window(const native_window_handle handle) -> void {
-	const int cloak = 1;
-	(void)DwmSetWindowAttribute(to_hwnd(handle), dwmwa_cloak, &cloak, static_cast<DWORD>(sizeof(cloak)));
-}
-
 auto gse::probe_composition(const window::data& d) -> window::composition_probe {
 	const HWND handle = to_hwnd(d.primary.handle);
 
@@ -1453,6 +1462,10 @@ auto gse::record_window_geometry(window::data& d) -> void {
 }
 
 auto gse::enter_exclusive_mode(std::wstring device, std::string name, const resolution_info& resolution) -> bool {
+	DEVMODEW desktop{};
+	desktop.dmSize = sizeof(desktop);
+	const bool have_desktop = exclusive_device.empty() && EnumDisplaySettingsW(device.c_str(), enum_current_settings, &desktop) != 0;
+
 	DEVMODEW mode{};
 	mode.dmSize = sizeof(mode);
 	mode.dmPelsWidth = static_cast<DWORD>(resolution.width);
@@ -1472,6 +1485,9 @@ auto gse::enter_exclusive_mode(std::wstring device, std::string name, const reso
 		return false;
 	}
 
+	if (have_desktop) {
+		exclusive_restore_mode = desktop;
+	}
 	exclusive_device = std::move(device);
 	invalidate_monitors();
 	return true;
@@ -1481,7 +1497,9 @@ auto gse::leave_exclusive_mode() -> void {
 	if (exclusive_device.empty()) {
 		return;
 	}
-	ChangeDisplaySettingsExW(exclusive_device.c_str(), nullptr, nullptr, 0, nullptr);
+	if (ChangeDisplaySettingsExW(exclusive_device.c_str(), &exclusive_restore_mode, nullptr, cds_fullscreen, nullptr) != disp_change_successful) {
+		ChangeDisplaySettingsExW(exclusive_device.c_str(), nullptr, nullptr, 0, nullptr);
+	}
 	exclusive_device.clear();
 	invalidate_monitors();
 }
@@ -1616,34 +1634,45 @@ auto gse::create_surface_window(window::window_surface& surface, const std::stri
 	return true;
 }
 
+auto gse::register_window_class() -> void {
+	static std::once_flag registered;
+	std::call_once(registered, [] {
+		const WNDCLASSEXW description{
+			.cbSize = sizeof(WNDCLASSEXW),
+			.style = cs_hredraw | cs_vredraw,
+			.lpfnWndProc = reinterpret_cast<WNDPROC>(&window_proc),
+			.hInstance = GetModuleHandleW(nullptr),
+			.hCursor = nullptr,
+			.lpszClassName = window_class_name,
+		};
+		assert(RegisterClassExW(&description) != 0, "Failed to register the window class");
+	});
+}
+
 auto gse::create_window(window::data& d) -> void {
 	main_thread_id.store(GetCurrentThreadId(), std::memory_order_release);
-
-	const WNDCLASSEXW description{
-		.cbSize = sizeof(WNDCLASSEXW),
-		.style = cs_hredraw | cs_vredraw,
-		.lpfnWndProc = reinterpret_cast<WNDPROC>(&window_proc),
-		.hInstance = GetModuleHandleW(nullptr),
-		.hCursor = nullptr,
-		.lpszClassName = window_class_name,
-	};
-	assert(RegisterClassExW(&description) != 0, "Failed to register the window class");
+	register_window_class();
 
 	if (d.title.empty()) {
 		d.title = "GSEngine";
+	}
+
+	if (!d.app_id.empty() && !set_process_app_id(widen(d.app_id).c_str())) {
+		log::println(log::level::warning, log::category::general, "[window] could not set the process application id '{}'", d.app_id);
 	}
 
 	const window::geometry initial = effective_restore_geometry(d);
 	d.primary.id = find_or_generate_id("primary_window");
 	const bool created = create_surface_window(d.primary, d.title, { initial.width, initial.height }, d.native_frame);
 	assert(created, "Failed to create the main window!");
+	apply_shell_identity(d, to_hwnd(d.primary.handle));
 	start_raw_input(d.primary);
 
 	refresh_monitor_settings(d);
 	d.last_monitor_index = selected_monitor_index(d);
 	refresh_resolution_settings(d);
 
-	d.current_present_mode = desired_present_mode(d);
+	d.current_present_mode = d.present_mode;
 	system_clock::set_display_snapping(true);
 
 	restore_window_geometry(d);
@@ -1729,18 +1758,17 @@ auto gse::window::tick(scheduler& sched, data& d) -> void {
 
 	if (d.primary.focused) {
 		trace::scope_guard _{ trace_id<"window::modes">() };
-		if (const display_mode wanted = d.attached ? display_mode::windowed : d.display_mode; d.current_display_mode != wanted) {
-			apply_display_mode(d, wanted);
+		if (d.current_display_mode != d.display_mode) {
+			apply_display_mode(d, d.display_mode);
 		}
 
-		if (const gpu::present_mode desired = desired_present_mode(d); d.current_present_mode != desired) {
-			d.current_present_mode = desired;
+		if (d.current_present_mode != d.present_mode) {
+			d.current_present_mode = d.present_mode;
 			d.primary.framebuffer_resized = true;
 		}
 	}
 
 	d.primary.present_mode = d.current_present_mode;
-	d.primary.attached = d.attached;
 
 	{
 		trace::scope_guard _{ trace_id<"window::geometry">() };
@@ -2030,19 +2058,13 @@ auto gse::window::shutdown(data& d) -> void {
 	stop_raw_input();
 
 	for (const auto& surface : d.secondaries) {
-		if (surface->handle) {
-			win32::DestroyWindow(to_hwnd(surface->handle));
-			surface->handle = {};
-		}
+		destroy_surface_handle(*surface);
 		win32::destroy_window_icon(std::exchange(surface->small_icon, nullptr));
 		win32::destroy_window_icon(std::exchange(surface->large_icon, nullptr));
 	}
 	d.secondaries.clear();
 
-	if (d.primary.handle) {
-		win32::DestroyWindow(to_hwnd(d.primary.handle));
-		d.primary.handle = {};
-	}
+	destroy_surface_handle(d.primary);
 	win32::destroy_window_icon(std::exchange(d.primary.small_icon, nullptr));
 	win32::destroy_window_icon(std::exchange(d.primary.large_icon, nullptr));
 
@@ -2096,9 +2118,6 @@ auto gse::window::sync_primary_geometry(data& d) -> void {
 			framebuffer.y()
 		);
 		d.primary.last_composition = composition;
-		if (d.attached && composition.visible && composition.cloaked == 0) {
-			cloak_window(d.primary.handle);
-		}
 	}
 
 	const int previous_monitor = monitor_index_for_window(d.primary.position, d.primary.size);
@@ -2144,6 +2163,7 @@ auto gse::window::create_secondary(data& d, const secondary_window_desc& desc) -
 	if (!create_surface_window(*surface, desc.title, desc.size, true)) {
 		return nullptr;
 	}
+	apply_shell_identity(d, to_hwnd(surface->handle));
 
 	if (desc.use_position) {
 		set_client_rect(*surface, desc.position, desc.size);
@@ -2165,10 +2185,7 @@ auto gse::window::destroy_secondary(data& d, window_surface* surface) -> void {
 	if (it == d.secondaries.end()) {
 		return;
 	}
-	if ((*it)->handle) {
-		win32::DestroyWindow(to_hwnd((*it)->handle));
-		(*it)->handle = {};
-	}
+	destroy_surface_handle(**it);
 	win32::destroy_window_icon(surface->small_icon);
 	win32::destroy_window_icon(surface->large_icon);
 	d.secondaries.erase(it);
@@ -2275,4 +2292,47 @@ auto gse::window::enumerate_resolutions(const int monitor_index) -> std::vector<
 		});
 	}
 	return result;
+}
+
+auto gse::window::create_hidden_surface(window_surface& s, const vec2i size) -> bool {
+	register_window_class();
+	return create_surface_window(s, "gse_hidden_surface", size, false);
+}
+
+auto gse::window::destroy_hidden_surface(window_surface& s) -> void {
+	if (!s.handle) {
+		return;
+	}
+	win32::DestroyWindow(to_hwnd(s.handle));
+	s.handle = {};
+}
+
+auto gse::window::display_resolution(const int monitor_index) -> std::optional<resolution_info> {
+	const auto records = monitors();
+	if (monitor_index < 0 || monitor_index >= static_cast<int>(records.size())) {
+		return std::nullopt;
+	}
+
+	win32::DEVMODEW mode{};
+	mode.dmSize = sizeof(mode);
+	if (win32::EnumDisplaySettingsW(records[monitor_index].device.c_str(), win32::enum_current_settings, &mode) == 0) {
+		return std::nullopt;
+	}
+	return resolution_info{
+		.width = static_cast<int>(mode.dmPelsWidth),
+		.height = static_cast<int>(mode.dmPelsHeight),
+		.refresh_rate = static_cast<int>(mode.dmDisplayFrequency),
+	};
+}
+
+auto gse::window::enter_exclusive_mode(const int monitor_index, const resolution_info& resolution) -> bool {
+	const auto records = monitors();
+	if (monitor_index < 0 || monitor_index >= static_cast<int>(records.size())) {
+		return false;
+	}
+	return gse::enter_exclusive_mode(records[monitor_index].device, records[monitor_index].name, resolution);
+}
+
+auto gse::window::leave_exclusive_mode() -> void {
+	gse::leave_exclusive_mode();
 }

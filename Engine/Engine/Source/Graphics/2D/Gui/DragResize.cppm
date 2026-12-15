@@ -21,7 +21,6 @@ namespace gse::gui {
 	auto handle_dragging_state(
 		viewport_state& vp,
 		const states::dragging& current,
-		shared_view<window::data> window_s,
 		vec2f mouse_position,
 		bool mouse_held
 	) -> state;
@@ -31,8 +30,7 @@ namespace gse::gui {
 		const states::resizing& current,
 		vec2f mouse_position,
 		bool mouse_held,
-		const style& style,
-		shared_view<window::data> window_s
+		const style& style
 	) -> state;
 
 	auto handle_resizing_divider_state(

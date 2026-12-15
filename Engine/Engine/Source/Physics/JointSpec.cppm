@@ -1,10 +1,9 @@
 export module gse.physics:joint_spec;
 
-import std;
-
 import gse.core;
 import gse.ecs;
 import gse.math;
+import std;
 
 export namespace gse::physics {
 	struct fixed_joint {
@@ -78,7 +77,16 @@ export namespace gse::physics {
 		std::array<std::optional<std::pair<angle, angle>>, 3> limits = {};
 	};
 
-	using joint_config = std::variant<fixed_joint, distance_joint, hinge_joint, slider_joint, spring_joint, ball_joint, universal_joint, coupled_joint>;
+	using joint_config = std::variant<
+		fixed_joint,
+		distance_joint,
+		hinge_joint,
+		slider_joint,
+		spring_joint,
+		ball_joint,
+		universal_joint,
+		coupled_joint
+	>;
 
 	struct joint_spec {
 		[[= networked]] id entity_a;

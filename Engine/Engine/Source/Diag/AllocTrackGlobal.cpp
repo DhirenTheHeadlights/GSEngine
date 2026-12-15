@@ -1,6 +1,5 @@
-import std;
-
 import gse.diag;
+import std;
 
 auto operator new(const std::size_t size) -> void* {
 	auto* block = gse::alloc::allocate(size, __builtin_return_address(0));

@@ -1,15 +1,14 @@
 export module gse.save:save_system;
 
-import std;
-
+import gse.assert;
+import gse.concurrency;
+import gse.core;
+import gse.ecs;
+import gse.fs;
 import gse.log;
 import gse.math;
 import gse.meta;
-import gse.core;
-import gse.concurrency;
-import gse.ecs;
-import gse.assert;
-import gse.fs;
+import std;
 
 export namespace gse::save {
 	enum class value_provenance : std::uint8_t {
@@ -18,7 +17,7 @@ export namespace gse::save {
 		project,
 		user,
 		app_pin,
-		session
+		session,
 	};
 
 	struct registry_paths {
@@ -422,15 +421,32 @@ auto gse::save::registry::add(settings::register_settings_type entry) -> void {
 
 	for (const auto& [gate, pin] : entry.fallbacks) {
 		set_pin(pin.category, pin.key, pin.value);
-		log::println(log::category::save_system, "setting {}.{} pinned to {}: requires {}", pin.category, pin.key, pin.value, gate.requirement);
+		log::println(
+			log::category::save_system,
+			"setting {}.{} pinned to {}: requires {}",
+			pin.category,
+			pin.key,
+			pin.value,
+			gate.requirement
+		);
 	}
 
 	if (entry.read && entry.settings_ptr) {
 		entry.read(m_app_defaults, entry.category, entry.settings_ptr, settings::scope_kind::user);
-		entry.read(m_app_defaults, entry.category, entry.settings_ptr, settings::scope_kind::project);
+		entry.read(
+			m_app_defaults,
+			entry.category,
+			entry.settings_ptr,
+			settings::scope_kind::project
+		);
 		entry.read(m_app_defaults, entry.category, entry.settings_ptr, settings::scope_kind::app);
 		entry.read(m_loaded, entry.category, entry.settings_ptr, settings::scope_kind::user);
-		entry.read(m_loaded_project, entry.category, entry.settings_ptr, settings::scope_kind::project);
+		entry.read(
+			m_loaded_project,
+			entry.category,
+			entry.settings_ptr,
+			settings::scope_kind::project
+		);
 		for (const doc* layer : { &m_pins, &m_overrides }) {
 			entry.read(*layer, entry.category, entry.settings_ptr, settings::scope_kind::user);
 			entry.read(*layer, entry.category, entry.settings_ptr, settings::scope_kind::project);
@@ -474,10 +490,7 @@ auto gse::save::registry::retire(const void* settings_ptr) -> void {
 		return entry.settings_ptr == settings_ptr;
 	};
 	for (const auto& entry : m_entries | std::views::filter(owned)) {
-		m_dormant.push_back({
-			.category = entry.category,
-			.keys = entry.keys,
-		});
+		m_dormant.push_back({ .category = entry.category, .keys = entry.keys });
 	}
 	std::erase_if(m_entries, owned);
 }
@@ -581,7 +594,9 @@ auto gse::save::registry::audit_files() const -> void {
 auto gse::save::registry::audit_overrides() const -> void {
 	std::vector<std::string> errors;
 	for (const std::string& assignment : m_malformed_overrides) {
-		errors.push_back(std::format("setting override '{}' is not of the form Section.key=value", assignment));
+		errors.push_back(
+			std::format("setting override '{}' is not of the form Section.key=value", assignment)
+		);
 	}
 
 	for (const auto& [category, values] : m_overrides) {
@@ -600,7 +615,11 @@ auto gse::save::registry::audit_overrides() const -> void {
 				if (entry.category != category) {
 					continue;
 				}
-				const auto field = std::ranges::find(entry.fields, key, &settings::settings_field::key);
+				const auto field = std::ranges::find(
+					entry.fields,
+					key,
+					&settings::settings_field::key
+				);
 				if (field == entry.fields.end() || !field->normalize || !field->normalize(value).empty()) {
 					continue;
 				}
@@ -609,7 +628,15 @@ auto gse::save::registry::audit_overrides() const -> void {
 					units += units.empty() ? "" : ", ";
 					units += name;
 				}
-				errors.push_back(std::format("setting override '{}.{}' could not parse '{}'; it needs a unit suffix, one of: {}", category, key, value, units));
+				errors.push_back(
+					std::format(
+						"setting override '{}.{}' could not parse '{}'; it needs a unit suffix, one of: {}",
+						category,
+						key,
+						value,
+						units
+					)
+				);
 			}
 		}
 	}
@@ -689,12 +716,22 @@ auto gse::save::registry::save_all() -> bool {
 	if (!m_paths.user.empty()) {
 		ok = save_to_file(m_paths.user, settings::scope_kind::user);
 		if (!ok) {
-			log::println(log::level::warning, log::category::save_system, "Failed to save settings to {}", m_paths.user.generic_display_string());
+			log::println(
+				log::level::warning,
+				log::category::save_system,
+				"Failed to save settings to {}",
+				m_paths.user.generic_display_string()
+			);
 		}
 	}
 	if (!m_paths.project.empty()) {
 		if (!save_to_file(m_paths.project, settings::scope_kind::project)) {
-			log::println(log::level::warning, log::category::save_system, "Failed to save project settings to {}", m_paths.project.generic_display_string());
+			log::println(
+				log::level::warning,
+				log::category::save_system,
+				"Failed to save project settings to {}",
+				m_paths.project.generic_display_string()
+			);
 			return false;
 		}
 		ok = true;
@@ -751,10 +788,9 @@ auto gse::save::registry::parse(const std::string_view text) -> doc {
 	std::size_t pos = 0;
 	while (pos < text.size()) {
 		const std::size_t line_end = text.find('\n', pos);
-		const std::string_view line_raw =
-			text.substr(
-				pos,
-				line_end == std::string_view::npos ? text.size() - pos : line_end - pos
+		const std::string_view line_raw = text.substr(
+			pos,
+			line_end == std::string_view::npos ? text.size() - pos : line_end - pos
 			);
 		pos = line_end == std::string_view::npos ? text.size() : line_end + 1;
 
@@ -816,8 +852,12 @@ auto gse::save::registry::emit(const doc& d) -> std::string {
 
 auto gse::save::registry::load_from_file(const std::filesystem::path& path, const settings::scope_kind scope) -> bool {
 	if (!std::filesystem::exists(path)) {
-		log::println(log::level::warning, log::category::save_system, "Settings file does not exist: {}",
-					 path.generic_display_string());
+		log::println(
+			log::level::warning,
+			log::category::save_system,
+			"Settings file does not exist: {}",
+			path.generic_display_string()
+		);
 		return false;
 	}
 

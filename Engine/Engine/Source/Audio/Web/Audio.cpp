@@ -1,13 +1,12 @@
 module gse.audio;
 
-import std;
-
-import gse.log;
-import gse.core;
-import gse.concurrency;
 import gse.assets;
+import gse.concurrency;
+import gse.core;
 import gse.ecs;
+import gse.log;
 import gse.math;
+import std;
 
 namespace gse::audio {
 	struct output_device {};
@@ -26,9 +25,12 @@ auto gse::audio::device_deleter::operator()(output_device* device) const -> void
 }
 
 auto gse::audio::open_device(mixer&) -> device_ptr {
-	log::println(log::level::warning, log::category::general, "audio: no output device on this platform, so this run is silent");
+	log::println(
+		log::level::warning,
+		log::category::general,
+		"audio: no output device on this platform, so this run is silent"
+	);
 	return nullptr;
 }
 
-auto gse::audio::stop_and_report(output_device&, const std::uint32_t) -> void {
-}
+auto gse::audio::stop_and_report(output_device&, const std::uint32_t) -> void {}

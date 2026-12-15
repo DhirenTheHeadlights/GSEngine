@@ -95,10 +95,7 @@ auto gse::complete::fuzzy_match(const std::string_view query_lower, const std::s
 				ranges.back().length += 1;
 			}
 			else {
-				ranges.push_back({
-					.start = static_cast<std::uint32_t>(ci),
-					.length = 1,
-				});
+				ranges.push_back({ .start = static_cast<std::uint32_t>(ci), .length = 1 });
 			}
 		}
 

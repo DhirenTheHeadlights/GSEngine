@@ -1,11 +1,10 @@
 export module gse.ide.source_control;
 
-import std;
 import gse;
-
 import gse.ide.agent;
 import gse.ide.git;
 import gse.ide.navigation;
+import std;
 
 export namespace gse::ide {
 	struct repository_edit {
@@ -47,7 +46,10 @@ export namespace gse::ide {
 		source_control_view view;
 		std::filesystem::path sync_root;
 		std::string sync_summary;
+		std::filesystem::path held_root;
+		std::string held_on;
 		message_banner error_banner;
+		message_banner held_banner;
 		message_banner summary_banner;
 		message_banner size_banner;
 	};
@@ -73,12 +75,17 @@ export namespace gse::ide {
 		const agent::sync_finished& finished
 	) -> void;
 
+	auto apply_sync_held(
+		source_control_state& state,
+		const agent::sync_held& held
+	) -> void;
+
 	auto draw_source_control_panel(
 		gui::builder& ui,
 		const rectf& rect,
 		source_control_state& state,
 		const source_control_inputs& inputs,
-		channel_write<git_system::action_request, agent::sync_request, jump_to_request> channels
+		channel_write<git_system::action_request, agent::sync_request, agent::sync_release, jump_to_request> channels
 	) -> void;
 }
 
@@ -93,7 +100,7 @@ namespace gse::ide {
 		const source_control_inputs& inputs;
 		repository_view& repository;
 		const git::change* change = nullptr;
-		channel_write<git_system::action_request, agent::sync_request, jump_to_request> channels;
+		channel_write<git_system::action_request, agent::sync_request, agent::sync_release, jump_to_request> channels;
 	};
 
 	auto draw_header_row(
@@ -113,15 +120,9 @@ namespace gse::ide {
 	};
 
 	enum class source_control_row_kind {
-		header [[= source_control_row_info{
-			.draw = draw_header_row,
-		}]],
-		controls [[= source_control_row_info{
-			.draw = draw_controls_row,
-		}]],
-		file [[= source_control_row_info{
-			.draw = draw_change_row,
-		}]],
+		header [[= source_control_row_info{ .draw = draw_header_row }]],
+		controls [[= source_control_row_info{ .draw = draw_controls_row }]],
+		file [[= source_control_row_info{ .draw = draw_change_row }]],
 	};
 
 	struct source_control_row {
@@ -199,7 +200,9 @@ namespace gse::ide {
 }
 
 auto gse::ide::contains_path(const std::filesystem::path& root, const std::filesystem::path& path) -> bool {
-	const std::filesystem::path relative = path.lexically_normal().lexically_relative(root.lexically_normal());
+	const std::filesystem::path relative = path.lexically_normal().lexically_relative(
+		root.lexically_normal()
+	);
 	return !relative.empty() && *relative.begin() != "..";
 }
 
@@ -223,15 +226,21 @@ auto gse::ide::refresh_view(source_control_view& view, const gui::draw_context& 
 		}
 		const std::unordered_set<id> present = change_ids(*status);
 		const id root_id = generate_temp_id(status->root);
-		const auto previous = std::ranges::find_if(view.repositories, [root_id](const repository_view& repository) {
-			return generate_temp_id(repository.status->root) == root_id;
-		});
+		const auto previous = std::ranges::find_if(
+			view.repositories,
+			[root_id](const repository_view& repository) {
+				return generate_temp_id(repository.status->root) == root_id;
+			}
+		);
 		std::unordered_set<id> selected;
 		if (previous != view.repositories.end()) {
 			selected = std::move(previous->selected);
-			std::erase_if(selected, [&present](const id file) {
-				return !present.contains(file);
-			});
+			std::erase_if(
+				selected,
+				[&present](const id file) {
+					return !present.contains(file);
+				}
+			);
 		}
 		if (status->changes.size() > git::large_change_count) {
 			append_size_warning(size_warning, *status);
@@ -268,13 +277,27 @@ auto gse::ide::append_size_warning(std::string& out, const git::repository_statu
 	if (!out.empty()) {
 		out += ' ';
 	}
-	std::format_to(std::back_inserter(out), "{} lists {} changes", repository.root.filename().generic_display_string(), repository.changes.size());
-	const auto heaviest = std::ranges::max_element(by_directory, {}, [](const auto& entry) {
-		return entry.second;
-	});
+	std::format_to(
+		std::back_inserter(out),
+		"{} lists {} changes",
+		repository.root.filename().generic_display_string(),
+		repository.changes.size()
+	);
+	const auto heaviest = std::ranges::max_element(
+		by_directory,
+		{},
+		[](const auto& entry) {
+			return entry.second;
+		}
+	);
 	if (heaviest != by_directory.end()) {
 		const auto& [directory, count] = *heaviest;
-		std::format_to(std::back_inserter(out), ", {} of them under {}/", count, directory.generic_display_string());
+		std::format_to(
+			std::back_inserter(out),
+			", {} of them under {}/",
+			count,
+			directory.generic_display_string()
+		);
 	}
 	out += ". If that tree is generated, add it to .gitignore.";
 }
@@ -288,19 +311,22 @@ auto gse::ide::lead_rows() -> std::span<const source_control_row_kind> {
 }
 
 auto gse::ide::row_count(const source_control_view& view) -> std::size_t {
-	return std::ranges::fold_left(view.repositories | std::views::transform([](const repository_view& repository) {
-		return lead_rows().size() + repository.status->changes.size();
-	}), std::size_t{}, std::plus{});
+	return std::ranges::fold_left(
+		view.repositories | std::views::transform(
+			[](const repository_view& repository) {
+				return lead_rows().size() + repository.status->changes.size();
+			}
+		),
+		std::size_t{},
+		std::plus{}
+	);
 }
 
 auto gse::ide::row_at(source_control_view& view, std::size_t index) -> source_control_row {
 	for (repository_view& repository : view.repositories) {
 		const std::span<const git::change> changes = repository.status->changes;
 		if (index < lead_rows().size()) {
-			return {
-				.kind = lead_rows()[index],
-				.repository = &repository,
-			};
+			return { .kind = lead_rows()[index], .repository = &repository };
 		}
 		index -= lead_rows().size();
 		if (index < changes.size()) {
@@ -322,19 +348,37 @@ auto gse::ide::edit_for(source_control_state& state, const std::filesystem::path
 		return found->second;
 	}
 	const std::string root_key = root.generic_display_string();
-	return state.edits.emplace(root_id, repository_edit{
-		.key = "##source_control_message_" + root_key,
-		.commit_key = "##source_control_commit_" + root_key,
-		.push_key = "##source_control_push_" + root_key,
-		.sync_key = "##source_control_sync_" + root_key,
-	}).first->second;
+	return state.edits.emplace(
+		root_id,
+		repository_edit{
+			.key = "##source_control_message_" + root_key,
+			.commit_key = "##source_control_commit_" + root_key,
+			.push_key = "##source_control_push_" + root_key,
+			.sync_key = "##source_control_sync_" + root_key,
+		}
+	).first->second;
 }
 
 auto gse::ide::apply_sync_finished(source_control_state& state, const agent::sync_finished& finished) -> void {
 	state.sync_root.clear();
-	state.sync_summary = finished.failure.empty()
-		? std::string{}
-		: "the sync could not start: " + finished.failure;
+	state.held_root.clear();
+	state.held_on.clear();
+	if (finished.failure.empty()) {
+		state.sync_summary = std::string{};
+	}
+	else {
+		state.sync_summary = "the sync could not start: " + finished.failure;
+	}
+}
+
+auto gse::ide::apply_sync_held(source_control_state& state, const agent::sync_held& held) -> void {
+	state.sync_root.clear();
+	state.held_root = held.root;
+	state.held_on = "Sync waiting on ";
+	for (const auto [index, name] : std::views::enumerate(held.waiting_on)) {
+		std::format_to(std::back_inserter(state.held_on), "{}'{}'", index == 0 ? "" : ", ", name);
+	}
+	state.held_on += " (editing selected files)";
 }
 
 auto gse::ide::all_selected(const repository_view& repository) -> bool {
@@ -352,9 +396,11 @@ auto gse::ide::select_all(repository_view& repository, const bool selected) -> v
 
 auto gse::ide::selected_paths(const repository_view& repository) -> std::vector<std::filesystem::path> {
 	return repository.status->changes
-		| std::views::filter([&repository](const git::change& change) {
-			return repository.selected.contains(change.path_id);
-		})
+		| std::views::filter(
+			[&repository](const git::change& change) {
+				return repository.selected.contains(change.path_id);
+			}
+		)
 		| std::views::transform(&git::change::relative)
 		| std::ranges::to<std::vector<std::filesystem::path>>();
 }
@@ -397,7 +443,10 @@ auto gse::ide::draw_header_row(const row_context& row) -> void {
 		.texture = ctx.blank_texture,
 	});
 	ctx.queue_sprite({
-		.rect = rectf::from_position_size({ row.rect.left(), row.rect.top() }, { sty.accent_bar_width, row.rect.height() }),
+		.rect = rectf::from_position_size(
+			{ row.rect.left(), row.rect.top() },
+			{ sty.accent_bar_width, row.rect.height() }
+		),
 		.color = sty.color_accent,
 		.texture = ctx.blank_texture,
 	});
@@ -407,11 +456,16 @@ auto gse::ide::draw_header_row(const row_context& row) -> void {
 	if (!repository.changes.empty() && ctx.clicked_in_rect(box.intersection(row.visible))) {
 		select_all(row.repository, !all);
 	}
-	gui::draw_checkbox(ctx, box, all, {
-		.color_frame = sty.checkbox.frame.idle,
-		.color_mark = sty.checkbox.mark.idle,
-		.extent = gui::checkbox_extent(sty),
-	});
+	gui::draw_checkbox(
+		ctx,
+		box,
+		all,
+		{
+			.color_frame = sty.checkbox.frame.idle,
+			.color_mark = sty.checkbox.mark.idle,
+			.extent = gui::checkbox_extent(sty),
+		}
+	);
 
 	const std::string name = repository.root.filename().generic_display_string();
 	ctx.queue_text({
@@ -423,7 +477,9 @@ auto gse::ide::draw_header_row(const row_context& row) -> void {
 		.clip_rect = row.rect,
 	});
 
-	const bool engine = generate_temp_id(repository.root) == generate_temp_id(row.inputs.engine_root);
+	const bool engine = generate_temp_id(repository.root) == generate_temp_id(
+		row.inputs.engine_root
+	);
 	const std::string_view pin = row.inputs.engine_pin;
 	std::string branch = repository.branch;
 	if (repository.ahead > 0) {
@@ -461,10 +517,22 @@ auto gse::ide::draw_controls_row(const row_context& row) -> void {
 	const git::repository_status& repository = *row.repository.status;
 	repository_edit& edit = edit_for(row.state, repository.root);
 
-	const rectf push_rect = rectf::from_position_size({ row.rect.right() - pad - button_w, top }, { button_w, control_h });
-	const rectf commit_rect = rectf::from_position_size({ push_rect.left() - pad * 0.5f - button_w, top }, { button_w, control_h });
-	const rectf sync_rect = rectf::from_position_size({ commit_rect.left() - pad * 0.5f - button_w, top }, { button_w, control_h });
-	const rectf input_rect = rectf::from_position_size({ row.rect.left() + pad, top }, { std::max(0.f, sync_rect.left() - pad - row.rect.left() - pad), control_h });
+	const rectf push_rect = rectf::from_position_size(
+		{ row.rect.right() - pad - button_w, top },
+		{ button_w, control_h }
+	);
+	const rectf commit_rect = rectf::from_position_size(
+		{ push_rect.left() - pad * 0.5f - button_w, top },
+		{ button_w, control_h }
+	);
+	const rectf sync_rect = rectf::from_position_size(
+		{ commit_rect.left() - pad * 0.5f - button_w, top },
+		{ button_w, control_h }
+	);
+	const rectf input_rect = rectf::from_position_size(
+		{ row.rect.left() + pad, top },
+		{ std::max(0.f, sync_rect.left() - pad - row.rect.left() - pad), control_h }
+	);
 
 	ui.draw<gui::text_input>({
 		.name = edit.key,
@@ -484,8 +552,21 @@ auto gse::ide::draw_controls_row(const row_context& row) -> void {
 	}
 
 	const bool any_selected = !row.repository.selected.empty();
-	const bool can_sync = !row.inputs.busy && any_selected;
-	if (ui.draw<gui::button>({ .text = "Sync", .rect = sync_rect, .key = edit.sync_key, .enabled = can_sync })) {
+	if (row.state.held_root == repository.root) {
+		if (ui.draw<gui::button>({
+			.text = "Sync now",
+			.rect = sync_rect,
+			.key = edit.sync_key,
+		})) {
+			row.channels.push<agent::sync_release>({ .root = repository.root });
+		}
+	}
+	else if (ui.draw<gui::button>({
+		.text = "Sync",
+		.rect = sync_rect,
+		.key = edit.sync_key,
+		.enabled = !row.inputs.busy && any_selected && row.state.held_root.empty(),
+	})) {
 		std::vector<agent::sync_file> files;
 		for (const git::change& change : repository.changes) {
 			if (!row.repository.selected.contains(change.path_id)) {
@@ -514,7 +595,12 @@ auto gse::ide::draw_controls_row(const row_context& row) -> void {
 	}
 
 	const bool can_commit = !row.inputs.busy && !edit.message.empty() && any_selected;
-	if (ui.draw<gui::button>({ .text = "Commit", .rect = commit_rect, .key = edit.commit_key, .enabled = can_commit })) {
+	if (ui.draw<gui::button>({
+		.text = "Commit",
+		.rect = commit_rect,
+		.key = edit.commit_key,
+		.enabled = can_commit,
+	})) {
 		std::vector<std::filesystem::path> paths = selected_paths(row.repository);
 		select_all(row.repository, false);
 		row.channels.push<git_system::action_request>({
@@ -528,7 +614,12 @@ auto gse::ide::draw_controls_row(const row_context& row) -> void {
 	}
 
 	const bool can_push = !row.inputs.busy && (repository.ahead > 0 || repository.upstream.empty());
-	if (ui.draw<gui::button>({ .text = "Push", .rect = push_rect, .key = edit.push_key, .enabled = can_push })) {
+	if (ui.draw<gui::button>({
+		.text = "Push",
+		.rect = push_rect,
+		.key = edit.push_key,
+		.enabled = can_push,
+	})) {
 		row.channels.push<git_system::action_request>({
 			.root = repository.root,
 			.kind = git_system::action::push,
@@ -564,11 +655,16 @@ auto gse::ide::draw_change_row(const row_context& row) -> void {
 			.path = row.repository.status->root / change.relative,
 		});
 	}
-	gui::draw_checkbox(ctx, box, selected.contains(change.path_id), {
-		.color_frame = sty.checkbox.frame.idle,
-		.color_mark = sty.checkbox.mark.idle,
-		.extent = gui::checkbox_extent(sty),
-	});
+	gui::draw_checkbox(
+		ctx,
+		box,
+		selected.contains(change.path_id),
+		{
+			.color_frame = sty.checkbox.frame.idle,
+			.color_mark = sty.checkbox.mark.idle,
+			.extent = gui::checkbox_extent(sty),
+		}
+	);
 
 	const float added_right = row.rect.right() - pad - row.counter_width - pad * 0.5f;
 	if (change.lines) {
@@ -596,7 +692,10 @@ auto gse::ide::draw_change_row(const row_context& row) -> void {
 	}
 
 	ctx.queue_sprite({
-		.rect = rectf::from_position_size({ row.rect.left(), row.rect.top() }, { sty.accent_bar_width, row.rect.height() }),
+		.rect = rectf::from_position_size(
+			{ row.rect.left(), row.rect.top() },
+			{ sty.accent_bar_width, row.rect.height() }
+		),
 		.color = git::status_color(change.state),
 		.texture = ctx.blank_texture,
 	});
@@ -609,7 +708,10 @@ auto gse::ide::draw_change_row(const row_context& row) -> void {
 		.position = { text_x, text_y },
 		.scale = sty.font_size,
 		.color = git::status_color(change.state),
-		.clip_rect = rectf::from_position_size({ text_x, row.rect.top() }, { std::max(0.f, text_right - text_x), row.rect.height() }),
+		.clip_rect = rectf::from_position_size(
+			{ text_x, row.rect.top() },
+			{ std::max(0.f, text_right - text_x), row.rect.height() }
+		),
 	});
 }
 
@@ -621,7 +723,10 @@ auto gse::ide::draw_banner(gui::builder& ui, message_banner& banner, const std::
 	const gui::draw_context& ctx = ui.ctx;
 	const gui::style& sty = ctx.style;
 	const float pad = sty.padding;
-	const float wrap_width = std::max(sty.font_size, room.width() - sty.accent_bar_width - pad * 2.f - gui::scroll_config{}.scrollbar_width);
+	const float wrap_width = std::max(
+		sty.font_size,
+		room.width() - sty.accent_bar_width - pad * 2.f - gui::scroll_config{}.scrollbar_width
+	);
 
 	if (banner.shown != text || banner.wrapped_width != wrap_width) {
 		banner.shown.assign(text);
@@ -641,16 +746,18 @@ auto gse::ide::draw_banner(gui::builder& ui, message_banner& banner, const std::
 
 	const float line_h = gui::text_area_line_height(ctx, ctx.fonts.text);
 	const float wanted = static_cast<float>(banner.text.lines.size()) * line_h + pad;
-	const float extent = std::min(wanted, std::max(line_h + pad, room.height() * banner_room_share));
+	const float extent = std::min(
+		wanted,
+		std::max(line_h + pad, room.height() * banner_room_share)
+	);
 	const rectf area = rectf::from_position_size(room.top_left(), { room.width(), extent });
 
+	ctx.queue_sprite({ .rect = area, .color = sty.panel_alt.fill, .texture = ctx.blank_texture });
 	ctx.queue_sprite({
-		.rect = area,
-		.color = sty.panel_alt.fill,
-		.texture = ctx.blank_texture,
-	});
-	ctx.queue_sprite({
-		.rect = rectf::from_position_size({ area.left(), area.top() }, { sty.accent_bar_width, area.height() }),
+		.rect = rectf::from_position_size(
+			{ area.left(), area.top() },
+			{ sty.accent_bar_width, area.height() }
+		),
 		.color = color,
 		.texture = ctx.blank_texture,
 	});
@@ -675,7 +782,7 @@ auto gse::ide::draw_banner(gui::builder& ui, message_banner& banner, const std::
 	);
 }
 
-auto gse::ide::draw_source_control_panel(gui::builder& ui, const rectf& rect, source_control_state& state, const source_control_inputs& inputs, const channel_write<git_system::action_request, agent::sync_request, jump_to_request> channels) -> void {
+auto gse::ide::draw_source_control_panel(gui::builder& ui, const rectf& rect, source_control_state& state, const source_control_inputs& inputs, const channel_write<git_system::action_request, agent::sync_request, agent::sync_release, jump_to_request> channels) -> void {
 	if (inputs.sync_open || !state.sync_root.empty()) {
 		return;
 	}
@@ -691,8 +798,30 @@ auto gse::ide::draw_source_control_panel(gui::builder& ui, const rectf& rect, so
 		{ rect.left(), rect.top() - strip },
 		{ rect.width(), std::max(0.f, rect.height() - strip) }
 	);
-	draw_banner(ui, state.error_banner, "##source_control_error", inputs.action_error, sty.color_error, list_rect);
-	draw_banner(ui, state.summary_banner, "##source_control_summary", state.sync_summary, sty.color_text_secondary, list_rect);
+	draw_banner(
+		ui,
+		state.error_banner,
+		"##source_control_error",
+		inputs.action_error,
+		sty.color_error,
+		list_rect
+	);
+	draw_banner(
+		ui,
+		state.summary_banner,
+		"##source_control_summary",
+		state.sync_summary,
+		sty.color_text_secondary,
+		list_rect
+	);
+	draw_banner(
+		ui,
+		state.held_banner,
+		"##source_control_held",
+		state.held_on,
+		sty.color_text_secondary,
+		list_rect
+	);
 
 	if (!inputs.status || inputs.status->empty()) {
 		ctx.queue_text({
@@ -707,26 +836,36 @@ auto gse::ide::draw_source_control_panel(gui::builder& ui, const rectf& rect, so
 	}
 
 	refresh_view(state.view, ctx, inputs);
-	draw_banner(ui, state.size_banner, "##source_control_size", state.view.size_warning, sty.color_warning, list_rect);
+	draw_banner(
+		ui,
+		state.size_banner,
+		"##source_control_size",
+		state.view.size_warning,
+		sty.color_warning,
+		list_rect
+	);
 
-	ui.row_list({
-		.id = "##source_control_list",
-		.bounds = list_rect,
-		.row_height = row_h,
-		.row_count = row_count(state.view),
-	}, [&](gui::builder& b, const gui::row& r) {
-		const source_control_row item = row_at(state.view, r.index);
-		annotation_from_enum<source_control_row_info>(item.kind, {}).draw({
-			.ui = b,
-			.rect = r.rect,
-			.visible = r.visible,
-			.hovered = r.hovered,
-			.counter_width = state.view.counter_width,
-			.state = state,
-			.inputs = inputs,
-			.repository = *item.repository,
-			.change = item.change,
-			.channels = channels,
-		});
-	});
+	ui.row_list(
+		{
+			.id = "##source_control_list",
+			.bounds = list_rect,
+			.row_height = row_h,
+			.row_count = row_count(state.view),
+		},
+		[&](gui::builder& b, const gui::row& r) {
+			const source_control_row item = row_at(state.view, r.index);
+			annotation_from_enum<source_control_row_info>(item.kind, {}).draw({
+				.ui = b,
+				.rect = r.rect,
+				.visible = r.visible,
+				.hovered = r.hovered,
+				.counter_width = state.view.counter_width,
+				.state = state,
+				.inputs = inputs,
+				.repository = *item.repository,
+				.change = item.change,
+				.channels = channels,
+			});
+		}
+	);
 }

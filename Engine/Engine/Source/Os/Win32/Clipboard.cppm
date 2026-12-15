@@ -1,10 +1,9 @@
 export module gse.os:clipboard;
 
+import gse.math;
 import std;
 
 import :window;
-
-import gse.math;
 
 export namespace gse::clipboard {
 	struct image {

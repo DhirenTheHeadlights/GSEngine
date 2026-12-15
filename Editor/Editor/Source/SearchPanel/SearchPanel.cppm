@@ -51,7 +51,10 @@ auto gse::ide::draw_scope_toggle(const gui::draw_context& ctx, const rectf& rect
 
 	ctx.queue_sprite({
 		.rect = rect,
-		.color = gui::interaction::press{ .hovered = hovered, .selected = enabled }.select(sty.list_item.surfaces).fill,
+		.color = gui::interaction::press{
+			.hovered = hovered,
+			.selected = enabled,
+		}.select(sty.list_item.surfaces).fill,
 		.texture = ctx.blank_texture,
 		.corner_radius = sty.corner_radius,
 	});
@@ -78,7 +81,10 @@ auto gse::ide::draw_search_result_row(const gui::draw_context& ctx, const rectf&
 		});
 	}
 
-	const search::domain_info source_info = annotation_from_enum<search::domain_info>(entry.source, {});
+	const search::domain_info source_info = annotation_from_enum<search::domain_info>(
+		entry.source,
+		{}
+	);
 	const std::string_view tag = source_info.label;
 	const float tag_w = text_view->width(tag, sty.font_size) + pad;
 	ctx.queue_text({
@@ -167,16 +173,24 @@ auto gse::ide::draw_search_panel(gui::builder& ui, const rectf& rect, search_pan
 	const std::array<bool*, 3> flags{ &state.include_files, &state.include_symbols, &state.include_content };
 	for (std::size_t i = 0; i < labels.size(); ++i) {
 		const float w = text_view->width(labels[i], sty.font_size) + pad;
-		draw_scope_toggle(ctx, rectf::from_position_size({ x, scope_row.top() }, { w, scope_row.height() }), labels[i], *flags[i]);
+		draw_scope_toggle(
+			ctx,
+			rectf::from_position_size({ x, scope_row.top() }, { w, scope_row.height() }),
+			labels[i],
+			*flags[i]
+		);
 		x += w + pad * 0.5f;
 	}
 
-	state.driver.update(index, search::options{
-		.max_results = 400,
-		.include_content = state.include_content,
-		.include_symbols = state.include_symbols,
-		.include_files = state.include_files,
-	});
+	state.driver.update(
+		index,
+		search::options{
+			.max_results = 400,
+			.include_content = state.include_content,
+			.include_symbols = state.include_symbols,
+			.include_files = state.include_files,
+		}
+	);
 
 	const rectf list_rect = rectf::from_position_size(
 		{ rect.left(), scope_row.bottom() - pad * 0.5f },
@@ -197,7 +211,10 @@ auto gse::ide::draw_search_panel(gui::builder& ui, const rectf& rect, search_pan
 
 	if (focused) {
 		if (ctx.key_pressed(key::down)) {
-			state.driver.selected = std::min<int>(state.driver.selected + 1, static_cast<int>(state.driver.results.size()) - 1);
+			state.driver.selected = std::min<int>(
+				state.driver.selected + 1,
+				static_cast<int>(state.driver.results.size()) - 1
+			);
 		}
 		if (ctx.key_pressed(key::up)) {
 			state.driver.selected = std::max(state.driver.selected - 1, 0);
@@ -209,20 +226,29 @@ auto gse::ide::draw_search_panel(gui::builder& ui, const rectf& rect, search_pan
 		}
 	}
 
-	ui.row_list({
-		.id = "##search_panel_results",
-		.bounds = list_rect,
-		.row_height = row_h,
-		.row_count = state.driver.results.size(),
-	}, [&](gui::builder& b, const gui::row& r) {
-		auto& c = b.ctx;
-		const search::result& entry = state.driver.results[r.index];
+	ui.row_list(
+		{
+			.id = "##search_panel_results",
+			.bounds = list_rect,
+			.row_height = row_h,
+			.row_count = state.driver.results.size(),
+		},
+		[&](gui::builder& b, const gui::row& r) {
+			auto& c = b.ctx;
+			const search::result& entry = state.driver.results[r.index];
 
-		if (c.clicked_in_rect(r.visible)) {
-			state.driver.selected = static_cast<int>(r.index);
-			channels.push<jump_to_request>(search::jump_target(entry));
+			if (c.clicked_in_rect(r.visible)) {
+				state.driver.selected = static_cast<int>(r.index);
+				channels.push<jump_to_request>(search::jump_target(entry));
+			}
+
+			draw_search_result_row(
+				c,
+				r.rect,
+				entry,
+				r.hovered,
+				state.driver.selected == static_cast<int>(r.index)
+			);
 		}
-
-		draw_search_result_row(c, r.rect, entry, r.hovered, state.driver.selected == static_cast<int>(r.index));
-	});
+	);
 }

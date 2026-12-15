@@ -1,9 +1,8 @@
 export module gse.analysis:semantic;
 
-import std;
-
 import gse.log;
 import gse.meta;
+import std;
 
 export namespace gse::analysis {
 	struct semantic_kind_info {
@@ -12,42 +11,15 @@ export namespace gse::analysis {
 	};
 
 	enum class semantic_kind {
-		variable [[= semantic_kind_info{
-			.color = 0x9ca5b8,
-			.precedence = 1,
-		}]],
-		parameter [[= semantic_kind_info{
-			.color = 0x4b5b7e,
-			.precedence = 2,
-		}]],
-		function [[= semantic_kind_info{
-			.color = 0xd57192,
-			.precedence = 3,
-		}]],
-		member [[= semantic_kind_info{
-			.color = 0xd6794d,
-			.precedence = 3,
-		}]],
-		type [[= semantic_kind_info{
-			.color = 0x2aa1d9,
-			.precedence = 4,
-		}]],
-		enum_member [[= semantic_kind_info{
-			.color = 0x7aa549,
-			.precedence = 3,
-		}]],
-		name_space [[= semantic_kind_info{
-			.color = 0x9ca5b8,
-			.precedence = 4,
-		}]],
-		global [[= semantic_kind_info{
-			.color = 0xb4911b,
-			.precedence = 3,
-		}]],
-		attribute [[= semantic_kind_info{
-			.color = 0x2a7195,
-			.precedence = 3,
-		}]]
+		variable [[= semantic_kind_info{ .color = 0x9ca5b8, .precedence = 1 }]],
+		parameter [[= semantic_kind_info{ .color = 0x4b5b7e, .precedence = 2 }]],
+		function [[= semantic_kind_info{ .color = 0xd57192, .precedence = 3 }]],
+		member [[= semantic_kind_info{ .color = 0xd6794d, .precedence = 3 }]],
+		type [[= semantic_kind_info{ .color = 0x2aa1d9, .precedence = 4 }]],
+		enum_member [[= semantic_kind_info{ .color = 0x7aa549, .precedence = 3 }]],
+		name_space [[= semantic_kind_info{ .color = 0x9ca5b8, .precedence = 4 }]],
+		global [[= semantic_kind_info{ .color = 0xb4911b, .precedence = 3 }]],
+		attribute [[= semantic_kind_info{ .color = 0x2a7195, .precedence = 3 }]],
 	};
 
 	struct semantic_token {
@@ -86,7 +58,13 @@ auto gse::analysis::parse_semantic_tokens(const std::string_view text) -> std::v
 		std::array<std::string_view, 5> fields;
 		const std::size_t count = split_fields(*line, '\t', fields);
 		if (count < 5) {
-			log::println(log::level::warning, log::category::general, "[semantic] GSETOK record has {} fields, expected 5: |{}|", count, *line);
+			log::println(
+				log::level::warning,
+				log::category::general,
+				"[semantic] GSETOK record has {} fields, expected 5: |{}|",
+				count,
+				*line
+			);
 			continue;
 		}
 
@@ -98,12 +76,7 @@ auto gse::analysis::parse_semantic_tokens(const std::string_view text) -> std::v
 		const bool has_length = gse::parse(fields[3], len);
 		const std::optional<semantic_kind> kind = semantic_kind_from(fields[4]);
 		if (has_line && has_column && has_length && kind) {
-			out.push_back({
-				.line = ln,
-				.column = col,
-				.length = len,
-				.kind = *kind,
-			});
+			out.push_back({ .line = ln, .column = col, .length = len, .kind = *kind });
 			continue;
 		}
 		log::println(

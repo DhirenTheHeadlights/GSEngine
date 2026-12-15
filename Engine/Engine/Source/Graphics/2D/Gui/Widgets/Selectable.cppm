@@ -25,7 +25,7 @@ import :widget_skin;
 export namespace gse::gui {
 	enum class selectable_align : std::uint8_t {
 		center,
-		left
+		left,
 	};
 
 	struct selectable_info {
@@ -76,7 +76,9 @@ auto gse::gui::draw::selectable(const draw_context& ctx, const selectable_info& 
 	const id widget_id = ids::make(info.key.empty() ? info.text : info.key);
 
 	const float widget_height = fnt_view->line_height(ctx.style.font_size) + ctx.style.padding * 0.5f;
-	const rectf content_rect = ctx.current_menu->rect.inset({ ctx.style.padding, ctx.style.padding });
+	const rectf content_rect = ctx.current_menu->rect.inset(
+		{ ctx.style.padding, ctx.style.padding }
+	);
 
 	const rectf row_rect = rectf::from_position_size(
 		{ content_rect.left(), ctx.layout_cursor.y() },
@@ -85,15 +87,16 @@ auto gse::gui::draw::selectable(const draw_context& ctx, const selectable_info& 
 
 	const item_skin& skin = ctx.style.list_item;
 
-	const interaction::press row = interaction::press_in_rect(ctx, hot_widget_id, active_widget_id, widget_id, {
-		.rect = row_rect,
-		.selected = info.selected,
-	});
+	const interaction::press row = interaction::press_in_rect(
+		ctx,
+		hot_widget_id,
+		active_widget_id,
+		widget_id,
+		{ .rect = row_rect, .selected = info.selected }
+	);
 	const bool activated = row.activated;
 
-	draw::fill_surface(ctx, row_rect, row.select(skin.surfaces), {
-		.anim = widget_id,
-	});
+	draw::fill_surface(ctx, row_rect, row.select(skin.surfaces), { .anim = widget_id });
 
 	const float pad = ctx.style.padding;
 	float text_left = row_rect.left() + pad;
@@ -114,9 +117,7 @@ auto gse::gui::draw::selectable(const draw_context& ctx, const selectable_info& 
 		text_left += swatch_w + pad;
 	}
 
-	const float split = info.detail.empty()
-		? row_rect.right() - pad
-		: row_rect.left() + (info.detail_column > 0.f ? info.detail_column : row_rect.width() * 0.5f);
+	const float split = info.detail.empty() ? row_rect.right() - pad : row_rect.left() + (info.detail_column > 0.f ? info.detail_column : row_rect.width() * 0.5f);
 
 	const rectf text_area = rectf::from_position_size(
 		{ text_left, row_rect.top() },
@@ -128,14 +129,20 @@ auto gse::gui::draw::selectable(const draw_context& ctx, const selectable_info& 
 		text_spec.h = layout::halign::center;
 	}
 
-	draw::label(ctx, info.align == selectable_align::center ? row_rect : text_area, info.text, text_spec, {
-		.color = row.select(skin.label_colors),
-		.font = info.font,
-		.clip_rect = rectf::from_position_size(
-			{ row_rect.left(), row_rect.top() },
-			{ std::max(0.f, split - pad - row_rect.left()), row_rect.height() }
-		),
-	});
+	draw::label(
+		ctx,
+		info.align == selectable_align::center ? row_rect : text_area,
+		info.text,
+		text_spec,
+		{
+			.color = row.select(skin.label_colors),
+			.font = info.font,
+			.clip_rect = rectf::from_position_size(
+				{ row_rect.left(), row_rect.top() },
+				{ std::max(0.f, split - pad - row_rect.left()), row_rect.height() }
+			),
+		}
+	);
 
 	if (!info.detail.empty()) {
 		draw::fill_surface(
@@ -148,16 +155,19 @@ auto gse::gui::draw::selectable(const draw_context& ctx, const selectable_info& 
 			{}
 		);
 
-		marquee_text(ctx, {
-			.text = info.detail,
-			.area = rectf::from_position_size(
-				{ split + pad, row_rect.top() },
-				{ std::max(0.f, row_rect.right() - pad - split - pad), row_rect.height() }
-			),
-			.color = skin.detail_color,
-			.scrolling = row.hovered,
-			.font = info.font,
-		});
+		marquee_text(
+			ctx,
+			{
+				.text = info.detail,
+				.area = rectf::from_position_size(
+					{ split + pad, row_rect.top() },
+					{ std::max(0.f, row_rect.right() - pad - split - pad), row_rect.height() }
+				),
+				.color = skin.detail_color,
+				.scrolling = row.hovered,
+				.font = info.font,
+			}
+		);
 	}
 
 	ctx.layout_cursor.y() -= widget_height + ctx.style.padding;

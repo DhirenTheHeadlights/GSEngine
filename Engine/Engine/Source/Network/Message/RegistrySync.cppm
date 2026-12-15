@@ -1,6 +1,5 @@
 export module gse.network:registry_sync;
 
-
 import gse.core;
 import gse.ecs;
 

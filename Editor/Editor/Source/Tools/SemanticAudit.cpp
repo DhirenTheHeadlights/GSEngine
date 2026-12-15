@@ -12,7 +12,7 @@ namespace gse::ide::audit {
 
 	enum class miss_kind {
 		uncoloured,
-		unreferenced
+		unreferenced,
 	};
 
 	enum class bucket {
@@ -26,13 +26,13 @@ namespace gse::ide::audit {
 		requires_body,
 		lambda_body,
 		declaration,
-		other
+		other,
 	};
 
 	enum class bracket_role {
 		none,
 		lambda,
-		structured_binding
+		structured_binding,
 	};
 
 	struct options {
@@ -145,8 +145,14 @@ auto gse::ide::audit::tally::total() const -> std::size_t {
 }
 
 auto gse::ide::audit::usage() -> void {
-	std::println(std::cerr, "usage: SemanticAudit --db <compile_commands.json> --plugin <gse_tokens.dll> --root <dir>");
-	std::println(std::cerr, "                     [--out <report>] [--filter <substring>] [--jobs <n>] [--per-bucket <n>]");
+	std::println(
+		std::cerr,
+		"usage: SemanticAudit --db <compile_commands.json> --plugin <gse_tokens.dll> --root <dir>"
+	);
+	std::println(
+		std::cerr,
+		"                     [--out <report>] [--filter <substring>] [--jobs <n>] [--per-bucket <n>]"
+	);
 }
 
 auto gse::ide::audit::parse_options(const std::span<const std::string_view> args, options& out) -> bool {
@@ -173,7 +179,11 @@ auto gse::ide::audit::parse_options(const std::span<const std::string_view> args
 			++i;
 		}
 		else if (flag == "--per-bucket" && has_value) {
-			std::from_chars(args[i + 1].data(), args[i + 1].data() + args[i + 1].size(), out.per_bucket);
+			std::from_chars(
+				args[i + 1].data(),
+				args[i + 1].data() + args[i + 1].size(),
+				out.per_bucket
+			);
 			++i;
 		}
 		else {
@@ -284,7 +294,10 @@ auto gse::ide::audit::bracket_role_at(const std::string_view row, const std::siz
 		while (word > 0 && (row[word - 1] == '_' || std::isalnum(static_cast<unsigned char>(row[word - 1])) != 0)) {
 			--word;
 		}
-		return row.substr(word, before - word) == "auto" ? bracket_role::structured_binding : bracket_role::none;
+		if (row.substr(word, before - word) == "auto") {
+			return bracket_role::structured_binding;
+		}
+		return bracket_role::none;
 	}
 	return bracket_role::none;
 }
@@ -425,10 +438,7 @@ auto gse::ide::audit::sweep(const options& opts, const std::span<const analysis:
 	const std::array<std::filesystem::path, 1> roots{
 		opts.root,
 	};
-	const analysis::symbol_request request{
-		.plugin_dll = opts.plugin,
-		.workspace_roots = roots,
-	};
+	const analysis::symbol_request request{ .plugin_dll = opts.plugin, .workspace_roots = roots };
 
 	std::atomic<std::size_t> next = 0;
 	std::atomic<std::size_t> done = 0;
@@ -438,51 +448,63 @@ auto gse::ide::audit::sweep(const options& opts, const std::span<const analysis:
 	{
 		task::group workers(trace_id<"audit::sweep">(), task::lane::background);
 		for (std::size_t w = 0; w < jobs; ++w) {
-			workers.post([&] {
-				while (true) {
-					const std::size_t index = next.fetch_add(1, std::memory_order_relaxed);
-					if (index >= selected.size()) {
-						return;
-					}
-					const analysis::compilation_entry& entry = *selected[index];
-					const analysis::tu_audit analysed = analysis::symbol_index_builder::audit_one(entry, request);
-
-					file_audit audited;
-					std::string failure;
-					if (analysed.symbols.failure != analysis::symbol_index_failure::none) {
-						failure = std::format(
-							"{}: {}{}",
-							entry.file.generic_display_string(),
-							analysis::describe(analysed.symbols.failure),
-							analysed.symbols.failure_detail.empty() ? std::string{} : ": " + analysed.symbols.failure_detail
+			workers.post(
+				[&] {
+					while (true) {
+						const std::size_t index = next.fetch_add(1, std::memory_order_relaxed);
+						if (index >= selected.size()) {
+							return;
+						}
+						const analysis::compilation_entry& entry = *selected[index];
+						const analysis::tu_audit analysed = analysis::symbol_index_builder::audit_one(
+							entry,
+							request
 						);
-					}
-					else {
-						audited = audit_file(entry.file, analysed);
-					}
 
-					const std::lock_guard _(guard);
-					if (failure.empty()) {
-						++result.counted.files;
-						result.counted.identifiers += audited.identifiers;
-						result.paths.emplace(generate_temp_id(entry.file), entry.file);
-						result.misses.insert(result.misses.end(), audited.misses.begin(), audited.misses.end());
-					}
-					else {
-						result.failures.push_back(std::move(failure));
-					}
-					const std::size_t finished = done.fetch_add(1, std::memory_order_relaxed) + 1;
-					if (finished % 25 == 0 || finished == selected.size()) {
-						std::println("  {}/{}", finished, selected.size());
+						file_audit audited;
+						std::string failure;
+						if (analysed.symbols.failure != analysis::symbol_index_failure::none) {
+							failure = std::format(
+								"{}: {}{}",
+								entry.file.generic_display_string(),
+								analysis::describe(analysed.symbols.failure),
+								analysed.symbols.failure_detail.empty() ? std::string{} : ": " + analysed.symbols.failure_detail
+							);
+						}
+						else {
+							audited = audit_file(entry.file, analysed);
+						}
+
+						const std::lock_guard _(guard);
+						if (failure.empty()) {
+							++result.counted.files;
+							result.counted.identifiers += audited.identifiers;
+							result.paths.emplace(generate_temp_id(entry.file), entry.file);
+							result.misses.insert(
+								result.misses.end(),
+								audited.misses.begin(),
+								audited.misses.end()
+							);
+						}
+						else {
+							result.failures.push_back(std::move(failure));
+						}
+						const std::size_t finished = done.fetch_add(1, std::memory_order_relaxed) + 1;
+						if (finished % 25 == 0 || finished == selected.size()) {
+							std::println("  {}/{}", finished, selected.size());
+						}
 					}
 				}
-			});
+			);
 		}
 	}
 
-	std::ranges::sort(result.misses, [](const miss& l, const miss& r) {
-		return std::tie(l.file, l.line, l.column) < std::tie(r.file, r.line, r.column);
-	});
+	std::ranges::sort(
+		result.misses,
+		[](const miss& l, const miss& r) {
+			return std::tie(l.file, l.line, l.column) < std::tie(r.file, r.line, r.column);
+		}
+	);
 	return result;
 }
 
@@ -503,11 +525,21 @@ auto gse::ide::audit::write_report(const options& opts, const sweep_result& resu
 	}
 
 	std::ofstream out(opts.report, std::ios::binary | std::ios::trunc);
-	std::println(out, "semantic audit: {} files, {} identifiers, {} misses", result.counted.files, result.counted.identifiers, result.misses.size());
+	std::println(
+		out,
+		"semantic audit: {} files, {} identifiers, {} misses",
+		result.counted.files,
+		result.counted.identifiers,
+		result.misses.size()
+	);
 	std::println(out, "");
 
 	if (!result.failures.empty()) {
-		std::println(out, "== translation units that did not analyse ({}) ==", result.failures.size());
+		std::println(
+			out,
+			"== translation units that did not analyse ({}) ==",
+			result.failures.size()
+		);
 		for (const std::string& failure : result.failures) {
 			std::println(out, "  {}", failure);
 		}
@@ -515,29 +547,55 @@ auto gse::ide::audit::write_report(const options& opts, const sweep_result& resu
 	}
 
 	std::vector<std::pair<bucket, tally>> ranked(by_bucket.begin(), by_bucket.end());
-	std::ranges::sort(ranked, std::ranges::greater{}, [](const auto& row) {
-		return row.second.total();
-	});
+	std::ranges::sort(
+		ranked,
+		std::ranges::greater{},
+		[](const auto& row) {
+			return row.second.total();
+		}
+	);
 
 	std::println(out, "== classes, worst first ==");
 	for (const auto& [group, counts] : ranked) {
-		std::println(out, "  {:<24} {:>6} total  ({} uncoloured, {} unreferenced)", enum_to_string(group), counts.total(), counts.uncoloured, counts.unreferenced);
+		std::println(
+			out,
+			"  {:<24} {:>6} total  ({} uncoloured, {} unreferenced)",
+			enum_to_string(group),
+			counts.total(),
+			counts.uncoloured,
+			counts.unreferenced
+		);
 	}
 	std::println(out, "");
 
 	std::vector<std::pair<id, tally>> worst(by_file.begin(), by_file.end());
-	std::ranges::sort(worst, std::ranges::greater{}, [](const auto& row) {
-		return row.second.total();
-	});
+	std::ranges::sort(
+		worst,
+		std::ranges::greater{},
+		[](const auto& row) {
+			return row.second.total();
+		}
+	);
 	std::println(out, "== worst files ==");
 	for (const auto& [file, counts] : worst | std::views::take(25)) {
-		std::println(out, "  {:>6}  {}", counts.total(), result.paths.at(file).generic_display_string());
+		std::println(
+			out,
+			"  {:>6}  {}",
+			counts.total(),
+			result.paths.at(file).generic_display_string()
+		);
 	}
 	std::println(out, "");
 
 	std::unordered_map<id, std::vector<std::string>> sources;
 	for (const auto& [group, counts] : ranked) {
-		std::println(out, "== {} ({} uncoloured, {} unreferenced) ==", group, counts.uncoloured, counts.unreferenced);
+		std::println(
+			out,
+			"== {} ({} uncoloured, {} unreferenced) ==",
+			group,
+			counts.uncoloured,
+			counts.unreferenced
+		);
 		std::size_t shown = 0;
 		for (const miss& entry : result.misses) {
 			if (entry.group != group || shown >= opts.per_bucket) {
@@ -549,7 +607,14 @@ auto gse::ide::audit::write_report(const options& opts, const sweep_result& resu
 			if (lines == sources.end()) {
 				lines = sources.emplace(entry.file, read_lines(path)).first;
 			}
-			std::println(out, "  {} at {}:{}:{}", entry.kind, path.generic_display_string(), entry.line, entry.column);
+			std::println(
+				out,
+				"  {} at {}:{}:{}",
+				entry.kind,
+				path.generic_display_string(),
+				entry.line,
+				entry.column
+			);
 			if (entry.line <= lines->second.size()) {
 				std::println(out, "    |{}|", lines->second[entry.line - 1]);
 			}
@@ -572,9 +637,15 @@ auto main(int argc, char** argv) -> int {
 		return 2;
 	}
 
-	const std::shared_ptr<const analysis::compilation_database> database = analysis::load_compilation_database(opts.database);
+	const std::shared_ptr<const analysis::compilation_database> database = analysis::load_compilation_database(
+		opts.database
+	);
 	if (!database) {
-		std::println(std::cerr, "could not load a compilation database from {}", opts.database.generic_display_string());
+		std::println(
+			std::cerr,
+			"could not load a compilation database from {}",
+			opts.database.generic_display_string()
+		);
 		return 1;
 	}
 
@@ -589,9 +660,11 @@ auto main(int argc, char** argv) -> int {
 		return 1;
 	}
 
-	const audit::sweep_result result = gse::task::start([&] {
-		return audit::sweep(opts, selected);
-	});
+	const audit::sweep_result result = gse::task::start(
+		[&] {
+			return audit::sweep(opts, selected);
+		}
+	);
 	audit::write_report(opts, result);
 	std::println(
 		"{} misses over {} identifiers in {} files -> {}",

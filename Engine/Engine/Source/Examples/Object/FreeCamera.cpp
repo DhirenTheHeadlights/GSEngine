@@ -1,21 +1,20 @@
 module gse.examples:free_camera_impl;
 
+import gse.assets;
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.diag;
+import gse.ecs;
+import gse.gpu;
+import gse.graphics;
+import gse.os;
+import gse.physics;
+import gse.runtime;
+import gse.time;
 import std;
 
 import :free_camera;
-
-import gse.runtime;
-import gse.core;
-import gse.containers;
-import gse.time;
-import gse.concurrency;
-import gse.diag;
-import gse.ecs;
-import gse.graphics;
-import gse.physics;
-import gse.os;
-import gse.assets;
-import gse.gpu;
 
 auto gse::free_camera::system::attach(context& ctx, data& d, write<component> cameras) -> async::task<> {
 	for (const auto owner_id : cameras.drain(component_event::added)) {
@@ -25,8 +24,9 @@ auto gse::free_camera::system::attach(context& ctx, data& d, write<component> ca
 		}
 		d.owners.try_emplace(owner_id);
 
-		const quat initial_orientation =
-			normalize(quat(vec3f(0.f, 1.f, 0.f), c->yaw) * quat(vec3f(1.f, 0.f, 0.f), c->pitch));
+		const quat initial_orientation = normalize(
+			quat(vec3f(0.f, 1.f, 0.f), c->yaw) * quat(vec3f(1.f, 0.f, 0.f), c->pitch)
+		);
 
 		ctx.add_component<camera::follow_component>(
 			owner_id,
@@ -72,7 +72,10 @@ auto gse::free_camera::system::update(context& ctx, data& d, const shared_view<a
 				if (const auto* active_follow = follows.find(cam_s.active_controller_entity); active_follow && cam_s.active_controller_entity != owner_id) {
 					cam_follow->position = active_follow->position + active_follow->offset;
 					cam_follow->orientation = active_follow->orientation;
-					const auto detach_forward = rotate_vector(active_follow->orientation, vec3f(0.f, 0.f, -1.f));
+					const auto detach_forward = rotate_vector(
+						active_follow->orientation,
+						vec3f(0.f, 0.f, -1.f)
+					);
 					c.yaw = radians(std::atan2(-detach_forward.x(), -detach_forward.z()));
 					c.pitch = radians(std::asin(std::clamp(detach_forward.y(), -1.f, 1.f)));
 				}
@@ -91,7 +94,9 @@ auto gse::free_camera::system::update(context& ctx, data& d, const shared_view<a
 			c.pitch = std::clamp(c.pitch, degrees(-89.f), degrees(89.f));
 		}
 
-		const quat orientation = normalize(quat(vec3f(0.f, 1.f, 0.f), c.yaw) * quat(vec3f(1.f, 0.f, 0.f), c.pitch));
+		const quat orientation = normalize(
+			quat(vec3f(0.f, 1.f, 0.f), c.yaw) * quat(vec3f(1.f, 0.f, 0.f), c.pitch)
+		);
 
 		const auto v = cs.axis2_v(static_cast<std::uint16_t>(b.move_axis_id.number()));
 		const float lift = (actions::held(b.up, cs, as) ? 1.f : 0.f) - (actions::held(b.down, cs, as) ? 1.f : 0.f);
@@ -125,7 +130,7 @@ auto gse::free_camera::system::update(context& ctx, data& d, const shared_view<a
 				continue;
 			}
 			const physics::box_shape inflated{
-				.size = shape->size + vec3<displacement>(inflation, inflation, inflation)
+				.size = shape->size + vec3<displacement>(inflation, inflation, inflation),
 			};
 			const bounding_box bb(*col_tc, inflated);
 			const auto result = narrow_phase_collision::query_obb(bb, current_pos);
@@ -161,7 +166,7 @@ auto gse::free_camera::system::update(context& ctx, data& d, const shared_view<a
 					continue;
 				}
 				const physics::box_shape inflated{
-					.size = shape->size + vec3<displacement>(inflation, inflation, inflation)
+					.size = shape->size + vec3<displacement>(inflation, inflation, inflation),
 				};
 				const bounding_box bb(*col_tc, inflated);
 				if (const auto hit = narrow_phase_collision::segment_obb_first_hit(bb, current_pos, seg_end)) {

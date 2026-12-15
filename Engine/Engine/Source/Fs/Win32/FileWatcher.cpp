@@ -8,11 +8,7 @@ import :file_watcher;
 namespace gse {
 	constexpr std::size_t notify_buffer_bytes = 64 * 1024;
 
-	constexpr win32::DWORD notify_filter =
-		win32::file_notify_change_file_name |
-		win32::file_notify_change_dir_name |
-		win32::file_notify_change_last_write |
-		win32::file_notify_change_size;
+	constexpr win32::DWORD notify_filter = win32::file_notify_change_file_name | win32::file_notify_change_dir_name | win32::file_notify_change_last_write | win32::file_notify_change_size;
 
 	struct directory_stream {
 		win32::HANDLE handle = nullptr;
@@ -117,7 +113,9 @@ auto gse::file_watcher::drain_completions() -> std::size_t {
 
 		std::size_t offset = 0;
 		for (;;) {
-			const auto* record = reinterpret_cast<const win32::FILE_NOTIFY_INFORMATION*>(stream->buffer.data() + offset);
+			const auto* record = reinterpret_cast<const win32::FILE_NOTIFY_INFORMATION*>(
+				stream->buffer.data() + offset
+			);
 			const std::wstring name(record->FileName, record->FileNameLength / sizeof(wchar_t));
 			changes += emit_change(*entry, entry->path / name);
 

@@ -2077,28 +2077,30 @@ auto gse::physics::apply_kinematic_targets(read<kinematic_target_component>& tar
 	const auto target_owners = targets.owner_ids();
 	for (std::size_t i = 0; i < targets.size(); ++i) {
 		const auto eid = target_owners[i];
-		auto* mc = motion.find(eid);
-		if (!mc || !is_kinematic(*mc)) {
-			continue;
-		}
-		auto* tc = transform.find(eid);
-		if (!tc) {
-			continue;
-		}
-
-		const auto& target = targets[i];
-		const auto start = step_start.try_emplace(eid, *tc).first;
-
-		*tc = start->second;
-
-		mc->current_velocity = (target.position - tc->position) / dt;
-		mc->angular_velocity = difference_axis_angle(tc->orientation, target.orientation) / dt;
-
-		start->second = transform_component{
-			.position = target.position,
-			.orientation = target.orientation,
-		};
+		apply_kinematic_target(eid, targets[i], transform.find(eid), motion.find(eid), step_start, dt);
 	}
+}
+
+auto gse::physics::apply_kinematic_target(const id owner, const kinematic_target_component& target, transform_component* tc, motion_component* mc, std::flat_map<id, transform_component>& step_start, const time_t<float, seconds> dt) -> void {
+	if (!mc || !is_kinematic(*mc)) {
+		step_start.erase(owner);
+		return;
+	}
+	if (!tc) {
+		return;
+	}
+
+	const auto start = step_start.try_emplace(owner, *tc).first;
+
+	*tc = start->second;
+
+	mc->current_velocity = (target.position - tc->position) / dt;
+	mc->angular_velocity = difference_axis_angle(tc->orientation, target.orientation) / dt;
+
+	start->second = transform_component{
+		.position = target.position,
+		.orientation = target.orientation,
+	};
 }
 
 auto gse::physics::prepare(context& ctx, data& d, const channel_write<interpolation_state> interp_out, const set_request_read set_requests_in, const channel_write<component_events<transform_component>, component_events<motion_component>, component_events<collision_component>> events_out, write<joint_spec> specs, write<muscle_spec> muscle_specs, read<muscle_component> muscles, read<joint_drive_component> drives, read<kinematic_target_component> targets, read<collision_exclusion> exclusions, write<transform_component> transform, write<motion_component> motion, write<collision_component> collision) -> async::task<> {
@@ -2847,7 +2849,7 @@ auto gse::physics::update_vbd_gpu(const int steps, data& d, write<transform_comp
 	record_consumed_resets(d, transform, motion);
 }
 
-auto gse::physics::apply_step_inputs(const step_inputs& inputs, data& d, write<transform_component>& transform, write<motion_component>& motion) -> void {
+auto gse::physics::apply_step_inputs(const step_inputs& inputs, data& d, write<transform_component>& transform, write<motion_component>& motion, const std::span<const mass_properties> props) -> void {
 	for (const auto& kinematic : inputs.kinematics) {
 		auto* mc = motion.find(kinematic.owner);
 		auto* tc = transform.find(kinematic.owner);
@@ -2864,9 +2866,18 @@ auto gse::physics::apply_step_inputs(const step_inputs& inputs, data& d, write<t
 		if (!mc || !is_dynamic(*mc)) {
 			continue;
 		}
+		if (req.resumed_at) {
+			mc->current_velocity = *req.resumed_at - impulse_velocity_lag(req.impulse, mass_of(*mc), std::max(d.physics_substeps, 1));
+		}
 		mc->current_velocity += req.impulse / mass_of(*mc);
-		d.sleep_counters.set(req.target, 0);
 		const auto idx = static_cast<std::size_t>(mc - motion.data());
+		if (const auto* tc = transform.find(req.target); tc && idx < props.size()) {
+			const auto inv_inertia = inv_inertial_tensor(props[idx].inv_inertia_body, tc->orientation);
+			if (std::get<dynamic_body>(mc->body).update_orientation && is_rotatable(inv_inertia)) {
+				mc->angular_velocity += inv_inertia * req.angular_impulse;
+			}
+		}
+		d.sleep_counters.set(req.target, 0);
 		if (idx < d.body_sleeping.size()) {
 			d.body_sleeping[idx] = 0;
 		}
@@ -3144,7 +3155,7 @@ auto gse::physics::update_vbd(const int steps, data& d, write<transform_componen
 
 		const auto& in = per_step[static_cast<std::size_t>(step / substeps)];
 		if (step % substeps == 0) {
-			apply_step_inputs(in, d, transform, motion);
+			apply_step_inputs(in, d, transform, motion, body_props);
 			consume_body_resets(d, motion);
 			if (step_all_asleep(in, d, motion)) {
 				trace::scope_guard _{ trace_id<"vbd_cpu::asleep_skip">() };

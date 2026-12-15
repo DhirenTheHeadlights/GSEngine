@@ -29,7 +29,9 @@ namespace gse::audio {
 auto gse::audio::write_wav(const std::filesystem::path& path, const std::span<const float> samples, const wav_layout layout) -> std::expected<void, std::string> {
 	const std::size_t data_bytes = samples.size_bytes();
 	if (!std::in_range<std::uint32_t>(data_bytes + sizeof(wav_header))) {
-		return std::unexpected(std::format("{} bytes of samples do not fit a WAV file", data_bytes));
+		return std::unexpected(
+			std::format("{} bytes of samples do not fit a WAV file", data_bytes)
+		);
 	}
 
 	std::error_code ec;
@@ -54,7 +56,10 @@ auto gse::audio::write_wav(const std::filesystem::path& path, const std::span<co
 	};
 
 	file.write(reinterpret_cast<const char*>(&header), sizeof(header));
-	file.write(reinterpret_cast<const char*>(samples.data()), static_cast<std::streamsize>(data_bytes));
+	file.write(
+		reinterpret_cast<const char*>(samples.data()),
+		static_cast<std::streamsize>(data_bytes)
+	);
 	if (!file.good()) {
 		return std::unexpected(std::string("the write failed part way through"));
 	}

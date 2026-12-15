@@ -1,8 +1,8 @@
 export module gse.ide.agent:layout;
 
-import std;
 import gse;
 import gse.ide.highlight;
+import std;
 
 import :model;
 

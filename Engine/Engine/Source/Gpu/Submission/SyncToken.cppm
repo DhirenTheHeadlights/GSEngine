@@ -1,8 +1,7 @@
 export module gse.gpu:sync_token;
 
-import std;
-
 import gse.gpu_backend;
+import std;
 
 export namespace gse::gpu {
 	class sync_token {
@@ -24,8 +23,8 @@ export namespace gse::gpu {
 	};
 }
 
-gse::gpu::sync_token::sync_token(wait_station* station, const std::uint64_t value) : m_station(station), m_value(value) {
-}
+gse::gpu::sync_token::sync_token(wait_station* station, const std::uint64_t value)
+	: m_station(station), m_value(value) {}
 
 auto gse::gpu::sync_token::valid() const -> bool {
 	return m_station != nullptr;

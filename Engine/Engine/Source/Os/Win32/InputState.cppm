@@ -1,10 +1,9 @@
 export module gse.os:input_state;
 
+import gse.math;
 import std;
 
 import :keys;
-
-import gse.math;
 
 namespace gse::detail {
 	struct input_state_token;
@@ -304,7 +303,12 @@ auto gse::input::state::append_codepoint(const std::uint32_t codepoint, const de
 }
 
 auto gse::input::state::end_frame(const detail::input_state_token&) -> void {
-	m_mouse_delta = m_mouse_raw_received ? m_mouse_raw_delta : m_mouse_position - m_mouse_prev_position;
+	if (m_mouse_raw_received) {
+		m_mouse_delta = m_mouse_raw_delta;
+	}
+	else {
+		m_mouse_delta = m_mouse_position - m_mouse_prev_position;
+	}
 }
 
 auto gse::input::state::copy_persistent_from(const state& other) -> void {

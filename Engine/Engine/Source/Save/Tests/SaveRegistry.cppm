@@ -1,7 +1,5 @@
 export module gse.tests.save_registry;
 
-import std;
-
 import gse.core;
 import gse.ecs;
 import gse.fs;
@@ -9,6 +7,7 @@ import gse.meta;
 import gse.process;
 import gse.save;
 import gse.test;
+import std;
 
 export namespace gse::tests::save_registry {
 	[[= test::unit{ .tags = "save_registry" }]]
@@ -75,11 +74,13 @@ auto gse::tests::save_registry::record_for(knobs& k) -> settings::register_setti
 
 auto gse::tests::save_registry::reverted_value_is_persisted(test::context& ctx) -> void {
 	const std::filesystem::path path = process::temporary_path("settings_revert", "ini");
-	const auto _ = make_scope_exit([&path] {
-		layout_store::flush();
-		std::error_code ec;
-		std::filesystem::remove(path, ec);
-	});
+	const auto _ = make_scope_exit(
+		[&path] {
+			layout_store::flush();
+			std::error_code ec;
+			std::filesystem::remove(path, ec);
+		}
+	);
 
 	write_file(path, "[TestMerge]\nalpha = one\n");
 
@@ -107,11 +108,13 @@ auto gse::tests::save_registry::reverted_value_is_persisted(test::context& ctx) 
 
 auto gse::tests::save_registry::untouched_key_survives_a_foreign_write(test::context& ctx) -> void {
 	const std::filesystem::path path = process::temporary_path("settings_foreign", "ini");
-	const auto _ = make_scope_exit([&path] {
-		layout_store::flush();
-		std::error_code ec;
-		std::filesystem::remove(path, ec);
-	});
+	const auto _ = make_scope_exit(
+		[&path] {
+			layout_store::flush();
+			std::error_code ec;
+			std::filesystem::remove(path, ec);
+		}
+	);
 
 	write_file(path, "[TestMerge]\nalpha = one\nbeta = two\n");
 
@@ -138,11 +141,13 @@ auto gse::tests::save_registry::untouched_key_survives_a_foreign_write(test::con
 
 auto gse::tests::save_registry::unclaimed_key_is_left_alone(test::context& ctx) -> void {
 	const std::filesystem::path path = process::temporary_path("settings_unclaimed", "ini");
-	const auto _ = make_scope_exit([&path] {
-		layout_store::flush();
-		std::error_code ec;
-		std::filesystem::remove(path, ec);
-	});
+	const auto _ = make_scope_exit(
+		[&path] {
+			layout_store::flush();
+			std::error_code ec;
+			std::filesystem::remove(path, ec);
+		}
+	);
 
 	write_file(path, "[TestMerge]\nalpha = one\n");
 

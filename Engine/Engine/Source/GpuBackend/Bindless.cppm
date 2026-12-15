@@ -104,9 +104,7 @@ auto gse::gpu::bindless_slot_pool::allocate() -> bindless_slot {
 	const auto index = free_list.back();
 	free_list.pop_back();
 	high_water = std::max(high_water, capacity - static_cast<std::uint32_t>(free_list.size()));
-	return {
-		.index = static_cast<std::uint32_t>(base_index) + index
-	};
+	return { .index = static_cast<std::uint32_t>(base_index) + index };
 }
 
 auto gse::gpu::bindless_slot_pool::release(const bindless_slot slot) -> void {
@@ -119,8 +117,7 @@ auto gse::gpu::bindless_slot_pool::offset(const bindless_slot slot) const -> dev
 }
 
 gse::gpu::bindless_handle::bindless_handle(bindless_slot_pool* pool, const bindless_slot slot)
-	: m_pool(pool), m_slot(slot) {
-}
+	: m_pool(pool), m_slot(slot) {}
 
 gse::gpu::bindless_handle::~bindless_handle() {
 	if (m_pool) {

@@ -26,6 +26,7 @@ import :ids;
 import :interaction;
 import :menu_stack;
 import :render_layer;
+import :settings;
 import :styles;
 import :symbols;
 import :tab_strip;
@@ -33,7 +34,6 @@ import :text_select;
 import :texture;
 import :types;
 import :ui_renderer;
-import :settings;
 import :widget_skin;
 
 auto gse::gui::apply_builtin_menu_action(viewport_state& vp, const std::uint32_t action_id) -> bool {
@@ -99,13 +99,19 @@ auto gse::gui::draw_drag_ghost(data& d, viewport_state& vp) -> void {
 	});
 
 	if (state.detaching) {
-		symbol::draw(d.sprite_commands, d.blank_texture, symbol::maximize(), rectf::from_position_size(ghost.top_left(), { icon_w, ghost_h }), {
-			.color = sty.overlay.glyph_color,
-			.extent = sty.icon_extent,
-			.layer = render_layer::overlay,
-			.z_order = 21,
-			.clip_rect = ghost,
-		});
+		symbol::draw(
+			d.sprite_commands,
+			d.blank_texture,
+			symbol::maximize(),
+			rectf::from_position_size(ghost.top_left(), { icon_w, ghost_h }),
+			{
+				.color = sty.overlay.glyph_color,
+				.extent = sty.icon_extent,
+				.layer = render_layer::overlay,
+				.z_order = 21,
+				.clip_rect = ghost,
+			}
+		);
 	}
 
 	d.text_commands.push_back({
@@ -178,7 +184,7 @@ auto gse::gui::update_tooltip(data& d, viewport_state& vp) -> void {
 			.color = tooltip_surface.fill,
 			.texture = d.blank_texture,
 			.layer = render_layer::modal,
-			.z_order = 100
+			.z_order = 100,
 		});
 
 		d.sprite_commands.push_back({
@@ -186,7 +192,7 @@ auto gse::gui::update_tooltip(data& d, viewport_state& vp) -> void {
 			.color = tooltip_surface.stroke,
 			.texture = d.blank_texture,
 			.layer = render_layer::modal,
-			.z_order = 99
+			.z_order = 99,
 		});
 
 		float line_center_y = tooltip_rect.top() - padding * 0.5f - line_height * 0.5f;
@@ -198,7 +204,7 @@ auto gse::gui::update_tooltip(data& d, viewport_state& vp) -> void {
 				.scale = font_size,
 				.color = vp.fstate.sty.overlay.text_color,
 				.layer = render_layer::modal,
-				.z_order = 100
+				.z_order = 100,
 			});
 			line_center_y -= line_height;
 		}
@@ -230,8 +236,14 @@ auto gse::gui::process_context_menu(data& d, viewport_state& vp, const input::st
 	for (const menu_item& it : cm.items) {
 		max_label = std::max(max_label, text_view->width(it.label, sty.font_size));
 	}
-	const bool any_icon = std::ranges::any_of(cm.items, [](const menu_item& it) { return it.icon != nullptr; });
-	const bool any_check = std::ranges::any_of(cm.items, [](const menu_item& it) { return it.checkable; });
+	const bool any_icon = std::ranges::any_of(
+		cm.items,
+		[](const menu_item& it) { return it.icon != nullptr; }
+	);
+	const bool any_check = std::ranges::any_of(
+		cm.items,
+		[](const menu_item& it) { return it.checkable; }
+	);
 	const float icon_col = any_icon ? sty.font_size : 0.f;
 	const float check_col = any_check ? checkbox_extent(sty) + sty.padding * 0.5f : 0.f;
 	const float width = max_label + icon_col + check_col + sty.padding * 4.f;
@@ -252,7 +264,10 @@ auto gse::gui::process_context_menu(data& d, viewport_state& vp, const input::st
 	const float shadow_offset = sty.modal_shadow_offset;
 
 	d.sprite_commands.push_back({
-		.rect = rectf::from_position_size({ pos.x() + shadow_offset, pos.y() - shadow_offset }, { width, total_h }),
+		.rect = rectf::from_position_size(
+			{ pos.x() + shadow_offset, pos.y() - shadow_offset },
+			{ width, total_h }
+		),
 		.color = sty.modal.shadow.fill,
 		.texture = d.blank_texture,
 		.layer = layer,
@@ -272,18 +287,21 @@ auto gse::gui::process_context_menu(data& d, viewport_state& vp, const input::st
 	bool selected = false;
 	const bool left_pressed = input_state.mouse_button_pressed(mouse_button::button_1);
 	const bool left_released = input_state.mouse_button_released(mouse_button::button_1);
-	const std::uint64_t target_key = std::visit([](const auto& target) -> std::uint64_t {
-		using target_type = std::remove_cvref_t<decltype(target)>;
-		if constexpr (std::same_as<target_type, std::monostate>) {
-			return stable_id("context_menu_no_target");
-		}
-		else if constexpr (std::same_as<target_type, id>) {
-			return hash_of("context_menu_id_target", target.number());
-		}
-		else {
-			return hash_of("context_menu_numeric_target", target);
-		}
-	}, cm.target);
+	const std::uint64_t target_key = std::visit(
+		[](const auto& target) -> std::uint64_t {
+			using target_type = std::remove_cvref_t<decltype(target)>;
+			if constexpr (std::same_as<target_type, std::monostate>) {
+				return stable_id("context_menu_no_target");
+			}
+			else if constexpr (std::same_as<target_type, id>) {
+				return hash_of("context_menu_id_target", target.number());
+			}
+			else {
+				return hash_of("context_menu_numeric_target", target);
+			}
+		},
+		cm.target
+	);
 	for (std::size_t i = 0; i < cm.items.size(); ++i) {
 		const menu_item& it = cm.items[i];
 		if (it.separator_before) {
@@ -302,19 +320,27 @@ auto gse::gui::process_context_menu(data& d, viewport_state& vp, const input::st
 
 		const rectf row = rectf::from_position_size({ panel.left(), y }, { width, row_h });
 		const bool hovered = row.contains(mouse) && it.enabled;
-		const id row_id = ids::make_from_key(hash_of(cm.tag.number(), target_key, "context_menu_row", i));
-		const bool activated = interaction::activate_on_click(vp.active_widget_id, row_id, hovered, hovered && left_pressed, left_released);
+		const id row_id = ids::make_from_key(
+			hash_of(cm.tag.number(), target_key, "context_menu_row", i)
+		);
+		const bool activated = interaction::activate_on_click(
+			vp.active_widget_id,
+			row_id,
+			hovered,
+			hovered && left_pressed,
+			left_released
+		);
 
 		const context_menu_skin& item_style = sty.context_menu;
-		const interaction::press row_state{
-			.enabled = it.enabled,
-			.hovered = hovered,
-		};
+		const interaction::press row_state{ .enabled = it.enabled, .hovered = hovered };
 
 		if (hovered) {
 			const float inset = item_style.row_inset;
 			d.sprite_commands.push_back({
-				.rect = rectf::from_position_size({ panel.left() + inset, y }, { width - inset * 2.f, row_h }),
+				.rect = rectf::from_position_size(
+					{ panel.left() + inset, y },
+					{ width - inset * 2.f, row_h }
+				),
 				.color = item_style.row_hover.fill,
 				.texture = d.blank_texture,
 				.layer = layer,
@@ -323,26 +349,42 @@ auto gse::gui::process_context_menu(data& d, viewport_state& vp, const input::st
 			});
 		}
 
-		const vec4f text_color = it.enabled && it.destructive
-			? item_style.destructive_color
-			: row_state.select(item_style.label_colors);
+		const vec4f text_color = it.enabled && it.destructive ? item_style.destructive_color : row_state.select(item_style.label_colors);
 		if (it.checkable) {
 			const float extent = checkbox_extent(sty);
-			draw_checkbox(d.sprite_commands, d.blank_texture, rectf::from_position_size({ row.left() + sty.padding, row.center().y() + extent * 0.5f }, { extent, extent }), it.checked, {
-				.color_frame = row_state.select(sty.checkbox.frame),
-				.color_mark = row_state.select(sty.checkbox.mark),
-				.extent = extent,
-				.layer = layer,
-				.z_order = base_z + 3,
-			});
+			draw_checkbox(
+				d.sprite_commands,
+				d.blank_texture,
+				rectf::from_position_size(
+					{ row.left() + sty.padding, row.center().y() + extent * 0.5f },
+					{ extent, extent }
+				),
+				it.checked,
+				{
+					.color_frame = row_state.select(sty.checkbox.frame),
+					.color_mark = row_state.select(sty.checkbox.mark),
+					.extent = extent,
+					.layer = layer,
+					.z_order = base_z + 3,
+				}
+			);
 		}
 		if (it.icon) {
-			symbol::draw(d.sprite_commands, d.blank_texture, it.icon(), rectf::from_position_size({ row.left() + sty.padding + check_col, y }, { sty.font_size, row_h }), {
-				.color = text_color,
-				.extent = sty.icon_extent,
-				.layer = layer,
-				.z_order = base_z + 3,
-			});
+			symbol::draw(
+				d.sprite_commands,
+				d.blank_texture,
+				it.icon(),
+				rectf::from_position_size(
+					{ row.left() + sty.padding + check_col, y },
+					{ sty.font_size, row_h }
+				),
+				{
+					.color = text_color,
+					.extent = sty.icon_extent,
+					.layer = layer,
+					.z_order = base_z + 3,
+				}
+			);
 		}
 		d.text_commands.push_back({
 			.font = d.fonts.text,
@@ -374,9 +416,7 @@ auto gse::gui::process_context_menu(data& d, viewport_state& vp, const input::st
 		cm.just_opened = false;
 	}
 	else {
-		const bool outside_press =
-			(input_state.mouse_button_pressed(mouse_button::button_1) || input_state.mouse_button_pressed(mouse_button::button_2))
-			&& !panel.contains(mouse);
+		const bool outside_press = (input_state.mouse_button_pressed(mouse_button::button_1) || input_state.mouse_button_pressed(mouse_button::button_2)) && !panel.contains(mouse);
 		if (outside_press || input_state.key_pressed(key::escape)) {
 			dismiss = true;
 		}

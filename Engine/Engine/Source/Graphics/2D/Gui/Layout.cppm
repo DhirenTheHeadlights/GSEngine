@@ -196,35 +196,35 @@ auto gse::gui::layout::dock_space(const rectf& target_area, const float scale) -
 	space.areas[0] = {
 		.rect = rectf::from_position_size(center_pos, widget_size),
 		.target = target_area,
-		.dock_location = dock::location::center
+		.dock_location = dock::location::center,
 	};
 
 	// Left
 	space.areas[1] = {
 		.rect = rectf::from_position_size(left_pos, widget_size),
 		.target = dock_target_rect(target_area, dock::location::left, 0.5f),
-		.dock_location = dock::location::left
+		.dock_location = dock::location::left,
 	};
 
 	// Right
 	space.areas[2] = {
 		.rect = rectf::from_position_size(right_pos, widget_size),
 		.target = dock_target_rect(target_area, dock::location::right, 0.5f),
-		.dock_location = dock::location::right
+		.dock_location = dock::location::right,
 	};
 
 	// Top
 	space.areas[3] = {
 		.rect = rectf::from_position_size(top_pos, widget_size),
 		.target = dock_target_rect(target_area, dock::location::top, 0.5f),
-		.dock_location = dock::location::top
+		.dock_location = dock::location::top,
 	};
 
 	// Bottom
 	space.areas[4] = {
 		.rect = rectf::from_position_size(bottom_pos, widget_size),
 		.target = dock_target_rect(target_area, dock::location::bottom, 0.5f),
-		.dock_location = dock::location::bottom
+		.dock_location = dock::location::bottom,
 	};
 
 	return space;

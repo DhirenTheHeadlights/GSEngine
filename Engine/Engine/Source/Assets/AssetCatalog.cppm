@@ -1,8 +1,8 @@
 export module gse.assets:catalog;
 
-import std;
 import gse.config;
 import gse.fs;
+import std;
 
 import :asset_format;
 
@@ -35,7 +35,7 @@ auto gse::asset::catalog_for() -> std::expected<std::vector<catalog_record>, ass
 		return std::unexpected(asset_error{
 			.code = asset_error_code::io_failure,
 			.path = path,
-			.detail = ec.message()
+			.detail = ec.message(),
 		});
 	};
 
@@ -87,7 +87,7 @@ auto gse::asset::catalog_for() -> std::expected<std::vector<catalog_record>, ass
 							.baked_path = baked_path,
 							.source_path = it->path(),
 							.tag = config::asset_tag(baked_path),
-							.baked_exists = baked_exists
+							.baked_exists = baked_exists,
 						}
 					);
 					if (!inserted && entry->second.source_path && entry->second.source_path != it->path()) {
@@ -98,7 +98,7 @@ auto gse::asset::catalog_for() -> std::expected<std::vector<catalog_record>, ass
 								"Both '{}' and '{}' map to this baked asset",
 								entry->second.source_path->generic_display_string(),
 								it->path().generic_display_string()
-							)
+							),
 						});
 					}
 					if (!inserted && !entry->second.source_path) {
@@ -145,7 +145,7 @@ auto gse::asset::catalog_for() -> std::expected<std::vector<catalog_record>, ass
 					.baked_path = baked_it->path(),
 					.source_path = std::nullopt,
 					.tag = config::asset_tag(baked_it->path()),
-					.baked_exists = true
+					.baked_exists = true,
 				}
 			).first;
 			record->second.baked_exists = true;
@@ -169,7 +169,7 @@ auto gse::asset::catalog_for() -> std::expected<std::vector<catalog_record>, ass
 					existing->second.generic_display_string(),
 					record.baked_path.generic_display_string(),
 					record.tag
-				)
+				),
 			});
 		}
 		result.push_back(std::move(record));

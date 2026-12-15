@@ -1,13 +1,12 @@
 module gse.runtime:frame_pacing_impl;
 
+import gse.core;
+import gse.log;
+import gse.math;
+import gse.time;
 import std;
 
 import :frame_pacing;
-
-import gse.core;
-import gse.math;
-import gse.time;
-import gse.log;
 
 namespace gse {
 	constexpr double dedicated_polls_per_step = 2.0;
@@ -31,7 +30,12 @@ auto gse::pace_dedicated(frame_pacing& pacing) -> void {
 	if (!pacing.deadline_valid) {
 		pacing.deadline_valid = true;
 		pacing.next_deadline = now + period;
-		log::println(log::category::general, "dedicated pacing: engaged at {:.3f:ms} per loop ({} polls per fixed step)", period, dedicated_polls_per_step);
+		log::println(
+			log::category::general,
+			"dedicated pacing: engaged at {:.3f:ms} per loop ({} polls per fixed step)",
+			period,
+			dedicated_polls_per_step
+		);
 		return;
 	}
 

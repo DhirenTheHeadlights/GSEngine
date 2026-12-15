@@ -25,21 +25,41 @@ export namespace gse::ide::spawn {
 		std::uint32_t pid = 0;
 	};
 
-	auto emit(output_stream& stream, std::string text) -> void;
+	auto emit(
+		output_stream& stream,
+		std::string text
+	) -> void;
 
-	auto begin_transcript(output_stream& stream) -> void;
+	auto begin_transcript(
+		output_stream& stream
+	) -> void;
 
-	auto take_transcript(output_stream& stream) -> std::vector<std::string>;
+	auto take_transcript(
+		output_stream& stream
+	) -> std::vector<std::string>;
 
-	auto attach_process(output_stream& stream, void* process, void* job) -> void;
+	auto attach_process(
+		output_stream& stream,
+		void* process,
+		void* job
+	) -> void;
 
-	auto adopt_process(output_stream& stream, void* process) -> void;
+	auto adopt_process(
+		output_stream& stream,
+		void* process
+	) -> void;
 
-	auto close_process(output_stream& stream) -> void;
+	auto close_process(
+		output_stream& stream
+	) -> void;
 
-	auto terminate_process(output_stream& stream) -> void;
+	auto terminate_process(
+		output_stream& stream
+	) -> void;
 
-	auto job_active(const output_stream& stream) -> bool;
+	auto job_active(
+		const output_stream& stream
+	) -> bool;
 
 	auto terminate(
 		void* process,
@@ -182,8 +202,13 @@ auto gse::ide::spawn::job_active(const output_stream& stream) -> bool {
 		return false;
 	}
 	win32::JOBOBJECT_BASIC_ACCOUNTING_INFORMATION accounting{};
-	return win32::QueryInformationJobObject(stream.job, win32::job_object_basic_accounting_information, &accounting, sizeof(accounting), nullptr)
-		&& accounting.ActiveProcesses > 0;
+	return win32::QueryInformationJobObject(
+		stream.job,
+		win32::job_object_basic_accounting_information,
+		&accounting,
+		sizeof(accounting),
+		nullptr
+	) && accounting.ActiveProcesses > 0;
 }
 
 auto gse::ide::spawn::terminate_process(output_stream& stream) -> void {
@@ -201,12 +226,7 @@ auto gse::ide::spawn::terminate(void* process, void* job) -> void {
 	}
 }
 
-auto gse::ide::spawn::run_capture(
-	output_stream& stream,
-	const std::wstring& command_line,
-	const std::wstring& working_dir,
-	const std::filesystem::path& path_prefix
-) -> int {
+auto gse::ide::spawn::run_capture(output_stream& stream, const std::wstring& command_line, const std::wstring& working_dir, const std::filesystem::path& path_prefix) -> int {
 	win32::SECURITY_ATTRIBUTES attributes{
 		.nLength = sizeof(win32::SECURITY_ATTRIBUTES),
 		.bInheritHandle = 1,
@@ -218,12 +238,16 @@ auto gse::ide::spawn::run_capture(
 		emit(stream, "failed to create output pipe");
 		return -1;
 	}
-	const auto _ = make_scope_exit([read_end] {
-		win32::CloseHandle(read_end);
-	});
+	const auto _ = make_scope_exit(
+		[read_end] {
+			win32::CloseHandle(read_end);
+		}
+	);
 	win32::SetHandleInformation(read_end, win32::handle_flag_inherit, 0);
 
-	const std::vector<wchar_t> environment = win32::environment_with_path_prefix(path_prefix.wstring());
+	const std::vector<wchar_t> environment = win32::environment_with_path_prefix(
+		path_prefix.wstring()
+	);
 	std::optional<os::spawned_process> spawned = os::spawn_in_job({
 		.command_line = command_line,
 		.working_dir = working_dir,
@@ -289,14 +313,18 @@ auto gse::ide::spawn::launch_streamed(const std::wstring& command_line, const st
 	win32::SetHandleInformation(input_write, win32::handle_flag_inherit, 0);
 
 	bool adopted = false;
-	const auto _ = make_scope_exit([input_read] {
-		win32::CloseHandle(input_read);
-	});
-	const auto _ = make_scope_exit([&adopted, input_write] {
-		if (!adopted) {
-			win32::CloseHandle(input_write);
+	const auto _ = make_scope_exit(
+		[input_read] {
+			win32::CloseHandle(input_read);
 		}
-	});
+	);
+	const auto _ = make_scope_exit(
+		[&adopted, input_write] {
+			if (!adopted) {
+				win32::CloseHandle(input_write);
+			}
+		}
+	);
 
 	std::optional<os::spawned_process> spawned = os::spawn_in_job({
 		.command_line = command_line,

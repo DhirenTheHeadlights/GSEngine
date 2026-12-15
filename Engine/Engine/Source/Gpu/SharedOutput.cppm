@@ -20,13 +20,11 @@ export namespace gse::gpu {
 		ready [[
 			= entered_from({ requested })
 		]],
-		abandoned [[
-			= entered_from({ requested })
-		]],
 	};
 
 	struct shared_output_state {
 		lifecycle<shared_output_stage> stage{ "shared_output", log::category::render };
+		vec2u requested_extent{ 0, 0 };
 		std::uint32_t revision = 0;
 		std::uint32_t frames_presented = 0;
 		std::uint32_t frames_withheld = 0;

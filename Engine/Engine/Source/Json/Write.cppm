@@ -77,7 +77,12 @@ auto gse::json::escape(const std::string_view text) -> std::string {
 				break;
 			default:
 				if (static_cast<unsigned char>(c) < 0x20u) {
-					out.append(std::format("\\u{:04x}", static_cast<unsigned>(static_cast<unsigned char>(c))));
+					out.append(
+						std::format(
+							"\\u{:04x}",
+							static_cast<unsigned>(static_cast<unsigned char>(c))
+						)
+					);
 				}
 				else {
 					out.push_back(c);
@@ -133,9 +138,12 @@ auto gse::json::member_order(const value& node, const write_options& options) ->
 	std::iota(order.begin(), order.end(), std::size_t{ 0 });
 	if (options.sort_keys) {
 		const auto keys = node.keys();
-		std::ranges::sort(order, [keys](const std::size_t a, const std::size_t b) {
-			return keys[a] < keys[b];
-		});
+		std::ranges::sort(
+			order,
+			[keys](const std::size_t a, const std::size_t b) {
+				return keys[a] < keys[b];
+			}
+		);
 	}
 	return order;
 }

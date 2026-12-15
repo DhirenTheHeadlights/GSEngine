@@ -36,18 +36,10 @@ namespace gse::gpu {
 	};
 
 	enum class system_value : std::uint8_t {
-		dispatch_id [[= system_value_info{
-			.semantic = "SV_DispatchThreadID",
-		}]],
-		group_id [[= system_value_info{
-			.semantic = "SV_GroupID",
-		}]],
-		group_thread_id [[= system_value_info{
-			.semantic = "SV_GroupThreadID",
-		}]],
-		group_index [[= system_value_info{
-			.semantic = "SV_GroupIndex",
-		}]],
+		dispatch_id [[= system_value_info{ .semantic = "SV_DispatchThreadID" }]],
+		group_id [[= system_value_info{ .semantic = "SV_GroupID" }]],
+		group_thread_id [[= system_value_info{ .semantic = "SV_GroupThreadID" }]],
+		group_index [[= system_value_info{ .semantic = "SV_GroupIndex" }]],
 	};
 
 	auto parse_body_file(
@@ -98,11 +90,7 @@ auto gse::gpu::push_range_of(const entry_pod& pod, const stage_flags stages) -> 
 	if (pod.push_constant_size == 0) {
 		return std::nullopt;
 	}
-	return push_constant_range{
-		.stages = stages,
-		.offset = 0,
-		.size = pod.push_constant_size,
-	};
+	return push_constant_range{ .stages = stages, .offset = 0, .size = pod.push_constant_size };
 }
 
 auto gse::gpu::parse_body_file(const std::string_view body_source) -> parsed_body {
@@ -140,8 +128,6 @@ auto gse::gpu::parse_body_file(const std::string_view body_source) -> parsed_bod
 	return result;
 }
 
-
-
 auto gse::gpu::read_shader_source(const std::filesystem::path& full_path) -> std::string {
 	std::ifstream in(full_path, std::ios::binary);
 	assert(in.is_open(), "Failed to open shader source: {}", full_path.generic_display_string());
@@ -164,7 +150,9 @@ auto gse::gpu::read_shader_source(const std::filesystem::path& full_path) -> std
 }
 
 auto gse::gpu::load_body_file(const std::string_view body_path) -> std::string {
-	return read_shader_source(config::shader_file(std::filesystem::path("Bodies") / (std::string(body_path) + ".slang")));
+	return read_shader_source(
+		config::shader_file(std::filesystem::path("Bodies") / (std::string(body_path) + ".slang"))
+	);
 }
 
 auto gse::gpu::load_helper_file(const std::string_view helper_path) -> std::string {
@@ -214,12 +202,19 @@ auto gse::gpu::wrapper_prelude(const entry_pod& pod, const parsed_body& parsed, 
 			));
 		}
 		else {
-			out.append(std::format("[[vk::push_constant]]\nConstantBuffer<{}> pc;\n\n", pod.push_constant_type_name));
+			out.append(
+				std::format(
+					"[[vk::push_constant]]\nConstantBuffer<{}> pc;\n\n",
+					pod.push_constant_type_name
+				)
+			);
 		}
 	}
 
 	if (pod.helper_count > 0) {
-		out.append(inline_helpers(pod.body_path, std::span(pod.helper_paths).first(pod.helper_count)));
+		out.append(
+			inline_helpers(pod.body_path, std::span(pod.helper_paths).first(pod.helper_count))
+		);
 		out.push_back('\n');
 	}
 
@@ -234,10 +229,20 @@ auto gse::gpu::build_compute_wrapper_source(const compute_entry_pod& pod, const 
 	const auto call_name = pod.body_path.substr(pod.body_path.find_last_of('/') + 1);
 	const auto signature = std::format("void {}(", call_name);
 	const auto begin = parsed.body.find(signature);
-	assert(begin != std::string::npos, "{}: compute body defines no entry function 'void {}(...)'", pod.body_path, call_name);
+	assert(
+		begin != std::string::npos,
+		"{}: compute body defines no entry function 'void {}(...)'",
+		pod.body_path,
+		call_name
+	);
 	const auto open = begin + signature.size();
 	const auto close = parsed.body.find(')', open);
-	assert(close != std::string::npos, "{}: entry function '{}' has an unterminated parameter list", pod.body_path, call_name);
+	assert(
+		close != std::string::npos,
+		"{}: entry function '{}' has an unterminated parameter list",
+		pod.body_path,
+		call_name
+	);
 
 	std::string declared;
 	std::string forwarded;
@@ -255,10 +260,18 @@ auto gse::gpu::build_compute_wrapper_source(const compute_entry_pod& pod, const 
 		const auto name = parameter.substr(parameter.find_last_of(' ') + 1);
 		system_value value{};
 		const bool known = enum_from_string(name, value);
-		assert(known, "{}: entry parameter '{}' is not a compute system value; name it one of {}", pod.body_path, parameter, enum_values<system_value>());
+		assert(
+			known,
+			"{}: entry parameter '{}' is not a compute system value; name it one of {}",
+			pod.body_path,
+			parameter,
+			enum_values<system_value>()
+		);
 		const system_value_info info = annotation_from_enum(value, system_value_info{});
 		const std::string_view separator = declared.empty() ? "" : ", ";
-		declared.append(std::format("{}{} : {}", separator, parameter, std::string_view(info.semantic)));
+		declared.append(
+			std::format("{}{} : {}", separator, parameter, std::string_view(info.semantic))
+		);
 		forwarded.append(std::format("{}{}", separator, name));
 	}
 
@@ -382,7 +395,8 @@ auto gse::gpu::build_compute_program(device& dev, const compute_entry_pod& pod, 
 	return dev.create_shader_program(info);
 }
 
-gse::gpu::program_batch::program_batch(device& dev) : m_device(dev), m_group(trace_id<"gpu::program_batch">()) {}
+gse::gpu::program_batch::program_batch(device& dev)
+	: m_device(dev), m_group(trace_id<"gpu::program_batch">()) {}
 
 gse::gpu::program_batch::~program_batch() = default;
 
@@ -470,7 +484,10 @@ auto gse::gpu::build_graphics_program(device& dev, const graphics_entry_pod& pod
 		.push_offset_start = pod.push_constant_size,
 		.binding_args_size = pod.binding_args_size,
 		.bindings = binding_layout,
-		.push_constant_range = push_range_of(pod, stage_flags::from_bits(static_cast<std::uint8_t>(pod.push_constant_stages))),
+		.push_constant_range = push_range_of(
+			pod,
+			stage_flags::from_bits(static_cast<std::uint8_t>(pod.push_constant_stages))
+		),
 		.state = std::move(state),
 		.color_targets = color_targets,
 		.color_target_count = color_target_count,

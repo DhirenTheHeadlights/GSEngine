@@ -1,11 +1,10 @@
 export module gse.ecs:settings;
 
-import std;
-
 import gse.core;
-import gse.meta;
-import gse.math;
 import gse.log;
+import gse.math;
+import gse.meta;
+import std;
 
 import :registries;
 import :system_anno;
@@ -21,7 +20,7 @@ export namespace gse::settings {
 		stage_value,
 		clear_staged,
 		persist,
-		restart
+		restart,
 	};
 
 	struct override_request {
@@ -172,9 +171,7 @@ export namespace gse::settings {
 		{ parser<T>::parse(raw, v) } -> std::same_as<bool>; };
 
 	template <typename T>
-	concept is_scalar_settings_field = std::is_arithmetic_v<T> || std::is_enum_v<T> || std::same_as<T, bool> ||
-		std::same_as<T, std::string> || has_parser_specialization<T> || meta::is_optional_field<T> ||
-		meta::is_list_field<T>;
+	concept is_scalar_settings_field = std::is_arithmetic_v<T> || std::is_enum_v<T> || std::same_as<T, bool> || std::same_as<T, std::string> || has_parser_specialization<T> || meta::is_optional_field<T> || meta::is_list_field<T>;
 
 	template <typename T, scope_kind Inherited = scope_kind::user>
 	auto write_settings_with_prefix(
@@ -506,7 +503,9 @@ consteval auto gse::settings::member_path_valid() -> bool {
 			return false;
 		}
 		const auto type = std::meta::dealias(std::meta::remove_cvref(std::meta::type_of(path[i])));
-		const bool group = std::meta::extract<bool>(std::meta::substitute(^^is_settings_group, { type }));
+		const bool group = std::meta::extract<bool>(
+			std::meta::substitute(^^is_settings_group, { type })
+		);
 		if (group != (i + 1 < path.size())) {
 			return false;
 		}
@@ -678,7 +677,11 @@ consteval auto gse::settings::make_quantity_range_field(const std::meta::info ra
 	}
 	return {
 		.enabled = true,
-		.min = static_cast<double>(std::meta::extract<F>(targs[0]).template as<typename F::default_unit>()),
-		.max = static_cast<double>(std::meta::extract<F>(targs[1]).template as<typename F::default_unit>()),
+		.min = static_cast<double>(
+			std::meta::extract<F>(targs[0]).template as<typename F::default_unit>()
+		),
+		.max = static_cast<double>(
+			std::meta::extract<F>(targs[1]).template as<typename F::default_unit>()
+		),
 	};
 }

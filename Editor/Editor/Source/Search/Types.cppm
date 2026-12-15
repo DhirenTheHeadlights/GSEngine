@@ -39,6 +39,11 @@ export namespace gse::ide::search {
 		std::uint32_t column = 0;
 	};
 
+	struct file_key {
+		std::filesystem::path path;
+		file_id id{};
+	};
+
 	using match_range = complete::match_range;
 
 	struct result {

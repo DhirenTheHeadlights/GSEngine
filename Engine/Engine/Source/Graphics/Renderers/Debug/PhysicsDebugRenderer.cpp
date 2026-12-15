@@ -17,10 +17,9 @@ import :forward_renderer;
 import :physics_debug_renderer;
 import :render_targets;
 import :sdf_grid_renderer;
+import :settings;
 import :sky_renderer;
 import :world_text_renderer;
-import :settings;
-
 
 namespace gse::renderer::physics_debug {
 	struct instanced_bindings {
@@ -35,12 +34,12 @@ namespace gse::renderer::physics_debug {
 
 	using line_pass = gpu::specs<
 		gpu::vertex_stage<>,
-		gpu::fragment_stage<>,
-		gpu::rasterization<gpu::polygon_mode::line, gpu::cull_mode::none>,
-		gpu::color_targets<gpu::color_format::hdr>,
-		gpu::depth<false, false>,
-		gpu::blend<gpu::blend_preset::alpha>,
-		gpu::primitive_topology<gpu::topology::line_list>
+	gpu::fragment_stage<>,
+	gpu::rasterization<gpu::polygon_mode::line, gpu::cull_mode::none>,
+	gpu::color_targets<gpu::color_format::hdr>,
+	gpu::depth<false, false>,
+	gpu::blend<gpu::blend_preset::alpha>,
+	gpu::primitive_topology<gpu::topology::line_list>
 	>;
 
 	using instanced_entry = gpu::graphics_entry<
@@ -247,7 +246,10 @@ auto gse::renderer::physics_debug::build_contact_debug(const collision_informati
 		add_line(pz1, pz2, satisfaction_color, out_vertices);
 
 		constexpr length min_normal_len = meters(0.15f);
-		const length normal_len = std::max<length>(std::min<length>(penetration, meters(0.5f)), min_normal_len);
+		const length normal_len = std::max<length>(
+			std::min<length>(penetration, meters(0.5f)),
+			min_normal_len
+		);
 		const auto normal_end = p + n * normal_len;
 		add_line(p, normal_end, normal_color, out_vertices);
 	}
@@ -265,10 +267,7 @@ auto gse::renderer::physics_debug::ensure_vertex_capacity(gpu::device& device, g
 		capacity *= 2;
 	}
 	buffer = device.create_buffer(
-		{
-			.size = capacity,
-			.usage = usage
-		}
+		{ .size = capacity, .usage = usage }
 	);
 }
 
@@ -284,11 +283,7 @@ auto gse::renderer::physics_debug::ensure_bindless_buffer_capacity(gpu::device& 
 		capacity *= 2;
 	}
 	buffer = device.create_buffer(
-		{
-			.size = capacity,
-			.stride = stride,
-			.usage = usage,
-		},
+		{ .size = capacity, .stride = stride, .usage = usage },
 		tag
 	);
 }
@@ -311,28 +306,19 @@ auto gse::renderer::physics_debug::init(const shared_view<gpu::context::data> gp
 
 		d.unit_box_vb = gpu_s.device->create_buffer<vec4f>(
 			box_verts.size(),
-			{
-				.usage = gpu::buffer_flag::storage,
-				.data = box_verts.data(),
-			},
+			{ .usage = gpu::buffer_flag::storage, .data = box_verts.data() },
 			"physics_debug.unit_box"
 		);
 
 		d.unit_sphere_vb = gpu_s.device->create_buffer<vec4f>(
 			sphere_verts.size(),
-			{
-				.usage = gpu::buffer_flag::storage,
-				.data = sphere_verts.data(),
-			},
+			{ .usage = gpu::buffer_flag::storage, .data = sphere_verts.data() },
 			"physics_debug.unit_sphere"
 		);
 
 		d.unit_capsule_vb = gpu_s.device->create_buffer<vec4f>(
 			capsule_verts.size(),
-			{
-				.usage = gpu::buffer_flag::storage,
-				.data = capsule_verts.data(),
-			},
+			{ .usage = gpu::buffer_flag::storage, .data = capsule_verts.data() },
 			"physics_debug.unit_capsule"
 		);
 	}
@@ -351,8 +337,7 @@ auto gse::renderer::physics_debug::build(context& ctx, data& d, const shared_vie
 	const auto motion_ids = motions.owner_ids();
 	if (!d.draw_solver_bodies) {
 		d.cpu_body_staging.resize(motions.size());
-		const bool order_matches =
-			transforms.size() == motions.size() && std::ranges::equal(motion_ids, transforms.owner_ids());
+		const bool order_matches = transforms.size() == motions.size() && std::ranges::equal(motion_ids, transforms.owner_ids());
 		for (std::size_t i = 0; i < motions.size(); ++i) {
 			const auto* tc = order_matches ? std::addressof(transforms[i]) : transforms.find(motion_ids[i]);
 			if (!tc) {
@@ -365,14 +350,8 @@ auto gse::renderer::physics_debug::build(context& ctx, data& d, const shared_vie
 	}
 
 	const auto collision_ids = collisions.owner_ids();
-	const bool body_indices_current = d.draw_solver_bodies
-		? d.instance_body_index_generation == ps.body_index_generation
-		: std::ranges::equal(d.instance_motion_owners, motion_ids);
-	const bool instances_current =
-		d.instance_solver_indices == d.draw_solver_bodies &&
-		d.instance_shape_generation == ps.shape_generation &&
-		body_indices_current &&
-		std::ranges::equal(d.instance_owners, collision_ids);
+	const bool body_indices_current = d.draw_solver_bodies ? d.instance_body_index_generation == ps.body_index_generation : std::ranges::equal(d.instance_motion_owners, motion_ids);
+	const bool instances_current = d.instance_solver_indices == d.draw_solver_bodies && d.instance_shape_generation == ps.shape_generation && body_indices_current && std::ranges::equal(d.instance_owners, collision_ids);
 
 	if (!instances_current) {
 		d.box_instances.clear();
@@ -405,33 +384,39 @@ auto gse::renderer::physics_debug::build(context& ctx, data& d, const shared_vie
 			const auto shape_tint = coll.resolve_collisions ? shape_color : non_resolving_shape_color;
 
 			match(coll.shape)
-				.if_is([&](const physics::box_shape& s) {
-					d.box_instances.push_back(
-						shape_instance{
-							.body_index = body_index,
-							.shape_scale = vec3<length>{ s.size.x() * 0.5f, s.size.y() * 0.5f, s.size.z() * 0.5f },
-							.color = shape_tint,
-						}
-					);
-				})
-				.else_if_is([&](const physics::sphere_shape& s) {
-					d.sphere_instances.push_back(
-						shape_instance{
-							.body_index = body_index,
-							.shape_scale = vec3<length>{ s.radius, s.radius, s.radius },
-							.color = shape_tint,
-						}
-					);
-				})
-				.else_if_is([&](const physics::capsule_shape& s) {
-					d.capsule_instances.push_back(
-						shape_instance{
-							.body_index = body_index,
-							.shape_scale = vec3<length>{ s.radius, s.half_height, s.radius },
-							.color = shape_tint,
-						}
-					);
-				});
+				.if_is(
+					[&](const physics::box_shape& s) {
+						d.box_instances.push_back(
+							shape_instance{
+								.body_index = body_index,
+								.shape_scale = vec3<length>{ s.size.x() * 0.5f, s.size.y() * 0.5f, s.size.z() * 0.5f },
+								.color = shape_tint,
+							}
+						);
+					}
+				)
+				.else_if_is(
+					[&](const physics::sphere_shape& s) {
+						d.sphere_instances.push_back(
+							shape_instance{
+								.body_index = body_index,
+								.shape_scale = vec3<length>{ s.radius, s.radius, s.radius },
+								.color = shape_tint,
+							}
+						);
+					}
+				)
+				.else_if_is(
+					[&](const physics::capsule_shape& s) {
+						d.capsule_instances.push_back(
+							shape_instance{
+								.body_index = body_index,
+								.shape_scale = vec3<length>{ s.radius, s.half_height, s.radius },
+								.color = shape_tint,
+							}
+						);
+					}
+				);
 		}
 
 		d.instance_owners.assign(collision_ids.begin(), collision_ids.end());
@@ -443,8 +428,7 @@ auto gse::renderer::physics_debug::build(context& ctx, data& d, const shared_vie
 	}
 
 	const auto result_ids = results.owner_ids();
-	const bool motion_order_matches =
-		motions.size() == results.size() && std::ranges::equal(result_ids, motions.owner_ids());
+	const bool motion_order_matches = motions.size() == results.size() && std::ranges::equal(result_ids, motions.owner_ids());
 	for (std::size_t i = 0; i < results.size(); ++i) {
 		const auto& res = results[i];
 		if (!res.colliding) {
@@ -470,8 +454,7 @@ auto gse::renderer::physics_debug::frame(const context& ctx, shared_view<gpu::co
 
 	const auto frame_index = gpu_s.render_graph->current_frame();
 
-	const bool has_shape_instances =
-		!d.box_instances.empty() || !d.sphere_instances.empty() || !d.capsule_instances.empty();
+	const bool has_shape_instances = !d.box_instances.empty() || !d.sphere_instances.empty() || !d.capsule_instances.empty();
 	const bool has_lines = !d.line_vertices.empty();
 
 	if (!has_shape_instances && !has_lines) {
@@ -502,7 +485,11 @@ auto gse::renderer::physics_debug::frame(const context& ctx, shared_view<gpu::co
 			if (!d.solver_body_views[frame_index].valid()) {
 				d.solver_body_views[frame_index] = gpu_s.device->allocate_buffer_slot();
 			}
-			gpu_s.device->write_storage_buffer(d.solver_body_views[frame_index].slot(), info.snapshot, info.body_count * info.body_stride);
+			gpu_s.device->write_storage_buffer(
+				d.solver_body_views[frame_index].slot(),
+				info.snapshot,
+				info.body_count * info.body_stride
+			);
 		}
 		else {
 			ensure_bindless_buffer_capacity(
@@ -521,28 +508,27 @@ auto gse::renderer::physics_debug::frame(const context& ctx, shared_view<gpu::co
 	if (draw_shapes && d.uploaded_instances_version[frame_index] != d.instances_version) {
 		d.uploaded_instances_version[frame_index] = d.instances_version;
 
-		const auto upload_instances =
-			[&](
-				std::vector<shape_instance>& instances,
-				gpu::buffer& instance_buffer,
-				std::size_t& capacity,
-				const std::string_view tag
+		const auto upload_instances = [&](
+			std::vector<shape_instance>& instances,
+			gpu::buffer& instance_buffer,
+			std::size_t& capacity,
+			const std::string_view tag
 		) {
-				if (instances.empty()) {
-					return;
-				}
-				const auto bytes = instances.size() * sizeof(shape_instance);
-				ensure_bindless_buffer_capacity(
+			if (instances.empty()) {
+				return;
+			}
+			const auto bytes = instances.size() * sizeof(shape_instance);
+			ensure_bindless_buffer_capacity(
 					*gpu_s.device,
-					instance_buffer,
-					capacity,
-					bytes,
-					sizeof(shape_instance),
-					gpu::buffer_flag::storage,
-					tag
+				instance_buffer,
+				capacity,
+				bytes,
+				sizeof(shape_instance),
+				gpu::buffer_flag::storage,
+				tag
 				);
-				instance_buffer.host_write(instances);
-			};
+			instance_buffer.host_write(instances);
+		};
 
 		upload_instances(
 			d.box_instances,
@@ -608,11 +594,18 @@ auto gse::renderer::physics_debug::frame(const context& ctx, shared_view<gpu::co
 			rec.draw(unit_vert_count, count);
 		};
 
-		draw_shape(d.box_instances, d.box_instance_buffers[frame_index], d.unit_box_vb, d.unit_box_vert_count);
-		draw_shape(d.sphere_instances,
+		draw_shape(
+			d.box_instances,
+			d.box_instance_buffers[frame_index],
+			d.unit_box_vb,
+			d.unit_box_vert_count
+		);
+		draw_shape(
+			d.sphere_instances,
 			d.sphere_instance_buffers[frame_index],
 			d.unit_sphere_vb,
-			d.unit_sphere_vert_count);
+			d.unit_sphere_vert_count
+		);
 		draw_shape(
 			d.capsule_instances,
 			d.capsule_instance_buffers[frame_index],

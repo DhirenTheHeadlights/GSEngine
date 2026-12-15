@@ -11,7 +11,7 @@ export namespace gse::json {
 			number,
 			string,
 			array,
-			object
+			object,
 		};
 
 		struct number_storage {
@@ -69,7 +69,14 @@ export namespace gse::json {
 			) noexcept -> object_storage&;
 		};
 
-		using storage_type = std::variant<std::monostate, bool, number_storage, std::string, array_storage, object_storage>;
+		using storage_type = std::variant<
+			std::monostate,
+			bool,
+			number_storage,
+			std::string,
+			array_storage,
+			object_storage
+		>;
 
 		value() = default;
 
@@ -167,7 +174,10 @@ export namespace gse::json {
 
 namespace gse::json {
 	template <value::kind K>
-	using alternative_at = std::variant_alternative_t<static_cast<std::size_t>(K), value::storage_type>;
+	using alternative_at = std::variant_alternative_t<
+		static_cast<std::size_t>(K),
+		value::storage_type
+	>;
 
 	static_assert(std::is_same_v<alternative_at<value::kind::null>, std::monostate>);
 	static_assert(std::is_same_v<alternative_at<value::kind::boolean>, bool>);
@@ -181,33 +191,48 @@ gse::json::value::array_storage::array_storage() = default;
 
 gse::json::value::array_storage::~array_storage() = default;
 
-gse::json::value::array_storage::array_storage(const array_storage& other) = default;
+gse::json::value::array_storage::array_storage(
+	const array_storage& other
+) = default;
 
-gse::json::value::array_storage::array_storage(array_storage&& other) noexcept = default;
+gse::json::value::array_storage::array_storage(
+	array_storage&& other
+) noexcept = default;
 
-auto gse::json::value::array_storage::operator=(const array_storage& other) -> array_storage& = default;
+auto gse::json::value::array_storage::operator=(
+	const array_storage& other
+) -> array_storage& = default;
 
-auto gse::json::value::array_storage::operator=(array_storage&& other) noexcept -> array_storage& = default;
+auto gse::json::value::array_storage::operator=(
+	array_storage&& other
+) noexcept -> array_storage& = default;
 
 gse::json::value::object_storage::object_storage() = default;
 
 gse::json::value::object_storage::~object_storage() = default;
 
-gse::json::value::object_storage::object_storage(const object_storage& other) = default;
+gse::json::value::object_storage::object_storage(
+	const object_storage& other
+) = default;
 
-gse::json::value::object_storage::object_storage(object_storage&& other) noexcept = default;
+gse::json::value::object_storage::object_storage(
+	object_storage&& other
+) noexcept = default;
 
-auto gse::json::value::object_storage::operator=(const object_storage& other) -> object_storage& = default;
+auto gse::json::value::object_storage::operator=(
+	const object_storage& other
+) -> object_storage& = default;
 
-auto gse::json::value::object_storage::operator=(object_storage&& other) noexcept -> object_storage& = default;
+auto gse::json::value::object_storage::operator=(
+	object_storage&& other
+) noexcept -> object_storage& = default;
 
 gse::json::value::value(const bool boolean) : m_storage(boolean) {}
 
-gse::json::value::value(const double real) : m_storage(number_storage{
-	.real = real,
-}) {}
+gse::json::value::value(const double real) : m_storage(number_storage{ .real = real }) {}
 
-gse::json::value::value(const std::int64_t integer) : m_storage(number_storage{
+gse::json::value::value(const std::int64_t integer)
+	: m_storage(number_storage{
 	.real = static_cast<double>(integer),
 	.integer = integer,
 	.integral = true,

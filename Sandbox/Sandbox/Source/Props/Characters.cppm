@@ -1,7 +1,7 @@
 export module sandbox:characters;
 
-import std;
 import gse;
+import std;
 
 import :character_controller;
 import :grass_field;
@@ -95,25 +95,16 @@ auto sandbox::spawn_character(gse::scene& s, const gse::id owner, const gse::res
 	constexpr std::uint32_t bone_layer = 1u << 1;
 
 	const auto proxy_id = s.build(std::format("{}.Proxy", owner.tag()))
-		.with<gse::physics::transform_component>({
-			.position = proxy_center,
-		})
+		.with<gse::physics::transform_component>({ .position = proxy_center })
 		.with<gse::physics::motion_component>({
-			.body = gse::physics::dynamic_body{
-				.mass = proxy_mass,
-				.update_orientation = false,
-			},
+			.body = gse::physics::dynamic_body{ .mass = proxy_mass, .update_orientation = false },
 		})
 		.with<gse::physics::collision_component>({
 			.shape = gse::physics::capsule_shape{
 				.radius = proxy.radius,
 				.half_height = proxy.half_height,
 			},
-			.filter = {
-				.group = owner,
-				.layers = proxy_layer,
-				.mask = 0,
-			},
+			.filter = { .group = owner, .layers = proxy_layer, .mask = 0 },
 		})
 		.with<gse::physics::motor_component>({
 			.max_force = gse::newtons(3900.f),
@@ -134,14 +125,9 @@ auto sandbox::spawn_character(gse::scene& s, const gse::id owner, const gse::res
 		proxy.half_height
 	);
 
-	gse::skeleton_instance_component instance{
-		.model = model,
-		.proxy = proxy_id,
-	};
+	gse::skeleton_instance_component instance{ .model = model, .proxy = proxy_id };
 
-	const gse::animation::joint_transform root{
-		.position = origin,
-	};
+	const gse::animation::joint_transform root{ .position = origin };
 
 	std::array<gse::animation::joint_transform, gse::skeleton_instance_component::max_bones> joints{};
 	std::array<gse::animation::joint_transform, gse::skeleton_instance_component::max_bones> bodies{};
@@ -150,11 +136,13 @@ auto sandbox::spawn_character(gse::scene& s, const gse::id owner, const gse::res
 	for (std::size_t i = 0; i < bone_count; ++i) {
 		const auto& bone = bones[i];
 
-		const auto& parent = bone.parent == gse::skinned_model::no_parent
-			? root
-			: joints[bone.parent];
+		const auto& parent = bone.parent == gse::skinned_model::no_parent ? root : joints[bone.parent];
 
-		joints[i] = gse::animation::compose(parent, bone.joint_local_offset, bone.joint_local_rotation);
+		joints[i] = gse::animation::compose(
+			parent,
+			bone.joint_local_offset,
+			bone.joint_local_rotation
+		);
 
 		bodies[i] = gse::animation::compose(joints[i], bone.body_offset, bone.body_rotation);
 		const auto& body = bodies[i];
@@ -164,24 +152,16 @@ auto sandbox::spawn_character(gse::scene& s, const gse::id owner, const gse::res
 				.position = body.position,
 				.orientation = body.orientation,
 			})
-			.with<gse::physics::motion_component>({
-				.body = gse::physics::kinematic_body{},
-			})
+			.with<gse::physics::motion_component>({ .body = gse::physics::kinematic_body{} })
 			.with<gse::physics::collision_component>({
 				.shape = bone.shape,
-				.filter = {
-					.group = owner,
-					.layers = bone_layer,
-					.mask = bone_layer,
-				},
+				.filter = { .group = owner, .layers = bone_layer, .mask = bone_layer },
 			})
 			.with<gse::physics::kinematic_target_component>({
 				.position = body.position,
 				.orientation = body.orientation,
 			})
-			.with<sandbox::grass_reaction_target>({
-				.body = proxy_id,
-			})
+			.with<sandbox::grass_reaction_target>({ .body = proxy_id })
 			.identify();
 	}
 	instance.bone_count = static_cast<std::uint32_t>(bone_count);
@@ -201,7 +181,10 @@ auto sandbox::spawn_character(gse::scene& s, const gse::id owner, const gse::res
 				.entity_a = instance.bones[bone.parent],
 				.entity_b = instance.bones[i],
 				.config = gse::physics::ball_joint{
-					.anchor_a = gse::inverse_rotate_vector(parent_body.orientation, pivot - parent_body.position),
+					.anchor_a = gse::inverse_rotate_vector(
+						parent_body.orientation,
+						pivot - parent_body.position
+					),
 					.anchor_b = gse::inverse_rotate_vector(body.orientation, pivot - body.position),
 				},
 			});

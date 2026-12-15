@@ -183,11 +183,12 @@ endif()
 # the same on every machine instead of depending on the OS-shipped runtime. The DX12 backend owns
 # the loader exports (Engine/Source/Dx12/Win32/AgilitySdk.cpp); they're force-linked into any exe that
 # links Engine, so application code never touches D3D12. gse_copy_runtime_deps() copies the DLLs
-# into the exe's D3D12/ subfolder. Bump GSE_AGILITY_VERSION (+ GSE_AGILITY_SDK_NUMBER) together.
+# into the exe's GSE_AGILITY_SUBDIR subfolder. Bump GSE_AGILITY_VERSION (+ GSE_AGILITY_SDK_NUMBER) together.
 if(WIN32)
     set(GSE_AGILITY_VERSION "1.616.0")
     set(GSE_AGILITY_SDK_NUMBER 616)
-    target_compile_definitions(Engine PRIVATE GSE_D3D12_AGILITY_VERSION=${GSE_AGILITY_SDK_NUMBER})
+    set(GSE_AGILITY_SUBDIR "D3D12" CACHE INTERNAL "Exe-relative folder holding the DirectX 12 Agility SDK runtime")
+    target_compile_definitions(Engine PRIVATE GSE_D3D12_AGILITY_VERSION=${GSE_AGILITY_SDK_NUMBER} GSE_AGILITY_SUBDIR="${GSE_AGILITY_SUBDIR}")
     set(_agility_root "${CMAKE_BINARY_DIR}/_agility/${GSE_AGILITY_VERSION}")
     set(_agility_bin "${_agility_root}/build/native/bin/x64")
     if(NOT EXISTS "${_agility_bin}/D3D12Core.dll")

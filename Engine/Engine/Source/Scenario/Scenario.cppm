@@ -21,10 +21,16 @@ export namespace gse::scenario {
 	struct info {
 		char name[64];
 		char scene[64] = "";
+		char bake_climate[64] = "";
+		int climate_years = 0;
+		bool climate_heating = false;
+		bool bake_assets = false;
 		bool headless = false;
 		bool gpu_solver = false;
 		bool backend_variants = false;
 		bool video_encode = false;
+		bool bench = false;
+		bool record_audio = false;
 		scenario::pacing pacing = scenario::pacing::lockstep;
 		int warmup_frames = 120;
 		int frames = 600;

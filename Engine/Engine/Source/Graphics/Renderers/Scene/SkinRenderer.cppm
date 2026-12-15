@@ -1,23 +1,22 @@
 export module gse.graphics:skin_renderer;
 
+import gse.assets;
+import gse.concurrency;
+import gse.containers;
+import gse.core;
+import gse.diag;
+import gse.ecs;
+import gse.gpu;
+import gse.gpu_record;
+import gse.math;
+import gse.os;
+import gse.physics;
+import gse.time;
 import std;
 
 import :animation_components;
 import :deformed_target;
 import :skinned_model;
-
-import gse.os;
-import gse.assets;
-import gse.gpu;
-import gse.core;
-import gse.containers;
-import gse.time;
-import gse.concurrency;
-import gse.diag;
-import gse.ecs;
-import gse.math;
-import gse.physics;
-import gse.gpu_record;
 
 export namespace gse::renderer::skin {
 	struct palette_pass {};
